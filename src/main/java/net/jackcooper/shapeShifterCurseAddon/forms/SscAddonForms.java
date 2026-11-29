@@ -10,7 +10,6 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 
 import static net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.NoInstinct;
 import static net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.NoCursedMoonEffect;
-import static net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.FinalForm;
 import static net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.SpecialForm;
 import static net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.InhibitorImmune;
 import static net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.HasSlowFall;
@@ -24,18 +23,7 @@ public final class SscAddonForms {
 	private SscAddonForms() {}
 
 	public static void register() {
-        NormalForm bough = new NormalForm(net.jackcooper.shapeShifterCurseAddon.ability.BoughStance.UPRIGHT);
-        NormalForm boughFeral = new NormalForm(net.jackcooper.shapeShifterCurseAddon.ability.BoughStance.FERAL);
-        bough.formFlag(NoInstinct, NoCursedMoonEffect, FinalForm, InhibitorImmune).applyScaleFunc(NormalForm.RESET_SCALE_FUNC);
-        boughFeral.formFlag(NoInstinct, NoCursedMoonEffect, FinalForm, InhibitorImmune)
-                .bodyType(PlayerFormBodyType.FERAL)
-                .applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(1f, 0.6f)).OverwriteEyeScale(0.6f);
-        RegPlayerForms.registerPlayerForm(bough);
-        RegPlayerForms.registerPlayerForm(boughFeral);
-        NormalGroup boughGroup = new NormalGroup(new Identifier("ssc_addon", "group_bough"));
-        boughGroup.registerForm(4, 1, bough);
-        boughFeral.setFormGroup(boughGroup, 4);
-        RegPlayerForms.registerPlayerFormGroup(boughGroup);
+        BoughForm.register();
 
 		Form_Axolotl3 axolotlForm = new Form_Axolotl3(FormIdentifiers.AXOLOTL_SP);
 		axolotlForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);

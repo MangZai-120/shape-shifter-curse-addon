@@ -1,7 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import com.google.common.collect.MapMaker;
 import com.google.gson.JsonObject;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -14,20 +16,21 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Arm;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.math.MathHelper;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
 
+import java.util.ArrayDeque;
 import java.util.Map;
-import java.util.WeakHashMap;
 
 @SuppressWarnings("removal")
 public final class BoughAnimation implements IModelAnimationSystem {
     private static final BoughClips CLIPS = BoughClips.INSTANCE;
-    private static final Map<PlayerEntity, Motion> PLAYERS = new WeakHashMap<>();
+    // The replacement player starts at age zero even when Minecraft reuses its entity ID.
+    private static final Map<PlayerEntity, Motion> PLAYERS = new MapMaker().weakKeys().makeMap();
     private Object baked;
     private final Vector3f savedArmRotation = new Vector3f();
     private final Vector3f savedArmPosition = new Vector3f();
@@ -40,17 +43,20 @@ public final class BoughAnimation implements IModelAnimationSystem {
     private float[] basePose;
     private float[] attackPose;
     private BoughTailAim tailAim;
-    private GeoBone hiddenHead;
+    private GeoBone hiddenHead, hiddenTail;
 
     @Override
     public void beforeRender(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity player,
                              MatrixStack matrices, VertexConsumerProvider buffers, int light, float limb, float distance,
                              float delta, float progress, float headYaw, float headPitch) {
+        Motion motion = PLAYERS.get(player);
+        if (motion != null && motion.trail != null) motion.trail.captureRoot(matrices, player, delta);
         if (!LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) return;
-        GeoBone head = model.getCachedGeoBone("BipedHead");
-        if (head != null && !head.isHidden()) {
-            hiddenHead = head;
-            head.setHidden(true);
+        hiddenHead = hideVisibleBone(model, "BipedHead");
+        BoughAction action = motion == null ? null : motion.visibleAction(player.age + delta);
+        if (action != null && action.isTailStrike() && BoughStance.isFeral(player)) {
+            // The striking tail crosses its owner's eyes. Its contact trail supplies the first-person stroke.
+            hiddenTail = hideVisibleBone(model, "tail_1");
         }
         // Place the local body behind its eyes while keeping camera, crosshair and server ray coincident.
         offsetFirstPersonBody(matrices, player);
@@ -60,13 +66,26 @@ public final class BoughAnimation implements IModelAnimationSystem {
         matrices.translate(0, 0, BoughStance.isFeral(player) || player.isInSneakingPose() ? -1.05 : -0.68);
     }
 
+    private static GeoBone hideVisibleBone(FormModel model, String name) {
+        GeoBone bone = model.getCachedGeoBone(name);
+        if (bone == null || bone.isHidden()) return null;
+        bone.setHidden(true);
+        return bone;
+    }
+
     @Override
     public void afterRender(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity player,
                             MatrixStack matrices, VertexConsumerProvider buffers, int light, float limb, float distance,
                             float delta, float progress, float headYaw, float headPitch) {
+        Motion motion = PLAYERS.get(player);
+        if (motion != null && motion.trail != null && tailAim != null) motion.trail.captureBlade(tailAim, player, delta);
         if (hiddenHead != null) {
             hiddenHead.setHidden(false);
             hiddenHead = null;
+        }
+        if (hiddenTail != null) {
+            hiddenTail.setHidden(false);
+            hiddenTail = null;
         }
     }
 
@@ -74,21 +93,33 @@ public final class BoughAnimation implements IModelAnimationSystem {
         String[] names;
         String baseClip, clip;
         float[] pose, previous;
-        float started, attackStarted, lastBlock;
-        int actionSequence;
-        BoughAction attack;
+        float started, attackStarted, blockStarted, lastBlock;
+        int actionSequence, blockSequence;
+        BoughAction attack, block;
+        BoughStingerTrail trail;
+        float sweepPitch;
         float contactTime;
-        boolean soundPending;
+        boolean blockSinceAttack;
+        final ArrayDeque<Float> blockSounds = new ArrayDeque<>();
         final Transition[] layers = {new Transition(), new Transition(), new Transition()};
 
-        BoughClips.Clip activeStrike(float now) {
-            if (attack == null) return null;
-            BoughClips.Clip strike = CLIPS.get(attack.clip);
-            float elapsed = now - (attack.isBlock() ? lastBlock : attackStarted);
-            if (strike != null && elapsed < strike.length * 20f) return strike;
-            attack = null;
-            soundPending = false;
-            return null;
+        BoughClips.Clip activeBlock(float now) {
+            BoughClips.Clip clip = block == null ? null : CLIPS.get(block.clip);
+            return clip != null && now - lastBlock < clip.length * 20f ? clip : null;
+        }
+
+        BoughAction visibleAction(float now) {
+            BoughClips.Clip guard = activeBlock(now);
+            if (attack != null) {
+                BoughClips.Clip swing = CLIPS.get(attack.clip);
+                float elapsed = (now - attackStarted) / 20f;
+                // A block during the wind-up can take over the tail after the hit frame.
+                float contact = attack == BoughAction.THRUST ? BoughTailStrike.THRUST_CONTACT : BoughTailStrike.SLASH_CONTACT;
+                if (swing != null && elapsed < swing.length
+                        && (guard == null || !blockSinceAttack || elapsed <= contact)) return attack;
+                attack = null;
+            }
+            return guard == null ? null : block;
         }
     }
 
@@ -121,36 +152,55 @@ public final class BoughAnimation implements IModelAnimationSystem {
         }
     }
 
-    static void attack(PlayerEntity player, int id) {
+    static void attack(PlayerEntity player, int id, float sweepPitch) {
         BoughAction attack = BoughAction.byId(id);
         if (attack == null) return;
         Motion motion = PLAYERS.computeIfAbsent(player, key -> new Motion());
         float now = player.age + MinecraftClient.getInstance().getTickDelta();
-        BoughClips.Clip continuing = attack.isBlock() && motion.attack == attack ? motion.activeStrike(now) : null;
-        if (continuing == null) {
+        if (!attack.isBlock()) {
+            motion.trail = null;
+            motion.attack = attack;
             motion.attackStarted = now;
+            motion.sweepPitch = sweepPitch;
             motion.actionSequence++;
-            if (attack.isBlock()) motion.contactTime = attack.firstContact();
-        } else if (!motion.soundPending) {
-            motion.contactTime = attack.nextContact((now - motion.attackStarted) / 20f, motion.contactTime, continuing.length);
+            motion.blockSinceAttack = false;
+            return;
         }
-        if (attack.isBlock()) motion.lastBlock = now;
-        motion.attack = attack;
-        motion.soundPending = attack.isBlock();
+        BoughClips.Clip continuing = motion.block == attack ? motion.activeBlock(now) : null;
+        if (continuing == null) {
+            motion.blockStarted = now;
+            motion.blockSequence++;
+            motion.contactTime = attack.firstContact();
+        } else {
+            motion.contactTime = attack.nextContact((now - motion.blockStarted) / 20f, motion.contactTime, continuing.length);
+        }
+        motion.block = attack;
+        motion.lastBlock = now;
+        motion.blockSinceAttack = true;
+        // Each confirmed parry has its own contact, even when several packets arrive in one frame.
+        float due = motion.blockStarted + motion.contactTime * 20f;
+        Float previous = motion.blockSounds.peekLast();
+        motion.blockSounds.addLast(previous == null ? due : Math.max(due, previous + 1f));
+    }
+
+    static void startTrail(PlayerEntity player) {
+        Motion motion = PLAYERS.get(player);
+        if (motion == null || motion.attack == null || !motion.attack.isTailStrike()) return;
+        motion.trail = BoughBladeParticle.start(player, motion.attack, motion.attackStarted, motion.sweepPitch);
     }
 
     static void playDueSounds(ClientWorld world, float delta) {
         PLAYERS.forEach((player, motion) -> {
-            if (!motion.soundPending) return;
-            float now = player.age + delta;
+            if (motion.blockSounds.isEmpty()) return;
             if (player.getWorld() != world || player.isRemoved() || !player.isAlive() || player.isSleeping()
-                    || !BoughStance.isFeral(player) || motion.activeStrike(now) == null) {
-                motion.soundPending = false;
+                    || !BoughStance.isFeral(player)) {
+                motion.blockSounds.clear();
                 return;
             }
-            if ((now - motion.attackStarted) / 20f >= motion.contactTime) {
-                motion.soundPending = false;
-                motion.attack.playBlockSound(world, player.getLerpedPos(delta));
+            float now = player.age + delta;
+            while (!motion.blockSounds.isEmpty() && motion.blockSounds.getFirst() <= now) {
+                motion.blockSounds.removeFirst();
+                BoughAction.playBlockSound(world, player.getLerpedPos(delta));
             }
         });
     }
@@ -160,7 +210,8 @@ public final class BoughAnimation implements IModelAnimationSystem {
     private static String locomotion(PlayerEntity p, boolean feral, float distance) {
         if (p.isSleeping()) return "sleep";
         if (p.hasVehicle()) return "ride";
-        if (p.isFallFlying() || p.getAbilities().flying) return "jump_up";
+        if (p.isFallFlying()) return "elytra_glide";
+        if (p.getAbilities().flying) return "jump_up";
         if (p.isSwimming()) return "swim";
         if (p.isClimbing()) {
             double heightChange = Math.abs(p.getY() - p.prevY);
@@ -171,11 +222,10 @@ public final class BoughAnimation implements IModelAnimationSystem {
         if (!p.isTouchingWater() && !p.isInLava() && !p.isOnGround()) {
             return p.getVelocity().y > 0.015 || (p.getY() > p.prevY + 0.015) ? "jump_up" : "jump_fall";
         }
-        if (distance < 0.035f) {
-            if (feral && p.isOnGround() && p.isSneaking()) return "sit_ctrl";
-            return feral ? "idle_ctrl" : "idle";
-        }
+        boolean still = distance < 0.035f;
+        if (feral && still) return p.isOnGround() && p.isSneaking() ? "sit_ctrl" : "idle_ctrl";
         if (p.isSneaking()) return feral ? "sneak_2" : "sneak";
+        if (still) return "idle";
         if (feral) return p.isSprinting() ? "run_ctrl" : "walk_ctrl";
         return p.isSprinting() ? "run" : "walk";
     }
@@ -223,34 +273,43 @@ public final class BoughAnimation implements IModelAnimationSystem {
         if (CLIPS.get(base) == null) base = feral ? "idle_ctrl" : "idle";
         if (p.isSleeping() || vanillaBow || motion.attack != null && (motion.attack.isHand() ? feral || !p.getMainHandStack().isEmpty() : !feral)) {
             motion.attack = null;
-            motion.soundPending = false;
         }
-        float attackTime = Math.max(0, (now - motion.attackStarted) / 20);
-        BoughClips.Clip strike = motion.activeStrike(now);
-        motion.clip = strike == null ? base : motion.attack.clip;
+        if (p.isSleeping() || !feral) {
+            motion.block = null;
+            motion.blockSounds.clear();
+        }
+        BoughAction action = motion.visibleAction(now);
+        boolean blocking = action != null && action.isBlock();
+        float attackTime = Math.max(0, (now - (blocking ? motion.blockStarted : motion.attackStarted)) / 20);
+        BoughClips.Clip strike = action == null ? null : CLIPS.get(action.clip);
+        motion.clip = action == null ? base : action.clip;
         if (!base.equals(motion.baseClip)) {
             motion.started = now;
             motion.baseClip = base;
         }
         BoughClips.Clip gait = CLIPS.get(base);
-        boolean fullBody = strike != null && (base.equals("idle_ctrl") || base.equals("idle"));
-        int actionLayer = strike == null ? -1 : motion.attack.isHand() ? ARMS : TAIL;
+        // The authored thrust stretches the trunk across the eyes. Keep the local body in its
+        // locomotion pose throughout the stroke, just as it is during a moving attack.
+        boolean fullBody = strike != null && (base.equals("idle_ctrl") || base.equals("idle"))
+                && !(action.isTailStrike() && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(p));
+        int actionLayer = action == null ? -1 : action.isHand() ? ARMS : TAIL;
         for (int layer = BODY; layer <= TAIL; layer++) {
-            motion.layers[layer].update(gait, strike, fullBody || layer == actionLayer, motion.actionSequence, now);
+            motion.layers[layer].update(gait, strike, fullBody || layer == actionLayer,
+                    blocking ? motion.blockSequence : motion.actionSequence, now);
         }
 
+        if (motion.trail != null) {
+            if (action != motion.trail.action) motion.trail.stop(now);
+            if (motion.trail.finished(now) || !feral || p.isSleeping() || p.isRemoved()) motion.trail = null;
+            else motion.trail.setPose(tailAim, gait, base.equals("idle_ctrl"), motion.started, playbackRate(base));
+        }
         if (!fullBody) {
-            float playbackRate = switch (base) {
-                case "sneak_2" -> 0.45f;
-                case "walk_ctrl" -> 1.20f;
-                default -> 1f;
-            };
             float gaitSeconds = Math.max(0, now - motion.started) / 20f;
-            gait.sample(gaitSeconds * playbackRate, basePose);
+            gait.sample(gaitSeconds * playbackRate(base), basePose);
         }
         if (strike != null) strike.sample(attackTime, attackPose);
-        if (motion.attack == BoughAction.THRUST) {
-            tailAim.apply(p, delta, attackTime, fullBody ? attackPose : basePose, attackPose);
+        if (action != null && action.isTailStrike()) {
+            tailAim.apply(p, delta, attackTime, action, motion.sweepPitch, fullBody ? attackPose : basePose, attackPose);
         }
         for (int i = 0; i < bones.length; i++) {
             int offset = i * BoughClips.STRIDE;
@@ -273,11 +332,31 @@ public final class BoughAnimation implements IModelAnimationSystem {
         }
     }
 
+    static float playbackRate(String clip) {
+        return switch (clip) {
+            case "sneak_2" -> .45f;
+            case "walk_ctrl" -> 1.20f;
+            default -> 1f;
+        };
+    }
+
+    static void prepareUnrenderedTrail(PlayerEntity player, BoughStingerTrail trail, float delta) {
+        Motion motion = PLAYERS.get(player);
+        if (motion == null || motion.trail != trail) return;
+        float now = player.age + delta;
+        if (motion.visibleAction(now) != trail.action) trail.stop(now);
+        String base = locomotion(player, true, player.limbAnimator.getSpeed(delta));
+        if (!base.equals(motion.baseClip)) {
+            motion.baseClip = base;
+            motion.started = player.age + delta;
+        }
+        trail.setPose(null, CLIPS.get(base), base.equals("idle_ctrl"), motion.started, playbackRate(base));
+    }
+
     public static boolean isStandingBow(LivingEntity entity) {
         if (!(entity instanceof PlayerEntity player) || !player.isUsingItem() || player.getActiveItem().getUseAction() != UseAction.BOW
                 || !player.isOnGround() || player.hasVehicle() || player.isSwimming() || player.isSleeping() || player.getAbilities().flying) return false;
-        var form = FormUtils.getPlayerForm(player);
-        return form != null && BoughStance.UPRIGHT.equals(form.getFormID());
+        return BoughForm.isStanding(player);
     }
 
     public static void alignBowShoulders(MatrixStack matrices) {

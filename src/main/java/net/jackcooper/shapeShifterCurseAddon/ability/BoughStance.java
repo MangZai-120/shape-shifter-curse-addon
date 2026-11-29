@@ -1,10 +1,12 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import com.google.common.collect.MapMaker;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -26,14 +28,12 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 
 public final class BoughStance {
-    public static final Identifier UPRIGHT = new Identifier("ssc_addon", "bough");
-    public static final Identifier FERAL = new Identifier("ssc_addon", "bough_feral");
     public static final Identifier TOGGLE = new Identifier("ssc_addon", "bough_toggle");
     public static final Identifier MISS = new Identifier("ssc_addon", "bough_tail_miss");
     public static final Identifier ANIMATE = new Identifier("ssc_addon", "bough_tail_attack");
+    public static final Identifier ANIMATED_TRAIL = new Identifier("ssc_addon", "bough_animated_trail");
 
     public static final Identifier HAND_SWING = new Identifier("ssc_addon", "bough_hand_swing");
     public static final int HAND_1 = 8, HAND_2 = 9, HAND_3 = 10;
@@ -48,11 +48,11 @@ public final class BoughStance {
     private static final int BLOCK_INTERVAL_TICKS = 6;
 
     public static final int CHARGE_TICKS = 30;
-    // Minecraft accepts inputs on whole ticks. 17 is the first tick at or after 0.83 seconds.
-    public static final int SLASH_RECOVERY_TICKS = 17;
+    // All three tail clips are 0.83333 s, including the thrust's return from contact at tick six.
+    public static final int TAIL_RECOVERY_TICKS = 17;
 
-    // Keys follow the lifetime of the server player, including respawn and reconnect.
-    private static final Map<PlayerEntity, CombatState> states = new WeakHashMap<>();
+    // Respawn reuses the numeric entity ID. Swing and toggle timers belong to this player's lifetime.
+    private static final Map<PlayerEntity, CombatState> states = new MapMaker().weakKeys().makeMap();
     private static final class CombatState {
         int lastSwing = -1;
         int nextAttack;
@@ -62,6 +62,7 @@ public final class BoughStance {
         int lastHandClick = -100, quickIntervals, nextRapidAnimation;
         boolean secondHand;
         int pendingAttack, originalTarget;
+        float sweepPitch;
         long impactTick;
         RegistryKey<World> attackWorld;
         LivingEntity impactTarget;
@@ -71,8 +72,7 @@ public final class BoughStance {
     private BoughStance() {}
 
     public static boolean isFeral(PlayerEntity player) {
-        var form = FormUtils.getPlayerForm(player);
-        return form != null && FERAL.equals(form.getFormID());
+        return BoughForm.isProne(player);
     }
 
     public static boolean hasTailAttack(PlayerEntity player) {
@@ -81,9 +81,7 @@ public final class BoughStance {
 
     public static boolean isBough(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
-        if (form == null) return false;
-        Identifier id = form.getFormID();
-        return UPRIGHT.equals(id) || FERAL.equals(id);
+        return form != null && BoughForm.ID.equals(form.getFormID());
     }
 
     public static void register() {
@@ -94,10 +92,7 @@ public final class BoughStance {
                     if (!canAct(player) || !isBough(player)) return;
                     CombatState state = states.computeIfAbsent(player, ignored -> new CombatState());
                     if (player.age - state.lastToggle < 4) return;
-                    var next = FormUtils.getForm(isFeral(player) ? UPRIGHT : FERAL);
-                    if (next == null) return;
-                    // A stance switch preserves the player's SSC transformation history.
-                    FormUtils._loadForm(player, next, false);
+                    BoughForm.setProne(player, !isFeral(player));
                     state.lastToggle = player.age;
                     state.secondSlash = false;
                     state.secondHand = false;
@@ -120,7 +115,7 @@ public final class BoughStance {
                 if (world.getTime() < state.impactTick) continue;
                 int attack = state.pendingAttack;
                 state.pendingAttack = 0;
-                BoughTailStrike.resolve(player, attack, state.originalTarget);
+                BoughTailStrike.resolve(player, attack, state.originalTarget, state.sweepPitch);
             }
         });
     }
@@ -161,11 +156,12 @@ public final class BoughStance {
         if (!hasTailAttack(player) || player.isSleeping() || isLocked(player)) return;
         CombatState state = state(player);
         state.lastSwing = player.age;
+        state.nextAttack = player.age + TAIL_RECOVERY_TICKS;
         int attack = 3;
         if (player.getAttackCooldownProgress(0) < 1f) {
             attack = state.secondSlash ? 2 : 1;
             state.secondSlash = !state.secondSlash;
-            state.nextAttack = player.age + SLASH_RECOVERY_TICKS;
+            state.sweepPitch = BoughTailStrike.sweepPitch(player.getPitch());
         }
         state.pendingAttack = attack;
         state.originalTarget = targetId;
@@ -178,8 +174,7 @@ public final class BoughStance {
 
     public static boolean hasHandAttack(PlayerEntity player) {
         if (!player.getMainHandStack().isEmpty()) return false;
-        var form = FormUtils.getPlayerForm(player);
-        return form != null && UPRIGHT.equals(form.getFormID());
+        return BoughForm.isStanding(player);
     }
 
     private static void handSwing(ServerPlayerEntity player) {
@@ -205,10 +200,16 @@ public final class BoughStance {
         PacketByteBuf out = PacketByteBufs.create();
         out.writeVarInt(player.getId());
         out.writeByte(attack);
+        if (attack == 1 || attack == 2) out.writeFloat(state(player).sweepPitch);
         for (ServerPlayerEntity viewer : PlayerLookup.tracking(player)) {
-            ServerPlayNetworking.send(viewer, ANIMATE, out);
+            sendAnimation(viewer, out, attack);
         }
-        ServerPlayNetworking.send(player, ANIMATE, out);
+        sendAnimation(player, out, attack);
+    }
+
+    private static void sendAnimation(ServerPlayerEntity viewer, PacketByteBuf packet, int attack) {
+        Identifier channel = attack <= 3 && ServerPlayNetworking.canSend(viewer, ANIMATED_TRAIL) ? ANIMATED_TRAIL : ANIMATE;
+        ServerPlayNetworking.send(viewer, channel, packet);
     }
 
     public static boolean intercept(ServerWorld world, ProjectileEntity projectile) {
@@ -249,7 +250,6 @@ public final class BoughStance {
         }
         CombatState state = state(defender);
         state.nextBlock = now + BLOCK_INTERVAL_TICKS;
-        state.pendingAttack = 0;
         projectile.discard();
         Vec3d contact = start.add(velocity.multiply(firstEntry)).subtract(defender.getBoundingBox().getCenter());
         sendAnimation(defender, blockDirection(defender.bodyYaw, contact, velocity));

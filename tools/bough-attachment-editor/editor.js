@@ -9,7 +9,10 @@
   const neutral=()=>({position:[0,0,0],rotation:[0,0,0],scale:1});
   const blank=()=>({version:1,poses:{upright:{},feral:{}}});
   const storeKey="ssca.bough.equipment.v1";
-  let config=blank(),pose="upright",slot="mainhand",scope="exact",viewer,timer;
+  const openWings=location.hash==="#elytra" || document.body.dataset.item==="elytra";
+  if(openWings)selected.chest="minecraft:elytra";
+  const defaults=checked(assets.defaults);
+  let config=blank(),pose="upright",slot=openWings?"chest":"mainhand",scope="exact",viewer,timer;
   function checked(raw) {
     if(raw?.version!==1||!raw.poses||typeof raw.poses!=="object"||Array.isArray(raw.poses))throw Error("无法识别配置版本");
     const clean=blank(),dict=x=>x&&typeof x==="object"&&!Array.isArray(x);
@@ -32,11 +35,19 @@
   try {const raw=localStorage.getItem(storeKey);if(raw)config=checked(JSON.parse(raw));} catch {tell("本地草稿无法读取，可重新导入资源包。");}
   function save(){try{localStorage.setItem(storeKey,JSON.stringify(config));$("saved").textContent="草稿已保存在本机";}catch{$("saved").textContent="当前浏览器无法保存，请导出";}}
   function key(){const item=assets.items[selected[slot]];return scope==="all"?"*":scope==="group"?"#"+item.category:scope==="custom"?$("custom").value.trim():selected[slot];}
+  function mergedConfig() {
+    const result=structuredClone(defaults);
+    for(const [pose,slots] of Object.entries(config.poses))for(const [slot,entries] of Object.entries(slots))
+      Object.assign(result.poses[pose][slot]??={},entries);
+    return result;
+  }
   function effective(){
-    const k=key(), group="#"+assets.items[selected[slot]].category, entries=config.poses[pose][slot]||{};
+    const k=key(), group="#"+assets.items[selected[slot]].category, entries={...defaults.poses[pose][slot],...config.poses[pose][slot]};
     return entries[k] || (scope!=="all" && entries[group]) || entries["*"] || neutral();
   }
-  function renderView(){if(viewer)viewer.set({pose,slot,source:assets.items[selected[slot]],transform:effective(),leftHanded:$("left-hand").checked});}
+  function wearingWings(){return slot==="chest" && selected[slot]==="minecraft:elytra";}
+  function renderView(){if(viewer)viewer.set({pose,slot,source:assets.items[selected[slot]],wings:wearingWings(),
+    action:$("wing-action").value,transform:effective(),leftHanded:$("left-hand").checked});}
   const fields=[];
   function makeControls(name,title,unit,min,max,step) {
     const fs=document.createElement("fieldset"),legend=document.createElement("legend");legend.textContent=title+" ";
@@ -62,13 +73,17 @@
   function refresh(){
     const src=assets.items[selected[slot]],hand=slot.endsWith("hand"),k=key(),t=effective(),invalid=scope==="custom"&&!validId(k);
     $("slot-heading").textContent=slots[slot];$("custom-label").hidden=scope!=="custom";$("hand-label").hidden=pose==="feral"||!hand;
+    $("wing-action-label").hidden=!wearingWings();
     $("target").textContent=invalid?"请输入完整的命名空间和物品 ID":scope==="custom"?k+" · 借用"+src.label+"预览":k;
     $("reset").disabled=!(config.poses[pose][slot]||{})[k];
     for(const {name,i,range,number} of fields){number.value=range.value=name==="scale"?t.scale:t[name][i];range.disabled=number.disabled=invalid;}
     for(const b of document.querySelectorAll("[data-pose]")) b.setAttribute("aria-pressed",b.dataset.pose===pose);
     for(const b of document.querySelectorAll("[data-slot]")) b.setAttribute("aria-pressed",b.dataset.slot===slot);
     const anchor=pose==="feral"&&hand?(slot==="mainhand"?"嘴部":"背部"):slots[slot];
-    $("view-caption").textContent=(pose==="upright"?"站立":"趴下")+" / "+anchor+" · "+src.label;
+    let posture=pose==="upright"?"站立":"趴下";
+    if(wearingWings() && $("wing-action").value==="sneak")posture=pose==="feral"?"坐下":"站立潜行";
+    if(wearingWings() && $("wing-action").value==="glide")posture+=" · 平飞展开";
+    $("view-caption").textContent=posture+" / "+anchor+" · "+src.label;
     renderView();
   }
   function chooseSlot(next){
@@ -82,11 +97,12 @@
     b.dataset.slot=id;b.append(icon,document.createTextNode(name));b.onclick=()=>chooseSlot(id);$("slots").append(b);
   }
   $("item").onchange=e=>{selected[slot]=e.target.value;refresh();};$("scope").onchange=e=>{scope=e.target.value;refresh();};
+  $("wing-action").onchange=refresh;
   $("custom").oninput=refresh;$("left-hand").onchange=refresh;
   for(const b of document.querySelectorAll("[data-pose]"))b.onclick=()=>{pose=b.dataset.pose;refresh();};
   $("camera").onclick=()=>viewer?.reset();$("axes").onclick=e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);viewer?.axes(on);};
   $("reset").onclick=()=>{const entries=config.poses[pose][slot];if(entries){delete entries[key()];if(!Object.keys(entries).length)delete config.poses[pose][slot];save();refresh();}};
-  $("export").onclick=()=>{const a=document.createElement("a"),url=URL.createObjectURL(BoughPack.zip(config));a.href=url;a.download="Bough-attachments.zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);tell("已导出 Bough-attachments.zip");};
+  $("export").onclick=()=>{const a=document.createElement("a"),url=URL.createObjectURL(BoughPack.zip(mergedConfig()));a.href=url;a.download="Bough-attachments.zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);tell("已导出 Bough-attachments.zip");};
   $("import").onclick=()=>$("file").click();$("file").onchange=async()=>{
     const file=$("file").files[0];if(!file)return;
     try{const incoming=checked(await BoughPack.read(file));config=incoming;save();refresh();tell("已载入配置");}catch(e){tell("导入失败 · "+e.message);}finally{$("file").value="";}

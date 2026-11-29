@@ -1,13 +1,17 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.Identifier;
+import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Desc;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Migrate before SSC resolves forms, avoiding a temporary reset to its default player form. */
 @Mixin(value = PlayerFormComponent.class, remap = false)
@@ -15,6 +19,21 @@ public abstract class FormComponentMigrationMixin {
     @ModifyVariable(method = "readFromNbt", at = @At("HEAD"), argsOnly = true, remap = false)
     private NbtCompound ssca$migrateSavedForms(NbtCompound tag) {
         return FormIdMigration.migrateComponentNbt(tag);
+    }
+
+    @Inject(method = "readFromNbt", at = @At("RETURN"))
+    private void ssca$readBoughPosture(NbtCompound tag, CallbackInfo ci) {
+        if (tag.getBoolean(BoughForm.PRONE_TAG)) BoughForm.restoreProne((PlayerFormComponent)(Object)this);
+    }
+
+    @Inject(method = "writeToNbt", at = @At("RETURN"))
+    private void ssca$writeBoughPosture(NbtCompound tag, CallbackInfo ci) {
+        var component = (PlayerFormComponent)(Object)this;
+        if (component.nowForm instanceof BoughForm && component.nowForm.getBodyType() == PlayerFormBodyType.FERAL) {
+            tag.putBoolean(BoughForm.PRONE_TAG, true);
+        } else {
+            tag.remove(BoughForm.PRONE_TAG);
+        }
     }
 
     @ModifyVariable(target = {@Desc(value = "setForm", args = Identifier.class),

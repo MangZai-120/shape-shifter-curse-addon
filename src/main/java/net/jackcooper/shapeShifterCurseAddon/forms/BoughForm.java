@@ -1,0 +1,93 @@
+package net.jackcooper.shapeShifterCurseAddon.forms;
+
+import io.github.apace100.apoli.component.PowerHolderComponent;
+import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
+import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
+import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
+
+/** SSC asks for body type without a player argument. Both posture profiles share the one registered form ID. */
+public final class BoughForm extends NormalForm {
+    public static final Identifier ID = new Identifier("ssc_addon", "bough");
+    public static final String PRONE_TAG = "sscaBoughProne";
+    private static final Identifier POWER_SOURCE = new Identifier("ssc_addon", "bough_stance");
+    private static final Identifier STANDING_SPEED = new Identifier("ssc_addon", "bough_upright_speed");
+    private static final Identifier PRONE_SPEED = new Identifier("ssc_addon", "bough_feral_speed");
+    private static final Identifier PRONE_WEAPONS = new Identifier("ssc_addon", "bough_feral_weapons");
+    private static final Identifier BEAST_TAG = new Identifier("shape-shifter-curse", "beast_form_tag");
+    private static final BoughForm STANDING = new BoughForm(false);
+    private static final BoughForm PRONE = new BoughForm(true);
+
+    private BoughForm(boolean prone) {
+        super(ID);
+        formFlag(FormUtils.NoInstinct, FormUtils.NoCursedMoonEffect, FormUtils.FinalForm, FormUtils.InhibitorImmune);
+        bodyType(prone ? PlayerFormBodyType.FERAL : PlayerFormBodyType.NORMAL);
+        applyScaleFunc(prone ? NORMAL_SCALE_FUNC_BUILDER.apply(1f, 0.6f) : RESET_SCALE_FUNC);
+    }
+
+    public static void register() {
+        RegPlayerForms.registerPlayerForm(STANDING);
+        var group = new NormalGroup(new Identifier("ssc_addon", "group_bough"));
+        group.registerForm(4, 1, STANDING);
+        PRONE.setFormGroup(group, 4);
+        RegPlayerForms.registerPlayerFormGroup(group);
+        SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
+            if (previous instanceof BoughForm && !(current instanceof BoughForm)) removeStancePowers(player);
+        });
+    }
+
+    public static boolean isProne(PlayerEntity player) {
+        return FormUtils.getPlayerForm(player) == PRONE;
+    }
+
+    public static boolean isStanding(PlayerEntity player) {
+        return FormUtils.getPlayerForm(player) == STANDING;
+    }
+
+    public static void restoreProne(PlayerFormComponent component) {
+        // SSC already restored the canonical ID. Recover its saved posture without initiating a form change.
+        if (ID.equals(component.nowFormID)) component.nowForm = PRONE;
+    }
+
+    public static void setProne(ServerPlayerEntity player, boolean prone) {
+        var component = PlayerFormComponent.COMPONENT.get(player);
+        var next = prone ? PRONE : STANDING;
+        if (!ID.equals(component.nowFormID) || component.nowForm == next) return;
+        component.setForm(next);
+        if (component.nowForm != next) return;
+        next.applyScale(player);
+        next.afterApplyLayer(player);
+        component.sync();
+    }
+
+    @Override public void afterApplyLayer(PlayerEntity player) {
+        if (!(player instanceof ServerPlayerEntity)) return;
+        var powers = PowerHolderComponent.KEY.get(player);
+        boolean changed = setPower(powers, STANDING_SPEED, this == STANDING);
+        changed |= setPower(powers, PRONE_SPEED, this == PRONE);
+        changed |= setPower(powers, PRONE_WEAPONS, this == PRONE);
+        changed |= setPower(powers, BEAST_TAG, this == PRONE);
+        if (changed) PowerHolderComponent.sync(player);
+    }
+
+    private static boolean setPower(PowerHolderComponent powers, Identifier id, boolean enabled) {
+        if (!PowerTypeRegistry.contains(id)) return false;
+        var type = PowerTypeRegistry.get(id);
+        if (enabled == powers.hasPower(type, POWER_SOURCE)) return false;
+        if (enabled) powers.addPower(type, POWER_SOURCE);
+        else powers.removePower(type, POWER_SOURCE);
+        return true;
+    }
+
+    private static void removeStancePowers(PlayerEntity player) {
+        if (player instanceof ServerPlayerEntity && PowerHolderComponent.KEY.get(player).removeAllPowersFromSource(POWER_SOURCE) > 0)
+            PowerHolderComponent.sync(player);
+    }
+}

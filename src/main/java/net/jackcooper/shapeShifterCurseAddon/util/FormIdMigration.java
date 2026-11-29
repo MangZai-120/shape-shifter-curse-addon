@@ -46,6 +46,8 @@ public final class FormIdMigration {
         });
         // Prefer the newest representation when a partially migrated color save contains both.
         Map<Identifier, Identifier> saved = new LinkedHashMap<>(aliases);
+        saved.put(new Identifier("ssc_addon", "bough_feral"), new Identifier("ssc_addon", "bough"));
+        paths.put("bough_feral", "bough");
         for (Identifier id : List.of(FormIdentifiers.SHEEP_FORM, FormIdentifiers.AXOLOTL_SP,
                 FormIdentifiers.UPGRADE_AXOLOTL, FormIdentifiers.AXOLOTL_FLUORESCENT, FormIdentifiers.AXOLOTL_ALING,
                 FormIdentifiers.FAMILIAR_FOX_SP, FormIdentifiers.UPGRADE_FAMILIAR_FOX, FormIdentifiers.FAMILIAR_FOX_RED,
@@ -109,6 +111,13 @@ public final class FormIdMigration {
     /** Copy on change: callers may also retain the original save or packet for another consumer. */
     public static NbtCompound migrateComponentNbt(NbtCompound source) {
         NbtCompound result = source;
+        // SSC gives its oldest currentForm field precedence when both representations are present.
+        String current = source.contains("currentForm", NbtElement.STRING_TYPE) ? source.getString("currentForm")
+                : source.getBoolean("no_form_id") ? "" : source.getString("nowFormID");
+        if ("ssc_addon:bough_feral".equals(current)) {
+            result = source.copy();
+            result.putBoolean(net.jackcooper.shapeShifterCurseAddon.forms.BoughForm.PRONE_TAG, true);
+        }
         for (String key : COMPONENT_FIELDS) {
             if (!source.contains(key, NbtElement.STRING_TYPE)) continue;
             String oldId = source.getString(key);

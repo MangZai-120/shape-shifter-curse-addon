@@ -12,7 +12,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.registry.RegistryKeys;
@@ -33,6 +33,7 @@ public final class FormCameraClientProbe {
     private static volatile Throwable failure;
     private static volatile boolean ready;
     private static boolean starting, finished, submitted, sampling, sheep;
+    private static boolean boughProne;
     private static int ticks, index, pose, scaleIndex;
     private static final boolean VERIFY=Boolean.getBoolean("ssca.camera.verify");
     private static final float[] SCALES=VERIFY ? new float[]{1,0.5f,0.25f} : new float[]{1};
@@ -67,6 +68,7 @@ public final class FormCameraClientProbe {
             var p=mc.getServer().getPlayerManager().getPlayerList().get(0);
             p.clearStatusEffects();p.setSneaking(pose==1);
             FormUtils._setForm(p,RegPlayerForms.getPlayerForm(forms.get(index)));
+            if (boughProne) BoughForm.setProne(p,true);
             ScaleTypes.BASE.getScaleData(p).setScale(SCALES[scaleIndex]);
             sheep=forms.get(index).equals(FormIdentifiers.SHEEP_FORM);
             if(sheep)p.addStatusEffect(new StatusEffectInstance(SscAddon.SHEEP_FORM,20000));
@@ -84,7 +86,7 @@ public final class FormCameraClientProbe {
             mc.getEntityRenderDispatcher().render(p,0,0,0,0,1,new MatrixStack(), layer -> DISCARD,15728880);
         } finally { sampling=false; }
         var id = forms.get(index);
-        boolean bough = id.equals(BoughStance.UPRIGHT) || id.equals(BoughStance.FERAL);
+        boolean bough = id.equals(BoughForm.ID);
         if(!bough && eyes.vertices==0) throw new AssertionError("no rendered eye vertices: "+id);
         // Blink animation flattens the mesh around its lower edge. Measure an open-eye frame.
         if(!bough && !sheep && eyes.maxY-eyes.minY < 0.08*ScaleTypes.HEIGHT.getScaleData(p).getScale()) return false;
@@ -92,7 +94,9 @@ public final class FormCameraClientProbe {
         double expectedEye;
         if(bough) {
             // Bough has a textured face without an eyeRoot mesh. Use its authored face anchor.
-            double facePixels = id.equals(BoughStance.UPRIGHT) && pose==0 ? 28.5 : 17.5;
+            if (BoughForm.isProne(p) != boughProne) throw new AssertionError("Bough posture sync");
+            row.put("posture", boughProne ? "prone" : "upright");
+            double facePixels = BoughForm.isStanding(p) && pose==0 ? 28.5 : 17.5;
             expectedEye = facePixels / 16 * 0.9375 * SCALES[scaleIndex];
         } else {
             double eye=(eyes.minY+eyes.maxY)/2+(sheep ? (eyes.maxY-eyes.minY)/12 : 0);
@@ -128,7 +132,8 @@ public final class FormCameraClientProbe {
             if(Math.abs(cameraHeight-expectedEye)>tolerance)throw new AssertionError("actual camera mismatch "+row);
             if(scaleIndex==0 && pose==0) {
                 Files.createDirectories(Path.of("screenshots"));
-                try(var frame=ScreenshotRecorder.takeScreenshot(mc.getFramebuffer())) {frame.writeTo(Path.of("screenshots",forms.get(index).getPath()+".png"));}
+                String file = forms.get(index).getPath() + (boughProne ? "-prone" : "") + ".png";
+                try(var frame=ScreenshotRecorder.takeScreenshot(mc.getFramebuffer())) {frame.writeTo(Path.of("screenshots",file));}
             }
         }
         return true;
@@ -165,7 +170,14 @@ public final class FormCameraClientProbe {
                 return;
             }
             if(!sample(mc))return;
-            if(++pose==2) {pose=0;if(++scaleIndex==SCALES.length){scaleIndex=0;index++;}}
+            if (++pose==2) {
+                pose=0;
+                if (++scaleIndex==SCALES.length) {
+                    scaleIndex=0;
+                    boughProne=forms.get(index).equals(BoughForm.ID) && !boughProne;
+                    if (!boughProne) index++;
+                }
+            }
             if(index<forms.size())prepare(mc);
             else {finished=true;Files.writeString(Path.of("camera-complete.json"),"{\"completed\":true,\"rows\":"+results.size()+"}");mc.options.sneakKey.setPressed(false);System.out.println("CAMERA_AUDIT_COMPLETE rows="+results.size());mc.scheduleStop();}
         } catch(Throwable e) {fail(e);} });

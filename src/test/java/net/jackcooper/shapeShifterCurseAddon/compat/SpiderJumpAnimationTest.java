@@ -10,6 +10,7 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.jackcooper.shapeShifterCurseAddon.forms.Form_SpiderMoonWeaver;
 import net.jackcooper.shapeShifterCurseAddon.forms.Form_SpiderSalticidae;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.Identifier;
@@ -209,6 +210,7 @@ public final class SpiderJumpAnimationTest {
         @Override public boolean isCrawling() { return false; }
         @Override public boolean isSprinting() { return false; }
         @Override public boolean isSneaking() { return false; }
+        @Override public EntityPose getPose() { return EntityPose.STANDING; }
         @Override public boolean isOnGround() { return false; }
         @Override public net.minecraft.entity.player.PlayerAbilities getAbilities() {
             return new net.minecraft.entity.player.PlayerAbilities();

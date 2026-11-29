@@ -168,7 +168,7 @@
     ],
     "client": [
         "client.BoughAttackInputMixin",
-        "client.BoughSwimmingPoseMixin",
+        "client.BoughTravelPoseMixin",
         "client.BoughHeldItemsMixin",
         "client.BoughHandOffsetMixin",
         "client.BoughArmorOffsetMixin",

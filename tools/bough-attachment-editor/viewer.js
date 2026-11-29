@@ -64,7 +64,8 @@ window.BoughViewer = (() => {
     const {pose,slot,source,transform,leftHanded}=state;
     const hand=["mainhand","offhand"].includes(slot);
     let mesh=source,anchor,mode,left=false;
-    if(!hand) anchor=translate(0,source.originHeight,0);
+    if(state.wings) anchor=translate(...point(sockets.UpBody,[0,9,7]));
+    else if(!hand) anchor=translate(0,source.originHeight,0);
     else if(pose==="feral") {
       const mouth=slot==="mainhand";mode=mouth?"ground":"fixed";
       anchor=mul(sockets[mouth?"bough_mouth_item":"bough_back_item"],scale(...Array(3).fill(mouth?1.25:.8)));
@@ -85,7 +86,21 @@ window.BoughViewer = (() => {
       const side=left?-1:1;
       model=chain(model,translate(tx*side,ty,tz),rx(x),ry(y*side),rz(z*side),scale(...(display.scale||one)));
     }
-    const vertices=[];append(vertices,mesh.quads,model);
+    const vertices=[];
+    if(state.wings) {
+      if(pose==="feral"||state.action==="glide"){
+        const dorsal=Math.atan2(sockets.UpBody[10],sockets.UpBody[9])/rad;
+        const pitch=pose==="feral"?dorsal-(state.action==="glide"?45:0):dorsal+23;
+        model=mul(model,rx(pitch));
+      }
+      // SSC 1.10.0 sets each ModelPart's pitch, yaw and roll. The WebGL mesh is Y-up.
+      let [pitch,yaw,roll]=state.action==="glide"?[20,0,-90]:state.action==="sneak"?[40,5,-45]:[15,0,-15];
+      if(pose==="feral"){pitch+=70;yaw+=45;roll+=70;}
+      for(const [part,side] of [["left",1],["right",-1]]) {
+        const wing=chain(model,translate(side*5,0,0),rz(-side*roll),ry(-side*yaw),rx(pitch));
+        append(vertices,mesh.quads.filter(q=>q.part===part),wing);
+      }
+    } else append(vertices,mesh.quads,model);
     return {vertices,texture:mesh.texture,pivot};
   }
   function create(canvas) {
@@ -103,7 +118,7 @@ window.BoughViewer = (() => {
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     const textures=new Map(),trees={},grid=[];
     for(let n=-80;n<=80;n+=4)for(const p of [[n,-.2,-80],[n,-.2,80],[-80,-.2,n],[80,-.2,n]])grid.push(...p,0,0,1);
-    let pose,model,item,hasAxes=false,yaw=64,pitch=10,zoom=1,pan=[0,0],pointer,frame=0;
+    let pose,model,item,wingView=false,hasAxes=false,yaw=64,pitch=10,zoom=1,pan=[0,0],pointer,frame=0;
     function requestDraw(){if(!frame) frame=requestAnimationFrame(draw);}
     function texture(url) {
       if(textures.has(url)) return textures.get(url);
@@ -133,7 +148,11 @@ window.BoughViewer = (() => {
         batch([...point(item.pivot,zero),0,0,1,...point(item.pivot,axis),0,0,1],null,gl.LINES,[[.82,.15,.14,1],[.1,.55,.16,1],[.05,.36,.83,1]][i]);}gl.enable(gl.DEPTH_TEST);}
     }
     function set(state) {
-      if(pose!==state.pose){pose=state.pose;if(!trees[pose]) {
+      if(state.wings!==wingView){wingView=state.wings;reset();}
+      let clip=state.pose;
+      if(state.wings && state.action==="glide")clip="glide";
+      if(state.wings && state.action==="sneak")clip=state.pose==="feral"?"sitting":"sneak";
+      if(pose!==clip){pose=clip;if(!trees[pose]) {
         const m=tree(pose),min=[Infinity,Infinity,Infinity],max=negate(min);
         for(let i=0;i<m.mesh.length;i+=6)for(let a=0;a<3;a++){min[a]=Math.min(min[a],m.mesh[i+a]);max[a]=Math.max(max[a],m.mesh[i+a]);}
         m.mesh=new Float32Array(m.mesh);m.bounds={min,max};trees[pose]=m;
@@ -141,7 +160,7 @@ window.BoughViewer = (() => {
       item=attachment(state,model.sockets);item.vertices=new Float32Array(item.vertices);requestDraw();
     }
     const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-    function reset(){yaw=64;pitch=10;zoom=1;pan=[0,0];requestDraw();}
+    function reset(){yaw=wingView?145:64;pitch=wingView?18:10;zoom=1;pan=[0,0];requestDraw();}
     canvas.onpointerdown=e=>{canvas.focus();pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
     canvas.onpointermove=e=>{if(!pointer)return;const dx=e.clientX-pointer[0],dy=e.clientY-pointer[1];pointer=[e.clientX,e.clientY];
       if(e.shiftKey||e.buttons===2){pan[0]+=dx*.085/zoom;pan[1]-=dy*.085/zoom;}else{yaw+=dx*.48;pitch=clamp(pitch+dy*.38,-85,85);}requestDraw();};

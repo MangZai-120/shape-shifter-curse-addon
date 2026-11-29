@@ -29,6 +29,7 @@ public final class FormEyeHeights {
     // Upper face in the BB idle and sneak poses, in model pixels before the player renderer scale.
     private static final Profile BOUGH = new Profile(28.5f / 16 * 0.9375f, 17.5f / 16 * 0.9375f);
     private static final float BOUGH_LOW_EYE = 17.5f / 16 * 0.9375f / 0.6f;
+    private static final Profile BOUGH_PRONE = Profile.withSscCrouch(BOUGH_LOW_EYE);
     private static final Profile AXOLOTL = new Profile(1.524375f, 0.419211f / 0.35f);
     private static final Profile FERAL = Profile.withSscCrouch(0.88765625f / 0.6f);
     private static final Profile BAT = new Profile(1.055625f / 0.7f, 0.87203125f / 0.7f);
@@ -38,8 +39,7 @@ public final class FormEyeHeights {
     private static final float SHEEP_EYE = 19.5f / 16 * (1.3f / 1.375f) / (1.235f / 1.62f);
     private static final Profile SHEEP = new Profile(SHEEP_EYE, SHEEP_EYE - 0.125f / (1.235f / 1.62f));
     private static final Map<Identifier, Profile> PROFILES = Map.ofEntries(
-            Map.entry(net.jackcooper.shapeShifterCurseAddon.ability.BoughStance.UPRIGHT, BOUGH),
-            Map.entry(net.jackcooper.shapeShifterCurseAddon.ability.BoughStance.FERAL, Profile.withSscCrouch(BOUGH_LOW_EYE)),
+            Map.entry(BoughForm.ID, BOUGH),
             Map.entry(AXOLOTL_SP, AXOLOTL), Map.entry(UPGRADE_AXOLOTL, AXOLOTL),
             Map.entry(AXOLOTL_FLUORESCENT, AXOLOTL), Map.entry(AXOLOTL_ALING, AXOLOTL),
             Map.entry(FAMILIAR_FOX_SP, FERAL), Map.entry(UPGRADE_FAMILIAR_FOX, FERAL),
@@ -60,6 +60,7 @@ public final class FormEyeHeights {
         var form = FormUtils.getPlayerForm(player);
         if (form == null) return original;
         var profile = PROFILES.get(form.getFormID());
+        if (profile == BOUGH && BoughForm.isProne(player)) profile = BOUGH_PRONE;
         if (profile == null) return original;
         return original * (pose == EntityPose.CROUCHING ? profile.crouching / CROUCHING_EYE : profile.standing / STANDING_EYE);
     }

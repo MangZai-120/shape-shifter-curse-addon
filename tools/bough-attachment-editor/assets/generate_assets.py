@@ -5,7 +5,6 @@ import base64
 import hashlib
 import io
 import json
-import math
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -225,16 +224,8 @@ def make_items(mc):
 
     wings = []
     for left in (True, False):
-        faces = java_box((-10 if left else 0, 0, 0), (10, 20, 2), (22, 0), (64, 32),
-                         dilation=1, mirrored=not left)
-        pitch, roll = math.radians(15), math.radians(15 if left else -15)
-        for face in faces:
-            for vertex in face["vertices"]:
-                x, y, z = vertex
-                y, z = y * math.cos(pitch) - z * math.sin(pitch), y * math.sin(pitch) + z * math.cos(pitch)
-                vertex[:] = [x * math.cos(roll) - y * math.sin(roll) + (5 if left else -5),
-                             x * math.sin(roll) + y * math.cos(roll), z - 2]
-        wings.extend(faces)
+        wings.extend(java_box((-10 if left else 0, 0, 0), (10, 20, 2), (22, 0), (64, 32),
+                              dilation=1, mirrored=not left, part="left" if left else "right"))
     put("elytra", "鞘翅", "item", {"texture": png_url(mc.png("entity/elytra")),
         "quads": wings, "display": mc.display("elytra")}, slot="chest", originHeight=24, held=mc.sprite("elytra"))
 
@@ -276,22 +267,26 @@ def main():
     parser.add_argument("--minecraft", type=Path, default=Path.home() /
                         ".gradle/caches/fabric-loom/1.20.1/minecraft-client.jar")
     parser.add_argument("--html", type=Path, help="Also write a portable single-file offline editor here")
+    parser.add_argument("--elytra", action="store_true", help="Open the portable editor on the elytra")
     args = parser.parse_args()
     names = ["geo/form_bough.geo.json", "textures/form_bough/form_bough.png",
-             "animations/form_bough.animation.json"]
+             "animations/form_bough.animation.json", "bough_attachments.json"]
     if args.addon:
         with ZipFile(args.addon) as jar:
-            geo, skin, anim = [jar.read(ADDON_ASSETS + name) for name in names]
+            geo, skin, anim, defaults = [jar.read(ADDON_ASSETS + name) for name in names]
     else:
-        geo, skin, anim = [(REPO / "src/main/resources" / ADDON_ASSETS / name).read_bytes()
-                           for name in names]
+        geo, skin, anim, defaults = [(REPO / "src/main/resources" / ADDON_ASSETS / name).read_bytes()
+                                    for name in names]
     animations = json.loads(anim)["animations"]
     with ZipFile(args.minecraft) as jar:
         assert json.loads(jar.read("version.json"))["id"] == "1.20.1", args.minecraft
         items = make_items(Vanilla(jar))
     payload = {"geometry": json.loads(geo)["minecraft:geometry"][0], "texture": png_url(skin),
                "poses": {"upright": first_pose(animations["idle"]),
-                         "feral": first_pose(animations["idle_ctrl"])}, "items": items,
+                         "sneak": first_pose(animations["sneak"]),
+                         "feral": first_pose(animations["idle_ctrl"]),
+                         "sitting": first_pose(animations["sit_ctrl"]),
+                         "glide": first_pose(animations["elytra_glide"])}, "items": items, "defaults": json.loads(defaults),
                "source": {"minecraft": "1.20.1", "geoSha256": sha256(geo),
                           "textureSha256": sha256(skin)}}
     js = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -299,6 +294,8 @@ def main():
     if args.html:
         app = HERE.parent
         html = (app / "index.html").read_text("utf-8")
+        if args.elytra:
+            html = html.replace("<body>", '<body data-item="elytra">', 1)
         css = (app / "editor.css").read_text("utf-8")
         html = html.replace('<link rel="stylesheet" href="editor.css">', f"<style>{css}</style>")
         for name in ["assets/bough-assets.js", "pack.js", "viewer.js", "editor.js"]:

@@ -1,8 +1,7 @@
 {
   "powers": [
     "ssc_addon:bough_body",
-    "ssc_addon:bough_diet",
-    "ssc_addon:bough_upright_speed"
+    "ssc_addon:bough_diet"
   ],
   "icon": {
     "item": "minecraft:oak_sapling"

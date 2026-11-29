@@ -55,6 +55,22 @@
           ],
           "scale": 1
         }
+      },
+      "chest": {
+        "minecraft:elytra": {
+          "position": [0, 0, 0],
+          "rotation": [37, 0, 0],
+          "scale": 1
+        }
+      }
+    },
+    "feral": {
+      "chest": {
+        "minecraft:elytra": {
+          "position": [0, 0.5, -1.5],
+          "rotation": [12, 0, 0],
+          "scale": 0.9
+        }
       }
     }
   }

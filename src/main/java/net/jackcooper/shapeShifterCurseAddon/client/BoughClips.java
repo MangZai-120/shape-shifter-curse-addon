@@ -71,6 +71,16 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             }
         }
 
+        void sampleBone(int offset, float seconds, float[] pose) {
+            float t = loop ? Math.max(0, seconds) % length : MathHelper.clamp(seconds, 0, length);
+            for (int i = 0; i < 3; i++) {
+                Track track = tracks[offset / 3 + i];
+                int channel = offset + i * 3;
+                if (track != null) track.sample(t, pose, channel);
+                else Arrays.fill(pose, channel, channel + 3, i == 2 ? 1f : 0f);
+            }
+        }
+
     }
 
     private static final class Track {

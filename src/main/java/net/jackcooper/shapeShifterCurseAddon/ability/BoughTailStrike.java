@@ -1,9 +1,11 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.particle.DefaultParticleType;
 import net.minecraft.registry.Registries;
@@ -21,8 +23,10 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.joml.Intersectiond;
+import org.joml.Vector2d;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class BoughTailStrike {
@@ -32,11 +36,13 @@ public final class BoughTailStrike {
     public static final double SLASH_REACH = 3;
     public static final float HALF_SWEEP = 75;
     private static final double SWEEP_COS = Math.cos(Math.toRadians(HALF_SWEEP));
+    private static final double SWEEP_SIN = Math.sin(Math.toRadians(HALF_SWEEP));
     private static final double HALF_WIDTH = 0.5;
     private static final Vector3d X = new Vector3d(1, 0, 0), Y = new Vector3d(0, 1, 0), Z = new Vector3d(0, 0, 1);
 
     public static final DefaultParticleType THRUST_BLADE = FabricParticleTypes.simple(true);
     public static final DefaultParticleType SWEEP_BLADE = FabricParticleTypes.simple(true);
+    public static final Identifier OWN_TRAIL = new Identifier("ssc_addon", "bough_own_trail");
 
     private BoughTailStrike() {}
 
@@ -57,6 +63,10 @@ public final class BoughTailStrike {
             tangent = Vec3d.fromPolar(0, bodyYaw + side);
         }
         return forward.multiply(.5).add(tangent.normalize().multiply(Math.sqrt(.75)));
+    }
+
+    public static float sweepPitch(float pitch) {
+        return MathHelper.clamp(pitch, -60f, 60f);
     }
 
     private static Vec3d unobstructed(PlayerEntity player, Vec3d start, Vec3d end) {
@@ -119,16 +129,72 @@ public final class BoughTailStrike {
         return !Thrust.aimed(player).targets(player, -1).isEmpty();
     }
 
-    private static boolean inSweep(PlayerEntity player, Box box, Vec3d origin, Vec3d facing, Blade left, Blade right) {
-        Vec3d near = nearest(box, origin);
-        Vec3d offset = near.subtract(origin);
-        if (Math.abs(offset.y) > HALF_WIDTH || offset.horizontalLengthSquared() > SLASH_REACH * SLASH_REACH) return false;
-        // Sweep the one-block-wide blade through the whole fan, including its two outside edges.
-        return (offset.dotProduct(facing) >= SWEEP_COS * offset.horizontalLength()
-                || left.intersects(box) || right.intersects(box)) && visible(player, origin, near);
+    private record Sweep(Vec3d origin, Vec3d forward, Vec3d side, double feetY) {
+        Box bounds() {
+            double rise = forward.y * SLASH_REACH;
+            return new Box(origin.x - SLASH_REACH, feetY + Math.min(0, rise), origin.z - SLASH_REACH,
+                    origin.x + SLASH_REACH, origin.y + HALF_WIDTH + Math.max(0, rise), origin.z + SLASH_REACH).expand(1e-6);
+        }
+
+        // Coordinates in the blade's plane: lateral distance and distance along the pitched forward axis.
+        Vector2d project(double x, double z) {
+            double dx = x - origin.x, dz = z - origin.z;
+            return new Vector2d(dx * side.x + dz * side.z,
+                    (dx * forward.x + dz * forward.z) / forward.horizontalLengthSquared());
+        }
+
+        Vec3d contact(Box box) {
+            double near = 0, far = SLASH_REACH;
+            if (Math.abs(forward.y) < 1e-7) {
+                if (box.maxY < feetY || box.minY > origin.y + HALF_WIDTH) return null;
+            } else {
+                double a = (box.minY - origin.y - HALF_WIDTH) / forward.y;
+                double b = (box.maxY - feetY) / forward.y;
+                near = Math.max(near, Math.min(a, b));
+                far = Math.min(far, Math.max(a, b));
+                if (near > far) return null;
+            }
+            List<Vector2d> area = List.of(project(box.minX, box.minZ), project(box.maxX, box.minZ),
+                    project(box.maxX, box.maxZ), project(box.minX, box.maxZ));
+            area = clip(area, 0, -1, -near);
+            area = clip(area, 0, 1, far);
+            area = clip(area, SWEEP_COS, -SWEEP_SIN, HALF_WIDTH);
+            area = clip(area, -SWEEP_COS, -SWEEP_SIN, HALF_WIDTH);
+            if (area.isEmpty()) return null;
+            // The clipped polygon is entirely in front, so its closest point lies on its perimeter.
+            Vector2d last = area.get(area.size() - 1);
+            double best = Double.POSITIVE_INFINITY, lateral = 0, depth = 0;
+            for (Vector2d p : area) {
+                double dx = p.x - last.x, dy = p.y - last.y, length2 = dx * dx + dy * dy;
+                double t = length2 == 0 ? 0 : MathHelper.clamp(-(last.x * dx + last.y * dy) / length2, 0, 1);
+                double x = last.x + t * dx, y = last.y + t * dy;
+                double distance = x * x + y * y;
+                if (distance < best) { best = distance; lateral = x; depth = y; }
+                last = p;
+            }
+            if (best > SLASH_REACH * SLASH_REACH) return null;
+            Vec3d hit = origin.add(side.multiply(lateral)).add(forward.multiply(depth));
+            return new Vec3d(hit.x, MathHelper.clamp(hit.y, box.minY, box.maxY), hit.z);
+        }
+
+        // Clip the target footprint against one straight edge of the sweep.
+        private static List<Vector2d> clip(List<Vector2d> points, double x, double y, double limit) {
+            if (points.isEmpty()) return points;
+            List<Vector2d> result = new ArrayList<>(points.size() + 1);
+            Vector2d a = points.get(points.size() - 1);
+            double da = a.x * x + a.y * y - limit;
+            for (Vector2d b : points) {
+                double db = b.x * x + b.y * y - limit;
+                if ((da <= 0) != (db <= 0)) result.add(a.lerp(b, da / (da - db), new Vector2d()));
+                if (db <= 0) result.add(b);
+                a = b;
+                da = db;
+            }
+            return result;
+        }
     }
 
-    static void resolve(ServerPlayerEntity player, int attack, int originalTarget) {
+    static void resolve(ServerPlayerEntity player, int attack, int originalTarget, float sweepPitch) {
         ServerWorld world = player.getServerWorld();
         Vec3d origin = player.getEyePos();
         // Broadcast from the actual contact, even on a miss or in first person with no rendered model.
@@ -141,20 +207,44 @@ public final class BoughTailStrike {
             for (LivingEntity target : thrust.targets(player, originalTarget)) damage(player, target, originalTarget, 8f);
             Vec3d travel = thrust.end.subtract(origin);
             if (travel.lengthSquared() > 1e-4) {
-                world.spawnParticles(THRUST_BLADE, origin.x, origin.y, origin.z, 0, travel.x, travel.y, travel.z, 1);
+                sendTrail(player, attack, origin, travel);
             }
             return;
         }
         float yaw = player.bodyYaw;
-        Vec3d facing = Vec3d.fromPolar(0, yaw);
-        Blade left = Blade.between(origin, Vec3d.fromPolar(0, yaw - HALF_SWEEP), SLASH_REACH);
-        Blade right = Blade.between(origin, Vec3d.fromPolar(0, yaw + HALF_SWEEP), SLASH_REACH);
-        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class,
-                new Box(origin, origin).expand(SLASH_REACH + HALF_WIDTH, HALF_WIDTH + 1e-6, SLASH_REACH + HALF_WIDTH),
+        Vec3d facing = Vec3d.fromPolar(sweepPitch, yaw).normalize();
+        Vec3d side = new Vec3d(facing.z, 0, -facing.x).normalize();
+        Sweep sweep = new Sweep(origin, facing, side, player.getBoundingBox().minY);
+        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, sweep.bounds(),
                 e -> targetable(player, e) && (e.getId() == originalTarget || !player.isTeammate(e)))) {
-            if (inSweep(player, target.getBoundingBox(), origin, facing, left, right)) damage(player, target, originalTarget, 3f);
+            Vec3d contact = sweep.contact(target.getBoundingBox());
+            if (contact != null && visible(player, origin, contact)) damage(player, target, originalTarget, 3f);
         }
-        world.spawnParticles(SWEEP_BLADE, origin.x, origin.y, origin.z, 0, facing.x, attack == 1 ? 1 : -1, facing.z, 1);
+        // The sign selects left/right; its magnitude carries pitch. Level swings retain the old ±1 encoding.
+        sendTrail(player, attack, origin, new Vec3d(facing.x, (attack == 1 ? 1 : -1) * (1 + facing.y), facing.z));
+    }
+
+    private static void sendTrail(ServerPlayerEntity attacker, int attack, Vec3d origin, Vec3d direction) {
+        ServerWorld world = attacker.getServerWorld();
+        var type = attack == 3 ? THRUST_BLADE : SWEEP_BLADE;
+        for (ServerPlayerEntity viewer : world.getPlayers()) {
+            // These clients already started a trail on the identified attacker's animation clock.
+            if (ServerPlayNetworking.canSend(viewer, BoughStance.ANIMATED_TRAIL)) continue;
+            if (viewer == attacker && ServerPlayNetworking.canSend(attacker, OWN_TRAIL)) {
+                var packet = PacketByteBufs.create();
+                packet.writeByte(attack);
+                packet.writeDouble(origin.x);
+                packet.writeDouble(origin.y);
+                packet.writeDouble(origin.z);
+                packet.writeFloat((float)direction.x);
+                packet.writeFloat((float)direction.y);
+                packet.writeFloat((float)direction.z);
+                ServerPlayNetworking.send(attacker, OWN_TRAIL, packet);
+            } else {
+                world.spawnParticles(viewer, type, false, origin.x, origin.y, origin.z, 0,
+                        direction.x, direction.y, direction.z, 1);
+            }
+        }
     }
 
     private static void damage(ServerPlayerEntity player, LivingEntity target, int originalTarget, float amount) {

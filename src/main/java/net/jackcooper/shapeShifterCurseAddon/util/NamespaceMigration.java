@@ -31,11 +31,20 @@ public final class NamespaceMigration {
         return registeredId(saved, PowerTypeRegistry::contains);
     }
 
-    private static String sourceId(String saved) {
+    private static String originId(String saved) {
+        return saved.equals("ssc_addon:form_bough_feral") ? "ssc_addon:form_bough" : registeredId(saved, OriginRegistry::contains);
+    }
+
+    private static final Set<String> BOUGH_POSTURE_POWERS = Set.of("ssc_addon:bough_upright_speed",
+            "ssc_addon:bough_feral_speed", "ssc_addon:bough_feral_weapons", "shape-shifter-curse:beast_form_tag");
+
+    private static String sourceId(String saved, String power) {
+        if ((saved.equals("ssc_addon:form_bough") || saved.equals("ssc_addon:form_bough_feral")) && BOUGH_POSTURE_POWERS.contains(power))
+            return "ssc_addon:bough_stance";
         if (saved.equals("my_addon:snow_fox_talents") && !OriginRegistry.contains(new Identifier(saved))) {
             return "ssc_addon:snow_fox_talents";
         }
-        return registeredId(saved, OriginRegistry::contains);
+        return originId(saved);
     }
 
     /** Apoli stores equipment powers separately from an entity's grants. Preserve slot, flags and item data. */
@@ -69,7 +78,7 @@ public final class NamespaceMigration {
             NbtList changedSources = null;
             for (int j = 0; j < sources.size(); j++) {
                 String old = sources.getString(j);
-                String current = sourceId(old);
+                String current = sourceId(old, type);
                 if (!old.equals(current)) {
                     if (changedSources == null) changedSources = sources.copy();
                     changedSources.set(j, NbtString.of(current));
@@ -121,7 +130,7 @@ public final class NamespaceMigration {
     public static NbtCompound origins(NbtCompound tag) {
         NbtCompound result = powers(tag); // Older Origins versions stored their power data here too.
         String old = tag.getString("Origin");
-        String migrated = registeredId(old, OriginRegistry::contains);
+        String migrated = originId(old);
         if (!old.equals(migrated)) {
             if (result == tag) result = tag.copy();
             result.putString("Origin", migrated);
@@ -130,7 +139,7 @@ public final class NamespaceMigration {
         for (int i = layers.size() - 1; i >= 0; i--) {
             NbtCompound entry = layers.getCompound(i);
             String oldOrigin = entry.getString("Origin"), oldLayer = entry.getString("Layer");
-            String origin = registeredId(oldOrigin, OriginRegistry::contains);
+            String origin = originId(oldOrigin);
             String layer = registeredId(oldLayer, NamespaceMigration::hasLayer);
             boolean renamedLayer = !layer.equals(oldLayer);
             if (!renamedLayer && origin.equals(oldOrigin)) continue;

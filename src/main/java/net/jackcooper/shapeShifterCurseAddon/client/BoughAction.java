@@ -51,12 +51,14 @@ enum BoughAction {
 
     boolean isHand() { return kind == Kind.HAND; }
 
+    boolean isTailStrike() { return kind == Kind.TAIL; }
+
     boolean isBlock() { return kind == Kind.BLOCK; }
 
     float firstContact() { return contacts[0]; }
 
     float nextContact(float age, float previous, float length) {
-        float loopStart = (float) Math.floor(age / length) * length;
+        float loopStart = (float) Math.floor(Math.max(age, previous) / length) * length;
         for (float contact : contacts) {
             float time = loopStart + contact;
             if (time >= age && time > previous) return time;
@@ -64,7 +66,7 @@ enum BoughAction {
         return loopStart + length + firstContact();
     }
 
-    void playBlockSound(ClientWorld world, Vec3d pos) {
+    static void playBlockSound(ClientWorld world, Vec3d pos) {
         play(world, pos, SoundEvents.BLOCK_ANVIL_PLACE, 0.4875f);
         play(world, pos, SoundEvents.ITEM_SHIELD_BLOCK, 1f);
     }
