@@ -3,6 +3,8 @@
   "order": 0,
   "enabled": true,
   "origins": [
+    "ssc_addon:form_bough",
+    "ssc_addon:form_bough_feral",
     "ssc_addon:form_familiar_fox_sp",
     "ssc_addon:form_upgrade_familiar_fox",
     "ssc_addon:form_familiar_fox_red",

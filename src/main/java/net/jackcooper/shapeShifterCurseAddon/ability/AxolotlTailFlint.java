@@ -6,6 +6,7 @@ import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.player.PlayerEntity;
@@ -110,7 +111,7 @@ public final class AxolotlTailFlint implements AutoSyncedComponent {
                 state.panicUntil = until;
                 player.setOnFireFor(3);
                 state.selfIgnited = player.getFireTicks() > 0;
-                player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_FLINTANDSTEEL_USE,
+                AddonSoundRange.play(player.getWorld(), null, player.getBlockPos(), SoundEvents.ITEM_FLINTANDSTEEL_USE,
                         player.getSoundCategory(), 1.0F, 1.0F);
                 player.emitGameEvent(GameEvent.ITEM_INTERACT_FINISH);
                 player.incrementStat(Stats.USED.getOrCreateStat(Items.FLINT_AND_STEEL));

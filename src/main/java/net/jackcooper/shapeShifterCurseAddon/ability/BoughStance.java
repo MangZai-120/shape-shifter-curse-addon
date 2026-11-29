@@ -1,0 +1,281 @@
+package net.jackcooper.shapeShifterCurseAddon.ability;
+
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.world.World;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.projectile.ProjectileUtil;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import net.jackcooper.shapeShifterCurseAddon.mixin.entity.BoughProjectileAccessor;
+import net.jackcooper.shapeShifterCurseAddon.mixin.entity.PersistentProjectileGroundAccessor;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+public final class BoughStance {
+    public static final Identifier UPRIGHT = new Identifier("ssc_addon", "bough");
+    public static final Identifier FERAL = new Identifier("ssc_addon", "bough_feral");
+    public static final Identifier TOGGLE = new Identifier("ssc_addon", "bough_toggle");
+    public static final Identifier MISS = new Identifier("ssc_addon", "bough_tail_miss");
+    public static final Identifier ANIMATE = new Identifier("ssc_addon", "bough_tail_attack");
+
+    public static final Identifier HAND_SWING = new Identifier("ssc_addon", "bough_hand_swing");
+    public static final int HAND_1 = 8, HAND_2 = 9, HAND_3 = 10;
+    private static final int RAPID_CLICK_GAP = 2;
+    private static final int RAPID_HAND_ANIMATION_TICKS = 14;
+
+    public static final int TAIL_BLOCK_FRONT = 4;
+    public static final int TAIL_BLOCK_RIGHT = 5;
+    public static final int TAIL_BLOCK_LEFT = 6;
+    public static final int TAIL_BLOCK_BACK = 7;
+    private static final double BLOCK_RADIUS = 3.0;
+    private static final int BLOCK_INTERVAL_TICKS = 6;
+
+    public static final int CHARGE_TICKS = 30;
+    // Minecraft accepts inputs on whole ticks. 17 is the first tick at or after 0.83 seconds.
+    public static final int SLASH_RECOVERY_TICKS = 17;
+
+    // Keys follow the lifetime of the server player, including respawn and reconnect.
+    private static final Map<PlayerEntity, CombatState> states = new WeakHashMap<>();
+    private static final class CombatState {
+        int lastSwing = -1;
+        int nextAttack;
+        long nextBlock;
+        int lastToggle = -5;
+        boolean secondSlash;
+        int lastHandClick = -100, quickIntervals, nextRapidAnimation;
+        boolean secondHand;
+        int pendingAttack, originalTarget;
+        long impactTick;
+        RegistryKey<World> attackWorld;
+        LivingEntity impactTarget;
+        float impactDamage;
+    }
+
+    private BoughStance() {}
+
+    public static boolean isFeral(PlayerEntity player) {
+        var form = FormUtils.getPlayerForm(player);
+        return form != null && FERAL.equals(form.getFormID());
+    }
+
+    public static boolean hasTailAttack(PlayerEntity player) {
+        return player.getMainHandStack().isEmpty() && isFeral(player);
+    }
+
+    public static boolean isBough(PlayerEntity player) {
+        var form = FormUtils.getPlayerForm(player);
+        if (form == null) return false;
+        Identifier id = form.getFormID();
+        return UPRIGHT.equals(id) || FERAL.equals(id);
+    }
+
+    public static void register() {
+        BoughTailStrike.registerParticles();
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register(BoughWoodFood::copyOnRespawn);
+        ServerPlayNetworking.registerGlobalReceiver(TOGGLE, (server, player, handler, buf, sender) ->
+                server.execute(() -> {
+                    if (!canAct(player) || !isBough(player)) return;
+                    CombatState state = states.computeIfAbsent(player, ignored -> new CombatState());
+                    if (player.age - state.lastToggle < 4) return;
+                    var next = FormUtils.getForm(isFeral(player) ? UPRIGHT : FERAL);
+                    if (next == null) return;
+                    // A stance switch preserves the player's SSC transformation history.
+                    FormUtils._loadForm(player, next, false);
+                    state.lastToggle = player.age;
+                    state.secondSlash = false;
+                    state.secondHand = false;
+                    state.lastHandClick = -100;
+                    state.quickIntervals = state.nextRapidAnimation = 0;
+                    state.pendingAttack = 0;
+                }));
+        ServerPlayNetworking.registerGlobalReceiver(HAND_SWING, (server, player, handler, buf, sender) ->
+                server.execute(() -> handSwing(player)));
+        ServerPlayNetworking.registerGlobalReceiver(MISS, (server, player, handler, buf, sender) ->
+                server.execute(() -> beginAttack(player, -1)));
+        ServerTickEvents.END_WORLD_TICK.register(world -> {
+            for (ServerPlayerEntity player : world.getPlayers()) {
+                CombatState state = states.get(player);
+                if (state == null || state.pendingAttack == 0) continue;
+                if (!world.getRegistryKey().equals(state.attackWorld) || !canAct(player) || player.isSleeping() || !hasTailAttack(player)) {
+                    state.pendingAttack = 0;
+                    continue;
+                }
+                if (world.getTime() < state.impactTick) continue;
+                int attack = state.pendingAttack;
+                state.pendingAttack = 0;
+                BoughTailStrike.resolve(player, attack, state.originalTarget);
+            }
+        });
+    }
+
+    private static CombatState state(ServerPlayerEntity player) {
+        return states.computeIfAbsent(player, ignored -> new CombatState());
+    }
+
+    private static boolean canAct(ServerPlayerEntity player) {
+        return player.isAlive() && !player.isSpectator() && !player.isUsingItem()
+                && !AbilityUseGuard.blocked(player);
+    }
+
+    public static boolean isLocked(ServerPlayerEntity player) {
+        CombatState state = state(player);
+        return !canAct(player) || state.pendingAttack != 0 || state.lastSwing == player.age || player.age < state.nextAttack;
+    }
+
+    public static float impactDamage(PlayerEntity player, Entity target) {
+        if (!(player instanceof ServerPlayerEntity serverPlayer)) return 0;
+        CombatState state = states.get(serverPlayer);
+        return state == null || state.impactTarget != target ? 0 : state.impactDamage;
+    }
+
+    static void hitAtContact(ServerPlayerEntity player, LivingEntity target, float damage) {
+        CombatState state = state(player);
+        state.impactTarget = target;
+        state.impactDamage = damage;
+        try {
+            player.attack(target);
+        } finally {
+            state.impactTarget = null;
+            state.impactDamage = 0;
+        }
+    }
+
+    public static void beginAttack(ServerPlayerEntity player, int targetId) {
+        if (!hasTailAttack(player) || player.isSleeping() || isLocked(player)) return;
+        CombatState state = state(player);
+        state.lastSwing = player.age;
+        int attack = 3;
+        if (player.getAttackCooldownProgress(0) < 1f) {
+            attack = state.secondSlash ? 2 : 1;
+            state.secondSlash = !state.secondSlash;
+            state.nextAttack = player.age + SLASH_RECOVERY_TICKS;
+        }
+        state.pendingAttack = attack;
+        state.originalTarget = targetId;
+        state.attackWorld = player.getWorld().getRegistryKey();
+        float contact = attack == 3 ? BoughTailStrike.THRUST_CONTACT : BoughTailStrike.SLASH_CONTACT;
+        state.impactTick = player.getWorld().getTime() + Math.round(contact * 20f);
+        player.resetLastAttackedTicks();
+        sendAnimation(player, attack);
+    }
+
+    public static boolean hasHandAttack(PlayerEntity player) {
+        if (!player.getMainHandStack().isEmpty()) return false;
+        var form = FormUtils.getPlayerForm(player);
+        return form != null && UPRIGHT.equals(form.getFormID());
+    }
+
+    private static void handSwing(ServerPlayerEntity player) {
+        if (!hasHandAttack(player) || !canAct(player) || player.isSleeping()) return;
+        CombatState state = state(player);
+        int gap = player.age - state.lastHandClick;
+        if (gap <= 0) return;
+        state.lastHandClick = player.age;
+        state.quickIntervals = gap <= RAPID_CLICK_GAP ? Math.min(2, state.quickIntervals + 1) : 0;
+        if (state.quickIntervals == 2) {
+            if (player.age >= state.nextRapidAnimation) {
+                sendAnimation(player, HAND_3);
+                state.nextRapidAnimation = player.age + RAPID_HAND_ANIMATION_TICKS;
+            }
+        } else {
+            sendAnimation(player, state.secondHand ? HAND_2 : HAND_1);
+            state.secondHand = !state.secondHand;
+            state.nextRapidAnimation = 0;
+        }
+    }
+
+    private static void sendAnimation(ServerPlayerEntity player, int attack) {
+        PacketByteBuf out = PacketByteBufs.create();
+        out.writeVarInt(player.getId());
+        out.writeByte(attack);
+        for (ServerPlayerEntity viewer : PlayerLookup.tracking(player)) {
+            ServerPlayNetworking.send(viewer, ANIMATE, out);
+        }
+        ServerPlayNetworking.send(player, ANIMATE, out);
+    }
+
+    public static boolean intercept(ServerWorld world, ProjectileEntity projectile) {
+        if (projectile.isRemoved() || world.getPlayers().isEmpty()
+                || projectile instanceof PersistentProjectileEntity arrow && ((PersistentProjectileGroundAccessor) arrow).ssca$isEmbedded()) {
+            return false;
+        }
+        Vec3d start = projectile.getPos();
+        Vec3d velocity = projectile.getVelocity();
+        ServerPlayerEntity defender = null;
+        double firstEntry = Double.POSITIVE_INFINITY;
+        long now = world.getTime();
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            double entry = sphereEntry(start, velocity, player.getBoundingBox().getCenter());
+            if (entry >= firstEntry || !player.isAlive() || player.isSpectator() || player.isSleeping() || !isFeral(player)) continue;
+            CombatState state = states.get(player);
+            if (state != null && now < state.nextBlock) continue;
+            var ownerId = ((BoughProjectileAccessor) projectile).ssca$getShooterUuid();
+            if (ownerId == null && projectile.getOwner() != null) ownerId = projectile.getOwner().getUuid();
+            if (ownerId != null && (player.getUuid().equals(ownerId)
+                    || AllaySPGroupHeal.isInWhitelist(player.getCommandTags(), ownerId)
+                    || WhitelistUtils.isMobWhitelisted(player, ownerId))) continue;
+            defender = player;
+            firstEntry = entry;
+        }
+        if (defender == null) return false;
+        // A fast projectile can cross the sphere in one tick, or hit a wall before reaching it.
+        if (firstEntry > 0) {
+            Vec3d travel = velocity.multiply(firstEntry);
+            Vec3d end = start.add(travel);
+            boolean noClip = projectile instanceof PersistentProjectileEntity arrow && arrow.isNoClip();
+            if (!noClip && world.raycast(new RaycastContext(start, end, RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE, projectile)).getType() != HitResult.Type.MISS) return false;
+            boolean piercing = projectile instanceof PersistentProjectileEntity arrow && arrow.getPierceLevel() > 0;
+            if (!noClip && !piercing && ProjectileUtil.getEntityCollision(world, projectile, start, end,
+                    projectile.getBoundingBox().stretch(travel).expand(1.0),
+                    ((BoughProjectileAccessor) projectile)::ssca$canHit) != null) return false;
+        }
+        CombatState state = state(defender);
+        state.nextBlock = now + BLOCK_INTERVAL_TICKS;
+        state.pendingAttack = 0;
+        projectile.discard();
+        Vec3d contact = start.add(velocity.multiply(firstEntry)).subtract(defender.getBoundingBox().getCenter());
+        sendAnimation(defender, blockDirection(defender.bodyYaw, contact, velocity));
+        return true;
+    }
+
+    private static int blockDirection(float bodyYaw, Vec3d contact, Vec3d velocity) {
+        // A projectile directly overhead has no horizontal bearing. Use its incoming path if possible.
+        Vec3d bearing = contact.horizontalLengthSquared() > 1.0e-8 ? contact : velocity.negate();
+        double yaw = Math.toRadians(bodyYaw);
+        double sin = Math.sin(yaw), cos = Math.cos(yaw);
+        double forward = bearing.z * cos - bearing.x * sin;
+        double right = -bearing.x * cos - bearing.z * sin;
+        if (Math.abs(forward) >= Math.abs(right)) return forward >= 0 ? TAIL_BLOCK_FRONT : TAIL_BLOCK_BACK;
+        return right >= 0 ? TAIL_BLOCK_RIGHT : TAIL_BLOCK_LEFT;
+    }
+
+    private static double sphereEntry(Vec3d start, Vec3d velocity, Vec3d center) {
+        double dx = start.x - center.x, dy = start.y - center.y, dz = start.z - center.z;
+        double outside = dx * dx + dy * dy + dz * dz - BLOCK_RADIUS * BLOCK_RADIUS;
+        if (outside <= 0) return 0;
+        double approach = -(dx * velocity.x + dy * velocity.y + dz * velocity.z);
+        if (approach <= 0) return Double.POSITIVE_INFINITY;
+        double discriminant = approach * approach - velocity.lengthSquared() * outside;
+        if (discriminant < 0) return Double.POSITIVE_INFINITY;
+        double entry = outside / (approach + Math.sqrt(discriminant));
+        return entry <= 1 ? entry : Double.POSITIVE_INFINITY;
+    }
+}

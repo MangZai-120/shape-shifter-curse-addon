@@ -12,6 +12,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.registry.RegistryKeys;
@@ -21,6 +22,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.gen.*;
 import net.minecraft.world.level.LevelInfo;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import virtuoel.pehkui.api.ScaleTypes;
 
@@ -34,7 +36,7 @@ public final class FormCameraClientProbe {
     private static int ticks, index, pose, scaleIndex;
     private static final boolean VERIFY=Boolean.getBoolean("ssca.camera.verify");
     private static final float[] SCALES=VERIFY ? new float[]{1,0.5f,0.25f} : new float[]{1};
-    private static double serverEye;
+    private static double serverEye, standingAnchor;
     private static final Bounds eyes = new Bounds();
     private static final VertexConsumer DISCARD = new Bounds();
     private static final long START = System.nanoTime();
@@ -81,11 +83,27 @@ public final class FormCameraClientProbe {
         try {
             mc.getEntityRenderDispatcher().render(p,0,0,0,0,1,new MatrixStack(), layer -> DISCARD,15728880);
         } finally { sampling=false; }
-        if(eyes.vertices==0) throw new AssertionError("no rendered eye vertices: "+forms.get(index));
+        var id = forms.get(index);
+        boolean bough = id.equals(BoughStance.UPRIGHT) || id.equals(BoughStance.FERAL);
+        if(!bough && eyes.vertices==0) throw new AssertionError("no rendered eye vertices: "+id);
         // Blink animation flattens the mesh around its lower edge. Measure an open-eye frame.
-        if(!sheep && eyes.maxY-eyes.minY < 0.08*ScaleTypes.HEIGHT.getScaleData(p).getScale()) return false;
+        if(!bough && !sheep && eyes.maxY-eyes.minY < 0.08*ScaleTypes.HEIGHT.getScaleData(p).getScale()) return false;
         var row=new LinkedHashMap<String,Object>();
-        double eye=(eyes.minY+eyes.maxY)/2+(sheep ? (eyes.maxY-eyes.minY)/12 : 0);
+        double expectedEye;
+        if(bough) {
+            // Bough has a textured face without an eyeRoot mesh. Use its authored face anchor.
+            double facePixels = id.equals(BoughStance.UPRIGHT) && pose==0 ? 28.5 : 17.5;
+            expectedEye = facePixels / 16 * 0.9375 * SCALES[scaleIndex];
+        } else {
+            double eye=(eyes.minY+eyes.maxY)/2+(sheep ? (eyes.maxY-eyes.minY)/12 : 0);
+            row.put("model_eye",eye);row.put("model_eye_min",eyes.minY);row.put("model_eye_max",eyes.maxY);
+            row.put("eye_error",p.getStandingEyeHeight()-eye);
+            expectedEye=eye;
+        }
+        if(pose==0) standingAnchor=expectedEye;
+        else if(FormUtils.getPlayerForm(p).getBodyType()==PlayerFormBodyType.FERAL) {
+            expectedEye=standingAnchor * (1.27 / 1.62);
+        }
         var camera=new Camera();
         camera.update(mc.world,p,false,false,1);
         for(int i=0;i<30;i++)camera.updateEyeHeight();
@@ -96,9 +114,8 @@ public final class FormCameraClientProbe {
         row.put("body_type",FormUtils.getPlayerForm(p).getBodyType().toString());
         row.put("entity_pose",p.getPose().toString());row.put("sneaking",p.isSneaking());
         row.put("render_offset",mc.getEntityRenderDispatcher().getRenderer(p).getPositionOffset(p,1).toString());
-        row.put("vertices",eyes.vertices);row.put("model_eye",eye);row.put("model_eye_min",eyes.minY);row.put("model_eye_max",eyes.maxY);
+        row.put("vertices",eyes.vertices);row.put("expected_eye",expectedEye);
         row.put("client_eye",p.getStandingEyeHeight());row.put("server_eye",serverEye);
-        row.put("eye_error",p.getStandingEyeHeight()-eye);
         row.put("height",ScaleTypes.HEIGHT.getScaleData(p).getScale());
         row.put("eye_base",ScaleTypes.EYE_HEIGHT.getScaleData(p).getBaseScale());
         row.put("hitbox",p.getHeight());results.add(row);
@@ -106,9 +123,9 @@ public final class FormCameraClientProbe {
         System.out.println("CAMERA_SAMPLE "+row);
         if(VERIFY) {
             double tolerance=0.003*SCALES[scaleIndex];
-            if(Math.abs(p.getStandingEyeHeight()-eye)>tolerance)throw new AssertionError("model eye mismatch "+row);
-            if(Math.abs(serverEye-eye)>tolerance)throw new AssertionError("server eye mismatch "+row);
-            if(Math.abs(cameraHeight-eye)>tolerance)throw new AssertionError("actual camera mismatch "+row);
+            if(Math.abs(p.getStandingEyeHeight()-expectedEye)>tolerance)throw new AssertionError("client eye mismatch "+row);
+            if(Math.abs(serverEye-expectedEye)>tolerance)throw new AssertionError("server eye mismatch "+row);
+            if(Math.abs(cameraHeight-expectedEye)>tolerance)throw new AssertionError("actual camera mismatch "+row);
             if(scaleIndex==0 && pose==0) {
                 Files.createDirectories(Path.of("screenshots"));
                 try(var frame=ScreenshotRecorder.takeScreenshot(mc.getFramebuffer())) {frame.writeTo(Path.of("screenshots",forms.get(index).getPath()+".png"));}

@@ -32,7 +32,8 @@ public final class FrostArmorState {
         var parasitic = entity instanceof net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionAccess access
                 ? access.ssca$parasiticAbsorption() : null;
         float frost = entity instanceof FrostArmorAccess access ? access.ssca$frostArmor().remaining() : 0;
-        float protectedAmount = frost + (parasitic == null ? 0 : parasitic.remaining());
+        float wood = entity instanceof net.jackcooper.shapeShifterCurseAddon.ability.BoughFoodAccess access ? access.ssca$woodHearts() : 0;
+        float protectedAmount = frost + wood + (parasitic == null ? 0 : parasitic.remaining());
         float target = Math.max(protectedAmount, Math.max(0, requested));
         Runnable update = () -> {
             if (entity instanceof FrostArmorAccess access) access.ssca$frostArmor().removeOther(target, setter);

@@ -1,0 +1,15 @@
+{
+  "powers": [
+    "ssc_addon:bough_body",
+    "ssc_addon:bough_diet",
+    "ssc_addon:bough_upright_speed"
+  ],
+  "icon": {
+    "item": "minecraft:oak_sapling"
+  },
+  "order": 12,
+  "impact": 0,
+  "unchoosable": true,
+  "name": "origin.ssc_addon.form_bough.name",
+  "description": "origin.ssc_addon.form_bough.description"
+}

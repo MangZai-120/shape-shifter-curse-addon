@@ -1,0 +1,78 @@
+package net.jackcooper.shapeShifterCurseAddon.client;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
+import net.minecraft.util.Hand;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.hit.HitResult;
+import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
+
+public final class BoughClient {
+    private static boolean primaryDown;
+    private static PlayerEntity lastAttacker;
+    private static int nextTailAttack;
+
+    private BoughClient() {}
+
+    public static void register() {
+        BoughBladeParticle.register();
+        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
+                .registerReloadListener(BoughClips.INSTANCE);
+        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
+                .registerReloadListener(BoughAttachments.INSTANCE);
+        FormRenderUtils.register_MAS(BoughStance.UPRIGHT, BoughAnimation::new);
+        WorldRenderEvents.START.register(context -> BoughAnimation.playDueSounds(context.world(), context.tickDelta()));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.world != null && !client.isPaused()) BoughAnimation.playDueSounds(client.world, 0f);
+            boolean down = client.player != null && BoughStance.isBough(client.player)
+                    && SscAddonKeybindings.getPrimaryKey().isPressed();
+            if (down && !primaryDown) ClientPlayNetworking.send(BoughStance.TOGGLE, PacketByteBufs.empty());
+            primaryDown = down;
+        });
+        ClientPlayNetworking.registerGlobalReceiver(BoughStance.ANIMATE, (client, handler, buf, sender) -> {
+            int id = buf.readVarInt();
+            int attack = buf.readUnsignedByte();
+            client.execute(() -> {
+                if (client.world != null && client.world.getEntityById(id) instanceof PlayerEntity player
+                        && attack >= 1 && attack <= BoughStance.HAND_3) BoughAnimation.attack(player, attack);
+            });
+        });
+    }
+
+    public static void handAttackInput(MinecraftClient client) {
+        var player = client.player;
+        if (player != null && !player.isSpectator() && !player.isUsingItem() && BoughStance.hasHandAttack(player)
+                && client.crosshairTarget != null && client.crosshairTarget.getType() != HitResult.Type.BLOCK) {
+            ClientPlayNetworking.send(BoughStance.HAND_SWING, PacketByteBufs.empty());
+        }
+    }
+
+    // Leave target selection and the actual hit to Minecraft, including Fabric's attack callbacks.
+    public static boolean blocksAttack(MinecraftClient client) {
+        if (client.player == null || client.player.isSpectator() || !BoughStance.hasTailAttack(client.player)
+                || client.interactionManager == null || client.interactionManager.isBreakingBlock()
+                || client.player.isRiding() || client.player.isUsingItem()) return false;
+        HitResult target = client.crosshairTarget;
+        if (target == null) return false;
+        boolean beyondVanillaReach = target.getType() == HitResult.Type.BLOCK;
+        if (beyondVanillaReach && (client.player.getAttackCooldownProgress(0) < 1f || !BoughTailStrike.hasThrustTarget(client.player))) return false;
+        if (lastAttacker == client.player && client.player.age < nextTailAttack) return true;
+        lastAttacker = client.player;
+        nextTailAttack = client.player.age + (client.player.getAttackCooldownProgress(0) < 1
+                ? BoughStance.SLASH_RECOVERY_TICKS : Math.round(BoughTailStrike.THRUST_CONTACT * 20f) + 1);
+        if (target.getType() == HitResult.Type.MISS || beyondVanillaReach) {
+            ClientPlayNetworking.send(BoughStance.MISS, PacketByteBufs.empty());
+            if (beyondVanillaReach) {
+                client.player.resetLastAttackedTicks();
+                client.player.swingHand(Hand.MAIN_HAND);
+                return true;
+            }
+        }
+        return false;
+    }
+}

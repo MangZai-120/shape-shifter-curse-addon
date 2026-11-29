@@ -56,6 +56,7 @@ public class SscAddonClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		BoughClient.register();
 		net.jackcooper.shapeShifterCurseAddon.client.sound.OrcafisWallSound.register();
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
 				net.jackcooper.shapeShifterCurseAddon.compat.DualAccessoryEquipment.clearCache());

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>树妖 · 装备位置工作台</title><link rel="stylesheet" href="editor.css"></head>
+<body><header><div class="brand"><i aria-hidden="true">❧</i><div><strong>树妖工作台</strong><small>BOUGH STUDIO</small></div></div>
+<div class="header-actions"><button id="import">导入配置</button><button id="export" class="primary">↓ 导出资源包</button></div></header>
+<main><div class="heading"><div><h1>装备位置编辑器</h1><p>在模型上预览调整，导出后可在游戏内使用。</p></div><span id="saved" role="status">本地草稿</span></div>
+<div class="workbench"><aside class="library"><h2>装备槽</h2><nav id="slots" aria-label="装备槽"></nav></aside>
+<section class="viewport" aria-label="树妖模型预览"><div class="viewtop"><div class="seg" aria-label="姿态"><button data-pose="upright">站立</button><button data-pose="feral">趴下</button></div><button id="camera" title="重置视角和缩放">复位视角</button></div>
+<canvas id="scene" tabindex="0" aria-label="3D 模型，拖动或方向键旋转，滚轮或加减键缩放"></canvas><p id="render-error" hidden></p>
+<div class="viewbottom"><span id="view-caption">树妖 / 站立</span><button id="axes" aria-pressed="false">坐标轴</button></div></section>
+<aside class="inspector"><h2 id="slot-heading">主手</h2><label>预览物品<select id="item"></select></label>
+<label>应用范围<select id="scope"><option value="exact">仅此物品</option><option value="group">同类物品</option><option value="all">此槽全部物品</option><option value="custom">自定义物品 ID</option></select></label>
+<label id="custom-label" hidden>物品 ID<input id="custom" placeholder="modid:item" spellcheck="false"></label><small id="target"></small>
+<label id="hand-label" class="check"><input type="checkbox" id="left-hand"> 预览左撇子持握</label><div id="controls"></div><button id="reset">恢复此项默认值</button></aside></div>
+<footer><span>拖动旋转 · 滚轮缩放 · Shift + 拖动平移</span><button id="help">在游戏内使用 ↗</button></footer></main>
+<dialog id="instructions"><h2>在游戏内使用</h2><ol><li>点击「导出资源包」，把下载的 ZIP 放进测试实例的 <code>resourcepacks</code> 文件夹。</li><li>在 Minecraft 的「资源包」界面启用，并移到其他位置配置上方。替换同名包后按 <kbd>F3 + T</kbd> 重载。</li><li>变为树妖，切到对应姿态，在第三人称查看。联机时，每个想看到调整的客户端都需要启用这个包。</li></ol><p>配置优先级依次为单个物品、同类物品、整个装备槽。预览采用静止持握姿势，游戏会继续叠加行走、拉弓和格挡动作。</p><p>可将导出的 ZIP 或其中的 JSON 重新导入。自定义 ID 会借用所选预览模型，游戏中使用该物品自己的模型。</p><button id="close-help" class="primary">知道了</button></dialog>
+<input id="file" type="file" accept=".zip,.json" hidden><output id="notice" aria-live="polite"></output>
+<script src="assets/bough-assets.js"></script><script src="pack.js"></script><script src="viewer.js"></script><script src="editor.js"></script></body></html>

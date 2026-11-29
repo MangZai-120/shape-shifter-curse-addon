@@ -1,0 +1,18 @@
+{
+    "type": "apoli:conditioned_attribute",
+    "modifier": {
+        "attribute": "minecraft:generic.movement_speed",
+        "operation": "addition",
+        "value": 0.2
+    },
+    "tick_rate": 1,
+    "condition": {
+        "type": "apoli:and",
+        "conditions": [
+            { "type": "apoli:fluid_height", "fluid": "minecraft:water", "comparison": "<=", "compare_to": 0 },
+            { "type": "apoli:sneaking" },
+            { "type": "apoli:air", "comparison": ">", "compare_to": 0 },
+            { "type": "ssc_addon:has_talent", "talent_id": "water_propel" }
+        ]
+    }
+}

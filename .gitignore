@@ -22,6 +22,7 @@ bin/
 /tools/_*.jq
 # 开发辅助工具目录：不影响游戏内效果，不入版本库
 /tools/*
+!/tools/bough-attachment-editor/
 !/tools/check_resources.py
 !/tools/migrate_namespace_pack.py
 !/tools/test_migrate_namespace_pack.py
@@ -72,3 +73,4 @@ replay_pid*.log
 /art/
 /output/
 /.local-dev/
+/树妖设计考据/

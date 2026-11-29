@@ -1,0 +1,26 @@
+{
+  "load_priority": 0,
+  "layer": "origins:origin",
+  "wide_only": true,
+  "hidden": [
+    "leftLeg",
+    "rightLeg",
+    "rightPants",
+    "leftPants",
+    "leftSleeve",
+    "rightSleeve",
+    "leftArm",
+    "rightArm",
+    "body",
+    "jacket",
+    "head",
+    "hat"
+  ],
+  "name": "ssc_addon.form_bough_feral.model_name",
+  "form": "ssc_addon:form_bough_feral",
+  "model": "ssc_addon:geo/form_bough.geo.json",
+  "texture": "ssc_addon:textures/form_bough/form_bough.png",
+  "fullbright_texture": "ssc_addon:textures/form_bough/empty.png",
+  "animations": "ssc_addon:animations/form_bough.animation.json",
+  "animation_system": "ssc_addon:bough"
+}

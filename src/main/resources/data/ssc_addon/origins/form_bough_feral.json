@@ -1,0 +1,17 @@
+{
+  "powers": [
+    "shape-shifter-curse:beast_form_tag",
+    "ssc_addon:bough_body",
+    "ssc_addon:bough_diet",
+    "ssc_addon:bough_feral_speed",
+    "ssc_addon:bough_feral_weapons"
+  ],
+  "icon": {
+    "item": "minecraft:oak_sapling"
+  },
+  "order": 12,
+  "impact": 0,
+  "unchoosable": true,
+  "name": "origin.ssc_addon.form_bough_feral.name",
+  "description": "origin.ssc_addon.form_bough_feral.description"
+}
