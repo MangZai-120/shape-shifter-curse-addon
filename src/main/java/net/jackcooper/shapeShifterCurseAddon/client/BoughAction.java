@@ -9,14 +9,13 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 enum BoughAction {
-    // Seconds on the exported clips. The front and side guards swing twice per loop.
     SLASH_1("tail_attack_1", Kind.TAIL),
     SLASH_2("tail_attack_2", Kind.TAIL),
     THRUST("tail_attack_3", Kind.TAIL),
-    FRONT("tail_block_front", Kind.BLOCK, 0.125f, 0.425f),
-    RIGHT("tail_block_right", Kind.BLOCK, 0.15f, 0.45f),
-    LEFT("tail_block_left", Kind.BLOCK, 0.15f, 0.45f),
-    BACK("tail_block_back", Kind.BLOCK, 0.25f),
+    FRONT("tail_block_front", Kind.BLOCK),
+    RIGHT("tail_block_right", Kind.BLOCK),
+    LEFT("tail_block_left", Kind.BLOCK),
+    BACK("tail_block_back", Kind.BLOCK),
     HAND_1("hand_attack_1", Kind.HAND),
     HAND_2("hand_attack_2", Kind.HAND),
     HAND_3("hand_attack_3", Kind.HAND);
@@ -25,12 +24,10 @@ enum BoughAction {
 
     final String clip;
     private final Kind kind;
-    private final float[] contacts;
 
-    BoughAction(String clip, Kind kind, float... contacts) {
+    BoughAction(String clip, Kind kind) {
         this.clip = clip;
         this.kind = kind;
-        this.contacts = contacts;
     }
 
     static BoughAction byId(int id) {
@@ -54,17 +51,6 @@ enum BoughAction {
     boolean isTailStrike() { return kind == Kind.TAIL; }
 
     boolean isBlock() { return kind == Kind.BLOCK; }
-
-    float firstContact() { return contacts[0]; }
-
-    float nextContact(float age, float previous, float length) {
-        float loopStart = (float) Math.floor(Math.max(age, previous) / length) * length;
-        for (float contact : contacts) {
-            float time = loopStart + contact;
-            if (time >= age && time > previous) return time;
-        }
-        return loopStart + length + firstContact();
-    }
 
     static void playBlockSound(ClientWorld world, Vec3d pos) {
         play(world, pos, SoundEvents.BLOCK_ANVIL_PLACE, 0.4875f);

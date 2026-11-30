@@ -23,6 +23,7 @@ final class BoughStingerTrail {
     private static final float STEP = 1f / 160f;
     private static final float AFTERIMAGE = .15f;
     private static final Matrix4f VIEW_INVERSE = new Matrix4f();
+    private static final Matrix4f MODEL_SPACE = new Matrix4f();
     private static boolean viewInverted;
     private static boolean inWorld;
     private static BakedGeoModel fallbackModel;
@@ -30,14 +31,17 @@ final class BoughStingerTrail {
     private static BoughTailAim fallbackRig;
 
     final BoughAction action;
+    BoughBladeParticle localBlade;
     private final float start, pitch, from;
     private float until;
     private final Edge[] samples;
     private int count;
     private Edge endpoint, renderedHead;
+    private boolean firstPerson;
     private float headStamp = Float.NaN;
     private BoughTailAim rig;
     private BoughClips.Clip gait;
+    private BoughJumpMotion jump;
     private float gaitStart, gaitRate, rootStamp = Float.NaN;
     private final Matrix4f root = new Matrix4f();
     private final Vector3f tip = new Vector3f(), base = new Vector3f();
@@ -50,7 +54,10 @@ final class BoughStingerTrail {
             viewInverted = false;
             inWorld = true;
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> inWorld = false);
+        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
+            inWorld = false;
+            BoughAnimation.drawLocalTail(ctx);
+        });
     }
 
     BoughStingerTrail(BoughAction action, float start, float pitch) {
@@ -63,25 +70,32 @@ final class BoughStingerTrail {
         samples = new Edge[(int)Math.ceil((until - from) / STEP) + 1];
     }
 
-    void setPose(BoughTailAim renderedRig, BoughClips.Clip gait, boolean fullBody, float gaitStart, float gaitRate) {
+    void setPose(BoughTailAim renderedRig, BoughClips.Clip gait, boolean fullBody, float gaitStart, float gaitRate, BoughJumpMotion jump) {
         if (renderedRig != null) rig = renderedRig;
         this.gait = fullBody ? null : gait;
         this.gaitStart = gaitStart;
         this.gaitRate = gaitRate;
+        this.jump = jump;
     }
 
     void captureRoot(MatrixStack matrices, PlayerEntity player, float delta) {
         var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        if (!inWorld || camera.getFocusedEntity() == player && !camera.isThirdPerson()) return;
+        if (camera.getFocusedEntity() == player && !camera.isThirdPerson()) return;
+        if (modelRoot(root, matrices, player, delta)) rootStamp = player.age + delta;
+    }
+
+    static boolean modelRoot(Matrix4f result, MatrixStack matrices, PlayerEntity player, float delta) {
+        if (!inWorld) return false;
+        var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
         if (!viewInverted) {
             VIEW_INVERSE.invertAffine();
             viewInverted = true;
         }
         // Remove the world view transform, retain the actual rendered entity rotation and scale.
         Vec3d offset = camera.getPos().subtract(player.getLerpedPos(delta));
-        root.set(VIEW_INVERSE).mul(matrices.peek().getPositionMatrix()).translate(.5f, .51f, .5f);
-        root.setTranslation((float)(root.m30() + offset.x), (float)(root.m31() + offset.y), (float)(root.m32() + offset.z));
-        rootStamp = player.age + delta;
+        result.set(VIEW_INVERSE).mul(matrices.peek().getPositionMatrix()).translate(.5f, .51f, .5f);
+        result.setTranslation((float)(result.m30() + offset.x), (float)(result.m31() + offset.y), (float)(result.m32() + offset.z));
+        return true;
     }
 
     void stop(float now) {
@@ -101,7 +115,7 @@ final class BoughStingerTrail {
         return (now - start) / 20f >= until + AFTERIMAGE;
     }
 
-    private static BoughTailAim unrenderedRig() {
+    static BoughTailAim unrenderedRig() {
         var model = GeckoLibCache.getBakedModels().get(MODEL);
         var names = BoughClips.INSTANCE.bones;
         if (model != fallbackModel || names != fallbackNames) {
@@ -113,9 +127,22 @@ final class BoughStingerTrail {
     }
 
     private Edge sample(PlayerEntity p, BoughClips.Clip strike, float seconds, float delta) {
-        float gaitSeconds = Math.max(0, (start - gaitStart) / 20f + seconds) * gaitRate;
-        rig.sampleBlade(p, delta, seconds, action, pitch, strike, gait, gaitSeconds, root, tip, base);
+        if (firstPerson) {
+            // Preserve the blade's path relative to the wielder as the camera advances or turns.
+            rig.sampleFirstPersonBlade(strike, seconds, MODEL_SPACE, tip, base);
+            return new Edge(new Vec3d(tip.x, tip.y, tip.z), new Vec3d(base.x, base.y, base.z));
+        }
+        float sampleTime = start + seconds * 20f;
+        float gaitClock = jump == null ? sampleTime : jump.clock(sampleTime);
+        float gaitSeconds = Math.max(0, gaitClock - gaitStart) * gaitRate / 20f;
+        rig.sampleBlade(p, delta, seconds, action, pitch, strike, gait, gaitSeconds, jump, sampleTime, root, tip, base);
         return worldEdge(p, delta);
+    }
+
+    private Vec3d cameraRelative(Vec3d point, Vec3d cameraPos) {
+        if (!firstPerson) return point.subtract(cameraPos);
+        root.transformPosition((float)point.x, (float)point.y, (float)point.z, tip);
+        return new Vec3d(tip.x, tip.y, tip.z);
     }
 
     private Edge worldEdge(PlayerEntity p, float delta) {
@@ -134,14 +161,21 @@ final class BoughStingerTrail {
         float now = player.age + delta;
         float seconds = (now - start) / 20f;
         if (seconds <= from || until <= from || finished(now)) return;
-        if (rootStamp != now) {
-            // Vanilla first person can omit the entity render entirely. Use its third-person body frame.
+        boolean ownView = !camera.isThirdPerson() && camera.getFocusedEntity() == player
+                && player == MinecraftClient.getInstance().player;
+        if (ownView != firstPerson) {
+            firstPerson = ownView;
+            count = 0;
+            endpoint = null;
+        }
+        if (firstPerson) {
+            BoughFirstPersonTail.root(root, player, camera, delta, action, pitch);
+            Vec3d offset = player.getLerpedPos(delta).subtract(camera.getPos());
+            root.setTranslation((float)(root.m30() + offset.x), (float)(root.m31() + offset.y), (float)(root.m32() + offset.z));
+        } else if (rootStamp != now) {
             BoughAnimation.prepareUnrenderedTrail(player, this, delta);
             if (until <= from || finished(now)) return;
-            float yaw = MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw);
-            float width = .9375f * ScaleUtils.getModelWidthScale(player, delta);
-            float height = .9375f * ScaleUtils.getModelHeightScale(player, delta);
-            root.rotationY(-yaw * MathHelper.RADIANS_PER_DEGREE).scale(width, height, width).translate(0, .001f, 0);
+            BoughAnimation.modelRoot(root, player, delta);
         }
         String[] tracks = BoughClips.INSTANCE.bones;
         if (rig == null || !rig.canTrace(tracks)) rig = unrenderedRig();
@@ -157,32 +191,42 @@ final class BoughStingerTrail {
         if (end == until && endpoint == null) {
             endpoint = sample(player, strike, until, MathHelper.clamp(delta - (seconds - until) * 20f, 0, 1));
         }
-        Edge head = end == until ? endpoint : headStamp == now ? renderedHead : sample(player, strike, end, delta);
+        Edge head = end == until ? endpoint : !firstPerson && headStamp == now ? renderedHead : sample(player, strike, end, delta);
         float tail = Math.max(from, seconds - AFTERIMAGE);
         float fade = MathHelper.clamp(1f - (seconds - end) / AFTERIMAGE, 0f, 1f);
         particle.opacity(fade);
         int first = MathHelper.clamp((int)((tail - from) / STEP), 0, count - 1);
         Edge a = samples[first];
+        Vec3d ato = cameraRelative(a.tip, camera.getPos());
+        double halfWidth = firstPerson ? .095 * BoughFirstPersonTail.VIEW_SCALE * ScaleUtils.getModelWidthScale(player, delta) : .095;
+        Vec3d previousAcross = null;
         float previous = 0;
         for (int i = first + 1; i <= count; i++) {
             Edge b = i == count ? head : samples[i];
+            Vec3d bto = cameraRelative(b.tip, camera.getPos());
             float u = i == count ? 1f : MathHelper.clamp((from + i * STEP - tail) / Math.max(STEP, end - tail), 0, 1);
             if (a != b && a.tip.squaredDistanceTo(b.tip) > 1e-10) {
-                Vec3d ato = a.tip.subtract(camera.getPos()), bto = b.tip.subtract(camera.getPos());
                 if (action == BoughAction.THRUST) {
-                    Vec3d across = b.tip.subtract(a.tip).crossProduct(bto).normalize();
+                    Vec3d across = bto.subtract(ato).crossProduct(bto).normalize();
                     if (across.lengthSquared() < .5) across = new Vec3d(new Vector3f(1, 0, 0).rotate(camera.getRotation()));
-                    Vec3d wa = across.multiply(.095 * Math.sin(Math.PI * previous));
-                    Vec3d wb = across.multiply(.095 * Math.sin(Math.PI * u));
+                    // Consecutive quads share an edge through the tight turn at the thrust's tip.
+                    Vec3d startAcross = previousAcross == null ? across : previousAcross;
+                    if (firstPerson) {
+                        if (startAcross.dotProduct(across) < 0) across = across.negate();
+                        previousAcross = across;
+                    }
+                    Vec3d wa = startAcross.multiply(halfWidth * Math.sin(Math.PI * previous));
+                    Vec3d wb = across.multiply(halfWidth * Math.sin(Math.PI * u));
                     particle.quad(out, ato.add(wa), bto.add(wb), bto.subtract(wb), ato.subtract(wa), previous, u);
                 } else {
                     // Keep a lit edge on the blade itself. Taper only the trailing end of the ribbon.
-                    Vec3d ai = a.tip.lerp(a.base, .48 * Math.min(1f, previous * 3f)).subtract(camera.getPos());
-                    Vec3d bi = b.tip.lerp(b.base, .48 * Math.min(1f, u * 3f)).subtract(camera.getPos());
+                    Vec3d ai = cameraRelative(a.tip.lerp(a.base, .48 * Math.min(1f, previous * 3f)), camera.getPos());
+                    Vec3d bi = cameraRelative(b.tip.lerp(b.base, .48 * Math.min(1f, u * 3f)), camera.getPos());
                     particle.quad(out, ato, bto, bi, ai, previous, u);
                 }
             }
             a = b;
+            ato = bto;
             previous = u;
         }
     }

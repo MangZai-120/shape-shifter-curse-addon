@@ -44,7 +44,10 @@ abstract class BoughElytraOffsetMixin {
         var frame = ((BoughAnimation)form.realModel.AnimationSystem).attachmentTransform(form, renderer, player,
                 distance, delta, "UpBody");
         if (frame == null) return false;
+        boolean feral = BoughStance.isFeral(player);
+        boolean flying = player.isFallFlying();
         var anchor = frame.transformPosition(new Vector3f(0, 9, 7)).div(16);
+        if (feral && !flying) anchor.y -= 1.25f / 16f;
         // Place the center between the two hinges on the bark, in SSC's model coordinates.
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
         matrices.translate(0, -1.5, 0);
@@ -52,15 +55,12 @@ abstract class BoughElytraOffsetMixin {
         matrices.translate(anchor.x, anchor.y, anchor.z);
         var offset = BoughAttachments.find(player, EquipmentSlot.CHEST.getName(), player.getEquippedStack(EquipmentSlot.CHEST));
         if (offset != null) offset.apply(matrices);
-        boolean feral = BoughStance.isFeral(player);
-        if (feral || player.isFallFlying()) {
-            // Local +Z points out of the bark. The upright mount was fitted at a dorsal angle of -23 degrees.
-            float dorsal = (float)Math.atan2(frame.m22(), frame.m21());
-            float mountPitch = feral ? dorsal : dorsal + (float)Math.toRadians(23);
-            // SSC's feral wings already sweep back when open. Lower their shared mount into the flight plane.
-            if (feral && player.isFallFlying()) mountPitch -= (float)Math.toRadians(45);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotation(mountPitch));
-        }
+        // Follow the upper back as the upright walk and sprint lean forward. Its resting dorsal angle is -23°.
+        float dorsal = (float)Math.atan2(frame.m22(), frame.m21());
+        float mountPitch = feral ? dorsal : dorsal + (float)Math.toRadians(23);
+        // SSC's feral wings already sweep back when open. Lower their shared mount into the flight plane.
+        if (feral && flying) mountPitch -= (float)Math.toRadians(45);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation(mountPitch));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
         // The feature still adds two pixels behind the player, and its crouching wing pivot adds three down.
         float crouch = player.isInSneakingPose() && !player.isFallFlying() ? 3 / 16f : 0;

@@ -3,13 +3,16 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.ParticleTextureSheet;
 import net.minecraft.client.particle.SpriteBillboardParticle;
 import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.player.PlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
@@ -30,6 +33,7 @@ final class BoughBladeParticle extends SpriteBillboardParticle {
     private static SpriteProvider thrustSprites, sweepSprites;
     private final BoughStingerTrail tracked;
     private PlayerEntity attacker;
+    private MatrixStack.Entry localView;
 
     static void register() {
         var factories = ParticleFactoryRegistry.getInstance();
@@ -69,9 +73,24 @@ final class BoughBladeParticle extends SpriteBillboardParticle {
         var particle = new BoughBladeParticle(client.world, sprites, player.getX(), player.getEyeY(), player.getZ(),
                 Vec3d.ZERO, thrust ? 0 : action == BoughAction.SLASH_1 ? 1 : -1, trail);
         particle.attacker = player;
-        particle.setBoundingBox(player.getBoundingBox().expand(7));
-        client.particleManager.addParticle(particle);
+        if (player == client.player) {
+            trail.localBlade = particle;
+        } else {
+            particle.setBoundingBox(player.getBoundingBox().expand(7));
+            client.particleManager.addParticle(particle);
+        }
         return trail;
+    }
+
+    // Submit the owner's ribbon with the model. Particle renderers can batch, cull or simulate on another thread.
+    void drawLocal(WorldRenderContext ctx) {
+        var layer = BoughFirstPersonTail.trailLayer();
+        localView = ctx.matrixStack().peek();
+        try {
+            tracked.draw(this, ctx.consumers().getBuffer(layer), ctx.camera(), attacker, ctx.tickDelta());
+        } finally {
+            localView = null;
+        }
     }
 
     private BoughBladeParticle(ClientWorld world, SpriteProvider sprites, double x, double y, double z, Vec3d axis, int sign, BoughStingerTrail tracked) {
@@ -204,6 +223,12 @@ final class BoughBladeParticle extends SpriteBillboardParticle {
     }
 
     private void vertex(VertexConsumer out, Vec3d point, float u, float v) {
-        out.vertex(point.x, point.y, point.z).texture(u, v).color(1f, 1f, 1f, alpha).light(0xF000F0).next();
+        if (localView == null) {
+            out.vertex(point.x, point.y, point.z).texture(u, v).color(1f, 1f, 1f, alpha).light(0xF000F0).next();
+        } else {
+            out.vertex(localView.getPositionMatrix(), (float)point.x, (float)point.y, (float)point.z)
+                    .color(1f, 1f, 1f, alpha).texture(u, v).overlay(OverlayTexture.DEFAULT_UV)
+                    .light(0xF000F0).normal(localView.getNormalMatrix(), 0, 1, 0).next();
+        }
     }
 }

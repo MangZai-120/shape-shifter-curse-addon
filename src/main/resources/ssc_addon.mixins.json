@@ -20,7 +20,7 @@
         "item.BoughItemStackMixin",
         "item.BoughCakeMixin",
         "entity.BoughMeleeMixin",
-        "entity.BoughProjectileTickMixin",
+        "entity.BoughWorldGuardsMixin",
         "entity.PersistentProjectileGroundAccessor",
         "entity.BoughProjectileAccessor",
         "PlayerAdvancementNamespaceMixin",

@@ -1,12 +1,11 @@
 # 法术系统
 
-法术系统与附属其余功能共用标准源码、测试目录，按职责归入 `net.jackcooper.shapeShifterCurseAddon` 的现有包。
+法术系统按职责归入 `net.jackcooper.shapeShifterCurseAddon` 下的法术、网络和客户端包。
 
 - [核心源码](../src/main/java/net/jackcooper/shapeShifterCurseAddon/spell)
 - [网络同步](../src/main/java/net/jackcooper/shapeShifterCurseAddon/network)
 - [客户端](../src/main/java/net/jackcooper/shapeShifterCurseAddon/client)
 - [默认规则](../src/main/resources/data/ssc_addon/rules/defaults.json)
-- [测试与探针](../src/test/java/net/jackcooper/shapeShifterCurseAddon)
 - [资源检查脚本](../tools/check_resources.py)
 
 自 8.0.1-dev.99 起，附属自有资源、注册 ID 和网络通道统一使用 `ssc_addon`，联机双方需使用兼容新版。首次打开旧世界时会读取旧形态、能力和法术记录。自定义资源包和数据包可用 `python tools/migrate_namespace_pack.py 旧包.zip 新包.zip` 生成新版副本，再启用新包。包内结构 NBT 和自定义脚本中写死的旧 ID 需手动更新。

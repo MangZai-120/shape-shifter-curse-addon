@@ -2,7 +2,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
@@ -23,15 +22,14 @@ public final class BoughClient {
 
     public static void register() {
         BoughBladeParticle.register();
+        BoughParryVisual.register();
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
                 .registerReloadListener(BoughClips.INSTANCE);
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
                 .registerReloadListener(BoughAttachments.INSTANCE);
         FormRenderUtils.register_MAS(BoughForm.ID, BoughAnimation::new);
-        WorldRenderEvents.START.register(context -> BoughAnimation.playDueSounds(context.world(), context.tickDelta()));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (lastAttacker != client.player) lastAttacker = null;
-            if (client.world != null && !client.isPaused()) BoughAnimation.playDueSounds(client.world, 0f);
             boolean down = client.player != null && BoughStance.isBough(client.player)
                     && SscAddonKeybindings.getPrimaryKey().isPressed();
             if (down && !primaryDown) ClientPlayNetworking.send(BoughStance.TOGGLE, PacketByteBufs.empty());

@@ -12,7 +12,7 @@
   "origin.ssc_addon.form_bough.name": "Bough",
   "codex.form.ssc_addon.bough.name": "Bough",
   "ssc_addon.form_bough.model_name": "Bough",
-  "origin.ssc_addon.form_bough.description": "Use the primary skill to stand or drop to all fours. In feral stance, carry the main-hand item in your mouth and the offhand on your back. An empty hand charges in 1.5 seconds for an 8-damage thrust. Early attacks alternate 3-damage slashes with a 0.83-second recovery. On all fours, your tail can intercept one projectile within 3 blocks every 0.3 seconds. Projectiles from you and your whitelisted allies pass through.",
+  "origin.ssc_addon.form_bough.description": "Use the primary skill to stand or drop to all fours. In feral stance, carry the main-hand item in your mouth and the offhand on your back. An empty hand charges in 1.5 seconds for an 8-damage thrust. Early attacks alternate 3-damage slashes with a 0.83-second recovery. On all fours, an incoming projectile triggers a tail swing. The slash cuts it if it is still approaching and within reach. Swings start at least 0.3 seconds apart. A shot fired at close range can hit before you react. Projectiles from you and your whitelisted allies pass through.",
   "message.ssc_addon.death_domain.open_failed": "The terrain recovery log could not be saved. The enhanced Death Domain did not open. Your Soul Energy has been refunded.",
   "message.ssc_addon.death_domain.expansion_failed": "The terrain recovery log could not be saved. The enhanced Death Domain is retracting.",
   "subtitles.ssc_addon.orcafis.rock_impact": "Boulder crashes and stones scatter",

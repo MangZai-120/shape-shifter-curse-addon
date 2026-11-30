@@ -1,1 +1,0 @@
-{"required":true,"package":"net.jackcooper.shapeShifterCurseAddon.client.camera.mixin","compatibilityLevel":"JAVA_17","client":["CameraGeometryProbeMixin"],"injectors":{"defaultRequire":1}}

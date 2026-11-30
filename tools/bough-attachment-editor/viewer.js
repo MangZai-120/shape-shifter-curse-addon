@@ -64,8 +64,11 @@ window.BoughViewer = (() => {
     const {pose,slot,source,transform,leftHanded}=state;
     const hand=["mainhand","offhand"].includes(slot);
     let mesh=source,anchor,mode,left=false;
-    if(state.wings) anchor=translate(...point(sockets.UpBody,[0,9,7]));
-    else if(!hand) anchor=translate(0,source.originHeight,0);
+    if(state.wings) {
+      const hinge=point(sockets.UpBody,[0,9,7]);
+      if(pose==="feral" && state.action!=="glide") hinge[1]-=1.25;
+      anchor=translate(...hinge);
+    } else if(!hand) anchor=translate(0,source.originHeight,0);
     else if(pose==="feral") {
       const mouth=slot==="mainhand";mode=mouth?"ground":"fixed";
       anchor=mul(sockets[mouth?"bough_mouth_item":"bough_back_item"],scale(...Array(3).fill(mouth?1.25:.8)));
@@ -88,11 +91,9 @@ window.BoughViewer = (() => {
     }
     const vertices=[];
     if(state.wings) {
-      if(pose==="feral"||state.action==="glide"){
-        const dorsal=Math.atan2(sockets.UpBody[10],sockets.UpBody[9])/rad;
-        const pitch=pose==="feral"?dorsal-(state.action==="glide"?45:0):dorsal+23;
-        model=mul(model,rx(pitch));
-      }
+      const dorsal=Math.atan2(sockets.UpBody[10],sockets.UpBody[9])/rad;
+      const mountPitch=pose==="feral"?dorsal-(state.action==="glide"?45:0):dorsal+23;
+      model=mul(model,rx(mountPitch));
       // SSC 1.10.0 sets each ModelPart's pitch, yaw and roll. The WebGL mesh is Y-up.
       let [pitch,yaw,roll]=state.action==="glide"?[20,0,-90]:state.action==="sneak"?[40,5,-45]:[15,0,-15];
       if(pose==="feral"){pitch+=70;yaw+=45;roll+=70;}

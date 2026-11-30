@@ -47,7 +47,7 @@ if exist "%RESOLVED%" (
 if "!ANY_UPSTREAM!"=="0" echo [INFO] No local files-jar dep found, skip upstream
 echo.
 echo ============ Build Self - clean build ============
-call gradlew.bat clean build -x test
+call gradlew.bat clean build
 set "RC=!errorlevel!"
 echo.
 if "!RC!"=="0" (
