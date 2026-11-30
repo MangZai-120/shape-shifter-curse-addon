@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.client.ClientSpellbookSlots;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer;
 import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
 import net.jackcooper.shapeShifterCurseAddon.spell.config.SpellConfig;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCastContext;
@@ -57,6 +58,7 @@ import org.objectweb.asm.tree.MethodNode;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class SpellAuditIntegrationProbe {
@@ -397,7 +399,7 @@ public final class SpellAuditIntegrationProbe {
     private static void domainSuppressionPacketsAndSounds() throws Exception {
         Class<?> sequenceType=Class.forName(ExplosionManager.class.getName()+"$Sequence");
         var write=ExplosionManager.class.getDeclaredMethod("writeSequence",PacketByteBuf.class,sequenceType,int.class);write.setAccessible(true);
-        Class<?> renderer=net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer.class;
+        Class<?> renderer = ExplosionRenderer.class;
         var read=renderer.getDeclaredMethod("readSequences",PacketByteBuf.class);read.setAccessible(true);
         PacketByteBuf packet=PacketByteBufs.create();packet.writeVarInt(2);UUID[] ids={UUID.randomUUID(),UUID.randomUUID()};
         for(int i=0;i<2;i++){
@@ -407,7 +409,7 @@ public final class SpellAuditIntegrationProbe {
             set(sequenceType,sequence,"coreRadius",32d);set(sequenceType,sequence,"outerRadius",64d);
             set(sequenceType,sequence,"suppressedAt",i==0?485:-1);write.invoke(null,packet,sequence,490);
         }
-        var parsed=(java.util.Map<?,?>)read.invoke(null,packet);
+        var parsed = (Map<?, ?>) read.invoke(null, packet);
         check(packet.readableBytes()==0&&parsed.size()==2,"Actual explosion writer/client decoder consumes multiple normal and suppressed sequences exactly");packet.release();
         for(int i=0;i<2;i++){
             Object view=parsed.get(ids[i]);var suppressed=view.getClass().getDeclaredField("suppressedAt");suppressed.setAccessible(true);
@@ -442,14 +444,28 @@ public final class SpellAuditIntegrationProbe {
             check(decoded.position().equals(caster.getPos())&&decoded.color()==0x55AAFF,"Failure event preserves actual circle position and color");
             check(java.util.Objects.equals(decoded.explosionSequence(),sequence)&&event.readableBytes()==0&&bytes<100,"General and native-explosion failure events decode exactly within one small packet");event.release();
         }
-        var sequences=renderer.getDeclaredField("SEQUENCES");sequences.setAccessible(true);var activeViews=(java.util.Map<UUID,Object>)sequences.get(null);
-        var markers=renderer.getDeclaredField("RANGE_SUPPRESSED");markers.setAccessible(true);var pending=(java.util.Map<UUID,Long>)markers.get(null);
-        UUID early=UUID.randomUUID();net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer.interruptForRange(early,null,100);
-        check(pending.containsKey(early),"Failure before the explosion snapshot retains a sequence-specific silence marker");
-        activeViews.put(early,parsed.get(ids[1]));net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer.interruptForRange(early,null,101);
-        var effectField=parsed.get(ids[1]).getClass().getDeclaredField("effects");effectField.setAccessible(true);
-        Object stopped=effectField.get(parsed.get(ids[1]));var interrupted=stopped.getClass().getDeclaredField("interrupted");interrupted.setAccessible(true);
-        check(interrupted.getBoolean(stopped),"Existing native sequence stops audio before shared failure cues and cannot replay them");
+        var sequences = renderer.getDeclaredField("SEQUENCES");
+        sequences.setAccessible(true);
+        var activeViews = (Map<?, ?>) sequences.get(null);
+        var markers = renderer.getDeclaredField("RANGE_SUPPRESSED");
+        markers.setAccessible(true);
+        var pending = (Map<?, ?>) markers.get(null);
+
+        UUID early = ids[0];
+        ExplosionRenderer.interruptForRange(early, null, 100);
+        check(pending.containsKey(early), "Failure before the explosion snapshot retains a sequence-specific silence marker");
+        var applySnapshot = renderer.getDeclaredMethod("applySnapshot", Map.class, long.class);
+        applySnapshot.setAccessible(true);
+        applySnapshot.invoke(null, parsed, 101L);
+        var effectField = normal.getClass().getDeclaredField("effects");
+        effectField.setAccessible(true);
+        Object sequenceEffects = effectField.get(normal);
+        var interrupted = sequenceEffects.getClass().getDeclaredField("interrupted");
+        interrupted.setAccessible(true);
+        check(interrupted.getBoolean(effectField.get(cancelled)) && !interrupted.getBoolean(sequenceEffects),
+                "The snapshot interrupts the suppressed sequence and leaves the other sequence active");
+        ExplosionRenderer.interruptForRange(ids[1], null, 101);
+        check(interrupted.getBoolean(sequenceEffects), "Existing native sequence stops audio before shared failure cues and cannot replay them");
         var clear=renderer.getDeclaredMethod("clearSequences");clear.setAccessible(true);clear.invoke(null);
         check(pending.isEmpty()&&activeViews.isEmpty(),"Disconnect/world cleanup clears pending failures and existing sequences");
         double[] smallHeld=cancelCircleVertices(0),smallRise=cancelCircleVertices(20);

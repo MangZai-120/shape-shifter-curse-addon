@@ -151,21 +151,7 @@ public final class ExplosionRenderer {
 				if (client.world == null || !client.world.getRegistryKey().getValue().equals(dimension)) return;
 				if (world != client.world) clearSequences();
 				world = client.world;
-				SEQUENCES.entrySet().removeIf(entry -> {
-					if (parsed.containsKey(entry.getKey())) return false;
-					if (!entry.getValue().detonated) entry.getValue().effects.stop();
-					return true;
-				});
-				parsed.forEach((id, incoming) -> {
-					View view = SEQUENCES.computeIfAbsent(id, key -> incoming);
-					view.elapsed = incoming.elapsed;
-                    view.originalPre=incoming.originalPre;view.preparation=incoming.preparation;
-					view.detonated = incoming.detonated;
-					view.suppressedAt = incoming.suppressedAt;
-					if (view.suppressedAt >= 0) view.effects.interrupt(view.center, incoming.elapsed == view.suppressedAt&&!RANGE_SUPPRESSED.containsKey(id));
-					view.receivedAt = world.getTime();				// 快照半径同样随包刷新（服务端 reload 后新起手序列会带新值；旧包 0 走回退）
-				if (incoming.coreRadius > 0) view.coreRadius = incoming.coreRadius;
-				if (incoming.outerRadius > 0) view.outerRadius = incoming.outerRadius;				});
+				applySnapshot(parsed, world.getTime());
 			});
 		});
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
@@ -182,6 +168,29 @@ public final class ExplosionRenderer {
 			});
 			for (View view : SEQUENCES.values()) if (view.suppressedAt < 0)
 				view.effects.tick(world, view.center, (int) view.age(0), view.detonated, view.coreRadius(), view.outerRadius());
+		});
+	}
+
+	private static void applySnapshot(Map<UUID, View> parsed, long receivedAt) {
+		SEQUENCES.entrySet().removeIf(entry -> {
+			if (parsed.containsKey(entry.getKey())) return false;
+			if (!entry.getValue().detonated) entry.getValue().effects.stop();
+			return true;
+		});
+		parsed.forEach((id, incoming) -> {
+			View view = SEQUENCES.computeIfAbsent(id, key -> incoming);
+			view.elapsed = incoming.elapsed;
+			view.originalPre = incoming.originalPre;
+			view.preparation = incoming.preparation;
+			view.detonated = incoming.detonated;
+			view.suppressedAt = incoming.suppressedAt;
+			if (view.suppressedAt >= 0) {
+				view.effects.interrupt(view.center, incoming.elapsed == view.suppressedAt && !RANGE_SUPPRESSED.containsKey(id));
+			}
+			view.receivedAt = receivedAt;
+			// 快照半径同样随包刷新（服务端 reload 后新起手序列会带新值；旧包 0 走回退）
+			if (incoming.coreRadius > 0) view.coreRadius = incoming.coreRadius;
+			if (incoming.outerRadius > 0) view.outerRadius = incoming.outerRadius;
 		});
 	}
 
