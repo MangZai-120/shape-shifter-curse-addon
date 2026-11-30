@@ -1,7 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectMap;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughPotions;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
@@ -15,6 +17,7 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,12 +27,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Set;
 
 @Mixin(LivingEntity.class)
 abstract class BoughStoredEffectsMixin implements BoughStoredEffects {
     @Shadow private boolean effectsChanged;
     @Unique private Set<StatusEffect> ssca$dormant;
+
+    @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;", remap = false))
+    private HashMap<StatusEffect, StatusEffectInstance> ssca$observePlayerEffects(HashMap<StatusEffect, StatusEffectInstance> original) {
+        return (Object)this instanceof ServerPlayerEntity && original.getClass() == HashMap.class && original.isEmpty()
+                ? new BoughEffectMap() : original;
+    }
 
     // HUD, packets, milk, stacking and expiry all use the original active effect instances.
     @ModifyReturnValue(method = "hasStatusEffect", at = @At("RETURN"))
@@ -63,14 +73,19 @@ abstract class BoughStoredEffectsMixin implements BoughStoredEffects {
     @Override public void ssca$reconcileStoredEffects() {
         if (!((Object)this instanceof PlayerEntity player) || player.getWorld().isClient) return;
         var active = player.getActiveStatusEffects();
+        if (active.isEmpty()) {
+            if (ssca$dormant != null && !ssca$dormant.isEmpty()) ssca$dormant.clear();
+            return;
+        }
+        Set<StatusEffect> wanted = BoughStance.isBough(player) ? BoughPotions.familiarList(player) : null;
+        // Reloads replace the immunity set. Use the original full reconciliation for
+        // foreign effect maps whose changes cannot be observed.
+        if (active instanceof BoughEffectMap tracked && !tracked.needsReconciliation(wanted)) return;
+        if (wanted == null && (ssca$dormant == null || ssca$dormant.isEmpty())) return;
         if (ssca$dormant != null) ssca$dormant.retainAll(active.keySet());
-        if (active.isEmpty()) return;
-        boolean bough = BoughStance.isBough(player);
-        if (!bough && (ssca$dormant == null || ssca$dormant.isEmpty())) return;
-        Set<StatusEffect> wanted = bough ? BoughPotions.familiarList(player) : Set.of();
         for (StatusEffectInstance effect : active.values()) {
             StatusEffect type = effect.getEffectType();
-            if (wanted.contains(type)) {
+            if (wanted != null && wanted.contains(type)) {
                 if (ssca$dormant == null) ssca$dormant = new HashSet<>();
                 if (ssca$dormant.add(type)) {
                     type.onRemoved(player, player.getAttributes(), effect.getAmplifier());
@@ -95,6 +110,7 @@ abstract class BoughStoredEffectsMixin implements BoughStoredEffects {
     private void ssca$readDormancy(NbtCompound nbt, CallbackInfo ci) {
         if (ssca$dormant != null) ssca$dormant.clear();
         if (!((Object)this instanceof PlayerEntity)) return;
+        if (((PlayerEntity)(Object)this).getActiveStatusEffects() instanceof BoughEffectMap tracked) tracked.invalidate();
         for (NbtElement entry : nbt.getList("SSCA.BoughDormant", NbtElement.STRING_TYPE)) {
             Identifier id = Identifier.tryParse(entry.asString());
             if (id == null || !Registries.STATUS_EFFECT.containsId(id)) continue;

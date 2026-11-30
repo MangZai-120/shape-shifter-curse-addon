@@ -30,6 +30,7 @@ public final class BoughClient {
         FormRenderUtils.register_MAS(BoughForm.ID, BoughAnimation::new);
         WorldRenderEvents.START.register(context -> BoughAnimation.playDueSounds(context.world(), context.tickDelta()));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (lastAttacker != client.player) lastAttacker = null;
             if (client.world != null && !client.isPaused()) BoughAnimation.playDueSounds(client.world, 0f);
             boolean down = client.player != null && BoughStance.isBough(client.player)
                     && SscAddonKeybindings.getPrimaryKey().isPressed();

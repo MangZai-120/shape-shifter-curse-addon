@@ -18,6 +18,7 @@ import net.minecraft.world.GameRules;
 import net.minecraft.world.RaycastContext;
 
 public final class BoughFire {
+    private static final int CONTACT_SECONDS = 8;
     public interface BurnClock {
         boolean ssca$heldBurnTick();
     }
@@ -25,14 +26,17 @@ public final class BoughFire {
     private BoughFire() {}
 
     public static void tick(ServerPlayerEntity player) {
+        if (!BoughStance.isBough(player)) return;
         boolean burning = player.isOnFire();
-        if ((!burning && player.age % 20 != 0) || !player.isAlive() || player.isSpectator() || !BoughStance.isBough(player)
+        if ((!burning && player.age % 20 != 0) || !player.isAlive() || player.isSpectator()
                 || player.isWet() || player.isFireImmune() || player.inPowderSnow) return;
         ServerWorld world = player.getServerWorld();
         if (burning) {
             for (LivingEntity other : world.getEntitiesByClass(LivingEntity.class, player.getBoundingBox().expand(.05),
-                    e -> e != player && e.isAlive() && !e.isSpectator() && !e.isFireImmune() && !e.isWet()))
-                other.setOnFireFor(8);
+                    // Fire protection can only shorten the vanilla contact duration.
+                    e -> e != player && e.getFireTicks() < CONTACT_SECONDS * 20
+                            && e.isAlive() && !e.isSpectator() && !e.isFireImmune() && !e.isWet()))
+                other.setOnFireFor(CONTACT_SECONDS);
         }
         if (player.age % 20 != 0) return;
         if (burning && !world.getGameRules().getBoolean(GameRules.DO_FIRE_TICK)) return;

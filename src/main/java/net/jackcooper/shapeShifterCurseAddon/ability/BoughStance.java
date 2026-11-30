@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.entity.player.PlayerEntity;
@@ -27,6 +28,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
+import java.util.List;
 import java.util.Map;
 
 public final class BoughStance {
@@ -85,8 +87,33 @@ public final class BoughStance {
         return form != null && BoughForm.ID.equals(form.getFormID());
     }
 
+    public interface GuardWorld {
+        List<ServerPlayerEntity> ssca$boughDefenders();
+    }
+
+    public static void updateDefender(ServerWorld world, ServerPlayerEntity player, boolean prone) {
+        var defenders = ((GuardWorld)world).ssca$boughDefenders();
+        if (!prone) {
+            // Respawn can reuse an entity ID. Remove only the old instance.
+            defenders.removeIf(candidate -> candidate == player);
+            return;
+        }
+        for (var defender : defenders) if (defender == player) return;
+        // Rebuild only on entry. The original world roster order resolves simultaneous, equal-distance hits.
+        defenders.clear();
+        for (var candidate : world.getPlayers()) {
+            if (candidate == player || isFeral(candidate)) defenders.add(candidate);
+        }
+    }
+
     public static void register() {
         BoughTailStrike.registerParticles();
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof ServerPlayerEntity player && isFeral(player)) updateDefender(world, player, true);
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (entity instanceof ServerPlayerEntity player) updateDefender(world, player, false);
+        });
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register(BoughWoodFood::copyOnRespawn);
         ServerPlayNetworking.registerGlobalReceiver(TOGGLE, (server, player, handler, buf, sender) ->
                 server.execute(() -> {
@@ -222,7 +249,8 @@ public final class BoughStance {
     }
 
     public static boolean intercept(ServerWorld world, ProjectileEntity projectile) {
-        if (projectile.isRemoved() || world.getPlayers().isEmpty()
+        var defenders = ((GuardWorld)world).ssca$boughDefenders();
+        if (defenders.isEmpty() || projectile.isRemoved()
                 || projectile instanceof PersistentProjectileEntity arrow && ((PersistentProjectileGroundAccessor) arrow).ssca$isEmbedded()) {
             return false;
         }
@@ -231,7 +259,8 @@ public final class BoughStance {
         ServerPlayerEntity defender = null;
         double firstEntry = Double.POSITIVE_INFINITY;
         long now = world.getTime();
-        for (ServerPlayerEntity player : world.getPlayers()) {
+        for (int i = 0; i < defenders.size(); i++) {
+            ServerPlayerEntity player = defenders.get(i);
             double entry = sphereEntry(start, velocity, player.getBoundingBox().getCenter());
             if (entry >= firstEntry || !player.isAlive() || player.isSpectator() || player.isSleeping() || !isFeral(player)) continue;
             CombatState state = states.get(player);

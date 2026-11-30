@@ -23,6 +23,7 @@ final class BoughStingerTrail {
     private static final float STEP = 1f / 160f;
     private static final float AFTERIMAGE = .15f;
     private static final Matrix4f VIEW_INVERSE = new Matrix4f();
+    private static boolean viewInverted;
     private static boolean inWorld;
     private static BakedGeoModel fallbackModel;
     private static String[] fallbackNames;
@@ -45,7 +46,8 @@ final class BoughStingerTrail {
 
     static void register() {
         WorldRenderEvents.BEFORE_ENTITIES.register(ctx -> {
-            VIEW_INVERSE.set(ctx.matrixStack().peek().getPositionMatrix()).invertAffine();
+            VIEW_INVERSE.set(ctx.matrixStack().peek().getPositionMatrix());
+            viewInverted = false;
             inWorld = true;
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> inWorld = false);
@@ -71,6 +73,10 @@ final class BoughStingerTrail {
     void captureRoot(MatrixStack matrices, PlayerEntity player, float delta) {
         var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
         if (!inWorld || camera.getFocusedEntity() == player && !camera.isThirdPerson()) return;
+        if (!viewInverted) {
+            VIEW_INVERSE.invertAffine();
+            viewInverted = true;
+        }
         // Remove the world view transform, retain the actual rendered entity rotation and scale.
         Vec3d offset = camera.getPos().subtract(player.getLerpedPos(delta));
         root.set(VIEW_INVERSE).mul(matrices.peek().getPositionMatrix()).translate(.5f, .51f, .5f);

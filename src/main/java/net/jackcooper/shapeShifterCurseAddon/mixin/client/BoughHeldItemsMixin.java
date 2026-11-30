@@ -54,11 +54,9 @@ abstract class BoughHeldItemsMixin {
         var client = MinecraftClient.getInstance();
         var renderer = (PlayerEntityRenderer) client.getEntityRenderDispatcher().getRenderer(player);
         float delta = client.getTickDelta();
-        form.realModel.AnimationSystem.processAnimation(form, form.realModel, renderer, player,
-                player.limbAnimator.getPos(delta), player.limbAnimator.getSpeed(delta), delta, player.age + delta, 0, 0);
-        var socket = form.realModel.getCachedGeoBone(mouth ? "bough_mouth_item" : "bough_back_item");
-        if (socket == null) return false;
-        var transform = FormRenderUtils.computeModelMatrixStack(socket).peek().getPositionMatrix();
+        var transform = ((BoughAnimation)form.realModel.AnimationSystem).attachmentTransform(form, renderer, player,
+                player.limbAnimator.getSpeed(delta), delta, mouth ? "bough_mouth_item" : "bough_back_item");
+        if (transform == null) return false;
         Vector3f offset = transform.getTranslation(new Vector3f()).div(16f);
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));

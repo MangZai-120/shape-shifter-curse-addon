@@ -25,13 +25,25 @@ import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
 
 import java.util.ArrayDeque;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 @SuppressWarnings("removal")
 public final class BoughAnimation implements IModelAnimationSystem {
     private static final BoughClips CLIPS = BoughClips.INSTANCE;
     // The replacement player starts at age zero even when Minecraft reuses its entity ID.
     private static final Map<PlayerEntity, Motion> PLAYERS = new MapMaker().weakKeys().makeMap();
+    private static final Map<PlayerEntity, Motion> PENDING_SOUNDS = new WeakHashMap<>();
+    private static long renderPass;
+    private static boolean inPlayerRender;
+    private long sampledPass = -1;
+    private Motion sampledMotion;
+    private String sampledBase;
+    private float sampledDelta;
+    private int sampledAge, sampledRevision;
+    private boolean sampledFeral, sampledVanillaArms, sampledFirstPersonTail;
+    private final Map<GeoBone, Integer> boneOffsets = new IdentityHashMap<>();
     private Object baked;
     private final Vector3f savedArmRotation = new Vector3f();
     private final Vector3f savedArmPosition = new Vector3f();
@@ -45,6 +57,10 @@ public final class BoughAnimation implements IModelAnimationSystem {
     private float[] attackPose;
     private BoughTailAim tailAim;
     private GeoBone hiddenHead, hiddenTail;
+
+    // Nested player renders invalidate the outer sample. Its remaining features can safely resample.
+    public static void beginPlayerRender() { renderPass++; inPlayerRender = true; }
+    public static void endPlayerRender() { inPlayerRender = false; }
 
     @Override
     public void beforeRender(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity player,
@@ -108,6 +124,7 @@ public final class BoughAnimation implements IModelAnimationSystem {
         float[] pose, previous;
         float started, attackStarted, blockStarted, lastBlock;
         int actionSequence, blockSequence;
+        int revision;
         BoughAction attack, block;
         BoughStingerTrail trail;
         float sweepPitch;
@@ -169,6 +186,7 @@ public final class BoughAnimation implements IModelAnimationSystem {
         BoughAction attack = BoughAction.byId(id);
         if (attack == null) return;
         Motion motion = PLAYERS.computeIfAbsent(player, key -> new Motion());
+        motion.revision++;
         float now = player.age + MinecraftClient.getInstance().getTickDelta();
         if (!attack.isBlock()) {
             motion.trail = null;
@@ -194,6 +212,7 @@ public final class BoughAnimation implements IModelAnimationSystem {
         float due = motion.blockStarted + motion.contactTime * 20f;
         Float previous = motion.blockSounds.peekLast();
         motion.blockSounds.addLast(previous == null ? due : Math.max(due, previous + 1f));
+        PENDING_SOUNDS.put(player, motion);
     }
 
     static void startTrail(PlayerEntity player) {
@@ -203,19 +222,22 @@ public final class BoughAnimation implements IModelAnimationSystem {
     }
 
     static void playDueSounds(ClientWorld world, float delta) {
-        PLAYERS.forEach((player, motion) -> {
-            if (motion.blockSounds.isEmpty()) return;
+        if (PENDING_SOUNDS.isEmpty()) return;
+        for (var entries = PENDING_SOUNDS.entrySet().iterator(); entries.hasNext();) {
+            var entry = entries.next();
+            var player = entry.getKey();
+            var motion = entry.getValue();
             if (player.getWorld() != world || player.isRemoved() || !player.isAlive() || player.isSleeping()
                     || !BoughStance.isFeral(player)) {
                 motion.blockSounds.clear();
-                return;
             }
             float now = player.age + delta;
             while (!motion.blockSounds.isEmpty() && motion.blockSounds.getFirst() <= now) {
                 motion.blockSounds.removeFirst();
                 BoughAction.playBlockSound(world, player.getLerpedPos(delta));
             }
-        });
+            if (motion.blockSounds.isEmpty()) entries.remove();
+        }
     }
 
     @Override public void loadConfig(JsonObject config) {}
@@ -246,16 +268,30 @@ public final class BoughAnimation implements IModelAnimationSystem {
     @Override
     public void processAnimation(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity p,
                                  float limbAngle, float distance, float delta, float progress, float headYaw, float headPitch) {
+        pose(form, model, renderer, p, distance, delta, null);
+    }
+
+    public Matrix4f attachmentTransform(FormRenderer form, PlayerEntityRenderer renderer, PlayerEntity player,
+                                        float distance, float delta, String socketName) {
+        var socket = pose(form, form.realModel, renderer, player, distance, delta, socketName);
+        return socket == null ? null : FormRenderUtils.computeModelMatrixStack(socket).peek().getPositionMatrix();
+    }
+
+    private GeoBone pose(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity p,
+                         float distance, float delta, String socketName) {
         var current = model.getBakedModel(model.getModelResource(form.realAnimatable));
         if (current != baked || names != CLIPS.bones) {
             baked = current;
             names = CLIPS.bones;
+            sampledPass = -1;
+            boneOffsets.clear();
             model.geoBoneCache.clear();
             bones = new GeoBone[names.length];
             boneLayers = new int[names.length];
             GeoBone shoulders = model.getCachedGeoBone("BipedArms");
             for (int i = 0; i < names.length; i++) {
                 bones[i] = model.getCachedGeoBone(names[i]);
+                if (bones[i] != null) boneOffsets.put(bones[i], i * BoughClips.STRIDE);
                 if (names[i].matches("tail_[1-6]")) {
                     boneLayers[i] = TAIL;
                 } else {
@@ -268,7 +304,8 @@ public final class BoughAnimation implements IModelAnimationSystem {
             attackPose = new float[basePose.length];
             tailAim = new BoughTailAim(model.getCachedGeoBone("tail_6"), names);
         }
-        if (names.length == 0) return;
+        var socket = socketName == null ? null : model.getCachedGeoBone(socketName);
+        if (names.length == 0) return socket;
         Motion motion = PLAYERS.computeIfAbsent(p, key -> new Motion());
         if (motion.names != names) {
             motion.names = names;
@@ -282,6 +319,25 @@ public final class BoughAnimation implements IModelAnimationSystem {
         String base = locomotion(p, feral, distance);
         boolean vanillaWeapon = usesVanillaWeaponArms(p, renderer.getModel());
         if (CLIPS.get(base) == null) base = feral ? "idle_ctrl" : "idle";
+        boolean firstPersonTail = motion.attack != null && motion.attack.isTailStrike()
+                && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(p);
+        if (inPlayerRender && sampledPass == renderPass && sampledMotion == motion && sampledAge == p.age
+                && sampledDelta == delta && sampledRevision == motion.revision && sampledBase.equals(base)
+                && sampledFeral == feral && sampledVanillaArms == vanillaWeapon && sampledFirstPersonTail == firstPersonTail) {
+            // GeckoLib's baked bones are shared and can be changed by another feature. Restore precisely
+            // the chain being read; a body render needs all of its bones and the current vanilla arm pose.
+            if (socketName == null) {
+                for (int i = 0; i < bones.length; i++)
+                    if (bones[i] != null) applyPose(bones[i], motion.pose, i * BoughClips.STRIDE);
+            } else {
+                for (var bone = socket; bone != null; bone = bone.getParent()) {
+                    Integer offset = boneOffsets.get(bone);
+                    if (offset != null) applyPose(bone, motion.pose, offset);
+                }
+            }
+            if (vanillaWeapon) applyWeaponArms(model, renderer);
+            return socket;
+        }
         if (p.isSleeping() || vanillaWeapon || motion.attack != null && (motion.attack.isHand() ? feral || !p.getMainHandStack().isEmpty() : !feral)) {
             motion.attack = null;
         }
@@ -302,7 +358,7 @@ public final class BoughAnimation implements IModelAnimationSystem {
         // The authored thrust stretches the trunk across the eyes. Keep the local body in its
         // locomotion pose throughout the stroke, just as it is during a moving attack.
         boolean fullBody = strike != null && (base.equals("idle_ctrl") || base.equals("idle"))
-                && !(action.isTailStrike() && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(p));
+                && !(action.isTailStrike() && firstPersonTail);
         int actionLayer = action == null ? -1 : action.isHand() ? ARMS : TAIL;
         for (int layer = BODY; layer <= TAIL; layer++) {
             motion.layers[layer].update(gait, strike, fullBody || layer == actionLayer,
@@ -333,13 +389,25 @@ public final class BoughAnimation implements IModelAnimationSystem {
             blendBone(motion.previous, target, motion.pose, offset, layer.blend);
             if (bones[i] != null) applyPose(bones[i], motion.pose, offset);
         }
-        if (vanillaWeapon) {
-            GeoBone shoulders = model.getCachedGeoBone("BipedArms");
-            if (shoulders != null) {
-                var parentInverse = FormRenderUtils.computeModelMatrixStack(shoulders).peek().getPositionMatrix().invert(new Matrix4f());
-                followVanillaArm(model, renderer, Arm.RIGHT, parentInverse);
-                followVanillaArm(model, renderer, Arm.LEFT, parentInverse);
-            }
+        if (vanillaWeapon) applyWeaponArms(model, renderer);
+        sampledPass = inPlayerRender ? renderPass : -1;
+        sampledMotion = motion;
+        sampledAge = p.age;
+        sampledDelta = delta;
+        sampledRevision = motion.revision;
+        sampledBase = base;
+        sampledFeral = feral;
+        sampledVanillaArms = vanillaWeapon;
+        sampledFirstPersonTail = firstPersonTail;
+        return socket;
+    }
+
+    private static void applyWeaponArms(FormModel model, PlayerEntityRenderer renderer) {
+        GeoBone shoulders = model.getCachedGeoBone("BipedArms");
+        if (shoulders != null) {
+            var parentInverse = FormRenderUtils.computeModelMatrixStack(shoulders).peek().getPositionMatrix().invert(new Matrix4f());
+            followVanillaArm(model, renderer, Arm.RIGHT, parentInverse);
+            followVanillaArm(model, renderer, Arm.LEFT, parentInverse);
         }
     }
 

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import com.jamieswhiteshirt.reachentityattributes.ReachEntityAttributes;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.minecraft.entity.player.PlayerEntity;
@@ -62,12 +63,11 @@ public final class BoughWoodFood {
     // introduce an ingredient into the menu. Divide the batch cost among all outputs.
     private static Map<Item, Double> buildMenu(World world) {
         Map<Item, Double> values = new IdentityHashMap<>();
-        for (Item item : Registries.ITEM) {
-            ItemStack stack = item.getDefaultStack();
-            if (stack.isIn(BARK_BLOCKS) || stack.isIn(ItemTags.PLANKS)) values.put(item, 6.0);
-            else if (stack.isIn(ItemTags.LOGS)) values.put(item, 8.0);
-            else if (stack.isIn(ItemTags.BAMBOO_BLOCKS)) values.put(item, 3.0);
-        }
+        // Tags can overlap. Bark and planks take precedence over logs, then bamboo.
+        Registries.ITEM.iterateEntries(ItemTags.BAMBOO_BLOCKS).forEach(entry -> values.put(entry.value(), 3.0));
+        Registries.ITEM.iterateEntries(ItemTags.LOGS).forEach(entry -> values.put(entry.value(), 8.0));
+        Registries.ITEM.iterateEntries(ItemTags.PLANKS).forEach(entry -> values.put(entry.value(), 6.0));
+        Registries.ITEM.iterateEntries(BARK_BLOCKS).forEach(entry -> values.put(entry.value(), 6.0));
         values.put(Items.STICK, 3.0);
         var recipes = world.getRecipeManager().listAllOfType(RecipeType.CRAFTING);
         while (true) {
@@ -97,11 +97,18 @@ public final class BoughWoodFood {
     public static double value(World world, ItemStack stack) {
         if (stack.isEmpty()) return 0;
         if (stack.isOf(Items.BONE_MEAL)) return 12;
-        double value;
+        Double value;
+        RecipeManager manager = world.getRecipeManager();
         synchronized (BoughWoodFood.class) {
-            value = MENUS.computeIfAbsent(world.getRecipeManager(), ignored -> buildMenu(world)).getOrDefault(stack.getItem(), 0.0);
+            var menu = MENUS.get(manager);
+            if (menu == null) {
+                menu = buildMenu(world);
+                MENUS.put(manager, menu);
+            }
+            value = menu.get(stack.getItem());
         }
-        if (stack.isDamageable()) value *= Math.max(0, stack.getMaxDamage() - stack.getDamage()) / (double)stack.getMaxDamage();
+        if (value == null) return 0;
+        if (stack.isDamageable()) return value * (Math.max(0, stack.getMaxDamage() - stack.getDamage()) / (double)stack.getMaxDamage());
         return value;
     }
 
@@ -117,8 +124,9 @@ public final class BoughWoodFood {
     }
 
     public static boolean canEatAtTarget(PlayerEntity player) {
-        return lookingDown(player) || player.raycast(player.getAbilities().creativeMode ? 5 : 4.5, 1, false)
-                .getType() == HitResult.Type.MISS;
+        if (lookingDown(player)) return true;
+        double reach = ReachEntityAttributes.getReachDistance(player, player.getAbilities().creativeMode ? 5 : 4.5);
+        return player.raycast(reach, 1, false).getType() == HitResult.Type.MISS;
     }
 
     public static boolean start(PlayerEntity player, Hand hand) {
@@ -136,8 +144,9 @@ public final class BoughWoodFood {
         var hunger = player.getHungerManager();
         double food = value(player.getWorld(), stack);
         double sum = store.ssca$woodRemainder() + food;
-        int whole = (int)Math.floor(sum + 1e-9);
-        int level = Math.min(20, hunger.getFoodLevel() + whole);
+        int previous = Math.max(0, Math.min(20, hunger.getFoodLevel()));
+        int whole = (int)Math.min(20 - previous, Math.floor(sum + 1e-9));
+        int level = previous + whole;
         hunger.setFoodLevel(level);
         store.ssca$setWoodRemainder(level == 20 ? 0 : Math.max(0, sum - whole));
         hunger.setSaturationLevel(Math.min(level, hunger.getSaturationLevel() + (float)(food * 1.2)));

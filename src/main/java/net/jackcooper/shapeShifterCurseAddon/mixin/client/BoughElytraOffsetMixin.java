@@ -28,7 +28,7 @@ abstract class BoughElytraOffsetMixin {
     private void ssca$wearable(MatrixStack matrices, VertexConsumerProvider buffers, int light, LivingEntity entity,
                                float angle, float distance, float delta, float progress, float yaw, float pitch, CallbackInfo ci) {
         if (entity instanceof AbstractClientPlayerEntity player && BoughStance.isBough(player)) {
-            if (!ssca$positionOnBack(matrices, player, angle, distance, delta, progress, yaw, pitch)) {
+            if (!ssca$positionOnBack(matrices, player, distance, delta)) {
                 BoughAttachments.applyWearable(matrices, player, EquipmentSlot.CHEST);
             }
         }
@@ -36,15 +36,14 @@ abstract class BoughElytraOffsetMixin {
 
     @Unique
     private static boolean ssca$positionOnBack(MatrixStack matrices, AbstractClientPlayerEntity player,
-                                              float angle, float distance, float delta, float progress, float yaw, float pitch) {
+                                              float distance, float delta) {
         var form = FormRenderUtils.searchFirstRenderer(player, r -> r.realModel.AnimationSystem instanceof BoughAnimation);
         if (form == null) return false;
         var renderer = (PlayerEntityRenderer)MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player);
         // The elytra feature can run before SSC draws this player, and the baked rig is shared.
-        form.realModel.AnimationSystem.processAnimation(form, form.realModel, renderer, player, angle, distance, delta, progress, yaw, pitch);
-        var back = form.realModel.getCachedGeoBone("UpBody");
-        if (back == null) return false;
-        var frame = FormRenderUtils.computeModelMatrixStack(back).peek().getPositionMatrix();
+        var frame = ((BoughAnimation)form.realModel.AnimationSystem).attachmentTransform(form, renderer, player,
+                distance, delta, "UpBody");
+        if (frame == null) return false;
         var anchor = frame.transformPosition(new Vector3f(0, 9, 7)).div(16);
         // Place the center between the two hinges on the bark, in SSC's model coordinates.
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
