@@ -11,7 +11,9 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.RecipeManager;
 import net.minecraft.recipe.RecipeType;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.stat.Stats;
 import net.minecraft.advancement.criterion.Criteria;
@@ -29,6 +31,7 @@ import java.util.WeakHashMap;
 public final class BoughWoodFood {
     public static final float MAX_WOOD_HEARTS = 24;
     private static final Identifier DIET = new Identifier("ssc_addon", "bough_diet");
+    private static final TagKey<Item> BARK_BLOCKS = TagKey.of(RegistryKeys.ITEM, new Identifier("ssc_addon", "bough_bark_blocks"));
     private static final Map<RecipeManager, Map<Item, Double>> MENUS = new WeakHashMap<>();
 
     private BoughWoodFood() {}
@@ -61,11 +64,11 @@ public final class BoughWoodFood {
         Map<Item, Double> values = new IdentityHashMap<>();
         for (Item item : Registries.ITEM) {
             ItemStack stack = item.getDefaultStack();
-            if (stack.isIn(ItemTags.LOGS)) values.put(item, 6.0);
-            else if (stack.isIn(ItemTags.PLANKS)) values.put(item, 1.5);
+            if (stack.isIn(BARK_BLOCKS) || stack.isIn(ItemTags.PLANKS)) values.put(item, 6.0);
+            else if (stack.isIn(ItemTags.LOGS)) values.put(item, 8.0);
             else if (stack.isIn(ItemTags.BAMBOO_BLOCKS)) values.put(item, 3.0);
         }
-        values.put(Items.STICK, 0.75);
+        values.put(Items.STICK, 3.0);
         var recipes = world.getRecipeManager().listAllOfType(RecipeType.CRAFTING);
         while (true) {
             Map<Item, Double> next = new HashMap<>();
@@ -93,6 +96,7 @@ public final class BoughWoodFood {
 
     public static double value(World world, ItemStack stack) {
         if (stack.isEmpty()) return 0;
+        if (stack.isOf(Items.BONE_MEAL)) return 12;
         double value;
         synchronized (BoughWoodFood.class) {
             value = MENUS.computeIfAbsent(world.getRecipeManager(), ignored -> buildMenu(world)).getOrDefault(stack.getItem(), 0.0);

@@ -7,6 +7,7 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.util.Hand;
 import net.minecraft.util.UseAction;
 import org.spongepowered.asm.mixin.*;
@@ -74,6 +75,8 @@ abstract class BoughUseMixin {
 
     @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
     private float ssca$shotDamage(float damage, DamageSource source) {
+        if (source.isIn(DamageTypeTags.IS_FIRE) && (Object)this instanceof PlayerEntity player && BoughStance.isBough(player))
+            damage *= 1.5f;
         return source.getSource() instanceof BoughWeapons.Shot shot && shot.ssca$isFeralShot()
                 ? damage * BoughWeapons.DAMAGE_FACTOR : damage;
     }

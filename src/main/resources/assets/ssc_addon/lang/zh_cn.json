@@ -1,8 +1,8 @@
 {
   "power.ssc_addon.bough_body.name": "木质身躯",
-  "power.ssc_addon.bough_body.description": "8 颗基础红心，天生具有 4 点护甲和 4 点盔甲韧性。",
+  "power.ssc_addon.bough_body.description": "8 颗基础红心，4 点护甲和 4 点盔甲韧性。靠近火或岩浆时容易着火，燃烧时间翻倍，受到的火焰伤害增加 50%。着火时能引燃身边的可燃物和贴身的生物或玩家。使魔免疫清单中的药效会在体内倒计时，期间不生效。尾刺和横劈可将每种药效最多 15 秒的剩余时间均分给命中目标，同等级药效的时间累加。",
   "power.ssc_addon.bough_diet.name": "木食",
-  "power.ssc_addon.bough_diet.description": "以木材为食。每根原木补 6 点饥饿和 3.5 颗永久黄心，木食黄心上限为 12 颗。纯木制品按木材用量恢复饥饿和饱和度。",
+  "power.ssc_addon.bough_diet.description": "木板和六面树皮木块各补 6 点饥饿，原木补 8 点，骨粉补 12 点。其他纯木制品按用料恢复饥饿和饱和度。食用原木类方块还可获得 3.5 颗永久黄心，最多 12 颗。",
   "power.ssc_addon.bough_upright_speed.name": "直立步态",
   "power.ssc_addon.bough_upright_speed.description": "直立时，走路和疾跑速度均为人类的 80%。",
   "power.ssc_addon.bough_feral_speed.name": "伏地步态",

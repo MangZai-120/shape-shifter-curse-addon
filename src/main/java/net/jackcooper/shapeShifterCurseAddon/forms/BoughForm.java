@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.forms;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -40,6 +41,8 @@ public final class BoughForm extends NormalForm {
         RegPlayerForms.registerPlayerFormGroup(group);
         SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
             if (previous instanceof BoughForm && !(current instanceof BoughForm)) removeStancePowers(player);
+            if ((previous instanceof BoughForm) != (current instanceof BoughForm))
+                ((BoughStoredEffects)player).ssca$reconcileStoredEffects();
         });
     }
 

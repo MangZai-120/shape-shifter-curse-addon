@@ -8,13 +8,14 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.BipedEntityModel.ArmPose;
+import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Arm;
-import net.minecraft.util.UseAction;
 import net.minecraft.util.math.MathHelper;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
@@ -63,7 +64,19 @@ public final class BoughAnimation implements IModelAnimationSystem {
     }
 
     public static void offsetFirstPersonBody(MatrixStack matrices, PlayerEntity player) {
-        matrices.translate(0, 0, BoughStance.isFeral(player) || player.isInSneakingPose() ? -1.05 : -0.68);
+        matrices.translate(0, 0, -firstPersonBodyDistance(player));
+    }
+
+    private static double firstPersonBodyDistance(PlayerEntity player) {
+        return BoughStance.isFeral(player) || player.isInSneakingPose() ? 1.05 : 0.68;
+    }
+
+    public static void alignStandingHeldItem(MatrixStack matrices, LivingEntity entity) {
+        if (entity instanceof PlayerEntity player && BoughForm.isStanding(player)
+                && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
+            // The player's hand feature uses vanilla axes. SSC turns the form model 180° around X first.
+            matrices.translate(0, 0, firstPersonBodyDistance(player));
+        }
     }
 
     private static GeoBone hideVisibleBone(FormModel model, String name) {
@@ -267,11 +280,9 @@ public final class BoughAnimation implements IModelAnimationSystem {
         float now = p.age + delta;
         boolean feral = BoughStance.isFeral(p);
         String base = locomotion(p, feral, distance);
-        var playerModel = renderer.getModel();
-        boolean vanillaBow = (playerModel.rightArmPose == ArmPose.BOW_AND_ARROW || playerModel.leftArmPose == ArmPose.BOW_AND_ARROW)
-                && isStandingBow(p);
+        boolean vanillaWeapon = usesVanillaWeaponArms(p, renderer.getModel());
         if (CLIPS.get(base) == null) base = feral ? "idle_ctrl" : "idle";
-        if (p.isSleeping() || vanillaBow || motion.attack != null && (motion.attack.isHand() ? feral || !p.getMainHandStack().isEmpty() : !feral)) {
+        if (p.isSleeping() || vanillaWeapon || motion.attack != null && (motion.attack.isHand() ? feral || !p.getMainHandStack().isEmpty() : !feral)) {
             motion.attack = null;
         }
         if (p.isSleeping() || !feral) {
@@ -322,7 +333,7 @@ public final class BoughAnimation implements IModelAnimationSystem {
             blendBone(motion.previous, target, motion.pose, offset, layer.blend);
             if (bones[i] != null) applyPose(bones[i], motion.pose, offset);
         }
-        if (vanillaBow) {
+        if (vanillaWeapon) {
             GeoBone shoulders = model.getCachedGeoBone("BipedArms");
             if (shoulders != null) {
                 var parentInverse = FormRenderUtils.computeModelMatrixStack(shoulders).peek().getPositionMatrix().invert(new Matrix4f());
@@ -353,13 +364,21 @@ public final class BoughAnimation implements IModelAnimationSystem {
         trail.setPose(null, CLIPS.get(base), base.equals("idle_ctrl"), motion.started, playbackRate(base));
     }
 
-    public static boolean isStandingBow(LivingEntity entity) {
-        if (!(entity instanceof PlayerEntity player) || !player.isUsingItem() || player.getActiveItem().getUseAction() != UseAction.BOW
-                || !player.isOnGround() || player.hasVehicle() || player.isSwimming() || player.isSleeping() || player.getAbilities().flying) return false;
-        return BoughForm.isStanding(player);
+    public static boolean usesVanillaWeaponArms(LivingEntity entity, EntityModel<?> model) {
+        if (!(entity instanceof PlayerEntity player) || !(model instanceof BipedEntityModel<?> biped)
+                || player.isSleeping() || !BoughForm.isStanding(player)) return false;
+        return usesVanillaWeaponArm(biped.rightArmPose, player) || usesVanillaWeaponArm(biped.leftArmPose, player);
     }
 
-    public static void alignBowShoulders(MatrixStack matrices) {
+    private static boolean usesVanillaWeaponArm(ArmPose pose, PlayerEntity player) {
+        return switch (pose) {
+            case BOW_AND_ARROW -> player.isOnGround() && !player.hasVehicle() && !player.isSwimming() && !player.getAbilities().flying;
+            case CROSSBOW_CHARGE, CROSSBOW_HOLD, THROW_SPEAR -> true;
+            default -> false;
+        };
+    }
+
+    public static void alignWeaponShoulders(MatrixStack matrices) {
         // The upright rig's shoulders sit half a pixel lower and 8.5 pixels ahead of the player model.
         matrices.translate(0, 0.5 / 16, -8.5 / 16);
     }
@@ -370,7 +389,7 @@ public final class BoughAnimation implements IModelAnimationSystem {
         if (arm == null) return;
         // Use the very same player-model transform that vanilla passes to its held-item renderer.
         MatrixStack stack = new MatrixStack();
-        alignBowShoulders(stack);
+        alignWeaponShoulders(stack);
         renderer.getModel().setArmAngle(side, stack);
         Matrix4f nativeArm = stack.peek().getPositionMatrix();
         Vector3f pivot = parentInverse.transformPosition(new Vector3f(nativeArm.m30() * 16f,

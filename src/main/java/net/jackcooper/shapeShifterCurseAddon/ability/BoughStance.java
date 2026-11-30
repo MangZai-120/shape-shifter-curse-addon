@@ -67,6 +67,7 @@ public final class BoughStance {
         RegistryKey<World> attackWorld;
         LivingEntity impactTarget;
         float impactDamage;
+        boolean impactLanded;
     }
 
     private BoughStance() {}
@@ -106,6 +107,7 @@ public final class BoughStance {
                 server.execute(() -> beginAttack(player, -1)));
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             for (ServerPlayerEntity player : world.getPlayers()) {
+                BoughFire.tick(player);
                 CombatState state = states.get(player);
                 if (state == null || state.pendingAttack == 0) continue;
                 if (!world.getRegistryKey().equals(state.attackWorld) || !canAct(player) || player.isSleeping() || !hasTailAttack(player)) {
@@ -140,12 +142,19 @@ public final class BoughStance {
         return state == null || state.impactTarget != target ? 0 : state.impactDamage;
     }
 
-    static void hitAtContact(ServerPlayerEntity player, LivingEntity target, float damage) {
+    public static void confirmImpact(ServerPlayerEntity player, Entity target) {
+        CombatState state = states.get(player);
+        if (state != null && state.impactTarget == target) state.impactLanded = true;
+    }
+
+    static boolean hitAtContact(ServerPlayerEntity player, LivingEntity target, float damage) {
         CombatState state = state(player);
         state.impactTarget = target;
         state.impactDamage = damage;
+        state.impactLanded = false;
         try {
             player.attack(target);
+            return state.impactLanded;
         } finally {
             state.impactTarget = null;
             state.impactDamage = 0;

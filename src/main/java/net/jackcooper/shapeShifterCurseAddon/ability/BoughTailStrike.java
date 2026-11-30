@@ -198,13 +198,15 @@ public final class BoughTailStrike {
         ServerWorld world = player.getServerWorld();
         Vec3d origin = player.getEyePos();
         // Broadcast from the actual contact, even on a miss or in first person with no rendered model.
+        List<LivingEntity> hits = new ArrayList<>();
         AddonSoundRange.play(world, null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
                 SoundCategory.PLAYERS, 1f, attack == 3 ? 1.14f : 1f);
         if (attack == 3) {
             AddonSoundRange.play(world, null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT,
                     SoundCategory.PLAYERS, .8f, 1f);
             Thrust thrust = Thrust.aimed(player);
-            for (LivingEntity target : thrust.targets(player, originalTarget)) damage(player, target, originalTarget, 8f);
+            for (LivingEntity target : thrust.targets(player, originalTarget)) damage(player, target, originalTarget, 8f, hits);
+            BoughPotions.transfer(player, hits);
             Vec3d travel = thrust.end.subtract(origin);
             if (travel.lengthSquared() > 1e-4) {
                 sendTrail(player, attack, origin, travel);
@@ -218,8 +220,9 @@ public final class BoughTailStrike {
         for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, sweep.bounds(),
                 e -> targetable(player, e) && (e.getId() == originalTarget || !player.isTeammate(e)))) {
             Vec3d contact = sweep.contact(target.getBoundingBox());
-            if (contact != null && visible(player, origin, contact)) damage(player, target, originalTarget, 3f);
+            if (contact != null && visible(player, origin, contact)) damage(player, target, originalTarget, 3f, hits);
         }
+        BoughPotions.transfer(player, hits);
         // The sign selects left/right; its magnitude carries pitch. Level swings retain the old ±1 encoding.
         sendTrail(player, attack, origin, new Vec3d(facing.x, (attack == 1 ? 1 : -1) * (1 + facing.y), facing.z));
     }
@@ -247,10 +250,10 @@ public final class BoughTailStrike {
         }
     }
 
-    private static void damage(ServerPlayerEntity player, LivingEntity target, int originalTarget, float amount) {
+    private static void damage(ServerPlayerEntity player, LivingEntity target, int originalTarget, float amount, List<LivingEntity> hits) {
         // Vanilla entity-click packets already ran the attack callback for that target.
         if (target.getId() != originalTarget && AttackEntityCallback.EVENT.invoker().interact(player, player.getWorld(),
                 Hand.MAIN_HAND, target, null) != ActionResult.PASS) return;
-        BoughStance.hitAtContact(player, target, amount);
+        if (BoughStance.hitAtContact(player, target, amount) && target.isAlive()) hits.add(target);
     }
 }

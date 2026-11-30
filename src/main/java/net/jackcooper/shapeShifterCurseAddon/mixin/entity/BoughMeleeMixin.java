@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import net.minecraft.sound.SoundCategory;
@@ -59,6 +60,14 @@ abstract class BoughMeleeMixin {
             target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"), index = 1)
     private float ssca$physicalDamage(float original, @Share("tailDamage") LocalFloatRef damage) {
         return damage.get() > 0 ? damage.get() : ssca$weaponHit(original);
+    }
+
+    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
+    private boolean ssca$confirmContact(boolean landed, Entity target, @Share("tailDamage") LocalFloatRef damage) {
+        if (landed && damage.get() > 0 && (Object)this instanceof ServerPlayerEntity player)
+            BoughStance.confirmImpact(player, target);
+        return landed;
     }
 
     @ModifyArg(method = "attack", at = @At(value = "INVOKE",

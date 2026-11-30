@@ -1,7 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
 import net.minecraft.client.MinecraftClient;
@@ -27,15 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = MouthItemFeature.class, remap = false)
 abstract class BoughHeldItemsMixin {
     @Shadow @Final private HeldItemRenderer heldItemRenderer;
-
-    // SSC normally skips this feature in the local FirstPersonModel body pass.
-    // Our two sockets share the body's own offset, so they can render in that pass too.
-    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Ldev/tr7zw/firstperson/FirstPersonModelCore;isEnabled()Z"))
-    private boolean ssca$skipLocalItems(boolean enabled) {
-        var player = MinecraftClient.getInstance().player;
-        return enabled && (player == null || !BoughStance.isFeral(player));
-    }
 
     @Inject(method = "renderDefaultItemOnBack", at = @At("HEAD"), cancellable = true)
     private void ssca$boughBack(MatrixStack matrices, VertexConsumerProvider buffers, int light,
@@ -74,7 +63,6 @@ abstract class BoughHeldItemsMixin {
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
         matrices.translate(0, -1.5, 0);
-        if (LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) BoughAnimation.offsetFirstPersonBody(matrices, player);
         matrices.translate(offset.x, offset.y, offset.z);
         matrices.multiply(transform.getUnnormalizedRotation(new Quaternionf()).normalize());
         float size = mouth ? 1.25f : 0.8f;

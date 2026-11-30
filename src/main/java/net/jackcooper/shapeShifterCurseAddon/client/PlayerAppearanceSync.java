@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -104,9 +106,11 @@ public final class PlayerAppearanceSync {
         if (player == client.player) return;
         Identifier fid = a.form.isEmpty() ? null : Identifier.tryParse(a.form);
         if (fid != null) {
-            var form = net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.getPlayerForm(fid);
+            var comp = net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(player);
+            // The appearance packet only carries the form ID. CCA also carries Bough's posture.
+            var form = BoughForm.ID.equals(fid) && comp.nowForm instanceof BoughForm
+                    ? comp.nowForm : net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.getPlayerForm(fid);
             if (form != null) {
-                var comp = net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(player);
                 comp.nowForm = form;
                 comp.nowFormID = fid;
                 try {

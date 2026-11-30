@@ -12,6 +12,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.resource.ResourceManager;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 import org.slf4j.LoggerFactory;
@@ -91,13 +92,19 @@ public final class BoughAttachments implements SimpleSynchronousResourceReloadLi
 
     public static Transform find(LivingEntity entity, String slot, ItemStack stack) {
         if (INSTANCE.poses.isEmpty() || stack.isEmpty() || !(entity instanceof PlayerEntity p) || !BoughStance.isBough(p)) return null;
-        var slots = INSTANCE.poses.get(BoughStance.isFeral(p) ? "feral" : "upright");
+        boolean feral = BoughStance.isFeral(p);
+        var slots = INSTANCE.poses.get(feral ? "feral" : "upright");
         if (slots == null) return null;
         var items = slots.get(slot);
         if (items == null) return null;
         Item item = stack.getItem();
-        var exact = items.get(Registries.ITEM.getId(item).toString());
-        return exact != null ? exact : items.getOrDefault(group(item), items.get("*"));
+        var offset = items.get(Registries.ITEM.getId(item).toString());
+        if (offset == null) offset = items.getOrDefault(group(item), items.get("*"));
+        // The upright offhand sword is calibrated in the left claw. A left-handed player holds it on the right.
+        if (offset != null && !feral && "offhand".equals(slot) && item instanceof SwordItem && p.getMainArm() == Arm.LEFT) {
+            return new Transform(-offset.x(), offset.y(), offset.z(), offset.rx(), offset.ry(), offset.rz(), offset.scale());
+        }
+        return offset;
     }
 
     public static void applyWearable(MatrixStack matrices, LivingEntity entity, EquipmentSlot slot) {

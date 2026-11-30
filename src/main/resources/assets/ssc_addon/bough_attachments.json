@@ -56,6 +56,18 @@
           "scale": 1
         }
       },
+      "offhand": {
+        "minecraft:iron_sword": {
+          "position": [-0.75, 4, -4],
+          "rotation": [0, 0, 0],
+          "scale": 1
+        },
+        "#sword": {
+          "position": [-0.5, 4.25, -3.75],
+          "rotation": [0, 0, 0],
+          "scale": 1
+        }
+      },
       "chest": {
         "minecraft:elytra": {
           "position": [0, 0, 0],
