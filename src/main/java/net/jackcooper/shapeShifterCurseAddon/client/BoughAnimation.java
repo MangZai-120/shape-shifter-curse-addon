@@ -34,7 +34,7 @@ import java.util.Map;
 @SuppressWarnings("removal")
 public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_MAS {
     // Calibrated against SSC's permanent jackal in its four-legged idle pose.
-    private static final float VISUAL_WIDTH = .94f, VISUAL_HEIGHT = .82f, VISUAL_LENGTH = 1.14f;
+    private static final float VISUAL_SCALE = .90f;
     private static final BoughClips CLIPS = BoughClips.INSTANCE;
     // The replacement player starts at age zero even when Minecraft reuses its entity ID.
     private static final Map<PlayerEntity, Motion> PLAYERS = new MapMaker().weakKeys().makeMap();
@@ -74,17 +74,18 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         // SSC's familiar-calibrated first-person item pass is already relative to its
         // own camera. Scaling it about the feet moves the mouth-held item out of view.
         if (BoughStance.isBough(player) && !LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
-            matrices.scale(VISUAL_WIDTH, VISUAL_HEIGHT, VISUAL_LENGTH);
+            matrices.scale(VISUAL_SCALE, VISUAL_SCALE, VISUAL_SCALE);
         }
     }
 
     static void modelRoot(Matrix4f out, PlayerEntity player, float delta) {
         // Reconstruct the same feet-space frame for a trail whose player did not render.
         float yaw = MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw);
-        float horizontal = .9375f * ScaleUtils.getModelWidthScale(player, delta);
-        float height = .9375f * VISUAL_HEIGHT * ScaleUtils.getModelHeightScale(player, delta);
+        float scale = .9375f * VISUAL_SCALE;
+        float horizontal = scale * ScaleUtils.getModelWidthScale(player, delta);
+        float height = scale * ScaleUtils.getModelHeightScale(player, delta);
         out.rotationY(-yaw * MathHelper.RADIANS_PER_DEGREE)
-                .scale(horizontal * VISUAL_WIDTH, height, horizontal * VISUAL_LENGTH).translate(0, .001f, 0);
+                .scale(horizontal, height, horizontal).translate(0, .001f, 0);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.effect;
 
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.Potions;
 import net.minecraft.registry.Registries;
@@ -30,7 +32,42 @@ public final class RegAddonEffects {
 	public static final Potion UNIVERSAL_ENERGY_POTION = Registry.register(
 			Registries.POTION,
 			new Identifier("ssc_addon", "universal_energy"),
-			new Potion(new net.minecraft.entity.effect.StatusEffectInstance(UNIVERSAL_ENERGY)));
+			new Potion(new StatusEffectInstance(UNIVERSAL_ENERGY)));
+
+	public static void registerStatusEffects() {
+		registerEffect("fox_fire_burn", SscAddon.FOX_FIRE_BURN);
+		registerEffect("playing_dead", SscAddon.PLAYING_DEAD);
+		registerEffect("blue_fire_ring", SscAddon.BLUE_FIRE_RING);
+		registerEffect("true_invisibility", SscAddon.TRUE_INVISIBILITY);
+		registerEffect("pre_invisibility", SscAddon.PRE_INVISIBILITY);
+		registerEffect("stun", SscAddon.STUN);
+		registerEffect("frozen", SscAddon.FROZEN);
+		registerEffect("frozen_recovery", SscAddon.FROZEN_RECOVERY);
+		registerEffect("rooted", SscAddon.ROOTED);
+		registerEffect("guaranteed_crit", SscAddon.GUARANTEED_CRIT);
+		registerEffect("frost_freeze", SscAddon.FROST_FREEZE);
+		registerEffect("frost_fall", SscAddon.FROST_FALL);
+		registerEffect("purified", SscAddon.PURIFIED);
+		registerEffect("bat_regen", SscAddon.BAT_REGEN);
+		registerEffect("bat_poison", SscAddon.BAT_POISON);
+		registerEffect("bat_absorption", SscAddon.BAT_ABSORPTION);
+		registerEffect("frost_armor", SscAddon.FROST_ARMOR);
+		registerEffect("mist_form", SscAddon.MIST_FORM);
+		registerEffect("mist_charging", SscAddon.MIST_CHARGING);
+		registerEffect("sand_blind", SscAddon.SAND_BLIND);
+		registerEffect("deafen", SscAddon.DEAFEN);
+		registerEffect("erosion_brand_marker_1", SscAddon.EROSION_BRAND_MARKER_1);
+		registerEffect("erosion_brand_marker_2", SscAddon.EROSION_BRAND_MARKER_2);
+		registerEffect("erosion_brand_marker_3", SscAddon.EROSION_BRAND_MARKER_3);
+		registerEffect("tidal_slow", SscAddon.TIDAL_SLOW);
+		registerEffect("curse_mark", SscAddon.CURSE_MARK);
+		registerEffect("frost_shatter", SscAddon.FROST_SHATTER);
+		registerEffect("sheep_form", SscAddon.SHEEP_FORM);
+	}
+
+	private static void registerEffect(String id, StatusEffect effect) {
+		Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", id), effect);
+	}
 
 	public static void init() {
 		// 触发静态初始化即完成注册；引用 Potions 防止药水注册顺序问题（与原版 RegCustomPotions 同思路）

@@ -1,0 +1,126 @@
+package net.jackcooper.shapeShifterCurseAddon.client;
+
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.client.tooltip.AddonTooltipFormatter;
+import net.jackcooper.shapeShifterCurseAddon.client.tooltip.SpellIconTooltipComponent;
+import net.jackcooper.shapeShifterCurseAddon.item.InfiniteEnergyPotionItem;
+import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationData;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
+import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
+import net.jackcooper.shapeShifterCurseAddon.util.RenderContextTracker;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.item.ClampedModelPredicateProvider;
+import net.minecraft.client.item.ModelPredicateProviderRegistry;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.item.SpawnEggItem;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
+import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
+
+import java.util.List;
+
+final class AddonItemRendering {
+	private AddonItemRendering() {}
+
+	static void registerTooltips() {
+		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
+			if (stack.getItem() == SscAddon.CORAL_BALL) {
+				addSplitTooltip(lines, "item.ssc_addon.coral_ball.tooltip");
+			}
+			if (stack.getTooltipData().filter(MagicScrollItem.SpellIconTooltipData.class::isInstance).isPresent()
+					&& !lines.isEmpty()) {
+				var client = MinecraftClient.getInstance();
+				SpellIconTooltipComponent.formatTooltip(client.textRenderer, lines, client.getWindow().getScaledWidth());
+			} else if (stack.getItem() instanceof AccessoryItem
+					|| "ssc_addon".equals(Registries.ITEM.getId(stack.getItem()).getNamespace())) {
+				var client = MinecraftClient.getInstance();
+				AddonTooltipFormatter.wrap(client.textRenderer, lines, client.getWindow().getScaledWidth());
+			}
+		});
+		TooltipComponentCallback.EVENT.register(data -> data instanceof MagicScrollItem.SpellIconTooltipData iconData
+				? new SpellIconTooltipComponent(iconData.texture())
+				: null);
+	}
+
+	private static void addSplitTooltip(List<Text> lines, String key) {
+		if (I18n.hasTranslation(key)) {
+			String translated = I18n.translate(key);
+			for (String line : translated.split("\n")) {
+				lines.add(Text.literal(line).formatted(Formatting.GRAY));
+			}
+		}
+	}
+
+	static void registerModelsAndColors() {
+		ColorProviderRegistry.ITEM.register(
+				(stack, tintIndex) -> ((SpawnEggItem) stack.getItem()).getColor(tintIndex),
+				SscAddon.WITCH_FAMILIAR_SPAWN_EGG
+		);
+
+		ColorProviderRegistry.ITEM.register(
+				(stack, tintIndex) -> tintIndex == 0 ? 0x4A403A : 0xFFFFFF,
+				SscAddon.WITHER_POTION, SscAddon.WITHER_POTION_SPLASH, SscAddon.WITHER_POTION_LINGERING
+		);
+
+		// HUD 和背包中的水矛使用平面图标，即使该物品正在手中蓄力。
+		ModelPredicateProviderRegistry.register(SscAddon.WATER_SPEAR, new Identifier("ssc_addon", "held"), (stack, world, entity, seed) ->
+				RenderContextTracker.isGuiContext() ? 0.0F :
+				(entity != null && (entity.getMainHandStack() == stack || entity.getOffHandStack() == stack) ? 1.0F : 0.0F)
+		);
+
+		ModelPredicateProviderRegistry.register(SscAddon.WATER_SPEAR, new Identifier("ssc_addon", "throwing"), (stack, world, entity, seed) ->
+				RenderContextTracker.isGuiContext() ? 0.0F :
+				(entity != null && entity.isUsingItem() && entity.getActiveItem() == stack ? 1.0F : 0.0F)
+		);
+
+		ClampedModelPredicateProvider infiniteEnergyEmptyPredicate = (stack, world, entity, seed) -> {
+			World activeWorld = world != null ? world : (entity != null ? entity.getWorld() : null);
+			if (activeWorld != null) {
+				return InfiniteEnergyPotionItem.isRecharging(stack, activeWorld) ? 1.0F : 0.0F;
+			}
+			return InfiniteEnergyPotionItem.isEmptyByNbt(stack) ? 1.0F : 0.0F;
+		};
+		ModelPredicateProviderRegistry.register(SscAddon.INFINITE_ENERGY_POTION, new Identifier("ssc_addon", "empty"), infiniteEnergyEmptyPredicate);
+		ModelPredicateProviderRegistry.register(SscAddon.INFINITE_ENERGY_POTION_SPLASH, new Identifier("ssc_addon", "empty"), infiniteEnergyEmptyPredicate);
+		ModelPredicateProviderRegistry.register(SscAddon.INFINITE_ENERGY_POTION_LINGERING, new Identifier("ssc_addon", "empty"), infiniteEnergyEmptyPredicate);
+
+		ModelPredicateProviderRegistry.register(SscAddon.FORMATION, new Identifier("ssc_addon", "universal"),
+				(stack, world, entity, seed) ->
+						FormationData.getElement(stack) == FormationElement.UNIVERSAL ? 1.0F : 0.0F);
+
+		ColorProviderRegistry.ITEM.register(
+				(stack, tintIndex) -> {
+					if (tintIndex != 1) {
+						return 0xFFFFFF; // layer0 纸体不染色
+					}
+					return formationTint(FormationData.getElement(stack));
+				},
+				SscAddon.FORMATION
+		);
+		ColorProviderRegistry.ITEM.register(
+				(stack, tintIndex) -> {
+					if (tintIndex != 1) {
+						return 0xFFFFFF; // layer0 纸体不染色
+					}
+					Spell spell = ScrollData.getSpell(stack);
+					if (spell == null) {
+						return 0xB8B8B8; // 空白卷轴：灰白图案
+					}
+					return formationTint(FormationElement.byId(spell.getConfig().element));
+				},
+				SscAddon.MAGIC_SCROLL, SscAddon.SPELL_FORMATION
+		);
+	}
+
+	private static int formationTint(FormationElement element) {
+		return element == null ? 0xB8B8B8 : element.color;
+	}
+}
