@@ -46,6 +46,10 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 import net.minecraft.world.event.GameEvent;
+import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
+import net.onixary.shapeShifterCurseFabric.config.CommonConfig;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -63,6 +67,7 @@ public final class SpellAuditIntegrationProbe {
         var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         field.setAccessible(true);
         unsafe = (sun.misc.Unsafe) field.get(null);
+        ShapeShifterCurseFabric.commonConfig = new CommonConfig();
         SpellRegistry.init();
         for (Spell spell : SpellRegistry.all()) spell.ssc_addon$applyConfig(SpellConfig.fromJson(json(spell.getId().getPath())));
         malformedLevels();
@@ -540,7 +545,9 @@ public final class SpellAuditIntegrationProbe {
                     default -> null;
                 });
         player.components = ComponentContainer.Factory.builder(TestPlayer.class)
-                .component(PowerHolderComponent.KEY, ignored -> powers).build().createContainer(player);
+                .component(PowerHolderComponent.KEY, ignored -> powers)
+                .component(RegPlayerFormComponent.PLAYER_FORM, PlayerFormComponent::new)
+                .build().createContainer(player);
         player.testWorld = (TestWorld) unsafe.allocateInstance(TestWorld.class);
         player.nonVisualWorld = (World) unsafe.allocateInstance(net.minecraft.client.world.ClientWorld.class);
         set(Entity.class, player, "dataTracker", new DataTracker(player));
