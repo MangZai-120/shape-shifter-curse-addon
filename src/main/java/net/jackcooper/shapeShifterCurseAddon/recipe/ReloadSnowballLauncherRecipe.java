@@ -9,7 +9,7 @@ import net.minecraft.recipe.book.CraftingRecipeCategory;
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.item.SnowballLauncherItem;
 
 public class ReloadSnowballLauncherRecipe extends SpecialCraftingRecipe {
@@ -26,7 +26,7 @@ public class ReloadSnowballLauncherRecipe extends SpecialCraftingRecipe {
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack stack = inventory.getStack(i);
 			if (!stack.isEmpty()) {
-				if (stack.getItem() == SscAddon.SNOWBALL_LAUNCHER) {
+				if (stack.getItem() == RegAddonItems.SNOWBALL_LAUNCHER) {
 					if (hasLauncher) return false; // Only 1 launcher
 					hasLauncher = true;
 				} else if (stack.getItem() == Items.SNOWBALL || stack.getItem() == Items.SNOW_BLOCK || stack.getItem() == Items.SNOW) {
@@ -47,7 +47,7 @@ public class ReloadSnowballLauncherRecipe extends SpecialCraftingRecipe {
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack stack = inventory.getStack(i);
 			if (!stack.isEmpty()) {
-				if (stack.getItem() == SscAddon.SNOWBALL_LAUNCHER) {
+				if (stack.getItem() == RegAddonItems.SNOWBALL_LAUNCHER) {
 					launcher = stack.copy();
 				} else if (stack.getItem() == Items.SNOWBALL) {
 					ammoToAdd += 1;
@@ -75,6 +75,6 @@ public class ReloadSnowballLauncherRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public RecipeSerializer<?> getSerializer() {
-		return SscAddon.RELOAD_SNOWBALL_LAUNCHER_SERIALIZER;
+		return RegAddonRecipeSerializers.RELOAD_SNOWBALL_LAUNCHER_SERIALIZER;
 	}
 }

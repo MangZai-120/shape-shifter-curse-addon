@@ -11,7 +11,7 @@ import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomPotions;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 
 /**
  * 无限压缩能量药水合成配方（特殊配方，需匹配带 NBT 的 feed_potion 药水，原版 shaped 无法匹配）。
@@ -60,7 +60,7 @@ public class InfiniteEnergyPotionRecipe extends SpecialCraftingRecipe {
 	}
 
 	private boolean isMoonRing(ItemStack stack) {
-		return stack.isOf(SscAddon.SP_UPGRADE_THING);
+		return stack.isOf(RegAddonItems.SP_UPGRADE_THING);
 	}
 
 	private boolean isEnchantedGoldenApple(ItemStack stack) {
@@ -77,7 +77,7 @@ public class InfiniteEnergyPotionRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public ItemStack craft(RecipeInputInventory inventory, DynamicRegistryManager registryManager) {
-		return new ItemStack(SscAddon.INFINITE_ENERGY_POTION);
+		return new ItemStack(RegAddonItems.INFINITE_ENERGY_POTION);
 	}
 
 	@Override
@@ -87,6 +87,6 @@ public class InfiniteEnergyPotionRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public RecipeSerializer<?> getSerializer() {
-		return SscAddon.INFINITE_ENERGY_POTION_SERIALIZER;
+		return RegAddonRecipeSerializers.INFINITE_ENERGY_POTION_SERIALIZER;
 	}
 }

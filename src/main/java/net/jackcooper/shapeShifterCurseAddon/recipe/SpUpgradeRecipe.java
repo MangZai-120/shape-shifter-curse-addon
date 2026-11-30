@@ -11,7 +11,7 @@ import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,7 +72,7 @@ public class SpUpgradeRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public ItemStack craft(RecipeInputInventory inventory, DynamicRegistryManager registryManager) {
-		return new ItemStack(SscAddon.SP_UPGRADE_THING);
+		return new ItemStack(RegAddonItems.SP_UPGRADE_THING);
 	}
 
 	@Override
@@ -82,6 +82,6 @@ public class SpUpgradeRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public RecipeSerializer<?> getSerializer() {
-		return SscAddon.SP_UPGRADE_SERIALIZER;
+		return RegAddonRecipeSerializers.SP_UPGRADE_SERIALIZER;
 	}
 }

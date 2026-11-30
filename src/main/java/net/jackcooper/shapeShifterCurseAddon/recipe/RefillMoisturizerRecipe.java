@@ -9,7 +9,7 @@ import net.minecraft.recipe.book.CraftingRecipeCategory;
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem;
 
 public class RefillMoisturizerRecipe extends SpecialCraftingRecipe {
@@ -26,7 +26,7 @@ public class RefillMoisturizerRecipe extends SpecialCraftingRecipe {
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack stack = inventory.getStack(i);
 			if (!stack.isEmpty()) {
-				if (stack.getItem() == SscAddon.PORTABLE_MOISTURIZER && !hasMoisturizer) {
+				if (stack.getItem() == RegAddonItems.PORTABLE_MOISTURIZER && !hasMoisturizer) {
 					hasMoisturizer = true;
 				} else if (stack.getItem() == Items.AXOLOTL_BUCKET && !hasBucket) {
 					hasBucket = true;
@@ -49,7 +49,7 @@ public class RefillMoisturizerRecipe extends SpecialCraftingRecipe {
 		// Actually, we should probably output a copy of the input moisturizer but with full charge.
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack stack = inventory.getStack(i);
-			if (stack.getItem() == SscAddon.PORTABLE_MOISTURIZER) {
+			if (stack.getItem() == RegAddonItems.PORTABLE_MOISTURIZER) {
 				moisturizer = stack.copy();
 				break;
 			}
@@ -72,6 +72,6 @@ public class RefillMoisturizerRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public RecipeSerializer<?> getSerializer() {
-		return SscAddon.REFILL_MOISTURIZER_SERIALIZER;
+		return RegAddonRecipeSerializers.REFILL_MOISTURIZER_SERIALIZER;
 	}
 }

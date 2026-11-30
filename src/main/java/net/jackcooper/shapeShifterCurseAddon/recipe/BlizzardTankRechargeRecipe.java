@@ -9,7 +9,7 @@ import net.minecraft.recipe.book.CraftingRecipeCategory;
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.item.PortableFridgeItem;
 
 public class BlizzardTankRechargeRecipe extends SpecialCraftingRecipe {
@@ -26,7 +26,7 @@ public class BlizzardTankRechargeRecipe extends SpecialCraftingRecipe {
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack stack = inventory.getStack(i);
 			if (!stack.isEmpty()) {
-				if (stack.getItem() == SscAddon.PORTABLE_FRIDGE) {
+				if (stack.getItem() == RegAddonItems.PORTABLE_FRIDGE) {
 					if (!tankStack.isEmpty()) return false; // Only 1 tank allowed
 					tankStack = stack;
 				} else if (stack.getItem() == Items.SNOW_BLOCK) {
@@ -52,7 +52,7 @@ public class BlizzardTankRechargeRecipe extends SpecialCraftingRecipe {
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack stack = inventory.getStack(i);
 			if (!stack.isEmpty()) {
-				if (stack.getItem() == SscAddon.PORTABLE_FRIDGE) {
+				if (stack.getItem() == RegAddonItems.PORTABLE_FRIDGE) {
 					tank = stack.copy();
 				} else if (stack.getItem() == Items.SNOW_BLOCK) {
 					chargeToAdd += 8;
@@ -76,6 +76,6 @@ public class BlizzardTankRechargeRecipe extends SpecialCraftingRecipe {
 
 	@Override
 	public RecipeSerializer<?> getSerializer() {
-		return SscAddon.BLIZZARD_TANK_RECHARGE_SERIALIZER;
+		return RegAddonRecipeSerializers.BLIZZARD_TANK_RECHARGE_SERIALIZER;
 	}
 }

@@ -8,17 +8,23 @@ import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemGroups;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 public final class AddonItemGroups {
 	private AddonItemGroups() {}
 
+	static void registerOrcafisSpawnEgg() {
+		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(SscAddon.ORCAFIS_SPAWN_EGG));
+	}
+
 	public static ItemGroup general() {
 		return FabricItemGroup.builder()
 				.displayName(Text.translatable("itemGroup.ssc_addon.group"))
-				.icon(() -> new ItemStack(SscAddon.SP_UPGRADE_THING))
+				.icon(() -> new ItemStack(RegAddonItems.SP_UPGRADE_THING))
 				.entries(AddonItemGroups::addGeneralItems)
 				.build();
 	}
@@ -26,70 +32,70 @@ public final class AddonItemGroups {
 	public static ItemGroup spells() {
 		return FabricItemGroup.builder()
 				.displayName(Text.translatable("itemGroup.ssc_addon.spells"))
-				.icon(() -> new ItemStack(SscAddon.BLANK_FORMATION_PAPER))
+				.icon(() -> new ItemStack(RegAddonItems.BLANK_FORMATION_PAPER))
 				.entries(AddonItemGroups::addSpellItems)
 				.build();
 	}
 
 	private static void addGeneralItems(ItemGroup.DisplayContext context, ItemGroup.Entries entries) {
-		entries.add(SscAddon.SP_UPGRADE_THING);
-		entries.add(SscAddon.INSTINCT_ANCHOR);
-		entries.add(SscAddon.INSTINCT_RELEASE);
-		entries.add(SscAddon.MOON_DUST_SPELLBOOK);
-		entries.add(SscAddon.FORMATION_INK_NORMAL);
-		entries.add(SscAddon.FORMATION_INK_ICE);
-		entries.add(SscAddon.FORMATION_INK_FIRE);
-		entries.add(SscAddon.FORMATION_INK_LUNAR);
-		entries.add(SscAddon.FORMATION_INK_CURSE);
-		entries.add(SscAddon.FORMATION_INK_SUMMON);
-		entries.add(SscAddon.FORMATION_INK_VOID);
-		entries.add(SscAddon.FORMATION_INK_SPACE);
-		entries.add(SscAddon.BLANK_FORMATION_PAPER);
-		entries.add(SscAddon.EVOLUTION_STONE);
-		entries.add(SscAddon.PSIONIC_ORB);
-		entries.add(SscAddon.LIFESAVING_CAT_TAIL);
-		entries.add(SscAddon.PHANTOM_BELL);
-		entries.add(SscAddon.FROST_AMULET);
-		entries.add(SscAddon.BLUE_FIRE_AMULET);
-		entries.add(SscAddon.INVISIBILITY_CLOAK);
-		entries.add(SscAddon.PORTABLE_MOISTURIZER);
-		entries.add(SscAddon.PORTABLE_FRIDGE);
-		entries.add(SscAddon.SNOWBALL_LAUNCHER);
-		entries.add(SscAddon.WATER_SPEAR);
-		entries.add(SscAddon.CORAL_BALL);
-		entries.add(SscAddon.ACTIVE_CORAL_NECKLACE);
-		entries.add(SscAddon.SEA_CRYSTAL_PENDANT);
-		entries.add(SscAddon.WIND_SPIRIT_STAMINA_NECKLACE);
-		entries.add(SscAddon.NOVA_REVIVE_NECKLACE);
-		entries.add(SscAddon.ANUBIS_CRYSTAL);
-		entries.add(SscAddon.ANKH_STONE);
-		entries.add(SscAddon.BINDING_ANKLET);
-		entries.add(SscAddon.EROSION_SAND_PRISM);
-		entries.add(SscAddon.WITHERED_SAND_RING);
-		entries.add(SscAddon.NIGHTMARE_RING);
-		entries.add(SscAddon.FROST_SPINE_COLLAR);
-		entries.add(SscAddon.VENOM_GLAND);
-		entries.add(SscAddon.BLOOD_GARNET);
-		entries.add(SscAddon.BLOODLUST_RING);
-		entries.add(SscAddon.HUMUS_RING);
-		entries.add(SscAddon.TWIN_POD);
-		entries.add(SscAddon.ALLAY_HEAL_WAND);
-		entries.add(SscAddon.ALLAY_JUKEBOX);
-		entries.add(SscAddon.MUSIC_DISC_SHAPE_SHIFTERS_DREAM);
-		entries.add(SscAddon.FRIEND_MARKER);
-		entries.add(SscAddon.CLEAR_FRIEND_MARKER);
+		entries.add(RegAddonItems.SP_UPGRADE_THING);
+		entries.add(RegAddonItems.INSTINCT_ANCHOR);
+		entries.add(RegAddonItems.INSTINCT_RELEASE);
+		entries.add(RegAddonItems.MOON_DUST_SPELLBOOK);
+		entries.add(RegAddonItems.FORMATION_INK_NORMAL);
+		entries.add(RegAddonItems.FORMATION_INK_ICE);
+		entries.add(RegAddonItems.FORMATION_INK_FIRE);
+		entries.add(RegAddonItems.FORMATION_INK_LUNAR);
+		entries.add(RegAddonItems.FORMATION_INK_CURSE);
+		entries.add(RegAddonItems.FORMATION_INK_SUMMON);
+		entries.add(RegAddonItems.FORMATION_INK_VOID);
+		entries.add(RegAddonItems.FORMATION_INK_SPACE);
+		entries.add(RegAddonItems.BLANK_FORMATION_PAPER);
+		entries.add(RegAddonItems.EVOLUTION_STONE);
+		entries.add(RegAddonItems.PSIONIC_ORB);
+		entries.add(RegAddonItems.LIFESAVING_CAT_TAIL);
+		entries.add(RegAddonItems.PHANTOM_BELL);
+		entries.add(RegAddonItems.FROST_AMULET);
+		entries.add(RegAddonItems.BLUE_FIRE_AMULET);
+		entries.add(RegAddonItems.INVISIBILITY_CLOAK);
+		entries.add(RegAddonItems.PORTABLE_MOISTURIZER);
+		entries.add(RegAddonItems.PORTABLE_FRIDGE);
+		entries.add(RegAddonItems.SNOWBALL_LAUNCHER);
+		entries.add(RegAddonItems.WATER_SPEAR);
+		entries.add(RegAddonItems.CORAL_BALL);
+		entries.add(RegAddonItems.ACTIVE_CORAL_NECKLACE);
+		entries.add(RegAddonItems.SEA_CRYSTAL_PENDANT);
+		entries.add(RegAddonItems.WIND_SPIRIT_STAMINA_NECKLACE);
+		entries.add(RegAddonItems.NOVA_REVIVE_NECKLACE);
+		entries.add(RegAddonItems.ANUBIS_CRYSTAL);
+		entries.add(RegAddonItems.ANKH_STONE);
+		entries.add(RegAddonItems.BINDING_ANKLET);
+		entries.add(RegAddonItems.EROSION_SAND_PRISM);
+		entries.add(RegAddonItems.WITHERED_SAND_RING);
+		entries.add(RegAddonItems.NIGHTMARE_RING);
+		entries.add(RegAddonItems.FROST_SPINE_COLLAR);
+		entries.add(RegAddonItems.VENOM_GLAND);
+		entries.add(RegAddonItems.BLOOD_GARNET);
+		entries.add(RegAddonItems.BLOODLUST_RING);
+		entries.add(RegAddonItems.HUMUS_RING);
+		entries.add(RegAddonItems.TWIN_POD);
+		entries.add(RegAddonItems.ALLAY_HEAL_WAND);
+		entries.add(RegAddonItems.ALLAY_JUKEBOX);
+		entries.add(RegAddonItems.MUSIC_DISC_SHAPE_SHIFTERS_DREAM);
+		entries.add(RegAddonItems.FRIEND_MARKER);
+		entries.add(RegAddonItems.CLEAR_FRIEND_MARKER);
 		entries.add(SscAddon.WITCH_FAMILIAR_SPAWN_EGG);
 		entries.add(SscAddon.AXOLOTL_SHIFTER_SPAWN_EGG);
 		entries.add(SscAddon.ORCAFIS_SPAWN_EGG);
-		entries.add(SscAddon.INFINITE_ENERGY_POTION);
-		entries.add(SscAddon.INFINITE_ENERGY_POTION_SPLASH);
-		entries.add(SscAddon.INFINITE_ENERGY_POTION_LINGERING);
-		entries.add(SscAddon.UNIVERSAL_ENERGY_POTION);
-		entries.add(SscAddon.UNIVERSAL_ENERGY_POTION_SPLASH);
-		entries.add(SscAddon.UNIVERSAL_ENERGY_POTION_LINGERING);
-		entries.add(SscAddon.WITHER_POTION);
-		entries.add(SscAddon.WITHER_POTION_SPLASH);
-		entries.add(SscAddon.WITHER_POTION_LINGERING);
+		entries.add(RegAddonItems.INFINITE_ENERGY_POTION);
+		entries.add(RegAddonItems.INFINITE_ENERGY_POTION_SPLASH);
+		entries.add(RegAddonItems.INFINITE_ENERGY_POTION_LINGERING);
+		entries.add(RegAddonItems.UNIVERSAL_ENERGY_POTION);
+		entries.add(RegAddonItems.UNIVERSAL_ENERGY_POTION_SPLASH);
+		entries.add(RegAddonItems.UNIVERSAL_ENERGY_POTION_LINGERING);
+		entries.add(RegAddonItems.WITHER_POTION);
+		entries.add(RegAddonItems.WITHER_POTION_SPLASH);
+		entries.add(RegAddonItems.WITHER_POTION_LINGERING);
 		entries.add(RegAddonBlocks.WEB_MEMBRANE);
 	}
 

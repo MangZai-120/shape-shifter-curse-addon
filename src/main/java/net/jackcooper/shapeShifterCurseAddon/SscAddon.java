@@ -8,7 +8,6 @@ import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
@@ -120,49 +119,20 @@ import net.jackcooper.shapeShifterCurseAddon.event.VillagerTradeGuardHandler;
 import net.jackcooper.shapeShifterCurseAddon.event.WitchFamiliarSpawnHandler;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.forms.SscAddonForms;
-import net.jackcooper.shapeShifterCurseAddon.item.ActiveCoralNecklaceItem;
 import net.jackcooper.shapeShifterCurseAddon.item.AddonItemGroups;
-import net.jackcooper.shapeShifterCurseAddon.item.AllayClearMarkerItem;
-import net.jackcooper.shapeShifterCurseAddon.item.AllayFriendMarkerItem;
-import net.jackcooper.shapeShifterCurseAddon.item.AllayHealWandItem;
-import net.jackcooper.shapeShifterCurseAddon.item.AllayJukeboxItem;
-import net.jackcooper.shapeShifterCurseAddon.item.AnalyzedSpellDiagramItem;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.item.AnkhStoneItem;
 import net.jackcooper.shapeShifterCurseAddon.item.AnubisCrystalItem;
-import net.jackcooper.shapeShifterCurseAddon.item.BindingAnkletItem;
-import net.jackcooper.shapeShifterCurseAddon.item.BlankFormationPaperItem;
 import net.jackcooper.shapeShifterCurseAddon.item.BloodGarnetItem;
 import net.jackcooper.shapeShifterCurseAddon.item.BloodlustRingItem;
-import net.jackcooper.shapeShifterCurseAddon.item.BlueFireAmuletItem;
 import net.jackcooper.shapeShifterCurseAddon.item.ErosionSandPrismItem;
-import net.jackcooper.shapeShifterCurseAddon.item.FormationInkItem;
-import net.jackcooper.shapeShifterCurseAddon.item.FormationItem;
-import net.jackcooper.shapeShifterCurseAddon.item.FrostAmuletItem;
 import net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem;
 import net.jackcooper.shapeShifterCurseAddon.item.HumusRingItem;
-import net.jackcooper.shapeShifterCurseAddon.item.InfiniteEnergyPotionItem;
-import net.jackcooper.shapeShifterCurseAddon.item.InstinctAnchorItem;
-import net.jackcooper.shapeShifterCurseAddon.item.InvisibilityCloakItem;
 import net.jackcooper.shapeShifterCurseAddon.item.LifesavingCatTailItem;
-import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
-import net.jackcooper.shapeShifterCurseAddon.item.MoonDustSpellbookItem;
 import net.jackcooper.shapeShifterCurseAddon.item.NightmareRingItem;
-import net.jackcooper.shapeShifterCurseAddon.item.NovaReviveNecklaceItem;
-import net.jackcooper.shapeShifterCurseAddon.item.PhantomBellItem;
-import net.jackcooper.shapeShifterCurseAddon.item.PortableFridgeItem;
-import net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem;
-import net.jackcooper.shapeShifterCurseAddon.item.PotionBagItem;
-import net.jackcooper.shapeShifterCurseAddon.item.PsionicOrbItem;
 import net.jackcooper.shapeShifterCurseAddon.item.SeaCrystalPendantItem;
-import net.jackcooper.shapeShifterCurseAddon.item.SnowballLauncherItem;
-import net.jackcooper.shapeShifterCurseAddon.item.SpellFormationItem;
-import net.jackcooper.shapeShifterCurseAddon.item.TwinPodItem;
-import net.jackcooper.shapeShifterCurseAddon.item.UniversalEnergyPotionItem;
 import net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem;
 import net.jackcooper.shapeShifterCurseAddon.item.WaterSpearEntity;
-import net.jackcooper.shapeShifterCurseAddon.item.WaterSpearItem;
-import net.jackcooper.shapeShifterCurseAddon.item.WindSpiritStaminaNecklaceItem;
-import net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem;
 import net.jackcooper.shapeShifterCurseAddon.item.WitheredSandRingItem;
 import net.jackcooper.shapeShifterCurseAddon.loot.EvolutionItemsLoot;
 import net.jackcooper.shapeShifterCurseAddon.loot.FormationLoot;
@@ -178,10 +148,12 @@ import net.jackcooper.shapeShifterCurseAddon.power.SscAddonPowers;
 import net.jackcooper.shapeShifterCurseAddon.recipe.BlizzardTankRechargeRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.InfiniteEnergyPotionRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.RefillMoisturizerRecipe;
+import net.jackcooper.shapeShifterCurseAddon.recipe.RegAddonRecipeSerializers;
 import net.jackcooper.shapeShifterCurseAddon.recipe.ReloadSnowballLauncherRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.SpUpgradeRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.UpgradeMoisturizerRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.VenomGlandRecipe;
+import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBarsTicker;
 import net.jackcooper.shapeShifterCurseAddon.screen.PotionBagScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.screen.SpellbookScreenHandler;
@@ -209,13 +181,10 @@ import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.MusicDiscItem;
 import net.minecraft.item.SpawnEggItem;
 import net.minecraft.particle.DefaultParticleType;
 import net.minecraft.potion.Potion;
 import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.recipe.SpecialRecipeSerializer;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.resource.ResourceType;
@@ -223,7 +192,6 @@ import net.minecraft.resource.featuretoggle.FeatureSet;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
 
 public class SscAddon implements ModInitializer {
 
@@ -268,38 +236,71 @@ public class SscAddon implements ModInitializer {
 	public static final StatusEffect EROSION_BRAND_MARKER_2 = new ErosionBrandMarkerEffect(0xFF8C00);
 	/** 侵蚀烙印标记效果 - 3层(红色) */
 	public static final StatusEffect EROSION_BRAND_MARKER_3 = new ErosionBrandMarkerEffect(0xDC143C);
-	public static final Item POTION_BAG = new PotionBagItem(new Item.Settings().maxCount(1));
-	// 月尘魔法书（自建 Trinkets 饰品槽 moonlit/spellbook；潜行右键开配置界面）
-	public static final Item MOON_DUST_SPELLBOOK = new MoonDustSpellbookItem(new Item.Settings().maxCount(1));
-	// 魔法卷轴（通用物品，NBT 绑定具体魔法与稀有度）
-	public static final Item MAGIC_SCROLL = new MagicScrollItem(new Item.Settings().maxCount(16));
-	// 月光箭渲染专用物品（3D 光灵箭模型，仅投射物渲染用；不进创造栏不可获取）
-	public static final Item MOONLIGHT_ARROW_RENDER = new Item(new Item.Settings());
-	// 增强法阵（NBT 绑定系别+等级；右键记录魔法进玩家数据，jackcooper）
-	public static final Item FORMATION = new FormationItem(new Item.Settings().maxCount(16));
-	public static final Item FORMATION_MANUSCRIPT = new Item(new Item.Settings().maxCount(1));
-	public static final Item SPELL_FORMATION = new SpellFormationItem(new Item.Settings().maxCount(1));
-	public static final Item ANALYZED_SPELL_DIAGRAM = new AnalyzedSpellDiagramItem(new Item.Settings().maxCount(1));
-	// 空白法阵纸（研究台抄写耗材）
-	public static final Item BLANK_FORMATION_PAPER = new BlankFormationPaperItem(new Item.Settings().maxCount(16));
-	// 法阵油墨三型：普通基底 / 冰系 / 火系（抄写对应系法阵耗材）
-	public static final Item FORMATION_INK_NORMAL = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.NORMAL);
-	public static final Item FORMATION_INK_ICE = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.ICE);
-	public static final Item FORMATION_INK_FIRE = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.FIRE);
-	// 2026-09 新五系油墨：月辉/诅咒/召唤/虚无/空间（抄写对应系法阵耗材）
-	public static final Item FORMATION_INK_LUNAR = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.LUNAR);
-	public static final Item FORMATION_INK_CURSE = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.CURSE);
-	public static final Item FORMATION_INK_SUMMON = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.SUMMON);
-	public static final Item FORMATION_INK_VOID = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.VOID);
-	public static final Item FORMATION_INK_SPACE = new FormationInkItem(
-			new Item.Settings().maxCount(16), FormationInkItem.Type.SPACE);
+	// 保留已有调用方使用的公开字段，物品定义和注册由 RegAddonItems 维护。
+	public static final Item POTION_BAG = RegAddonItems.POTION_BAG;
+	public static final Item MOON_DUST_SPELLBOOK = RegAddonItems.MOON_DUST_SPELLBOOK;
+	public static final Item MAGIC_SCROLL = RegAddonItems.MAGIC_SCROLL;
+	public static final Item MOONLIGHT_ARROW_RENDER = RegAddonItems.MOONLIGHT_ARROW_RENDER;
+	public static final Item FORMATION = RegAddonItems.FORMATION;
+	public static final Item FORMATION_MANUSCRIPT = RegAddonItems.FORMATION_MANUSCRIPT;
+	public static final Item SPELL_FORMATION = RegAddonItems.SPELL_FORMATION;
+	public static final Item ANALYZED_SPELL_DIAGRAM = RegAddonItems.ANALYZED_SPELL_DIAGRAM;
+	public static final Item BLANK_FORMATION_PAPER = RegAddonItems.BLANK_FORMATION_PAPER;
+	public static final Item FORMATION_INK_NORMAL = RegAddonItems.FORMATION_INK_NORMAL;
+	public static final Item FORMATION_INK_ICE = RegAddonItems.FORMATION_INK_ICE;
+	public static final Item FORMATION_INK_FIRE = RegAddonItems.FORMATION_INK_FIRE;
+	public static final Item FORMATION_INK_LUNAR = RegAddonItems.FORMATION_INK_LUNAR;
+	public static final Item FORMATION_INK_CURSE = RegAddonItems.FORMATION_INK_CURSE;
+	public static final Item FORMATION_INK_SUMMON = RegAddonItems.FORMATION_INK_SUMMON;
+	public static final Item FORMATION_INK_VOID = RegAddonItems.FORMATION_INK_VOID;
+	public static final Item FORMATION_INK_SPACE = RegAddonItems.FORMATION_INK_SPACE;
+	public static final Item SP_UPGRADE_THING = RegAddonItems.SP_UPGRADE_THING;
+	public static final Item INSTINCT_ANCHOR = RegAddonItems.INSTINCT_ANCHOR;
+	public static final Item INSTINCT_RELEASE = RegAddonItems.INSTINCT_RELEASE;
+	public static final Item PORTABLE_MOISTURIZER = RegAddonItems.PORTABLE_MOISTURIZER;
+	public static final Item SNOWBALL_LAUNCHER = RegAddonItems.SNOWBALL_LAUNCHER;
+	public static final Item PORTABLE_FRIDGE = RegAddonItems.PORTABLE_FRIDGE;
+	public static final Item BLUE_FIRE_AMULET = RegAddonItems.BLUE_FIRE_AMULET;
+	public static final Item INVISIBILITY_CLOAK = RegAddonItems.INVISIBILITY_CLOAK;
+	public static final Item LIFESAVING_CAT_TAIL = RegAddonItems.LIFESAVING_CAT_TAIL;
+	public static final Item PHANTOM_BELL = RegAddonItems.PHANTOM_BELL;
+	public static final Item FROST_AMULET = RegAddonItems.FROST_AMULET;
+	public static final Item BLOOD_GARNET = RegAddonItems.BLOOD_GARNET;
+	public static final Item BLOODLUST_RING = RegAddonItems.BLOODLUST_RING;
+	public static final Item HUMUS_RING = RegAddonItems.HUMUS_RING;
+	public static final Item TWIN_POD = RegAddonItems.TWIN_POD;
+	public static final Item WATER_SPEAR = RegAddonItems.WATER_SPEAR;
+	public static final Item FROST_THORN = RegAddonItems.FROST_THORN;
+	public static final Item EVOLUTION_STONE = RegAddonItems.EVOLUTION_STONE;
+	public static final Item PSIONIC_ORB = RegAddonItems.PSIONIC_ORB;
+	public static final Item CORAL_BALL = RegAddonItems.CORAL_BALL;
+	public static final Item ACTIVE_CORAL_NECKLACE = RegAddonItems.ACTIVE_CORAL_NECKLACE;
+	public static final Item SEA_CRYSTAL_PENDANT = RegAddonItems.SEA_CRYSTAL_PENDANT;
+	public static final Item WIND_SPIRIT_STAMINA_NECKLACE = RegAddonItems.WIND_SPIRIT_STAMINA_NECKLACE;
+	public static final Item NOVA_REVIVE_NECKLACE = RegAddonItems.NOVA_REVIVE_NECKLACE;
+	public static final Item NIGHTMARE_RING = RegAddonItems.NIGHTMARE_RING;
+	public static final Item FROST_SPINE_COLLAR = RegAddonItems.FROST_SPINE_COLLAR;
+	public static final Item VENOM_GLAND = RegAddonItems.VENOM_GLAND;
+	public static final Item ANUBIS_CRYSTAL = RegAddonItems.ANUBIS_CRYSTAL;
+	public static final Item ANKH_STONE = RegAddonItems.ANKH_STONE;
+	public static final Item BINDING_ANKLET = RegAddonItems.BINDING_ANKLET;
+	public static final Item EROSION_SAND_PRISM = RegAddonItems.EROSION_SAND_PRISM;
+	public static final Item WITHERED_SAND_RING = RegAddonItems.WITHERED_SAND_RING;
+	public static final Item ALLAY_HEAL_WAND = RegAddonItems.ALLAY_HEAL_WAND;
+	public static final Item ALLAY_JUKEBOX = RegAddonItems.ALLAY_JUKEBOX;
+	public static final Item FRIEND_MARKER = RegAddonItems.FRIEND_MARKER;
+	public static final Item CLEAR_FRIEND_MARKER = RegAddonItems.CLEAR_FRIEND_MARKER;
+	public static final Item INFINITE_ENERGY_POTION = RegAddonItems.INFINITE_ENERGY_POTION;
+	public static final Item INFINITE_ENERGY_POTION_SPLASH = RegAddonItems.INFINITE_ENERGY_POTION_SPLASH;
+	public static final Item INFINITE_ENERGY_POTION_LINGERING = RegAddonItems.INFINITE_ENERGY_POTION_LINGERING;
+	public static final Item UNIVERSAL_ENERGY_POTION = RegAddonItems.UNIVERSAL_ENERGY_POTION;
+	public static final Item UNIVERSAL_ENERGY_POTION_SPLASH = RegAddonItems.UNIVERSAL_ENERGY_POTION_SPLASH;
+	public static final Item UNIVERSAL_ENERGY_POTION_LINGERING = RegAddonItems.UNIVERSAL_ENERGY_POTION_LINGERING;
+	public static final Item WITHER_POTION = RegAddonItems.WITHER_POTION;
+	public static final Item WITHER_POTION_SPLASH = RegAddonItems.WITHER_POTION_SPLASH;
+	public static final Item WITHER_POTION_LINGERING = RegAddonItems.WITHER_POTION_LINGERING;
+	public static final Item MUSIC_DISC_SHAPE_SHIFTERS_DREAM = RegAddonItems.MUSIC_DISC_SHAPE_SHIFTERS_DREAM;
+
 	public static final EntityType<FrostBallEntity> FROST_BALL_ENTITY =
 			registerEntity("frost_ball", SpawnGroup.MISC, FrostBallEntity::new, 0.25f, 0.25f, 64, 10);
 	// 月尘魔法·冰锥投射物（独立于雪狐 SP 冰球，供魔法书「冰锥」魔法使用，jackcooper）
@@ -359,70 +360,27 @@ public class SscAddon implements ModInitializer {
 	// 荧光幼灵 - 法阵激光实体
 	public static final EntityType<LaserBeamEntity> LASER_BEAM_ENTITY =
 			registerEntity("laser_beam", SpawnGroup.MISC, LaserBeamEntity::new, 0.5f, 0.5f, 96, 1);
-	public static final Item SP_UPGRADE_THING = new SpUpgradeItem(new Item.Settings().maxCount(1));
-	public static final Item INSTINCT_ANCHOR = new InstinctAnchorItem(new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON), true);
-	public static final Item INSTINCT_RELEASE = new InstinctAnchorItem(new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON), false);
-	public static final Item PORTABLE_MOISTURIZER = new PortableMoisturizerItem(new Item.Settings().maxCount(1));
+
 	public static final EntityType<WaterSpearEntity> WATER_SPEAR_ENTITY =
 			registerEntity("water_spear", SpawnGroup.MISC, WaterSpearEntity::new, 0.5f, 0.5f, 4, 20);
 	// 食梦魔「惊吓」幽灵野猫（野猫形态 geo 模型；NoAI/隐身，仅目标客户端显形，jackcooper）
 	public static final EntityType<GhostCatEntity> GHOST_CAT_ENTITY =
 			registerEntity("ghost_cat", SpawnGroup.MISC, GhostCatEntity::new, 0.6f, 0.8f, 6, 2);
-	public static final Item SNOWBALL_LAUNCHER = new SnowballLauncherItem(new Item.Settings().maxCount(1));
-	public static final Item PORTABLE_FRIDGE = new PortableFridgeItem(new Item.Settings().maxCount(1));
-	public static final Item BLUE_FIRE_AMULET = new BlueFireAmuletItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item INVISIBILITY_CLOAK = new InvisibilityCloakItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item LIFESAVING_CAT_TAIL = new LifesavingCatTailItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item PHANTOM_BELL = new PhantomBellItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item FROST_AMULET = new FrostAmuletItem(new Item.Settings().maxCount(1).fireproof());
-	// 吸血蝙蝠 / 果蝠 专属饰品（半好半坏）
-	public static final Item BLOOD_GARNET = new BloodGarnetItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item BLOODLUST_RING = new BloodlustRingItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item HUMUS_RING = new HumusRingItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item TWIN_POD = new TwinPodItem(new Item.Settings().maxCount(1).fireproof());
-	public static final RecipeSerializer<RefillMoisturizerRecipe> REFILL_MOISTURIZER_SERIALIZER = new SpecialRecipeSerializer<>(RefillMoisturizerRecipe::new);
-	public static final RecipeSerializer<UpgradeMoisturizerRecipe> UPGRADE_MOISTURIZER_SERIALIZER = new SpecialRecipeSerializer<>(UpgradeMoisturizerRecipe::new);
-	public static final RecipeSerializer<UpgradeMoisturizerRecipe> MOISTURIZER_TO_2 = new SpecialRecipeSerializer<>((id, category) -> new UpgradeMoisturizerRecipe(id, category, 1));
-	public static final RecipeSerializer<UpgradeMoisturizerRecipe> MOISTURIZER_TO_3 = new SpecialRecipeSerializer<>((id, category) -> new UpgradeMoisturizerRecipe(id, category, 2));
-	public static final RecipeSerializer<ReloadSnowballLauncherRecipe> RELOAD_SNOWBALL_LAUNCHER_SERIALIZER = new SpecialRecipeSerializer<>(ReloadSnowballLauncherRecipe::new);
-	public static final RecipeSerializer<BlizzardTankRechargeRecipe> BLIZZARD_TANK_RECHARGE_SERIALIZER = new SpecialRecipeSerializer<>(BlizzardTankRechargeRecipe::new);
-	public static final RecipeSerializer<SpUpgradeRecipe> SP_UPGRADE_SERIALIZER = new SpecialRecipeSerializer<>(SpUpgradeRecipe::new);
-	// 60 durability like wooden sword, auto-consumed over 60 seconds
-	public static final Item WATER_SPEAR = new WaterSpearItem(new Item.Settings().maxCount(1).maxDamage(60));
-	// 冰刺冰锥的渲染载体物品（不进创造栏，仅供 FrostThornEntityRenderer 渲染 3D 模型）
-	public static final Item FROST_THORN = new Item(new Item.Settings().maxCount(1));
+
+	public static final RecipeSerializer<RefillMoisturizerRecipe> REFILL_MOISTURIZER_SERIALIZER = RegAddonRecipeSerializers.REFILL_MOISTURIZER_SERIALIZER;
+	public static final RecipeSerializer<UpgradeMoisturizerRecipe> UPGRADE_MOISTURIZER_SERIALIZER = RegAddonRecipeSerializers.UPGRADE_MOISTURIZER_SERIALIZER;
+	public static final RecipeSerializer<UpgradeMoisturizerRecipe> MOISTURIZER_TO_2 = RegAddonRecipeSerializers.MOISTURIZER_TO_2;
+	public static final RecipeSerializer<UpgradeMoisturizerRecipe> MOISTURIZER_TO_3 = RegAddonRecipeSerializers.MOISTURIZER_TO_3;
+	public static final RecipeSerializer<ReloadSnowballLauncherRecipe> RELOAD_SNOWBALL_LAUNCHER_SERIALIZER = RegAddonRecipeSerializers.RELOAD_SNOWBALL_LAUNCHER_SERIALIZER;
+	public static final RecipeSerializer<BlizzardTankRechargeRecipe> BLIZZARD_TANK_RECHARGE_SERIALIZER = RegAddonRecipeSerializers.BLIZZARD_TANK_RECHARGE_SERIALIZER;
+	public static final RecipeSerializer<SpUpgradeRecipe> SP_UPGRADE_SERIALIZER = RegAddonRecipeSerializers.SP_UPGRADE_SERIALIZER;
+	public static final RecipeSerializer<InfiniteEnergyPotionRecipe> INFINITE_ENERGY_POTION_SERIALIZER = RegAddonRecipeSerializers.INFINITE_ENERGY_POTION_SERIALIZER;
+	public static final RecipeSerializer<VenomGlandRecipe> VENOM_GLAND_SERIALIZER = RegAddonRecipeSerializers.VENOM_GLAND_SERIALIZER;
+
 	public static final int WATER_SPEAR_CRAFT_CD_TICKS = 70; // 3.5 秒（与 Apoli 合成能力 cooldown 对齐；水矛消失后起算）
 	// 每玩家上次水矛数（服务端权威：检测水矛从「有」变「无」以重启合成 CD）
 	public static final Map<UUID, Integer> WS_LAST_SPEAR_COUNT = new ConcurrentHashMap<>();
-	// Evolution Stone
-	public static final Item EVOLUTION_STONE = new EvolutionStoneItem(new Item.Settings().maxCount(1).fireproof());
-	// 灵能宝珠：进化形态专用转职道具（右键长按开界面选形态转职，扣 3 点、倒退 3 个里程碑）
-	public static final Item PSIONIC_ORB = new PsionicOrbItem(new Item.Settings().maxCount(16).fireproof());
-	public static final Item CORAL_BALL = new Item(new Item.Settings().maxCount(64));
-	public static final Item ACTIVE_CORAL_NECKLACE = new ActiveCoralNecklaceItem(new Item.Settings().maxCount(1));
-	// 荧光幼灵专属：海晶荧光坠（装备后强化潮汐球与法阵激光）
-	public static final Item SEA_CRYSTAL_PENDANT = new SeaCrystalPendantItem(new Item.Settings().maxCount(1));
-	// 风灵专属项链：加快疾风连爪耐力回复；朔望专属项链：强化九命复活
-	public static final Item WIND_SPIRIT_STAMINA_NECKLACE = new WindSpiritStaminaNecklaceItem(new Item.Settings().maxCount(1));
-	public static final Item NOVA_REVIVE_NECKLACE = new NovaReviveNecklaceItem(new Item.Settings().maxCount(1));
-	// 食梦魔专属：梦魇戒指（恐惧时长+35%，取消首次伤害翻倍）
-	public static final Item NIGHTMARE_RING = new NightmareRingItem(new Item.Settings().maxCount(1).fireproof());
-	// 寒棘项圈（寒棘狐专属：命中回锥 + 伤害减半 + 凝聚变慢）
-	public static final Item FROST_SPINE_COLLAR = new FrostSpineCollarItem(new Item.Settings().maxCount(1).fireproof());
-	// 毒液腺体（跳蛛专属头部饰品：中毒 +1 级但时长 70%）
-	public static final Item VENOM_GLAND = new VenomGlandItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item ANUBIS_CRYSTAL = new AnubisCrystalItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item ANKH_STONE = new AnkhStoneItem(new Item.Settings().maxCount(1).fireproof());
-	// 契灵专属：绑定脚环（feet/aglet 槽，与守御脚环互斥）
-	public static final Item BINDING_ANKLET = new BindingAnkletItem(new Item.Settings().maxCount(1).fireproof());
-	// SP Golden Sandstorm items
-	public static final Item EROSION_SAND_PRISM = new ErosionSandPrismItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item WITHERED_SAND_RING = new WitheredSandRingItem(new Item.Settings().maxCount(1).fireproof());
-	// SP Allay items
-	public static final Item ALLAY_HEAL_WAND = new AllayHealWandItem(new Item.Settings().maxCount(1));
-	public static final Item ALLAY_JUKEBOX = new AllayJukeboxItem(new Item.Settings().maxCount(1));
-	public static final Item FRIEND_MARKER = new AllayFriendMarkerItem(new Item.Settings().maxCount(64));
-	public static final Item CLEAR_FRIEND_MARKER = new AllayClearMarkerItem(new Item.Settings().maxCount(64));
+
 	// Entities
 	public static final EntityType<AllayFriendMarkerEntity> FRIEND_MARKER_ENTITY_TYPE =
 			registerEntity("friend_marker", SpawnGroup.MISC, AllayFriendMarkerEntity::new, 0.25f, 0.25f, 4, 10);
@@ -439,53 +397,25 @@ public class SscAddon implements ModInitializer {
 	// 美西螈幻形者怪物蛋（仿原版美西螈蛋：主色原版粉 #FBC1E3，次色淡蓝 #A6DCF0）
 	public static final Item AXOLOTL_SHIFTER_SPAWN_EGG = new SpawnEggItem(AXOLOTL_SHIFTER_ENTITY, 0xFBC1E3, 0xA6DCF0, new Item.Settings());
 	public static final Item ORCAFIS_SPAWN_EGG = new SpawnEggItem(RegAddonEntities.ORCAFIS, 0x383C4A, 0xA8C4C3, new Item.Settings());
-	// 无限压缩能量药水（饮用/喷溅/滞留三型；使用后空瓶自充能，效果同压缩能量药水 feed_potion）
-	public static final Item INFINITE_ENERGY_POTION = new InfiniteEnergyPotionItem(
-			new Item.Settings().maxCount(1), InfiniteEnergyPotionItem.Type.DRINK);
-	public static final Item INFINITE_ENERGY_POTION_SPLASH = new InfiniteEnergyPotionItem(
-			new Item.Settings().maxCount(1), InfiniteEnergyPotionItem.Type.SPLASH);
-	public static final Item INFINITE_ENERGY_POTION_LINGERING = new InfiniteEnergyPotionItem(
-			new Item.Settings().maxCount(1), InfiniteEnergyPotionItem.Type.LINGERING);
-	// 通用能量药水（能量装瓶器产出：饮用回 25 能量/魔力，判定同压缩能量药水；喷溅/滞留由酿造台转换）
-	// 堆叠：默认不可叠(maxCount 1)；持有 modify_potion_stack 类 power 的形态可叠 N（由 WitherPotionStackMixin 抬升）
-	public static final Item UNIVERSAL_ENERGY_POTION = new UniversalEnergyPotionItem(
-			new Item.Settings().maxCount(1), UniversalEnergyPotionItem.Type.DRINK);
-	public static final Item UNIVERSAL_ENERGY_POTION_SPLASH = new UniversalEnergyPotionItem(
-			new Item.Settings().maxCount(1), UniversalEnergyPotionItem.Type.SPLASH);
-	public static final Item UNIVERSAL_ENERGY_POTION_LINGERING = new UniversalEnergyPotionItem(
-			new Item.Settings().maxCount(1), UniversalEnergyPotionItem.Type.LINGERING);
+
 	/** 通用能量 Potion（喷溅/滞留投掷载体，见 RegAddonEffects）——供 PotionUtil.setPotion 引用。 */
 	public static final Potion UNIVERSAL_ENERGY_POTION_TYPE =
 			RegAddonEffects.UNIVERSAL_ENERGY_POTION;
-	// 凋零药水（饮用/喷溅/滞留三型，任何人可用，凋零II 20秒；瓶身附魔光效）
-	// 堆叠：默认不可叠(maxCount 1)；使魔系叠8 / SP阿努比斯叠3（由 WitherPotionStackMixin 按形态抬高）
-	public static final Item WITHER_POTION = new WitherPotionItem(
-			new Item.Settings().maxCount(1), WitherPotionItem.Type.DRINK);
-	public static final Item WITHER_POTION_SPLASH = new WitherPotionItem(
-			new Item.Settings().maxCount(1), WitherPotionItem.Type.SPLASH);
-	public static final Item WITHER_POTION_LINGERING = new WitherPotionItem(
-			new Item.Settings().maxCount(1), WitherPotionItem.Type.LINGERING);
-	public static final RecipeSerializer<InfiniteEnergyPotionRecipe> INFINITE_ENERGY_POTION_SERIALIZER = new SpecialRecipeSerializer<>(InfiniteEnergyPotionRecipe::new);
-	// 毒液腺体合成（8蜘蛛眼夹剧毒药水，特殊配方按药水 NBT 匹配三级剧毒）
-	public static final RecipeSerializer<VenomGlandRecipe> VENOM_GLAND_SERIALIZER = new SpecialRecipeSerializer<>(VenomGlandRecipe::new);
-	// 幻形之梦 音乐唱片（Shape Shifter's Dream）：流式音效 + vanilla 唱片物品，145 秒
-	public static final Identifier SHAPE_SHIFTERS_DREAM_ID = new Identifier("ssc_addon", "shape_shifters_dream");
-	public static final SoundEvent SHAPE_SHIFTERS_DREAM_EVENT = SoundEvent.of(SHAPE_SHIFTERS_DREAM_ID);
-	public static final Item MUSIC_DISC_SHAPE_SHIFTERS_DREAM = new MusicDiscItem(
-			15, SHAPE_SHIFTERS_DREAM_EVENT, new Item.Settings().maxCount(1).rarity(Rarity.RARE), 145);
+
+	public static final Identifier SHAPE_SHIFTERS_DREAM_ID = RegAddonSounds.SHAPE_SHIFTERS_DREAM_ID;
+	public static final SoundEvent SHAPE_SHIFTERS_DREAM_EVENT = RegAddonSounds.SHAPE_SHIFTERS_DREAM_EVENT;
+	public static final Identifier ALLAY_HEAL_MUSIC_ID = RegAddonSounds.ALLAY_HEAL_MUSIC_ID;
+	public static final Identifier ALLAY_SPEED_MUSIC_ID = RegAddonSounds.ALLAY_SPEED_MUSIC_ID;
+	public static final SoundEvent ALLAY_HEAL_MUSIC_EVENT = RegAddonSounds.ALLAY_HEAL_MUSIC_EVENT;
+	public static final SoundEvent ALLAY_SPEED_MUSIC_EVENT = RegAddonSounds.ALLAY_SPEED_MUSIC_EVENT;
+	public static final Identifier EXPLOSION_THEME_ID = RegAddonSounds.EXPLOSION_THEME_ID;
+	public static final SoundEvent EXPLOSION_THEME_EVENT = RegAddonSounds.EXPLOSION_THEME_EVENT;
+	public static final SoundEvent FALSE_WITCHCRAFT_REFRESH_EVENT = RegAddonSounds.FALSE_WITCHCRAFT_REFRESH_EVENT;
+
 	public static final ItemGroup SSC_ADDON_GROUP = Registry.register(Registries.ITEM_GROUP,
 			new Identifier("ssc_addon", "group"), AddonItemGroups.general());
 	public static final ItemGroup SSC_SPELL_GROUP = Registry.register(Registries.ITEM_GROUP,
 			new Identifier("ssc_addon", "spells"), AddonItemGroups.spells());
-	// SP Allay sound events
-	public static final Identifier ALLAY_HEAL_MUSIC_ID = new Identifier("ssc_addon", "allay_heal_music");
-	public static final Identifier ALLAY_SPEED_MUSIC_ID = new Identifier("ssc_addon", "allay_speed_music");
-	public static final SoundEvent ALLAY_HEAL_MUSIC_EVENT = SoundEvent.of(ALLAY_HEAL_MUSIC_ID);
-	public static final SoundEvent ALLAY_SPEED_MUSIC_EVENT = SoundEvent.of(ALLAY_SPEED_MUSIC_ID);
-	// 爆裂魔法主题音（21 秒，T-8s 起播、3 秒渐入、8 秒处爆炸音；唯一音源）
-	public static final Identifier EXPLOSION_THEME_ID = new Identifier("ssc_addon", "explosion_theme");
-	public static final SoundEvent EXPLOSION_THEME_EVENT = SoundEvent.of(EXPLOSION_THEME_ID);
-	public static final SoundEvent FALSE_WITCHCRAFT_REFRESH_EVENT = SoundEvent.of(new Identifier("ssc_addon", "false_witchcraft_refresh"));
 
 	// 附属形态切换成就触发器（统一一个 Criterion，不同 advancement JSON 用 form_id 条件区分）
 	public static final OnTransformAddonForm ON_TRANSFORM_ADDON_FORM =
@@ -499,7 +429,7 @@ public class SscAddon implements ModInitializer {
 		NetworkCompatibility.init();
 		registerConfig();
 		RegAddonEffects.registerStatusEffects();
-		registerItems();
+		RegAddonItems.register();
 		InstinctAnchors.init();
 		// 月尘魔法系统：注册所有内置魔法
 		SpellRegistry.init();
@@ -515,8 +445,8 @@ public class SscAddon implements ModInitializer {
 		RegAddonEffects.init();
 		// 附属附魔注册（法术抗性，jackcooper）
 		RegAddonEnchantments.init();
-		registerRecipeSerializers();
-		registerSoundEvents();
+		RegAddonRecipeSerializers.register();
+		RegAddonSounds.register();
 		registerEntityAttributes();
 		registerApoliSystems();
 		registerGameplayHandlers();
@@ -576,102 +506,6 @@ public class SscAddon implements ModInitializer {
 		AutoConfig.register(SSCAddonServerConfig.class, GsonConfigSerializer::new);
 	}
 
-	private void registerItems() {
-		registerItem("sp_upgrade_thing", SP_UPGRADE_THING);
-		registerItem("instinct_anchor", INSTINCT_ANCHOR);
-		registerItem("instinct_release", INSTINCT_RELEASE);
-		registerItem("portable_moisturizer", PORTABLE_MOISTURIZER);
-		registerItem("snowball_launcher", SNOWBALL_LAUNCHER);
-		registerItem("portable_fridge", PORTABLE_FRIDGE);
-		registerItem("blue_fire_amulet", BLUE_FIRE_AMULET);
-		registerItem("frost_amulet", FROST_AMULET);
-		registerItem("blood_garnet", BLOOD_GARNET);
-		registerItem("bloodlust_ring", BLOODLUST_RING);
-		registerItem("humus_ring", HUMUS_RING);
-		registerItem("twin_pod", TWIN_POD);
-		registerItem("invisibility_cloak", INVISIBILITY_CLOAK);
-		registerItem("lifesaving_cat_tail", LIFESAVING_CAT_TAIL);
-		registerItem("phantom_bell", PHANTOM_BELL);
-		registerItem("water_spear", WATER_SPEAR);
-		registerItem("frost_thorn", FROST_THORN);
-		registerItem("potion_bag", POTION_BAG);
-		Registry.register(Registries.SCREEN_HANDLER, new Identifier("ssc_addon", "potion_bag"), POTION_BAG_SCREEN_HANDLER);
-		registerItem("moon_dust_spellbook", MOON_DUST_SPELLBOOK);
-		registerItem("magic_scroll", MAGIC_SCROLL);
-		registerItem("moonlight_arrow_render", MOONLIGHT_ARROW_RENDER);
-		registerItem("formation", FORMATION);
-		registerItem("formation_manuscript", FORMATION_MANUSCRIPT);
-		registerItem("spell_formation", SPELL_FORMATION);
-		registerItem("analyzed_spell_diagram", ANALYZED_SPELL_DIAGRAM);
-		registerItem("blank_formation_paper", BLANK_FORMATION_PAPER);
-		registerItem("formation_ink_normal", FORMATION_INK_NORMAL);
-		registerItem("formation_ink_ice", FORMATION_INK_ICE);
-		registerItem("formation_ink_fire", FORMATION_INK_FIRE);
-		registerItem("formation_ink_lunar", FORMATION_INK_LUNAR);
-		registerItem("formation_ink_curse", FORMATION_INK_CURSE);
-		registerItem("formation_ink_summon", FORMATION_INK_SUMMON);
-		registerItem("formation_ink_void", FORMATION_INK_VOID);
-		registerItem("formation_ink_space", FORMATION_INK_SPACE);
-		Registry.register(Registries.SCREEN_HANDLER, new Identifier("ssc_addon", "spellbook"), SPELLBOOK_SCREEN_HANDLER);
-		registerItem("evolution_stone", EVOLUTION_STONE);
-		registerItem("psionic_orb", PSIONIC_ORB);
-		registerItem("coral_ball", CORAL_BALL);
-		registerItem("active_coral_necklace", ACTIVE_CORAL_NECKLACE);
-		registerItem("sea_crystal_pendant", SEA_CRYSTAL_PENDANT);
-		registerItem("wind_spirit_stamina_necklace", WIND_SPIRIT_STAMINA_NECKLACE);
-		registerItem("nova_revive_necklace", NOVA_REVIVE_NECKLACE);
-		registerItem("anubis_crystal", ANUBIS_CRYSTAL);
-		registerItem("ankh_stone", ANKH_STONE);
-		registerItem("binding_anklet", BINDING_ANKLET);
-		BindingAnkletItem.registerLootTable();
-		registerItem("erosion_sand_prism", EROSION_SAND_PRISM);
-		registerItem("withered_sand_ring", WITHERED_SAND_RING);
-		registerItem("nightmare_ring", NIGHTMARE_RING);
-		registerItem("frost_spine_collar", FROST_SPINE_COLLAR);
-		registerItem("venom_gland", VENOM_GLAND);
-		registerItem("allay_heal_wand", ALLAY_HEAL_WAND);
-		registerItem("allay_jukebox", ALLAY_JUKEBOX);
-		registerItem("friend_marker", FRIEND_MARKER);
-		registerItem("clear_friend_marker", CLEAR_FRIEND_MARKER);
-		registerItem("witch_familiar_spawn_egg", WITCH_FAMILIAR_SPAWN_EGG);
-		registerItem("axolotl_shifter_spawn_egg", AXOLOTL_SHIFTER_SPAWN_EGG);
-		registerItem("orcafis_spawn_egg", ORCAFIS_SPAWN_EGG);
-		ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(ORCAFIS_SPAWN_EGG));
-		registerItem("infinite_energy_potion", INFINITE_ENERGY_POTION);
-		registerItem("infinite_energy_potion_splash", INFINITE_ENERGY_POTION_SPLASH);
-		registerItem("infinite_energy_potion_lingering", INFINITE_ENERGY_POTION_LINGERING);
-		registerItem("universal_energy_potion", UNIVERSAL_ENERGY_POTION);
-		registerItem("universal_energy_potion_splash", UNIVERSAL_ENERGY_POTION_SPLASH);
-		registerItem("universal_energy_potion_lingering", UNIVERSAL_ENERGY_POTION_LINGERING);
-		registerItem("wither_potion", WITHER_POTION);
-		registerItem("wither_potion_splash", WITHER_POTION_SPLASH);
-		registerItem("wither_potion_lingering", WITHER_POTION_LINGERING);
-		registerItem("music_disc_shape_shifters_dream", MUSIC_DISC_SHAPE_SHIFTERS_DREAM);
-		// 酿造（饮用+火药→喷溅；喷溅+龙息→滞留）完全由 BrewingRegistryInfiniteMixin 接管：
-		// 直接拦截 hasRecipe/craft 驱动产出，槽位放行由 BrewingStandInfinitePotionMixin 处理。
-		// 旧的 ITEM_RECIPES 注册需构造 PotionBrewing$Mix，在 Forge/Sinytra Connector 下构造签名不同会崩溃，已移除。
-	}
-
-	private void registerRecipeSerializers() {
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "refill_moisturizer"), REFILL_MOISTURIZER_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "upgrade_moisturizer"), UPGRADE_MOISTURIZER_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "upgrade_moisturizer_to_2"), MOISTURIZER_TO_2);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "upgrade_moisturizer_to_3"), MOISTURIZER_TO_3);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "reload_snowball_launcher"), RELOAD_SNOWBALL_LAUNCHER_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "blizzard_tank_recharge"), BLIZZARD_TANK_RECHARGE_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "sp_upgrade_crafting"), SP_UPGRADE_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "infinite_energy_potion_crafting"), INFINITE_ENERGY_POTION_SERIALIZER);
-		Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc_addon", "venom_gland_crafting"), VENOM_GLAND_SERIALIZER);
-	}
-
-	private void registerSoundEvents() {
-		Registry.register(Registries.SOUND_EVENT, ALLAY_HEAL_MUSIC_ID, ALLAY_HEAL_MUSIC_EVENT);
-		Registry.register(Registries.SOUND_EVENT, ALLAY_SPEED_MUSIC_ID, ALLAY_SPEED_MUSIC_EVENT);
-		Registry.register(Registries.SOUND_EVENT, SHAPE_SHIFTERS_DREAM_ID, SHAPE_SHIFTERS_DREAM_EVENT);
-		Registry.register(Registries.SOUND_EVENT, EXPLOSION_THEME_ID, EXPLOSION_THEME_EVENT);
-		Registry.register(Registries.SOUND_EVENT, FALSE_WITCHCRAFT_REFRESH_EVENT.getId(), FALSE_WITCHCRAFT_REFRESH_EVENT);
-	}
-
 	private void registerEntityAttributes() {
 		FabricDefaultAttributeRegistry.register(WITCH_FAMILIAR_ENTITY, WitchFamiliarEntity.createWitchFamiliarAttributes());
 		FabricDefaultAttributeRegistry.register(AXOLOTL_SHIFTER_ENTITY, AxolotlShifterEntity.createAxolotlShifterAttributes());
@@ -687,10 +521,6 @@ public class SscAddon implements ModInitializer {
 						.dimensions(EntityDimensions.fixed(width, height))
 						.trackRangeBlocks(trackRange).trackedUpdateRate(updateRate)
 						.build());
-	}
-
-	private static void registerItem(String id, Item item) {
-		Registry.register(Registries.ITEM, new Identifier("ssc_addon", id), item);
 	}
 
 	private void registerApoliSystems() {

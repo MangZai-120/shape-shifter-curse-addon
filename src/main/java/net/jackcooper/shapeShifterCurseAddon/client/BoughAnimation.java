@@ -31,10 +31,9 @@ import virtuoel.pehkui.util.ScaleUtils;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-@SuppressWarnings("removal")
 public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_MAS {
     // Calibrated against SSC's permanent jackal in its four-legged idle pose.
-    private static final float VISUAL_SCALE = .90f;
+    private static final float VISUAL_SCALE = .85f;
     private static final BoughClips CLIPS = BoughClips.INSTANCE;
     // The replacement player starts at age zero even when Minecraft reuses its entity ID.
     private static final Map<PlayerEntity, Motion> PLAYERS = new MapMaker().weakKeys().makeMap();
@@ -70,11 +69,20 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     public static void beginPlayerRender() { renderPass++; inPlayerRender = true; }
     public static void endPlayerRender() { inPlayerRender = false; }
 
+    // Line up the chest with the player's physical box in both ground stances.
+    private static float torsoOffset(PlayerEntity player) {
+        return switch (player.getPose()) {
+            case STANDING, CROUCHING -> 8f / 16f;
+            default -> 0f;
+        };
+    }
+
     public static void scaleModel(MatrixStack matrices, PlayerEntity player) {
         // SSC's familiar-calibrated first-person item pass is already relative to its
         // own camera. Scaling it about the feet moves the mouth-held item out of view.
         if (BoughStance.isBough(player) && !LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
             matrices.scale(VISUAL_SCALE, VISUAL_SCALE, VISUAL_SCALE);
+            matrices.translate(0, 0, torsoOffset(player));
         }
     }
 
@@ -84,8 +92,10 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float scale = .9375f * VISUAL_SCALE;
         float horizontal = scale * ScaleUtils.getModelWidthScale(player, delta);
         float height = scale * ScaleUtils.getModelHeightScale(player, delta);
+        var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        boolean ownView = camera.getFocusedEntity() == player && !camera.isThirdPerson();
         out.rotationY(-yaw * MathHelper.RADIANS_PER_DEGREE)
-                .scale(horizontal, height, horizontal).translate(0, .001f, 0);
+                .scale(horizontal, height, horizontal).translate(0, .001f, ownView ? 0f : -torsoOffset(player));
     }
 
     @Override
@@ -224,7 +234,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             return inventoryLook;
         }
         String[] names;
-        String baseClip, clip;
+        String baseClip;
         float[] pose, previous;
         float started, attackStarted;
         BoughParryVisual parry;
@@ -477,7 +487,6 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         boolean blocking = action != null && action.isBlock();
         float attackTime = Math.max(0, (blocking ? motion.parry.phase(now) : now - motion.attackStarted) / 20);
         BoughClips.Clip strike = action == null ? null : CLIPS.get(action.clip);
-        motion.clip = action == null ? base : action.clip;
         BoughClips.Clip gait = CLIPS.get(base);
         // The authored thrust stretches the trunk across the eyes. Keep the local body in its
         // locomotion pose throughout the stroke, just as it is during a moving attack.
