@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
@@ -14,6 +15,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
+import net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastFeedback;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
@@ -59,15 +61,16 @@ public final class SpellcastClient {
 	}
 
 	public static void register() {
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
-				net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.SYNC, (client, handler, buf, sender) -> {
+		ClientPlayNetworking.registerGlobalReceiver(SharedSpellCooldowns.SYNC, (client, handler, buf, sender) -> {
 			var snapshot = buf.readNbt();
-			client.execute(() -> net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.applyClientSnapshot(snapshot));
+			client.execute(() -> {
+				if (client.getNetworkHandler() == handler) SharedSpellCooldowns.applyClientSnapshot(snapshot);
+			});
 		});
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.INIT.register((handler, client) ->
-				net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.applyClientSnapshot(null));
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-				net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.applyClientSnapshot(null));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> SharedSpellCooldowns.applyClientSnapshot(null));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) SharedSpellCooldowns.applyClientSnapshot(null);
+		});
 		net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.register();
 		ClientTickEvents.END_CLIENT_TICK.register(SpellcastClient::onClientTick);
         WrathAimPreview.register();
@@ -307,7 +310,7 @@ public final class SpellcastClient {
 			downgradePresses.reset();
 			return;
 		}
-		long cooldown = net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.getEffectiveCooldownEnd(player, scroll)
+		long cooldown = SharedSpellCooldowns.getEffectiveCooldownEnd(player, scroll)
 				- player.getWorld().getTime();
 		if (cooldown > 0) {
 			downgradePresses.reset();

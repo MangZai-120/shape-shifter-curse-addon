@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Keep SSCA's eye preview in the same A/B order as the saved server palette. */
@@ -23,6 +24,13 @@ public abstract class FormColorSelectMenuV2Mixin implements FormColorPreviewStat
     @Override public boolean ssca$colorEnabled() { return enableFormColorSystem; }
     @Override public boolean ssca$keepOriginalSkin() { return keepCustomSkin; }
     @Override public FormTextureUtils.ColorSetting ssca$previewColors() { return getColorSetting(true); }
+
+    // SSC treats an alpha of zero as "use the original texture" for this color channel.
+    @ModifyVariable(method = "decodeColor(Ljava/lang/String;)I", at = @At("HEAD"), argsOnly = true)
+    private static String ssca$opaqueRgb(String text) {
+        return text != null && text.length() == 7 && text.charAt(0) == '#'
+                ? "#FF" + text.substring(1) : text;
+    }
 
     @Inject(method = "getColorSetting", at = @At("RETURN"), cancellable = true)
     private void ssca$correctEyePreview(boolean isABGR,

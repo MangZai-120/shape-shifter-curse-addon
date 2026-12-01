@@ -43,7 +43,7 @@ public final class AbilityVisualLifecycle {
     }
 
     public static void register() {
-        ClientPlayConnectionEvents.INIT.register((handler, client) -> clear());
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) clear();
         });

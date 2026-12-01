@@ -42,11 +42,12 @@ public final class ClientConfigurationSync {
             if (completion.refreshAppearance()) { appearancePending = true; appearanceDelay = 0; }
             net.jackcooper.shapeShifterCurseAddon.util.ClientResourceCache.invalidate();
         });
-        ClientPlayConnectionEvents.INIT.register((handler, client) -> clear());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) clear();
         });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            // Freecam's camera constructs a play handler and fires INIT without joining a world.
+            clear();
             appearancePending = true;
             appearanceDelay = 20;
         });
