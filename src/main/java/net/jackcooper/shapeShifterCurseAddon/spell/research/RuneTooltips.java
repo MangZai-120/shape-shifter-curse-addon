@@ -4,6 +4,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import java.util.*;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
+import net.minecraft.nbt.NbtElement;
 
 public final class RuneTooltips {
     private RuneTooltips() {}
@@ -17,9 +19,9 @@ public final class RuneTooltips {
     public static void append(ItemStack stack,List<Text> lines){
         if(!RuneScheme.isModified(stack))return;
         var n=stack.getNbt().getCompound(RuneScheme.KEY);
-        lines.add(Text.translatable("research.ssc_addon.runes.profile_level",net.jackcooper.shapeShifterCurseAddon.spell.ScrollData.researchScrollLevel(n)).formatted(Formatting.GOLD));
+        lines.add(Text.translatable("research.ssc_addon.runes.profile_level",ScrollData.researchScrollLevel(n)).formatted(Formatting.GOLD));
         lines.add(Text.translatable("research.ssc_addon.runes.stability",n.getInt("Stability")).formatted(Formatting.GRAY));
-        if (n.contains("Stability", net.minecraft.nbt.NbtElement.NUMBER_TYPE)) lines.add(stabilityCost(n.getInt("Stability")));
+        if (n.contains("Stability", NbtElement.NUMBER_TYPE)) lines.add(stabilityCost(n.getInt("Stability")));
         var modifiers=RuneModifiers.read(n.getCompound("Modifiers"));
         if(n.contains("Summary"))lines.add(Text.translatable("research.ssc_addon.runes.summary.raw").formatted(Formatting.DARK_GRAY));
         for(var stat:RuneModifiers.Stat.values())if(modifiers.get(stat)!=0)

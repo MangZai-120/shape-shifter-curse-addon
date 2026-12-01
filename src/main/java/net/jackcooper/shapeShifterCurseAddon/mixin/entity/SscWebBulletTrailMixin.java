@@ -8,6 +8,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.onixary.shapeShifterCurseFabric.entity.projectile.WebBullet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import net.jackcooper.shapeShifterCurseAddon.entity.BridgeWebBullet;
 
 /** Only replaces the per-tick trail calls; SSC movement, sounds, collisions and web building remain. */
 @Mixin(value = WebBullet.class, remap = false)
@@ -20,7 +21,7 @@ public abstract class SscWebBulletTrailMixin {
             double x, double y, double z, int count, double dx, double dy, double dz, double speed,
             Operation<Integer> original) {
         WebBullet bullet = (WebBullet) (Object) this;
-        if (!(bullet instanceof net.jackcooper.shapeShifterCurseAddon.entity.BridgeWebBullet)) {
+        if (!(bullet instanceof BridgeWebBullet)) {
             return original.call(world, particle, x, y, z, count, dx, dy, dz, speed);
         }
         if (bullet.isRemoved()) return 0;

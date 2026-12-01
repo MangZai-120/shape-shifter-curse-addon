@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.ability.*;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.entity.passive.MerchantEntity;
 
 /** Lifecycle cleanup for transient skill data. Unexpired quotas and persistent resources are retained. */
 public final class SkillStateMaintenance {
@@ -30,7 +31,7 @@ public final class SkillStateMaintenance {
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof LivingEntity living) {
                 NightmareFearManager.removeOrphanedSlow(living);
-                if (living instanceof net.minecraft.entity.passive.MerchantEntity merchant) MancianimaPassive.removeFleeSlow(merchant);
+                if (living instanceof MerchantEntity merchant) MancianimaPassive.removeFleeSlow(merchant);
                 AnubisWolfSpDeathDomain.removeLegacyHealthReduction(living);
                 CompanionResonanceManager.removeLegacyModifier(living);
             }

@@ -29,6 +29,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 
 public final class BoughStance {
     public static final Identifier TOGGLE = new Identifier("ssc_addon", "bough_toggle");
@@ -158,7 +159,7 @@ public final class BoughStance {
                 }
             }
         });
-        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register(BoughWoodFood::copyOnRespawn);
+        ServerPlayerEvents.COPY_FROM.register(BoughWoodFood::copyOnRespawn);
         ServerPlayNetworking.registerGlobalReceiver(TOGGLE, (server, player, handler, buf, sender) ->
                 server.execute(() -> {
                     if (!canAct(player) || !isBough(player)) return;

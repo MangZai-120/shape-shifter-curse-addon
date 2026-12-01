@@ -20,7 +20,8 @@ public abstract class PocketSpaceBoundaryMixin {
 			CallbackInfoReturnable<Boolean> cir) {
 		if ((Object) this instanceof ServerWorld world && !PocketSpaceManager.canChangeBlock(world, pos)) {
 			// 自愈：拒绝写入的同时重发原方块状态 → 客户端上表现为「破坏后立刻补回一个」
-			world.updateListeners(pos, world.getBlockState(pos), world.getBlockState(pos), Block.NOTIFY_ALL);
+			BlockState current = world.getBlockState(pos);
+			world.updateListeners(pos, current, current, Block.NOTIFY_ALL);
 			cir.setReturnValue(false);
 		}
 	}

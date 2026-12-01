@@ -11,6 +11,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
 
 /** Existing spear and casting poses, with one explicit application order. */
 public final class FormPoseOverrides {
@@ -19,7 +20,7 @@ public final class FormPoseOverrides {
 
     public static void snowFox(FormModel model, PlayerEntity player, float delta) {
         if (player == null) return;
-        var state = net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion.STATE.get(player);
+        var state = SnowFoxMotion.STATE.get(player);
         float age = state.age(delta);
         float tuck;
         float pitch;

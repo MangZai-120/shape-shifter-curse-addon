@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSummonWolves;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -61,7 +60,7 @@ public final class AnubisWolfSpPerks {
     }
 
     public static boolean hasExtraCapacity(PlayerEntity player) {
-        return player != null && isSupported(FormUtils.getPlayerForm(player)) && has(player, SOUL_EXCITATION);
+        return player != null && isSupported(FormUtils.getPlayerForm(player)) && PowerUtils.isActive(player, SOUL_EXCITATION);
     }
 
     public static int capacity(PlayerEntity player, int base) {
@@ -82,7 +81,7 @@ public final class AnubisWolfSpPerks {
         Entity nearby = reverse ? pair.getLeft() : pair.getRight();
         if (!(owner instanceof ServerPlayerEntity player) || !(nearby.getWorld() instanceof ServerWorld world)
                 || !isSupported(FormUtils.getPlayerForm(player)) || !(player instanceof IPlayerEntityMinion minions)) return;
-        int rank = has(player, SUMMONING_2) ? 2 : has(player, SUMMONING_1) ? 1 : 0;
+        int rank = PowerUtils.isActive(player, SUMMONING_2) ? 2 : PowerUtils.isActive(player, SUMMONING_1) ? 1 : 0;
         PassiveSummon spec = passiveSummon(rank, AnubisWolfSpSummonWolves.hasTrinketEquipped(player),
                 hasExtraCapacity(player), reverse);
         if (minions.shape_shifter_curse$getMinionsCount(AnubisWolfMinionEntity.MinionID) >= spec.maximum()
@@ -106,16 +105,10 @@ public final class AnubisWolfSpPerks {
     }
 
     public static void recall(ServerPlayerEntity player) {
-        if (!isSupported(FormUtils.getPlayerForm(player)) || !has(player, SOUL_RECALL)
+        if (!isSupported(FormUtils.getPlayerForm(player)) || !PowerUtils.isActive(player, SOUL_RECALL)
                 || AbilityUseGuard.blocked(player)) return;
         AnubisWolfSpSummonWolves.recallAll(player);
         PerkRecallEffects.soulRecall(player);
-    }
-
-    private static boolean has(PlayerEntity player, Identifier id) {
-        if (!PowerTypeRegistry.contains(id)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(id));
-        return power != null && power.isActive();
     }
 
     private static Identifier addon(String path) { return new Identifier("ssc_addon", path); }

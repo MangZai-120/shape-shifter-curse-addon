@@ -18,6 +18,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.ability.SwingReelAuthority;
 
 /**
  * 月织蛛「蛛丝荡漾」次技能 - 客户端输入采集 + 状态镜像。
@@ -150,7 +151,7 @@ public final class SpiderMoonWeaverSwingClient {
 				s.ropeLen = ropeLen;
 				s.physicsStarted = false;
 			} else {
-				s.ropeLen = net.jackcooper.shapeShifterCurseAddon.ability.SwingReelAuthority.reconcile(
+				s.ropeLen = SwingReelAuthority.reconcile(
 						s.ropeLen, ropeLen, s.reelIntent, canExtend, state == STATE_TETHER);
 			}
 		} else {

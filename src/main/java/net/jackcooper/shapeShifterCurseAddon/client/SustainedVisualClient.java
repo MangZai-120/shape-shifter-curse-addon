@@ -20,6 +20,9 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 
 /** Same particle recipes as the original server loops, advanced once per world tick. */
 @Environment(EnvType.CLIENT)
@@ -71,7 +74,7 @@ public final class SustainedVisualClient {
             if (view.key().kind() == Kind.SEED_FIELD && source != null) {
                 source.prevYaw = (age - 1) * 5f;
                 source.setYaw(age * 5f);
-                if (source instanceof net.minecraft.entity.decoration.ArmorStandEntity stand) {
+                if (source instanceof ArmorStandEntity stand) {
                     stand.prevBodyYaw = source.prevYaw;
                     stand.bodyYaw = source.getYaw();
                     stand.prevHeadYaw = source.prevYaw;
@@ -79,10 +82,10 @@ public final class SustainedVisualClient {
                 }
             }
             // Same source/time seed on both clients, independent of unrelated local particles.
-            var random = new java.util.Random(view.key().source().getLeastSignificantBits() ^ now ^ view.key().kind().ordinal());
+            var random = new Random(view.key().source().getLeastSignificantBits() ^ now ^ view.key().kind().ordinal());
             VisualRecipe.emit(view.key().kind(), age, now, view.duration(), view.width(), view.eyeHeight(),
                     view.radius(), view.outerRadius(), random, batch ->
-                        net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles.emit(
+                        FirstPersonParticles.emit(
                             VisualRecipe.isDecoration(view.key().kind(), batch) ? view.decorationOwner() : null,
                             () -> cloud(view, particle(batch.particle()),
                                 pos.add(batch.x(), batch.y(), batch.z()), batch.count(),
@@ -108,7 +111,7 @@ public final class SustainedVisualClient {
 
     /** Reproduce ParticleS2CPacket: count=0 is directed velocity; count>0 uses Gaussian spread. */
     private static void cloud(View view, ParticleEffect particle, Vec3d p, int count,
-                              double dx, double dy, double dz, double speed, java.util.Random random) {
+                              double dx, double dy, double dz, double speed, Random random) {
         var player = MinecraftClient.getInstance().player;
         double range = view.key().kind().range;
         if (player == null) return;

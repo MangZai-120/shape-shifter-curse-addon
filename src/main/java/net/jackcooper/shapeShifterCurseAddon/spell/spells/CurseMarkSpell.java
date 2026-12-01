@@ -11,6 +11,9 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormAffinity;
+import net.minecraft.entity.effect.StatusEffectInstance;
 
 /**
  * 诅咒标记（诅咒系，绿色基底，jackcooper）：朝准星射出诅咒印记，命中目标后
@@ -25,12 +28,12 @@ public class CurseMarkSpell extends Spell {
 
     @Override
     public SpellBacklash.Effects backlashEffects(ServerPlayerEntity caster, float power, boolean solo, int level) {
-        return SpellBacklash.Effects.debuffs(0, new net.minecraft.entity.effect.StatusEffectInstance(net.jackcooper.shapeShifterCurseAddon.SscAddon.CURSE_MARK, markDuration(caster, solo, level), level - 1));
+        return SpellBacklash.Effects.debuffs(0, new StatusEffectInstance(SscAddon.CURSE_MARK, markDuration(caster, solo, level), level - 1));
     }
 
     private static int markDuration(ServerPlayerEntity caster, boolean solo, int level) {
         int durationTicks = 160 + (level - 1) * 40;
-        if (!solo) durationTicks = net.jackcooper.shapeShifterCurseAddon.spell.FormAffinity.curseDurationTicks(caster, durationTicks);
+        if (!solo) durationTicks = FormAffinity.curseDurationTicks(caster, durationTicks);
         return RuneCastContext.current().duration(durationTicks, RuneModifiers.Stat.MARK, RuneModifiers.Stat.NEGATIVE);
     }
 

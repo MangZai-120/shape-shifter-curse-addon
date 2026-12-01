@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem;
 
 @Mixin(Slot.class)
 public abstract class PortableBeaconSlotMixin {
@@ -25,9 +26,9 @@ public abstract class PortableBeaconSlotMixin {
         }
         // 激活的不死图腾存入非玩家背包容器（箱子/发射器等）即失去激活（R3 离身失效）；
         // 存回玩家自己的背包槽则保留（Slot.inventory 为 PlayerInventory 时不清）
-        if (net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem.isMarkedActiveTotem(stack)
+        if (AllaySPTotem.isMarkedActiveTotem(stack)
                 && !(inventory instanceof PlayerInventory)) {
-            net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem.clearTotemMark(stack);
+            AllaySPTotem.clearTotemMark(stack);
         }
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.util.math.MathHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.text.OrderedText;
 
 /**
  * 颜色编辑器首次新手教程覆盖层。
@@ -154,7 +155,7 @@ public class ColorTutorialOverlay extends Screen {
                     : Text.translatable("text.ssc_addon.adv_color.tutorial.click_continue");
             int boxW = Math.min(340, this.width - 40);
             int boxX = (this.width - boxW) / 2;
-            List<net.minecraft.text.OrderedText> lines = this.textRenderer.wrapLines(body, boxW - 12);
+            List<OrderedText> lines = this.textRenderer.wrapLines(body, boxW - 12);
             int textTop = 18;          // 顶部留给步骤计数
             int lineH = 10;
             int hintH = 12;            // 框内底部「点击继续」提示行
@@ -174,7 +175,7 @@ public class ColorTutorialOverlay extends Screen {
             context.drawTextWithShadow(this.textRenderer, counter, boxX + 6, boxY + 4, 0xFF7CF77C);
             // 正文逐行绘制
             int ty = boxY + textTop;
-            for (net.minecraft.text.OrderedText line : lines) {
+            for (OrderedText line : lines) {
                 context.drawTextWithShadow(this.textRenderer, line, boxX + 6, ty, 0xFFFFFFFF);
                 ty += lineH;
             }

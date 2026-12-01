@@ -39,6 +39,8 @@ import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
 
 import java.util.Optional;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem;
+import net.minecraft.block.FluidBlock;
 
 /**
  * 寒棘狐「冰刺」冰锥实体：一个实体承担两种状态——
@@ -466,11 +468,11 @@ public class FrostThornEntity extends ProjectileEntity {
 				// 寒棘项圈：普通冰锥（主技能）伤害 ×50% + 真正命中敌人时立刻免费回补 1 根环绕冰锥；
 				// 强化冰锥（次技能）不受项圈影响
 				if (this.getOwner() instanceof ServerPlayerEntity op
-						&& net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem.isWearingBy(op)
+						&& FrostSpineCollarItem.isWearingBy(op)
 						&& getLevel() == 0) {
-					dmg *= net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem.DAMAGE_MULTIPLIER;
+					dmg *= FrostSpineCollarItem.DAMAGE_MULTIPLIER;
 					living.damage(this.getDamageSources().mobAttack(this.getOwner() instanceof LivingEntity l ? l : null), dmg);
-					net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.refundThorn(op);
+					FrostSpikeManager.refundThorn(op);
 				} else {
 					living.damage(this.getDamageSources().mobAttack(this.getOwner() instanceof LivingEntity l ? l : null), dmg);
 				}
@@ -524,7 +526,7 @@ public class FrostThornEntity extends ProjectileEntity {
 				any = true;
 			} else if (state.isOf(Blocks.LAVA)) {
 				// 源方块 level=0 → 黑曜石；流动岩浆 → 圆石（原版水碰撞规则）
-				boolean source = state.get(net.minecraft.block.FluidBlock.LEVEL) == 0;
+				boolean source = state.get(FluidBlock.LEVEL) == 0;
 				sw.setBlockState(pos, (source ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).getDefaultState(), Block.NOTIFY_ALL);
 				any = true;
 			}

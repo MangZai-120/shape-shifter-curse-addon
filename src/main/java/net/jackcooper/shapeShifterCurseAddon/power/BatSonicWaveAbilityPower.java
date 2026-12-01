@@ -1,5 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.Active;
@@ -29,12 +33,20 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 
 import java.util.List;
+import java.util.ArrayList;
+import net.jackcooper.shapeShifterCurseAddon.ability.BatDesmodusBloodThirst;
+import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 
 // 吸血蝙蝠次要技能：直线超声波（3.5 格宽（直径）× 8 格长的圆柱作用域）
 // 命中目标：4 点 playerAttack 伤害；玩家附加 DEAFEN 60t（静音）；非玩家附加 BLINDNESS 60t（模拟听觉抽离）；统一附加 NAUSEA 60t（反胃）
 // 默认白名单：玩家及其宠物/召唤物豁免
 // CD 默认 8 秒（160t），由本 power JSON 的 cooldown 字段配置
-public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder {
+public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements SkillCooldownHolder {
+	private static final BalanceReader BALANCE = new BalanceReader("abilities.bat_sonic_wave");
+
 
 	private static final double RANGE = 8.0;          // 默认长度（8 格）；运行时从 balance 快照读取（可数据包覆盖）
 	private static final double HALF_WIDTH = 1.75;    // 默认宽度半径（3.5 格直径）
@@ -42,15 +54,15 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 	private static final int DEBUFF_TICKS = 60; // 默认负面时长（3 秒）
 
 	// 阶段 4：服务端权威快照读取（快照未初始化回退默认常量；伤害/范围/时长可由 balance 数据包覆盖）
-	private static double range() { var s = BalanceIntegration.currentSnapshot(); return s != null ? s.getDouble("abilities.bat_sonic_wave", "range") : RANGE; }
-	private static double halfWidth() { var s = BalanceIntegration.currentSnapshot(); return s != null ? s.getDouble("abilities.bat_sonic_wave", "half_width") : HALF_WIDTH; }
-	private static float damage() { var s = BalanceIntegration.currentSnapshot(); return s != null ? (float) s.getDouble("abilities.bat_sonic_wave", "damage") : DAMAGE; }
-	private static int debuffTicks() { var s = BalanceIntegration.currentSnapshot(); return s != null ? (int) s.getInt("abilities.bat_sonic_wave", "debuff_ticks") : DEBUFF_TICKS; }
-	private final net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec spec;
+	private static double range() { return BALANCE.d("range", RANGE); }
+	private static double halfWidth() { return BALANCE.d("half_width", HALF_WIDTH); }
+	private static float damage() { return (float) BALANCE.d("damage", DAMAGE); }
+	private static int debuffTicks() { return BALANCE.i("debuff_ticks", DEBUFF_TICKS); }
+	private final SkillCooldownSpec spec;
 	private long internalCooldownEndTime = 0L;
 
 	public BatSonicWaveAbilityPower(PowerType<?> type, LivingEntity entity,
-	                                net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec spec, HudRender hudRender, Active.Key key) {
+	                                SkillCooldownSpec spec, HudRender hudRender, Active.Key key) {
 		super(type, entity, Math.max(1, spec.cooldown()), hudRender, (e) -> {
 		});
 		this.spec = spec;
@@ -58,18 +70,18 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 	}
 
 	@Override
-	public net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec cooldownSpec() {
+	public SkillCooldownSpec cooldownSpec() {
 		return spec;
 	}
 
 	public static PowerFactory<Power> createFactory() {
 		return new PowerFactory<>(new Identifier("ssc_addon", "sonic_wave"),
-				net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec.addFields(new SerializableData()
+				SkillCooldownSpec.addFields(new SerializableData()
 						.add("hud_render", ApoliDataTypes.HUD_RENDER, HudRender.DONT_RENDER)
 						.add("key", ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY, new Active.Key()),
 						160, SkillCastManager.START_ON_CAST),
 				data -> {
-					var spec = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec.read(data);
+					var spec = SkillCooldownSpec.read(data);
 					return (type, player) -> new BatSonicWaveAbilityPower(type, player, spec, data.get("hud_render"), data.get("key"));
 				}
 		).allowCondition();
@@ -77,7 +89,7 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 
 	private boolean isInternalCooldownReady() {
 		if (entity instanceof ServerPlayerEntity sp) {
-			return net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(sp, powerIdentifier());
+			return SkillCooldowns.ready(sp, powerIdentifier());
 		}
 		return entity.getWorld().getTime() >= internalCooldownEndTime;
 	}
@@ -85,7 +97,7 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 	private void applyCooldown() {
 		internalCooldownEndTime = entity.getWorld().getTime() + spec.cooldown();
 		if (entity instanceof ServerPlayerEntity sp) {
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.instant(sp, powerIdentifier());
+			SkillCooldowns.instant(sp, powerIdentifier());
 		}
 	}
 
@@ -102,8 +114,8 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 
 	@Override
 	public void onUse() {
-        if (entity instanceof net.minecraft.server.network.ServerPlayerEntity syncPlayer
-                && !net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(syncPlayer)) return;
+        if (entity instanceof ServerPlayerEntity syncPlayer
+                && !BalanceIntegration.isPlayerReady(syncPlayer)) return;
 		if (entity == null || entity.getWorld().isClient) return;
 		if (entity.hasStatusEffect(SscAddon.PURIFIED)) return;
 		if (!isInternalCooldownReady()) return;
@@ -135,7 +147,7 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 			source = entity.getDamageSources().mobAttack(entity);
 		}
 
-		java.util.List<LivingEntity> hits = new java.util.ArrayList<>();
+		List<LivingEntity> hits = new ArrayList<>();
 		for (LivingEntity target : candidates) {
 			Vec3d toTarget = target.getBoundingBox().getCenter().subtract(eye);
 			// 沿视线投影距离：必须在 [0, range] 区间内（排除背后与超远目标）
@@ -147,14 +159,14 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 			// 默认白名单：玩家/宠物/召唤物豁免
 			if (entity instanceof ServerPlayerEntity sp && WhitelistUtils.isProtected(sp, target)) continue;
 
-			target.damage(source, net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.scale(entity, target, damage(), "desmodus_skill_damage", 2.0));
+			target.damage(source, NpcCombatEnhancements.scale(entity, target, damage(), "desmodus_skill_damage", 2.0));
 			// 反胃（统一）；带施法者 source 供入梦拦截归因
-			target.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, debuffTicks(), 0, false, true, true), entity);
+			target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.NAUSEA, debuffTicks(), 0, false, true, true)), entity);
 			// 失聪：玩家用自定义 DEAFEN（客户端静音）；非玩家附加短暂失明模拟听觉抽离
 			if (target instanceof PlayerEntity) {
-				target.addStatusEffect(new StatusEffectInstance(SscAddon.DEAFEN, debuffTicks(), 0, false, true, true), entity);
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.DEAFEN, debuffTicks(), 0, false, true, true)), entity);
 			} else {
-				target.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, debuffTicks(), 0, false, true, true), entity);
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.BLINDNESS, debuffTicks(), 0, false, true, true)), entity);
 			}
 			hits.add(target);
 		}
@@ -166,7 +178,7 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements net
 
 		// 命中触发血渴值结算
 		if (!hits.isEmpty() && entity instanceof ServerPlayerEntity sp) {
-			net.jackcooper.shapeShifterCurseAddon.ability.BatDesmodusBloodThirst.onSkillHit(sp, hits);
+			BatDesmodusBloodThirst.onSkillHit(sp, hits);
 		}
 	}
 

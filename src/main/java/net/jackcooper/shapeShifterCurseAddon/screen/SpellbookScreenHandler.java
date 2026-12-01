@@ -14,6 +14,9 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
+import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
+import net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * 月尘魔法书配置界面容器（jackcooper）。卷轴槽数随书等级动态（3/5/7），
@@ -42,7 +45,7 @@ public class SpellbookScreenHandler extends ScreenHandler {
 				SpellbookData.getExpTen(bookStack),
 				SpellbookData.getMana(bookStack),
 				SpellbookData.getMaxMana(bookStack), findBookSlot(playerInv, bookStack), false,
-				playerInv.player instanceof net.minecraft.server.network.ServerPlayerEntity p ? net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork.hudState(p) : new NbtCompound());
+				playerInv.player instanceof ServerPlayerEntity p ? NeoNetwork.hudState(p) : new NbtCompound());
 	}
 
 	/** 客户端构造：从开屏数据包读取槽数与等级/法力快照。 */
@@ -79,7 +82,7 @@ public class SpellbookScreenHandler extends ScreenHandler {
 
 			@Override
 			public boolean isValid(int slot, ItemStack stack) {
-				return ScrollData.isScroll(stack) && !net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis.isUnanalyzed(stack);
+				return ScrollData.isScroll(stack) && !ArcaneAnalysis.isUnanalyzed(stack);
 			}
 		};
 

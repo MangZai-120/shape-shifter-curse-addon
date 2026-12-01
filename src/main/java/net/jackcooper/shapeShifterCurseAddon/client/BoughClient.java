@@ -12,6 +12,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.HitResult;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.resource.ResourceType;
 
 public final class BoughClient {
     private static boolean primaryDown;
@@ -23,9 +25,9 @@ public final class BoughClient {
     public static void register() {
         BoughBladeParticle.register();
         BoughParryVisual.register();
-        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
+        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)
                 .registerReloadListener(BoughClips.INSTANCE);
-        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
+        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)
                 .registerReloadListener(BoughAttachments.INSTANCE);
         FormRenderUtils.register_MAS(BoughForm.ID, BoughAnimation::new);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

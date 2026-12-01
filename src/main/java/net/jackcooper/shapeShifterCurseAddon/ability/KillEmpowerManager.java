@@ -15,6 +15,14 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.HashSet;
+import java.util.Set;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
+import net.minecraft.server.MinecraftServer;
 
 public final class KillEmpowerManager {
 
@@ -28,8 +36,8 @@ public final class KillEmpowerManager {
 	public static final int EMPOWER_RING_TICKS_RED = 280;
 
 	// 阶段 5：服务端权威快照读取（快照未初始化回退默认常量）
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.kill_empower_ring");
+	private static final BalanceReader BAL =
+			new BalanceReader("abilities.kill_empower_ring");
 
 	public static final int STATE_NONE = 0;
 	public static final int STATE_READY = 1;   // 赋能待释放（击杀触发）
@@ -47,16 +55,16 @@ public final class KillEmpowerManager {
 
 	private record BurnOrigin(UUID owner, int expiresAtAge, boolean normal) {}
 	private static final Map<LivingEntity, BurnOrigin> BURNS = new WeakHashMap<>();
-	private static final java.util.Set<UUID> ACTIVE_RINGS = new java.util.HashSet<>();
+	private static final Set<UUID> ACTIVE_RINGS = new HashSet<>();
 
 	public static void register() {
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(KillEmpowerManager::onTick);
-		net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+		ServerTickEvents.END_SERVER_TICK.register(KillEmpowerManager::onTick);
+		PlayerSessionCleanup.register((handler, server) -> {
 			if (ACTIVE_RINGS.remove(handler.player.getUuid())) handler.player.removeStatusEffect(SscAddon.BLUE_FIRE_RING);
 			if (isEmpowerForm(handler.player)) writeState(handler.player, new KillEmpowerState(0, 0));
 			BURNS.values().removeIf(burn -> burn.owner().equals(handler.player.getUuid()));
 		});
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			BURNS.clear();
 			ACTIVE_RINGS.clear();
 		});
@@ -95,7 +103,7 @@ public final class KillEmpowerManager {
 	public static void trackBurn(ServerPlayerEntity player, LivingEntity target, int duration, boolean normalSkill) {
 		if (!target.isAlive()) return;
 		BURNS.put(target, new BurnOrigin(player.getUuid(), target.age + duration, normalSkill));
-		if (target instanceof net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor accessor) {
+		if (target instanceof SscIgnitedEntityAccessor accessor) {
 			accessor.sscAddon$setIgniterUuid(player.getUuid());
 		}
 	}
@@ -113,7 +121,7 @@ public final class KillEmpowerManager {
 				|| FormUtils.isForm(player, FormIdentifiers.FAMILIAR_FOX_RED);
 	}
 
-	private static void onTick(net.minecraft.server.MinecraftServer server) {
+	private static void onTick(MinecraftServer server) {
 		BURNS.entrySet().removeIf(entry -> !entry.getKey().isAlive()
 				|| entry.getKey().age >= entry.getValue().expiresAtAge()
 				|| !entry.getKey().hasStatusEffect(SscAddon.FOX_FIRE_BURN));

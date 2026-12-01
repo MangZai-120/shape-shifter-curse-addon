@@ -8,14 +8,19 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.sound.*;
 import java.util.*;
+import java.util.stream.IntStream;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.block.SpellResearchTableBlockEntity;
+import net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler;
+import net.minecraft.item.ItemStack;
 
 public final class SlottedResearchManager {
     public static final int OPEN=20,SAVE=21,TEST=22,COMPLETE=23,TRAIN=24,INSPECT=25;
     private SlottedResearchManager(){}
     public static Text text(String key,Object...args){return Text.translatable("research.ssc_addon.slotted."+key,args);}
-    public static net.jackcooper.shapeShifterCurseAddon.block.SpellResearchTableBlockEntity context(ServerPlayerEntity player,int syncId){
-        return player.currentScreenHandler instanceof net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler handler
-                &&handler.syncId==syncId&&handler.canUse(player)&&handler.getInventory() instanceof net.jackcooper.shapeShifterCurseAddon.block.SpellResearchTableBlockEntity table?table:null;
+    public static SpellResearchTableBlockEntity context(ServerPlayerEntity player,int syncId){
+        return player.currentScreenHandler instanceof SpellResearchTableScreenHandler handler
+                &&handler.syncId==syncId&&handler.canUse(player)&&handler.getInventory() instanceof SpellResearchTableBlockEntity table?table:null;
     }
     public static void handle(ServerPlayerEntity player,int syncId,NbtCompound request){
         var table=context(player,syncId);if(table==null)return;
@@ -75,7 +80,7 @@ public final class SlottedResearchManager {
             state.put("RuneTooltipState",RuneSlotTooltips.write(evaluated));
             state.put("RuneSummary",RuneSummary.preview(evaluated,level,player));
             state.putIntArray("Inactive",evaluated.inactive().stream().toArray());state.putIntArray("Synergy",evaluated.synergy().stream().toArray());state.putIntArray("Suppressed",evaluated.suppressed().stream().toArray());
-            state.putIntArray("Problems",evaluated.problems().stream().flatMapToInt(p->java.util.stream.IntStream.of(p.first(),p.second())).filter(v->v>=0).distinct().toArray());}
+            state.putIntArray("Problems",evaluated.problems().stream().flatMapToInt(p->IntStream.of(p.first(),p.second())).filter(v->v>=0).distinct().toArray());}
         state.putIntArray("Meanings",meanings);state.putIntArray("Schools",schools);
         if(action==OPEN||action==COMPLETE)state.put("UnlockedReferences",UnlockedSpellReferences.write(knowledge,world,level));
         var packet=PacketByteBufs.create();packet.writeVarInt(syncId);packet.writeNbt(state);packet.writeText(text(key,arguments));
@@ -89,7 +94,7 @@ public final class SlottedResearchManager {
      * 幂等：已是新序列的项不匹配旧序列，直接跳过。slotDrafts 是玩家自由摆放的草稿，
      * 无法归属法术，不做强制迁移（玩家可自行调整或清空）。
      */
-    private static void migrateLegacyData(ServerPlayerEntity player,net.jackcooper.shapeShifterCurseAddon.block.SpellResearchTableBlockEntity table,ResearchProgress progress,RuneLanguage language){
+    private static void migrateLegacyData(ServerPlayerEntity player,SpellResearchTableBlockEntity table,ResearchProgress progress,RuneLanguage language){
         for(int slot=0;slot<player.getInventory().size();slot++)migrateDiagramStack(player.getInventory().getStack(slot),language);
         for(int slot=0;slot<table.size();slot++)migrateDiagramStack(table.getStack(slot),language);
         for(var entry:progress.slotReferences.entrySet()){
@@ -99,9 +104,9 @@ public final class SlottedResearchManager {
             if(migrated!=null)entry.setValue(migrated);
         }
     }
-    private static void migrateDiagramStack(net.minecraft.item.ItemStack stack,RuneLanguage language){
+    private static void migrateDiagramStack(ItemStack stack,RuneLanguage language){
         var nbt=stack.getNbt();
-        if(nbt==null||nbt.getInt("Version")!=1||!stack.isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.ANALYZED_SPELL_DIAGRAM))return;
+        if(nbt==null||nbt.getInt("Version")!=1||!stack.isOf(SscAddon.ANALYZED_SPELL_DIAGRAM))return;
         int[] migrated=SlottedSpellRecipes.migrateIfLegacy(nbt.getString("Spell"),nbt.getInt("Level"),nbt.getIntArray("Slots"),language);
         if(migrated!=null)nbt.putIntArray("Slots",migrated);
     }

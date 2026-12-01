@@ -23,6 +23,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.minecraft.entity.effect.StatusEffectInstance;
 
 /**
  * 「潮汐之灵」剧情链（阿澪 Aling 解锁，全程服务端权威，状态由 {@link TideSpiritStoryState} 持久化）。
@@ -166,8 +168,8 @@ public final class TideSpiritStoryManager {
 
 		// 月髓环免费变回荧光幼灵：带黑屏淡入淡出动画（startTransform），STUN 在动画期间定身
 		TransformManager.startTransform(sp, fluorescentForm, null);
-		sp.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-				net.jackcooper.shapeShifterCurseAddon.SscAddon.STUN,
+		sp.addStatusEffect(new StatusEffectInstance(
+				SscAddon.STUN,
 				StaticParams.TRANSFORM_FX_DURATION_IN + StaticParams.TRANSFORM_FX_DURATION_OUT,
 				0, false, false, false));
 

@@ -23,6 +23,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 
 public final class WrathMark {
     public static final Identifier OUTLINES=new Identifier("ssc_addon","wrath_outlines");
@@ -96,7 +97,7 @@ public final class WrathMark {
     }
     private boolean candidate(ServerPlayerEntity owner,LivingEntity victim,LivingEntity other) {
         return other!=victim && other!=owner && other.isAlive() && !other.isSpectator()
-                && !(other instanceof net.minecraft.entity.decoration.ArmorStandEntity)
+                && !(other instanceof ArmorStandEntity)
                 && (!(other instanceof PlayerEntity player) || !player.isCreative())
                 && other.squaredDistanceTo(victim)<=RADIUS*RADIUS && !WhitelistUtils.isProtected(owner,other)
                 && !DomainManager.blocksTargeting(victim,other);

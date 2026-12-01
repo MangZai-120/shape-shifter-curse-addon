@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.effect;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -52,7 +54,7 @@ public class SpiderWebBoundEffect extends StatusEffect {
 		}
 		// 挖掘疲劳 + 虚弱：放在蜘网缠身内联动，随蜘网缠身同进退（环境/ambient=false，粒子=false）
 		int subDuration = BAL.i("sub_duration", SUB_DURATION);
-		entity.addStatusEffect(new StatusEffectInstance(StatusEffects.MINING_FATIGUE, subDuration, 0, false, false, false));
-		entity.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, subDuration, 0, false, false, false));
+		entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.MINING_FATIGUE, subDuration, 0, false, false, false)));
+		entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, subDuration, 0, false, false, false)));
 	}
 }

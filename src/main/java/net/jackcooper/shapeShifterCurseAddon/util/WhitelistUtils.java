@@ -13,6 +13,10 @@ import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
 
 /**
  * 白名单工具类 - 统一判断技能是否应跳过某目标
@@ -46,8 +50,8 @@ public class WhitelistUtils {
     }
 
     /** 读取玩家身上记录的生物白名单 UUID 列表（按 UUID 字符串排序，保证稳定）。 */
-    public static java.util.List<UUID> getWhitelistedMobUuids(ServerPlayerEntity player) {
-        java.util.List<UUID> result = new java.util.ArrayList<>();
+    public static List<UUID> getWhitelistedMobUuids(ServerPlayerEntity player) {
+        List<UUID> result = new ArrayList<>();
         for (String tag : player.getCommandTags()) {
             if (tag.startsWith(WHITELIST_MOB_TAG_PREFIX)) {
                 String body = tag.substring(WHITELIST_MOB_TAG_PREFIX.length());
@@ -58,7 +62,7 @@ public class WhitelistUtils {
                 } catch (IllegalArgumentException ignored) {}
             }
         }
-        result.sort(java.util.Comparator.comparing(UUID::toString));
+        result.sort(Comparator.comparing(UUID::toString));
         return result;
     }
 
@@ -77,10 +81,10 @@ public class WhitelistUtils {
     public static boolean removeMobFromWhitelist(ServerPlayerEntity player, UUID mobUuid) {
         String base = WHITELIST_MOB_TAG_PREFIX + mobUuid.toString();
         String prefix = base + ":";
-        java.util.Set<String> tags = player.getCommandTags();
+        Set<String> tags = player.getCommandTags();
         boolean removed = tags.remove(base);
         // 同时移除带 typeId 后缀的形式
-        java.util.Iterator<String> it = tags.iterator();
+        Iterator<String> it = tags.iterator();
         while (it.hasNext()) {
             if (it.next().startsWith(prefix)) {
                 it.remove();

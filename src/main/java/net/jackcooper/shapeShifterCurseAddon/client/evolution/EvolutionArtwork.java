@@ -17,6 +17,7 @@ import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import java.io.IOException;
 import java.util.*;
+import org.slf4j.LoggerFactory;
 
 /** Painted PNGs: one shared parchment, transparent route ornaments, and 64x64 icons. */
 public final class EvolutionArtwork {
@@ -210,7 +211,7 @@ public final class EvolutionArtwork {
             return graphic;
         } catch (Exception exception) {
             FAILED.add(id);
-            org.slf4j.LoggerFactory.getLogger(EvolutionArtwork.class).warn("Unable to load evolution PNG {}", id, exception);
+            LoggerFactory.getLogger(EvolutionArtwork.class).warn("Unable to load evolution PNG {}", id, exception);
             return null;
         }
     }

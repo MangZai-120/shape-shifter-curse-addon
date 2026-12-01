@@ -23,6 +23,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Comparator;
 
 /** Client presentation only. Danger is individualized by the server, never inferred from local whitelist settings. */
 @Environment(EnvType.CLIENT)
@@ -117,7 +118,7 @@ public final class DeathFinaleClient {
         if (world == null || client.world != world || client.player == null || !client.player.isAlive()
                 || client.player.isSpectator() || client.options.hudHidden) return;
         View danger = VIEWS.values().stream().filter(v -> v.danger && !v.released)
-                .min(java.util.Comparator.comparingDouble(v -> v.duration - v.age(delta))).orElse(null);
+                .min(Comparator.comparingDouble(v -> v.duration - v.age(delta))).orElse(null);
         if (danger == null) return;
         float age = danger.age(delta), progress = Math.min(1, age / danger.duration);
         float pulse = (float) (.5 + .5 * Math.sin(age * (progress > .77f ? .63 : .31)));

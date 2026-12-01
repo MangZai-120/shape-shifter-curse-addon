@@ -12,6 +12,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TidalOrbEntity;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /**
  * 客户端每 tick 数据缓存（jackcooper，2026-09-23）：把「不逐帧变化、但被 HUD 每帧查询」
@@ -47,7 +54,7 @@ public final class ClientTickCache {
 
 	/** 注册 tick 刷新（客户端初始化时调用一次）。 */
 	public static void register() {
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ClientTickCache::refresh);
+		ClientTickEvents.END_CLIENT_TICK.register(ClientTickCache::refresh);
 	}
 
 	private static void refresh(MinecraftClient client) {
@@ -62,26 +69,26 @@ public final class ClientTickCache {
 		cachedTick = now;
 		// 佩戴魔法书（含 null 负缓存：未佩戴玩家不做二次扫描）
 		ItemStack book = TrinketUtils.findFirstEquipped(client.player,
-				stack -> stack.getItem() == net.jackcooper.shapeShifterCurseAddon.SscAddon.MOON_DUST_SPELLBOOK);
+				stack -> stack.getItem() == SscAddon.MOON_DUST_SPELLBOOK);
 		equippedBook = book == null || book.isEmpty() ? null : book;
 		// 荧光幼灵海晶吊坠 / 使魔蓝火护符（固定几项，避免动态增删）
 		WEARING.clear();
-		WEARING.put(net.jackcooper.shapeShifterCurseAddon.SscAddon.SEA_CRYSTAL_PENDANT,
-				TrinketUtils.isWearing(client.player, net.jackcooper.shapeShifterCurseAddon.SscAddon.SEA_CRYSTAL_PENDANT));
-		WEARING.put(net.jackcooper.shapeShifterCurseAddon.SscAddon.BLUE_FIRE_AMULET,
-				TrinketUtils.isWearing(client.player, net.jackcooper.shapeShifterCurseAddon.SscAddon.BLUE_FIRE_AMULET));
+		WEARING.put(SscAddon.SEA_CRYSTAL_PENDANT,
+				TrinketUtils.isWearing(client.player, SscAddon.SEA_CRYSTAL_PENDANT));
+		WEARING.put(SscAddon.BLUE_FIRE_AMULET,
+				TrinketUtils.isWearing(client.player, SscAddon.BLUE_FIRE_AMULET));
 		// 寒棘狐数据在对应 HUD 首次读取时查询，其他形态不遍历实体。
 		frostForgeProgress = -1f;
 		hoverThornCount = 0;
 		frostProgressRead = hoverCountRead = false;
 		// 荧光幼灵/阿澪：潮汐球拴人剩余（仅拴人阶段；分母 = 拴人总时长，阿澪 +20% 与服务端同源）
 		tidalTetherFraction = -1.0;
-		var form = client.player.getComponent(net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent.PLAYER_FORM).nowForm;
+		var form = client.player.getComponent(RegPlayerFormComponent.PLAYER_FORM).nowForm;
 		var formId = form == null ? null : form.getFormID();
-		boolean tidalForm = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.AXOLOTL_FLUORESCENT.equals(formId)
-				|| net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.AXOLOTL_ALING.equals(formId);
+		boolean tidalForm = FormIdentifiers.AXOLOTL_FLUORESCENT.equals(formId)
+				|| FormIdentifiers.AXOLOTL_ALING.equals(formId);
 		if (tidalForm) {
-			var orbs = client.world.getEntitiesByClass(net.jackcooper.shapeShifterCurseAddon.entity.TidalOrbEntity.class,
+			var orbs = client.world.getEntitiesByClass(TidalOrbEntity.class,
 					client.player.getBoundingBox().expand(64.0),
 					orb -> orb.isTetherActive() && orb.getTetherRemain() > 0
 							&& client.player.getUuid().equals(orb.getTrackedOwnerUuid().orElse(null)));
@@ -121,7 +128,7 @@ public final class ClientTickCache {
 	public static float frostForgeProgress() {
 		ensureFresh();
 		if (cachedPlayer != null && !frostProgressRead) {
-			var arrays = cachedWorld.getEntitiesByClass(net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity.class,
+			var arrays = cachedWorld.getEntitiesByClass(FrostArrayEntity.class,
 					cachedPlayer.getBoundingBox().expand(4.0), a -> a.getTrackedOwnerId() == cachedPlayer.getId());
 			if (!arrays.isEmpty()) frostForgeProgress = Math.max(0f, Math.min(1f, arrays.get(0).getProgress() / 100f));
 			frostProgressRead = true;
@@ -138,7 +145,7 @@ public final class ClientTickCache {
 	public static int hoverThornCount() {
 		ensureFresh();
 		if (cachedPlayer != null && !hoverCountRead) {
-			hoverThornCount = cachedWorld.getEntitiesByClass(net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity.class,
+			hoverThornCount = cachedWorld.getEntitiesByClass(FrostThornEntity.class,
 					cachedPlayer.getBoundingBox().expand(3.0),
 					t -> t.isHover() && cachedPlayer.getUuid().equals(t.getOwnerUuid().orElse(null))).size();
 			hoverCountRead = true;

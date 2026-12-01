@@ -15,6 +15,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Field;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 
 /**
  * SSCA 主动技能键位管理（特殊键位系统核心）。
@@ -136,7 +137,7 @@ public class SscAddonKeybindings {
 			if (!primary) AxolotlSecondaryInput.reset();
 			return false;
 		}
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(MinecraftClient.getInstance().player)) {
+		if (AbilityUseGuard.blocked(MinecraftClient.getInstance().player)) {
 			if (!primary) AxolotlSecondaryInput.reset();
 			return false;
 		}

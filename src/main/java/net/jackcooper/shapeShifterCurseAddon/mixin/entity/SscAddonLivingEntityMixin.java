@@ -61,10 +61,41 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
+import net.jackcooper.shapeShifterCurseAddon.ability.BeepSheepFormManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
+import net.jackcooper.shapeShifterCurseAddon.compat.FamiliarFoxSpPerks;
+import net.jackcooper.shapeShifterCurseAddon.effect.CurseMarkEffect;
+import net.jackcooper.shapeShifterCurseAddon.enchantment.RegAddonEnchantments;
+import net.jackcooper.shapeShifterCurseAddon.enchantment.SpellResistanceEnchantment;
+import net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem;
+import net.jackcooper.shapeShifterCurseAddon.power.ParasiticFruitSeedPower;
+import net.jackcooper.shapeShifterCurseAddon.spell.CalamityPact;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.FrostArmorState;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellDamageSource;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectCategory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.world.World;
+import net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LivingEntity.class)
 public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess, SheepFormRestoreHandler.MobSnapshotAccess, BatPoisonEffect.OwnerAccess {
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private UUID ssca$batPoisonOwner;
 
 	@Override
@@ -73,7 +104,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@Override
 	public void ssca$setBatPoisonOwner(UUID owner) { ssca$batPoisonOwner = owner; }
 
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private SheepFormRestoreHandler.MobSnapshot ssca$pendingSheepSnapshot;
 
 	@Override
@@ -89,7 +120,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (ssca$pendingSheepSnapshot == null && !((Object)this instanceof PlayerEntity))
 			ssca$pendingSheepSnapshot = SheepFormRestoreHandler.suspendMobSnapshot((LivingEntity)(Object)this);
 	}
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private NpcCombatState ssca$npcCombatState;
 
 	@Override
@@ -121,7 +152,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	private float ssca$npcCombatDamage(float amount, DamageSource source) {
 		LivingEntity target = (LivingEntity) (Object) this;
 		amount = TaotieSovereignSpell.modifyFireDamage(target, source, amount);
-		return net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.modifyDamage(target, source,
+		return AnomalyEffects.modifyDamage(target, source,
 				NpcCombatEnhancements.modifyDamage(target, source, amount));
 	}
 
@@ -130,7 +161,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (effect.getEffectType() == SscAddon.BAT_POISON) ssca$batPoisonOwner = null;
 		// 实际到期/清除才结算霜甲；效果刷新走 onStatusEffectUpgraded，不能在效果 onRemoved 中结算。
 		if (effect.getEffectType() == SscAddon.FROST_ARMOR) {
-			net.jackcooper.shapeShifterCurseAddon.spell.FrostArmorState.removeFrom((LivingEntity) (Object) this);
+			FrostArmorState.removeFrom((LivingEntity) (Object) this);
 		}
 		if (ssca$npcCombatState == null) return;
 		if (effect.getEffectType() == StatusEffects.GLOWING) ssca$npcCombatState.clearFallen();
@@ -142,31 +173,31 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		return NpcCombatEnhancements.enhanceFruitDebuff((LivingEntity) (Object) this, effect, source);
 	}
 	// ==== 平衡快照读取器：本 mixin 函数内字面量改运行时快照读取（注入点均在服务端 damage/heal 路径，安全）====
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_MOON_TETHER = new BalanceReader("abilities.moon_tether");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_BAT_BLOOD_THIRST = new BalanceReader("abilities.bat_blood_thirst");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_MANCIANIMA_EXTRA = new BalanceReader("abilities.mancianima_extra");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_EFFECT_REDUCTION = new BalanceReader("abilities.effect_reduction");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_PARASITIC_FRUIT = new BalanceReader("abilities.parasitic_fruit");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_FROST_FREEZE = new BalanceReader("abilities.frost_freeze");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_NINE_LIVES_EXTRA = new BalanceReader("abilities.nine_lives_extra");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_ANUBIS_WITHER_EXTRA = new BalanceReader("abilities.anubis_wither_extra");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_ALLAY_SP_EXTRA = new BalanceReader("abilities.allay_sp_extra");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_NIGHTMARE_FEAR_EXTRA = new BalanceReader("abilities.nightmare_fear_extra");
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final BalanceReader BAL_UPGRADE_FOX_NODES = new BalanceReader("abilities.upgrade_fox_nodes");
 
 	/** 月织蛛拴友军分担伤害致拴主牺牲时的伤害源（死亡消息 death.attack.tether_sacrifice）。 */
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final RegistryKey<DamageType> ssca$TETHER_SACRIFICE_KEY =
 			RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier("ssc_addon", "tether_sacrifice"));
 
@@ -185,7 +216,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@Inject(method = "isImmobile", at = @At("RETURN"), cancellable = true)
 	private void ssca$stunImmobile(CallbackInfoReturnable<Boolean> cir) {
 		if (!cir.getReturnValueZ() && (((LivingEntity) (Object) this).hasStatusEffect(SscAddon.STUN)
-				|| net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl.blocked((LivingEntity)(Object)this))) {
+				|| FrozenControl.blocked((LivingEntity)(Object)this))) {
 			cir.setReturnValue(true);
 		}
 		// 变羊（羊了个羊）：mob 不再走 isImmobile 冻结（2026-09-29 用户定稿改为「羊 AI」——
@@ -195,17 +226,17 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 
 	@Inject(method = "jump", at = @At("HEAD"), cancellable = true)
 	private void ssca$spellCastingBlockJump(CallbackInfo ci) {
-		if (net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.isImmobile((LivingEntity) (Object) this)
-				|| net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl.blocked((LivingEntity)(Object)this)) ci.cancel();
+		if (SpellChannelManager.isImmobile((LivingEntity) (Object) this)
+				|| FrozenControl.blocked((LivingEntity)(Object)this)) ci.cancel();
 	}
 
 	// 跳蛛「跳杀」腾空期免疫（纯否决）已迁至 SscaDamageVetoHandler（ServerLivingEntityEvents.ALLOW_DAMAGE）。
 
 	// ============== 跳蛛 - 毒免疫（自控，吃流食囊例外） ==============
 	/** 跳蛛正在吃流食囊的放行标记：吃茧期间放行 minecraft:poison（其余时刻免疫）。服务端单线程 eatFood 期间生效。 */
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final ThreadLocal<Boolean> ssca$salticidaeCocoonBypass = ThreadLocal.withInitial(() -> Boolean.FALSE);
-	@org.spongepowered.asm.mixin.Unique
+	@Unique
 	private static final Identifier ssca$SPIDER_FLUID_COCOON = new Identifier("shape-shifter-curse", "spider_fluid_cocoon");
 
 	/**
@@ -225,18 +256,18 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 
 	/** 跳蛛吃流食囊：开窗放行毒素（HEAD 置标记，RETURN 复位），让物品自带中毒穿过毒免疫。 */
 	@Inject(method = "eatFood", at = @At("HEAD"))
-	private void ssca$salticidaeCocoonEatHead(net.minecraft.world.World world, net.minecraft.item.ItemStack stack,
-			CallbackInfoReturnable<net.minecraft.item.ItemStack> cir) {
+	private void ssca$salticidaeCocoonEatHead(World world, ItemStack stack,
+			CallbackInfoReturnable<ItemStack> cir) {
 		if (!world.isClient && (Object) this instanceof ServerPlayerEntity sp
 				&& FormUtils.isForm(sp, FormIdentifiers.SPIDER_SALTICIDAE)
-				&& net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).equals(ssca$SPIDER_FLUID_COCOON)) {
+				&& Registries.ITEM.getId(stack.getItem()).equals(ssca$SPIDER_FLUID_COCOON)) {
 			ssca$salticidaeCocoonBypass.set(Boolean.TRUE);
 		}
 	}
 
 	@Inject(method = "eatFood", at = @At("RETURN"))
-	private void ssca$salticidaeCocoonEatReturn(net.minecraft.world.World world, net.minecraft.item.ItemStack stack,
-			CallbackInfoReturnable<net.minecraft.item.ItemStack> cir) {
+	private void ssca$salticidaeCocoonEatReturn(World world, ItemStack stack,
+			CallbackInfoReturnable<ItemStack> cir) {
 		if (ssca$salticidaeCocoonBypass.get()) ssca$salticidaeCocoonBypass.set(Boolean.FALSE);
 	}
 
@@ -259,10 +290,10 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
                         LoginResourceRestoreHandler.recordSnapshot(player.getUuid(), nbt);
                         // 变羊原形态快照恢复（羊了个羊形态切换架构）：重进后 SNAPSHOTS 表重建，
                         // 到期切回/CD 回写有据可依；无记录时 no-op（未变羊玩家零开销）
-                         net.jackcooper.shapeShifterCurseAddon.ability.BeepSheepFormManager.onReadNbt(player, nbt);
+                         BeepSheepFormManager.onReadNbt(player, nbt);
                  } else {
                          LivingEntity self = (LivingEntity)(Object)this;
-                         if (!(self instanceof PlayerEntity) && self.getWorld() instanceof net.minecraft.server.world.ServerWorld world) {
+                         if (!(self instanceof PlayerEntity) && self.getWorld() instanceof ServerWorld world) {
                                  ssca$pendingSheepSnapshot = SheepFormRestoreHandler.readMobSnapshot(self, nbt);
                                  if (ssca$pendingSheepSnapshot != null && world.getEntity(self.getUuid()) == self) ssca$resumeSheepSnapshot();
                          }
@@ -276,7 +307,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
 	private void ssca$writeSheepFormSnapshot(NbtCompound nbt, CallbackInfo ci) {
 		if ((Object) this instanceof ServerPlayerEntity player) {
-			net.jackcooper.shapeShifterCurseAddon.ability.BeepSheepFormManager.onWriteNbt(player, nbt);
+			BeepSheepFormManager.onWriteNbt(player, nbt);
 		} else {
 			LivingEntity self = (LivingEntity)(Object)this;
 			if (!(self instanceof PlayerEntity) && !self.getWorld().isClient)
@@ -319,7 +350,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (self.getWorld().isClient() || amount <= 0.0f) {
 			return amount;
 		}
-		if (net.jackcooper.shapeShifterCurseAddon.power.ParasiticFruitSeedPower
+		if (ParasiticFruitSeedPower
 				.isParasitizedByEnemyFruit(self.getUuid(), self.getWorld().getTime())) {
 			return amount * (float) BAL_PARASITIC_FRUIT.d("heal_reduce", 0.5);
 		}
@@ -328,17 +359,17 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 
 	@Inject(method = "damage", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainRejectDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-		if (net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksDamage((LivingEntity) (Object) this, source)) cir.setReturnValue(false);
+		if (DomainManager.blocksDamage((LivingEntity) (Object) this, source)) cir.setReturnValue(false);
 	}
 
 	@ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private float ssca$domainDamage(float amount, DamageSource source) {
-		return net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.modifyDamage((LivingEntity) (Object) this, source, amount);
+		return DomainManager.modifyDamage((LivingEntity) (Object) this, source, amount);
 	}
 
 	@Inject(method = "addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainRejectEffect(StatusEffectInstance effect, Entity source, CallbackInfoReturnable<Boolean> cir) {
-		if (net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksEffect((LivingEntity) (Object) this, source)) cir.setReturnValue(false);
+		if (DomainManager.blocksEffect((LivingEntity) (Object) this, source)) cir.setReturnValue(false);
 	}
 
 	/**
@@ -365,26 +396,26 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private float ssca$spellResistanceReduce(float amount, DamageSource source) {
 		if (amount <= 0.0F || source == null) return amount;
-		if (!source.isOf(net.jackcooper.shapeShifterCurseAddon.spell.SpellDamageSource.SPELL_DAMAGE)
-				&& !net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.isReaction(source)) return amount;
+		if (!source.isOf(SpellDamageSource.SPELL_DAMAGE)
+				&& !AnomalyEffects.isReaction(source)) return amount;
 		LivingEntity self = (LivingEntity) (Object) this;
 		int totalLevel = 0;
-		for (net.minecraft.entity.EquipmentSlot slot : ssca$ARMOR_SLOTS) {
-			totalLevel += net.minecraft.enchantment.EnchantmentHelper.getLevel(
-					net.jackcooper.shapeShifterCurseAddon.enchantment.RegAddonEnchantments.SPELL_RESISTANCE,
+		for (EquipmentSlot slot : ssca$ARMOR_SLOTS) {
+			totalLevel += EnchantmentHelper.getLevel(
+					RegAddonEnchantments.SPELL_RESISTANCE,
 					self.getEquippedStack(slot));
 		}
 		if (totalLevel <= 0) return amount;
 		totalLevel = Math.min(totalLevel,
-				net.jackcooper.shapeShifterCurseAddon.enchantment.SpellResistanceEnchantment.MAX_LEVEL);
-		return amount * (1.0F - net.jackcooper.shapeShifterCurseAddon.enchantment.SpellResistanceEnchantment.REDUCTION_PER_LEVEL * totalLevel);
+				SpellResistanceEnchantment.MAX_LEVEL);
+		return amount * (1.0F - SpellResistanceEnchantment.REDUCTION_PER_LEVEL * totalLevel);
 	}
 
 	/** 法术抗性结算的四个护甲槽。 */
-	@org.spongepowered.asm.mixin.Unique
-	private static final net.minecraft.entity.EquipmentSlot[] ssca$ARMOR_SLOTS = {
-				net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
-				net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET };
+	@Unique
+	private static final EquipmentSlot[] ssca$ARMOR_SLOTS = {
+				EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+				EquipmentSlot.LEGS, EquipmentSlot.FEET };
 
 	/**
 	 * 诅咒标记（诅咒系法术）：带 CURSE_MARK 状态的实体受到的所有伤害加深。
@@ -398,8 +429,8 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (self.getWorld().isClient()) return amount;
 		StatusEffectInstance mark = self.getStatusEffect(SscAddon.CURSE_MARK);
 		if (mark == null) return amount;
-		float multiplier = net.jackcooper.shapeShifterCurseAddon.effect.CurseMarkEffect.takenBase() + 1.0f
-				+ net.jackcooper.shapeShifterCurseAddon.effect.CurseMarkEffect.takenPerLevel() * mark.getAmplifier();
+		float multiplier = CurseMarkEffect.takenBase() + 1.0f
+				+ CurseMarkEffect.takenPerLevel() * mark.getAmplifier();
 		return amount * multiplier;
 	}
 
@@ -420,8 +451,8 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (attacker == self) return amount; // 自伤不叠
 		StatusEffectInstance mark = attacker.getStatusEffect(SscAddon.CURSE_MARK);
 		if (mark == null) return amount;
-		float weaken = net.jackcooper.shapeShifterCurseAddon.effect.CurseMarkEffect.outputWeakenBase()
-				+ net.jackcooper.shapeShifterCurseAddon.effect.CurseMarkEffect.outputWeakenPerLevel() * mark.getAmplifier();
+		float weaken = CurseMarkEffect.outputWeakenBase()
+				+ CurseMarkEffect.outputWeakenPerLevel() * mark.getAmplifier();
 		return amount * (1.0f - weaken);
 	}
 
@@ -431,9 +462,9 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private float ssc_addon$moisturizerLevel3DamageBoost(float amount, DamageSource source) {
 		if (amount <= 0.0F) return amount;
-		if (!(source.getAttacker() instanceof net.minecraft.entity.player.PlayerEntity attacker)) return amount;
+		if (!(source.getAttacker() instanceof PlayerEntity attacker)) return amount;
 		if (!FormUtils.isMoistureDependent(attacker)) return amount;
-		if (!net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem.isLevel3Equipped(attacker)) return amount;
+		if (!PortableMoisturizerItem.isLevel3Equipped(attacker)) return amount;
 		return amount * 1.15F;
 	}
 
@@ -457,7 +488,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (owner != null && owner != self) {
 			if (WhitelistUtils.isProtected(owner, self)) {
 				// The summon is already paying its share. Sending it back would trigger the same pact again.
-				if (source.isOf(net.jackcooper.shapeShifterCurseAddon.spell.CalamityPact.TRANSFER)) return amount;
+				if (source.isOf(CalamityPact.TRANSFER)) return amount;
 				// 拴住友军：友军只受 50%，另 50% 转移给拴主代为承担。
 				// 转移伤害延迟到主线程下一任务施加，避免在 damage 调用栈内同步重入 damage
 				// （重入会污染 MC/Apoli 伤害中间状态或抛异常，导致友军 damage 异常返回 → 表现为无敌打不动）。
@@ -592,11 +623,11 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 				GoldenSandstormRegen.markCombat(attacker);
 			}
 			// 冥狼造成伤害 → 为主人（金沙岚）标记战斗状态
-			if (source.getAttacker() instanceof net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity wolf
-					&& self.getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld) {
-				java.util.UUID ownerUuid = wolf.getMinionOwnerUUID();
+			if (source.getAttacker() instanceof AnubisWolfMinionEntity wolf
+					&& self.getWorld() instanceof ServerWorld serverWorld) {
+				UUID ownerUuid = wolf.getMinionOwnerUUID();
 				if (ownerUuid != null) {
-					net.minecraft.entity.player.PlayerEntity owner = serverWorld.getPlayerByUuid(ownerUuid);
+					PlayerEntity owner = serverWorld.getPlayerByUuid(ownerUuid);
 					if (owner instanceof ServerPlayerEntity ownerPlayer
 							&& FormUtils.isForm(ownerPlayer, FormIdentifiers.GOLDEN_SANDSTORM_SP)) {
 						GoldenSandstormRegen.markCombat(ownerPlayer);
@@ -629,18 +660,18 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 			}
 			// 阿努比斯玩家直接施加的凋零（领域/技能）注册来源（供凋零 DOT 击杀回溯灵魂能量）
 			if (FormUtils.isForm(sp, FormIdentifiers.ANUBIS_WOLF_SP)) {
-				net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy.registerWitherSource(self, sp, effect.getDuration());
+				AnubisWolfSpSoulEnergy.registerWitherSource(self, sp, effect.getDuration());
 			}
 			return;
 		}
 		// 冥狼（召唤物）施加的凋零：按 minion owner 归属到阿努比斯玩家
-		if (source instanceof net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity wolf) {
-			java.util.UUID ownerUuid = wolf.getMinionOwnerUUID();
+		if (source instanceof AnubisWolfMinionEntity wolf) {
+			UUID ownerUuid = wolf.getMinionOwnerUUID();
 			if (ownerUuid == null) return;
-			net.minecraft.entity.player.PlayerEntity owner = self.getWorld().getPlayerByUuid(ownerUuid);
+			PlayerEntity owner = self.getWorld().getPlayerByUuid(ownerUuid);
 			if (owner instanceof ServerPlayerEntity ownerSp
 					&& FormUtils.isForm(ownerSp, FormIdentifiers.ANUBIS_WOLF_SP)) {
-				net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy.registerWitherSource(self, ownerSp, effect.getDuration());
+				AnubisWolfSpSoulEnergy.registerWitherSource(self, ownerSp, effect.getDuration());
 			}
 		}
 	}
@@ -659,7 +690,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		ServerPlayerEntity best = null;
 		double attribRadius = BAL_ANUBIS_WITHER_EXTRA.d("attrib_radius", 24.0);
 		double bestDist = attribRadius * attribRadius;
-		for (net.minecraft.entity.player.PlayerEntity p : self.getWorld().getPlayers()) {
+		for (PlayerEntity p : self.getWorld().getPlayers()) {
 			if (!(p instanceof ServerPlayerEntity sp)) continue;
 			if (!FormUtils.isForm(sp, FormIdentifiers.ANUBIS_WOLF_SP)) continue;
 			double d = p.squaredDistanceTo(self);
@@ -669,14 +700,14 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 			}
 		}
 		if (best != null) {
-			net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy.registerWitherSource(self, best, effect.getDuration());
+			AnubisWolfSpSoulEnergy.registerWitherSource(self, best, effect.getDuration());
 		}
 	}
 
 	@ModifyArgs(method = "damage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;applyDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
 	private void ssc_addon$shareCalamityPactHit(Args args) {
 		if ((Object) this instanceof ServerPlayerEntity player) {
-			args.set(1, net.jackcooper.shapeShifterCurseAddon.spell.CalamityPact.distributeDamage(player, args.get(0), args.get(1)));
+			args.set(1, CalamityPact.distributeDamage(player, args.get(0), args.get(1)));
 		}
 	}
 
@@ -690,14 +721,14 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	 */
 	@Inject(method = "addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
 	private void ssc_addon$blockDreamingDebuff(StatusEffectInstance effect, Entity source, CallbackInfoReturnable<Boolean> cir) {
-		net.minecraft.entity.effect.StatusEffect type = effect.getEffectType();
-		boolean harmful = type.getCategory() == net.minecraft.entity.effect.StatusEffectCategory.HARMFUL;
-		boolean glowing = type == net.minecraft.entity.effect.StatusEffects.GLOWING;
+		StatusEffect type = effect.getEffectType();
+		boolean harmful = type.getCategory() == StatusEffectCategory.HARMFUL;
+		boolean glowing = type == StatusEffects.GLOWING;
 		if (!harmful && !glowing) return;
 		if (!(source instanceof LivingEntity livingSource)) return;
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (self.getWorld().isClient()) return;
-		if (net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager.isBlocked(livingSource, self)) {
+		if (NightmareDreamManager.isBlocked(livingSource, self)) {
 			cir.setReturnValue(false);
 		}
 	}
@@ -707,20 +738,20 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (!cir.getReturnValue()) return;
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (amount > 0 && self instanceof ServerPlayerEntity player) {
-			net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.onDamaged(player);
+			SpellChannelManager.onDamaged(player);
 		}
 		AllaySPRangedHitPassive.onDamageApplied(self, source);
 		// 寒棘狐被动「寒棘护体·反刺」：被近战命中（伤害已生效）→ 攻击者叠寒棘层 / 满 3 层棘爆
 		if (!self.getWorld().isClient()
 				&& self instanceof ServerPlayerEntity frostspine
 				&& FormUtils.isForm(frostspine, FormIdentifiers.SNOW_FOX_FROSTSPINE)) {
-			net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager.onFrostspineMeleeHit(frostspine, source);
+			FrostArmorManager.onFrostspineMeleeHit(frostspine, source);
 		}
 		// 食梦魔「入梦」累计：食梦魔玩家对目标造成伤害（成功命中）→ 累计 10 点触发入梦 / 已入梦刷新重算
 		if (!self.getWorld().isClient()
 				&& source.getAttacker() instanceof ServerPlayerEntity nightmareAttacker
-				&& net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager.isNightmare(nightmareAttacker)) {
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager
+				&& NightmareDreamManager.isNightmare(nightmareAttacker)) {
+			NightmareDreamManager
 					.onNightmareDealtDamage(nightmareAttacker, self, amount);
 		}
 		// 冥裁者「凋零传染」：玩家本人或其冥狼攻击命中时，消耗自身凋零时间转移给目标。
@@ -728,19 +759,19 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (!self.getWorld().isClient()
 				&& source.getAttacker() instanceof ServerPlayerEntity attacker
 				&& FormUtils.isForm(attacker, FormIdentifiers.ANUBIS_WOLF_SP)) {
-			net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager.tryWitherInfect(attacker, self);
+			WitherFrenzyManager.tryWitherInfect(attacker, self);
 			return;
 		}
 		// 冥狼攻击 → 找主人，以主人的凋零状态传染
 		if (!self.getWorld().isClient()
-				&& source.getAttacker() instanceof net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity wolf
-				&& self.getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld) {
-			java.util.UUID ownerUuid = wolf.getMinionOwnerUUID();
+				&& source.getAttacker() instanceof AnubisWolfMinionEntity wolf
+				&& self.getWorld() instanceof ServerWorld serverWorld) {
+			UUID ownerUuid = wolf.getMinionOwnerUUID();
 			if (ownerUuid != null) {
-				net.minecraft.entity.player.PlayerEntity owner = serverWorld.getPlayerByUuid(ownerUuid);
+				PlayerEntity owner = serverWorld.getPlayerByUuid(ownerUuid);
 				if (owner instanceof ServerPlayerEntity ownerPlayer
 						&& FormUtils.isForm(ownerPlayer, FormIdentifiers.ANUBIS_WOLF_SP)) {
-					net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager.tryWitherInfect(ownerPlayer, self);
+					WitherFrenzyManager.tryWitherInfect(ownerPlayer, self);
 				}
 			}
 		}
@@ -772,7 +803,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (!FormUtils.isForm(sp, FormIdentifiers.SNOW_FOX_FROSTSPINE)) return;
 		DamageSource source = args.get(0);
 		float amount = args.get(1);
-		float modified = net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager.applyArmor(sp, source, amount);
+		float modified = FrostArmorManager.applyArmor(sp, source, amount);
 		if (modified != amount) {
 			args.set(1, modified);
 		}
@@ -812,18 +843,18 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		// 1) 玩家本人攻击
 		if (attacker instanceof ServerPlayerEntity sp
 				&& FormUtils.isForm(sp, FormIdentifiers.ANUBIS_WOLF_SP)) {
-			args.set(1, amount * net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager.getDamageMultiplier(sp));
+			args.set(1, amount * WitherFrenzyManager.getDamageMultiplier(sp));
 			return;
 		}
 		// 2) 冥狼攻击 → 找主人
-		if (attacker instanceof net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity wolf) {
-			java.util.UUID ownerUuid = wolf.getMinionOwnerUUID();
+		if (attacker instanceof AnubisWolfMinionEntity wolf) {
+			UUID ownerUuid = wolf.getMinionOwnerUUID();
 			if (ownerUuid == null) return;
-			if (!(self.getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld)) return;
-			net.minecraft.entity.player.PlayerEntity owner = serverWorld.getPlayerByUuid(ownerUuid);
+			if (!(self.getWorld() instanceof ServerWorld serverWorld)) return;
+			PlayerEntity owner = serverWorld.getPlayerByUuid(ownerUuid);
 			if (owner instanceof ServerPlayerEntity ownerPlayer
 					&& FormUtils.isForm(ownerPlayer, FormIdentifiers.ANUBIS_WOLF_SP)) {
-				args.set(1, amount * net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager.getDamageMultiplier(ownerPlayer));
+				args.set(1, amount * WitherFrenzyManager.getDamageMultiplier(ownerPlayer));
 			}
 		}
 	}
@@ -841,7 +872,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (!FormUtils.isForm(sp, FormIdentifiers.ANUBIS_WOLF_SP)) return;
 		DamageSource source = args.get(0);
 		if (!source.isOf(DamageTypes.WITHER)) return;
-		float scale = net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager.getWitherDamageScale(sp);
+		float scale = WitherFrenzyManager.getWitherDamageScale(sp);
 		if (scale <= 0f) {
 			// 本次凋零 tick 跳过（间隔延长）
 			args.set(1, 0.0f);
@@ -859,22 +890,22 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	private void ssc_addon$fearDoubleDamage(Args args) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (self.getWorld().isClient()) return;
-		if (!net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager
+		if (!NightmareFearManager
 				.isFeared(self.getUuid(), self.getWorld().getTime())) return;
-		if (!(self.getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld)) return;
+		if (!(self.getWorld() instanceof ServerWorld serverWorld)) return;
 		DamageSource source = args.get(0);
 		if (!(source.getAttacker() instanceof ServerPlayerEntity attacker)) return;
 		// 受益者：任一食梦魔，或任一在线食梦魔的白名单友军（用户定稿扩展）
-		if (!net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager
+		if (!NightmareFearManager
 				.isDoubleDamageBeneficiary(attacker, serverWorld)) return;
 		// 一次性消耗：本轮恐惧首次受梦魔/白名单成员伤害才 ×2
-		if (net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager
+		if (NightmareFearManager
 				.tryConsumeDoubleDamage(self.getUuid(), self.getWorld().getTime())) {
 			args.set(1, (float) args.get(1) * (float) BAL_NIGHTMARE_FEAR_EXTRA.d("first_hit_mul", 2.0));
 		}
 		// 攻击显形（规格③）：梦魔在恐惧目标眼里现形 1.5s 并重置可见性脉冲相位（每次攻击都触发）
 		if (self instanceof ServerPlayerEntity fearedPlayer) {
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager
+			NightmareFearManager
 					.onNightmareAttackFeared(fearedPlayer, attacker);
 		}
 	}
@@ -882,9 +913,9 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@ModifyVariable(method = "addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z", at = @At("HEAD"), argsOnly = true)
 	private StatusEffectInstance modifyStatusEffect(StatusEffectInstance effect) {
 		if (!effect.getEffectType().isInstant()
-				&& net.jackcooper.shapeShifterCurseAddon.compat.FamiliarFoxSpPerks.preservesEffectDuration(
+				&& FamiliarFoxSpPerks.preservesEffectDuration(
 					(LivingEntity) (Object) this, effect.getEffectType())) {
-			return net.jackcooper.shapeShifterCurseAddon.compat.FamiliarFoxSpPerks.levelOneWithOriginalDuration(effect);
+			return FamiliarFoxSpPerks.levelOneWithOriginalDuration(effect);
 		}
 		if (!effect.getEffectType().isInstant() && PowerHolderComponent.hasPower((LivingEntity) (Object) this, EffectEfficiencyReductionPower.class)) {
 			int originalAmp = effect.getAmplifier();
@@ -955,8 +986,8 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 			PowerUtils.setResourceValueAndSync(sp, FormIdentifiers.MANCIANIMA_IFRAMES, BAL_MANCIANIMA_EXTRA.i("iframes_ticks", 4));
 			// 抵抗触发音效：铁砧落地（全场可听见，提示周围玩家）
 			sp.getServerWorld().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-					net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND,
-					net.minecraft.sound.SoundCategory.PLAYERS, 0.6f, 1.6f);
+					SoundEvents.BLOCK_ANVIL_LAND,
+					SoundCategory.PLAYERS, 0.6f, 1.6f);
 			cir.setReturnValue(false);
 		}
 	}
@@ -978,7 +1009,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 			return;
 		}
 		if (self instanceof ServerPlayerEntity sp && attacker != null) {
-			java.util.UUID markerOf = MancianimaMarkManager.getMarkerOf(attacker.getUuid());
+			UUID markerOf = MancianimaMarkManager.getMarkerOf(attacker.getUuid());
 			if (markerOf != null && markerOf.equals(sp.getUuid())) {
 				MancianimaMarkManager.Mark m = MancianimaMarkManager.getMark(sp.getUuid());
 				if (m != null && m.color == MancianimaMarkManager.MarkColor.RED) {
@@ -1039,16 +1070,16 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 
 		// 普攻命中：仅近战玩家攻击算（排除魔法 / 间接魔法 / 起爆 AOE 等）
 		// 标准玩家近战伤害 source 类型为 player_attack
-		boolean isMeleeAttack = source.isOf(net.minecraft.entity.damage.DamageTypes.PLAYER_ATTACK);
+		boolean isMeleeAttack = source.isOf(DamageTypes.PLAYER_ATTACK);
 		if (isMeleeAttack) {
 			BatDesmodusBloodThirst.onAttackHit(attacker, self);
 		}
 
 		// 吸血：玩家亲手造成的近战 / 起爆 AOE 都吸血（魔法源 + 玩家发起，但排除环境 / 间接伤害）
 		if (isMeleeAttack || (source.getSource() == attacker
-				&& !source.isOf(net.minecraft.entity.damage.DamageTypes.INDIRECT_MAGIC)
-				&& !source.isOf(net.minecraft.entity.damage.DamageTypes.OUT_OF_WORLD)
-				&& !source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL))) {
+				&& !source.isOf(DamageTypes.INDIRECT_MAGIC)
+				&& !source.isOf(DamageTypes.OUT_OF_WORLD)
+				&& !source.isOf(DamageTypes.GENERIC_KILL))) {
 			int stage = BatDesmodusBloodThirst.getStage(attacker);
 			float lifestealRate = 0f;
 			if (stage == 2) lifestealRate = (float) BAL_BAT_BLOOD_THIRST.d("lifesteal_stage2", 0.30);    // 原为 0.20f，强化 +50%

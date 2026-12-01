@@ -11,6 +11,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 
 /**
  * 霜降效果 - SP雪狐远程技能造成的debuff
@@ -65,7 +66,7 @@ public class FrostFallEffect extends StatusEffect {
 	public void applyUpdateEffect(LivingEntity entity, int amplifier) {
 		// Spawn snowflake particles
 		if (entity.getWorld() instanceof ServerWorld serverWorld) {
-			net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(serverWorld,
+			ParticleUtils.spawnParticles(serverWorld,
 					ParticleTypes.SNOWFLAKE,
 					entity.getX(),
 					entity.getY() + entity.getHeight() / 2.0,

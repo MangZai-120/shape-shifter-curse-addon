@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchProgress;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchTarget;
 
 /**
  * 玩家法术知识数据组件（jackcooper）：记录「已记录的法阵」与「已学习的法阵」。
@@ -39,10 +41,10 @@ private final Map<String, Integer> learned = new HashMap<>();
  * 键：法术 id path（如 fire_bolt）。记录知识不能免费复制实体卷轴——定向制作仍需材料。
  */
 private final Set<String> spellAtlas = new HashSet<>();
-private final net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchProgress research =
-        new net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchProgress();
+private final ResearchProgress research =
+        new ResearchProgress();
 
-public net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchProgress research() {
+public ResearchProgress research() {
     ensureResearchMigration();
     return research;
 }
@@ -51,7 +53,7 @@ private void ensureResearchMigration() {
     if (research.migrated) return;
     research.legacy.addAll(recorded);
     for (int f = 0; f < 11; f++) {
-        String id = net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchTarget.FAMILIES.get(f);
+        String id = ResearchTarget.FAMILIES.get(f);
         int level = learned.getOrDefault(id, 0);
         if (level > 0) { research.rank = Math.max(research.rank, level); research.attuned |= 1 << f; }
     }

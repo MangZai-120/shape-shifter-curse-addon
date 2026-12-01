@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.world.ServerWorld;
 
 /**
  * 吸血蝙蝠 - 血渴值（Blood Thirst）系统。
@@ -194,7 +195,7 @@ public final class BatDesmodusBloodThirst {
             if (b > 0) {
                 int decay = BAL.i("decay_per_sec", DECAY_PER_SEC);
                 // 头顶天空可见时按昼夜节奏调整（与 sun_weak/moon_buff power 的 time_of_day 判定一致）
-                net.minecraft.server.world.ServerWorld sw = player.getServerWorld();
+                ServerWorld sw = player.getServerWorld();
                 if (sw.isSkyVisible(player.getBlockPos())) {
                     long tod = sw.getTimeOfDay() % 24000L;
                     boolean isNight = tod >= 13000L && tod <= 23000L;

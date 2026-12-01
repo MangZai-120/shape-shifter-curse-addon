@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.anomaly;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -392,7 +394,7 @@ public final class AnomalyEffects {
     }
 
     private static void apply(LivingEntity target, StatusEffect type, int ticks, int amplifier) {
-        if (live(target)) target.addStatusEffect(new StatusEffectInstance(type, ticks, amplifier, false, false, true));
+        if (live(target)) target.addStatusEffect(fromAbility(new StatusEffectInstance(type, ticks, amplifier, false, false, true)));
     }
 
     private static void extend(LivingEntity target, StatusEffect type, int ticks, int minimumAmplifier) {

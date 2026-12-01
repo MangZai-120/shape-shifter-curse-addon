@@ -7,6 +7,8 @@ import net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceStorage;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.minecraft.text.Text;
 
 public final class PocketSpaceSpell extends Spell {
 	public PocketSpaceSpell() {
@@ -19,10 +21,10 @@ public final class PocketSpaceSpell extends Spell {
 	}
 
 	@Override
-	public net.minecraft.text.Text getCastFailureMessage(ServerPlayerEntity caster) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.teleportBlocked(caster))
-            return net.minecraft.text.Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
-		return net.minecraft.text.Text.translatable("message.ssc_addon.pocket_space.unavailable");
+	public Text getCastFailureMessage(ServerPlayerEntity caster) {
+		if (AnomalyEffects.teleportBlocked(caster))
+            return Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
+		return Text.translatable("message.ssc_addon.pocket_space.unavailable");
 	}
 
 	@Override

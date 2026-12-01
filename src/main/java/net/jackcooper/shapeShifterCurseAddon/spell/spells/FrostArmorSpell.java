@@ -14,6 +14,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 
 /**
  * 霜甲术（冰系，蓝色基底，jackcooper）：给自己施加「伤害吸收」（黄心）——
@@ -48,7 +49,7 @@ public class FrostArmorSpell extends Spell {
 		if (caster.hasStatusEffect(SscAddon.FROST_ARMOR)) ((FrostArmorAccess) caster).ssca$frostArmor().grant(caster, power);
 		// 演出：寒气缠绕 + 冰晶盾碎裂音效
 		if (caster.getWorld() instanceof ServerWorld serverWorld) {
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, caster, ParticleTypes.SNOWFLAKE,
+			DecorationParticles.spawn(serverWorld, caster, ParticleTypes.SNOWFLAKE,
 					caster.getX(), caster.getY() + 1.0, caster.getZ(), 24, 0.4, 0.6, 0.4, 0.05);
 			AddonSoundRange.play(serverWorld, null, caster.getX(), caster.getY(), caster.getZ(),
 					SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.PLAYERS, 0.6f, 1.6f);

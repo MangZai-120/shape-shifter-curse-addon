@@ -5,6 +5,7 @@ import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import java.lang.ref.Reference;
 
 /** Weak identity keys: vanilla Entity.equals compares numeric IDs, which can repeat in another world. */
 public final class WeakEntityStateMap<K, V> {
@@ -42,7 +43,7 @@ public final class WeakEntityStateMap<K, V> {
     }
 
     private void purge() {
-        java.lang.ref.Reference<? extends K> reference;
+        Reference<? extends K> reference;
         while ((reference = collected.poll()) != null) states.remove(reference);
     }
 

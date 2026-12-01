@@ -16,6 +16,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.UUID;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import net.jackcooper.shapeShifterCurseAddon.util.AtomicNbtFile;
+import net.minecraft.SharedConstants;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.util.WorldSavePath;
 
 public final class PocketSpaceStorage {
 	public static final String SCROLL_ID = "PocketSpaceId";
@@ -98,10 +110,10 @@ public final class PocketSpaceStorage {
 	/** Report write failures to callers before any destructive task starts. */
 	static boolean persistRegistry(MinecraftServer server) {
 		try {
-			registry(server).writeAtomic(server.getSavePath(net.minecraft.util.WorldSavePath.ROOT)
+			registry(server).writeAtomic(server.getSavePath(WorldSavePath.ROOT)
 					.resolve("data/" + REGISTRY_KEY + ".dat"));
 			return true;
-		} catch (java.io.IOException error) {
+		} catch (IOException error) {
 			LOGGER.error("Cannot persist pocket-room recovery; destructive cleanup is postponed", error);
 			return false;
 		}
@@ -118,35 +130,35 @@ public final class PocketSpaceStorage {
 
 	/** 全部房间登记（单一存档文件，避免分散小文件丢失导致的槽位重叠）。 */
 	public static final class Registry extends PersistentState {
-		final java.util.Map<Integer, Room> bySlot = new java.util.HashMap<>();
-		final java.util.Map<UUID, Room> byScroll = new java.util.HashMap<>();
-		final java.util.Map<Integer, UUID> pendingWipes = new java.util.HashMap<>();
+		final Map<Integer, Room> bySlot = new HashMap<>();
+		final Map<UUID, Room> byScroll = new HashMap<>();
+		final Map<Integer, UUID> pendingWipes = new HashMap<>();
 
-		public java.util.Collection<Room> rooms() {
-			return java.util.Collections.unmodifiableCollection(bySlot.values());
+		public Collection<Room> rooms() {
+			return Collections.unmodifiableCollection(bySlot.values());
 		}
 
-		private void writeAtomic(java.nio.file.Path path) throws java.io.IOException {
+		private void writeAtomic(Path path) throws IOException {
 			NbtCompound root = new NbtCompound();
 			root.put("data", writeNbt(new NbtCompound()));
-			root.putInt("DataVersion", net.minecraft.SharedConstants.getGameVersion().getSaveVersion().getId());
-			net.jackcooper.shapeShifterCurseAddon.util.AtomicNbtFile.write(path, root);
+			root.putInt("DataVersion", SharedConstants.getGameVersion().getSaveVersion().getId());
+			AtomicNbtFile.write(path, root);
 			setDirty(false);
 		}
 
 		@Override
-		public void save(java.io.File file) {
+		public void save(File file) {
 			if (!isDirty()) return;
 			try {
 				writeAtomic(file.toPath());
-			} catch (java.io.IOException error) {
+			} catch (IOException error) {
 				LOGGER.error("Cannot atomically save pocket-space registry; retaining the previous file", error);
 			}
 		}
 
 		static Registry read(NbtCompound nbt) {
 			Registry registry = new Registry();
-			net.minecraft.nbt.NbtList list = nbt.getList("Rooms", net.minecraft.nbt.NbtElement.COMPOUND_TYPE);
+			NbtList list = nbt.getList("Rooms", NbtElement.COMPOUND_TYPE);
 			for (int i = 0; i < list.size(); i++) {
 				NbtCompound tag = list.getCompound(i);
 				if (!tag.containsUuid("Scroll")) continue;
@@ -162,7 +174,7 @@ public final class PocketSpaceStorage {
 					// 跳过损坏条目，避免存档加载失败
 				}
 			}
-			net.minecraft.nbt.NbtList wipes = nbt.getList("PendingWipes", net.minecraft.nbt.NbtElement.COMPOUND_TYPE);
+			NbtList wipes = nbt.getList("PendingWipes", NbtElement.COMPOUND_TYPE);
 			for (int i = 0; i < wipes.size(); i++) {
 				NbtCompound tag = wipes.getCompound(i);
 				int slot = tag.getInt("Slot");
@@ -174,7 +186,7 @@ public final class PocketSpaceStorage {
 
 		@Override
 		public NbtCompound writeNbt(NbtCompound nbt) {
-			net.minecraft.nbt.NbtList list = new net.minecraft.nbt.NbtList();
+			NbtList list = new NbtList();
 			for (Room room : bySlot.values()) {
 				NbtCompound tag = new NbtCompound();
 				tag.putUuid("Scroll", room.scrollId);
@@ -186,7 +198,7 @@ public final class PocketSpaceStorage {
 				list.add(tag);
 			}
 			nbt.put("Rooms", list);
-			net.minecraft.nbt.NbtList wipes = new net.minecraft.nbt.NbtList();
+			NbtList wipes = new NbtList();
 			pendingWipes.forEach((slot, scroll) -> {
 				NbtCompound tag = new NbtCompound();
 				tag.putInt("Slot", slot);

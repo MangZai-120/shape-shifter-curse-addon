@@ -6,6 +6,7 @@ import net.minecraft.client.render.BackgroundRenderer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.CameraSubmersionType;
 import net.minecraft.client.render.FogShape;
+import net.minecraft.util.math.MathHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -38,8 +39,8 @@ public class FearFogMixin {
 		float targetEnd = 16.0F;
 		float curStart = RenderSystem.getShaderFogStart();
 		float curEnd = RenderSystem.getShaderFogEnd();
-		RenderSystem.setShaderFogStart(lerp(curStart, targetStart, strength));
-		RenderSystem.setShaderFogEnd(lerp(curEnd, targetEnd, strength));
+		RenderSystem.setShaderFogStart(MathHelper.lerp(strength, curStart, targetStart));
+		RenderSystem.setShaderFogEnd(MathHelper.lerp(strength, curEnd, targetEnd));
 		RenderSystem.setShaderFogShape(FogShape.SPHERE); // 球形遮罩（此前误设 CYLINDER 呈圆筒状）
 		// 颜色：恐惧时写「精确标记粉」(1.0, 0.4314, 0.7804)——光影侧 IrisShaderPackMixin 的
 		// GLSL 条件分支按此精确匹配（±0.02）识别 SSCA 恐惧并切粉雾分支；透明度用 alpha
@@ -47,7 +48,4 @@ public class FearFogMixin {
 		RenderSystem.setShaderFogColor(1.0F, 0.4314F, 0.7804F, strength);
 	}
 
-	private static float lerp(float a, float b, float t) {
-		return a + (b - a) * t;
-	}
 }

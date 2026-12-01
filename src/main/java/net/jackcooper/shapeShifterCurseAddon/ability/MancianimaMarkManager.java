@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -33,6 +35,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
+import net.jackcooper.shapeShifterCurseAddon.evolution.FamiliarFoxTree;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.text.Text;
+import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 
 /**
  * 契灵主要技能 - 标记状态机（服务端权威）。
@@ -132,7 +142,7 @@ public final class MancianimaMarkManager {
 			LAST_COMBAT.clear(); LAST_REGEN.clear(); LAST_MANA_REGEN.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(MancianimaMarkManager::onTick);
-		net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+		PlayerSessionCleanup.register((handler, server) -> {
 			UUID id = handler.player.getUuid();
 			clearMark(server, id);
 			CHANNELING.remove(id);
@@ -257,8 +267,8 @@ public final class MancianimaMarkManager {
 			}
 			// 持续辅助效果：仅 SLOWNESS（颜色高亮由 entity_glow 提供）；带标记者 source 供入梦拦截归因
 			if (now % 20 == 0) {
-				net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.runAttachedEffect(marker, living,
-						() -> living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 25, 0, false, false, false), marker));
+				DomainManager.runAttachedEffect(marker, living,
+						() -> living.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 25, 0, false, false, false)), marker));
 			}
 		}
 
@@ -274,16 +284,16 @@ public final class MancianimaMarkManager {
 			boolean valid = m != null && m.color == MarkColor.RED && m.targetUuid.equals(cs.targetUuid);
 			Entity tgt = findEntity(server, cs.targetUuid);
 			boolean targetAlive = tgt instanceof LivingEntity le && le.isAlive();
-			if (!valid || !targetAlive || net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(marker, tgt)) {
+			if (!valid || !targetAlive || DomainManager.blocksTargeting(marker, tgt)) {
 				cit.remove();
-				marker.sendMessage(net.minecraft.text.Text.translatable("message.ssc_addon.mancianima.channel_fail"), true);
+				marker.sendMessage(Text.translatable("message.ssc_addon.mancianima.channel_fail"), true);
 				// 引导中断 = 联动失败：次技能引导（type=2）进入 3.5s 失败 CD；主技能引导（type=1）维持原行为不设 CD
 				if (cs.type == 2) {
-					net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.failed(marker, MancianimaTeleport.SKILL_ID, cs.castId);
+					SkillCooldowns.failed(marker, MancianimaTeleport.SKILL_ID, cs.castId);
 				}
 				continue;
 			}
-			marker.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 5, 3, false, false, false));
+			marker.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 5, 3, false, false, false)));
 			// 蓄力期间第三人称特效：marker 周围 + target 周围 + 中间路径
 			ServerWorld sw = (ServerWorld) marker.getWorld();
 			LivingEntity le = (LivingEntity) tgt;
@@ -294,14 +304,14 @@ public final class MancianimaMarkManager {
 				double angle = (now * 0.3 + i * Math.PI / 2.0);
 				double rx = mx + Math.cos(angle) * 0.8;
 				double rz = mz + Math.sin(angle) * 0.8;
-				sw.spawnParticles(net.minecraft.particle.ParticleTypes.WITCH, rx, my, rz, 1, 0, 0, 0, 0);
+				sw.spawnParticles(ParticleTypes.WITCH, rx, my, rz, 1, 0, 0, 0, 0);
 			}
 			// target 周围旋转粒子环（红色危险）
 			for (int i = 0; i < 4; i++) {
 				double angle = (-now * 0.3 + i * Math.PI / 2.0);
 				double rx = tx + Math.cos(angle) * 1.0;
 				double rz = tz + Math.sin(angle) * 1.0;
-				sw.spawnParticles(net.minecraft.particle.ParticleTypes.SCULK_SOUL, rx, ty, rz, 1, 0, 0, 0, 0);
+				sw.spawnParticles(ParticleTypes.SCULK_SOUL, rx, ty, rz, 1, 0, 0, 0, 0);
 			}
 			// marker → target 路径上每 4 tick 撒一颗灵魂火光
 			if (now % 4 == 0) {
@@ -311,7 +321,7 @@ public final class MancianimaMarkManager {
 					double px = mx + (tx - mx) * t;
 					double py = my + (ty - my) * t;
 					double pz = mz + (tz - mz) * t;
-					sw.spawnParticles(net.minecraft.particle.ParticleTypes.SOUL_FIRE_FLAME, px, py, pz, 1, 0.05, 0.05, 0.05, 0.0);
+					sw.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, px, py, pz, 1, 0.05, 0.05, 0.05, 0.0);
 				}
 			}
 			if (now >= cs.endTick) {
@@ -338,7 +348,7 @@ public final class MancianimaMarkManager {
 		for (ServerPlayerEntity sp : server.getPlayerManager().getPlayerList()) {
 			IForm form = FormUtils.getCurrentForm(sp);
 			if (form == null) continue;
-			net.minecraft.util.Identifier formId = form.getFormID();
+			Identifier formId = form.getFormID();
 			if (FormIdentifiers.FAMILIAR_FOX_MANCIANIMA.equals(formId)) {
 				// 抗伤回复：15s 内未受到任何伤害后，每 15s 回 1 抗伤（主动攻击敌人不打断计时）
 				UUID id = sp.getUuid();
@@ -364,24 +374,24 @@ public final class MancianimaMarkManager {
 				if (now - lastRegen < BAL.i("upgrade_fox_mana_regen_interval_ticks", UPGRADE_FOX_MANA_REGEN_INTERVAL_TICKS)) continue;
 				if (UniversalFormationManager.isCharging(sp)) continue;
 				// 与 mana 条、JSON power 使用同一生效资格。
-				if (!net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents.isActive(sp, net.jackcooper.shapeShifterCurseAddon.evolution.FamiliarFoxTree.NODE_MANA)) continue;
+				if (!EvolutionTalents.isActive(sp, FamiliarFoxTree.NODE_MANA)) continue;
 				// 消耗 mana 后 5s 内暂停自动回复（regen_pause_timer 资源 > 0 表示在暂停窗口）
 				// 性能：常量复用（原每 tick 每进化使魔现场 new Identifier，构造含正则校验）
 				int pauseTimer = PowerUtils.getResourceValue(sp, UPGRADE_FOX_MANA_REGEN_PAUSE_TIMER);
 				if (pauseTimer > 0) continue;
-				double curMana = net.onixary.shapeShifterCurseFabric.mana.ManaUtils.getPlayerMana(sp);
-				double maxMana = net.onixary.shapeShifterCurseFabric.mana.ManaUtils.getPlayerMaxMana(sp);
+				double curMana = ManaUtils.getPlayerMana(sp);
+				double maxMana = ManaUtils.getPlayerMaxMana(sp);
 				if (maxMana <= 0 || curMana >= maxMana) { LAST_MANA_REGEN.put(id, now); continue; }
 				// 灵视节点：mana 自动回复速率 +10%
 				double regenAmount = BAL.d("upgrade_fox_mana_regen_amount", UPGRADE_FOX_MANA_REGEN_AMOUNT);
-				if (net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents.isActive(sp, net.jackcooper.shapeShifterCurseAddon.evolution.FamiliarFoxTree.NODE_SPIRIT_VISION)) {
+				if (EvolutionTalents.isActive(sp, FamiliarFoxTree.NODE_SPIRIT_VISION)) {
 					regenAmount *= 1.1;
 				}
 				// 火环节点：mana 自动回复速率 +20%
-				if (net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents.isActive(sp, net.jackcooper.shapeShifterCurseAddon.evolution.FamiliarFoxTree.NODE_FIRE_RING)) {
+				if (EvolutionTalents.isActive(sp, FamiliarFoxTree.NODE_FIRE_RING)) {
 					regenAmount *= 1.2;
 				}
-				net.onixary.shapeShifterCurseFabric.mana.ManaUtils.gainPlayerMana(sp, regenAmount);
+				ManaUtils.gainPlayerMana(sp, regenAmount);
 				LAST_MANA_REGEN.put(id, now);
 			}
 		}

@@ -14,6 +14,7 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Formatting;
+import java.util.List;
 
 /**
  * 寄生果蝠主要技能满层（stack==3）目标的 outline 高光辅助类。
@@ -87,7 +88,7 @@ public final class GlowMarker {
 
     /** Fruit layers only live for one server session. Discard the previous names and their stale memberships. */
     public static void clearLegacyTeams(Scoreboard scoreboard) {
-        for (String name : java.util.List.of("my_addon_pfb_friend", "my_addon_pfb_enemy")) {
+        for (String name : List.of("my_addon_pfb_friend", "my_addon_pfb_enemy")) {
             Team legacy = scoreboard.getTeam(name);
             if (legacy != null) scoreboard.removeTeam(legacy);
         }

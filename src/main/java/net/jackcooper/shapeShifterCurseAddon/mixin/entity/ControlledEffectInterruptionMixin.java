@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
 
 @Mixin(LivingEntity.class)
 public abstract class ControlledEffectInterruptionMixin {
@@ -18,7 +19,7 @@ public abstract class ControlledEffectInterruptionMixin {
             at = @At("RETURN"))
     private void ssca$interruptOnControl(StatusEffectInstance effect, Entity source, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && effect.getEffectType() == SscAddon.FROZEN) {
-            net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl.applied((LivingEntity)(Object)this);
+            FrozenControl.applied((LivingEntity)(Object)this);
         }
         if (cir.getReturnValueZ() && (effect.getEffectType() == SscAddon.STUN
                 || effect.getEffectType() == SscAddon.PLAYING_DEAD

@@ -7,6 +7,9 @@ import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.random.Random;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastingRules;
+import net.minecraft.entity.Entity;
 
 /**
  * 施法蓄力音（客户端循环音实例，jackcooper，2026-09-19 用户定稿）。
@@ -41,8 +44,8 @@ public class SpellChargeSoundInstance extends MovingSoundInstance implements Ext
 	private static final float PITCH_TO = 0.90F;
 
 	/** 跟随的施法者（客户端镜像实体）。 */
-	private final net.minecraft.entity.Entity caster;
-	private SpellChargeSoundInstance(net.minecraft.entity.Entity caster) {
+	private final Entity caster;
+	private SpellChargeSoundInstance(Entity caster) {
 		super(SoundEvents.BLOCK_CONDUIT_AMBIENT_SHORT, SoundCategory.PLAYERS, Random.create());
 		this.caster = caster;
 		this.repeat = true;           // 循环续播覆盖整个蓄力期
@@ -54,18 +57,18 @@ public class SpellChargeSoundInstance extends MovingSoundInstance implements Ext
 	}
 
 	/** Playback starts only for actual preparation of at least three seconds. */
-	public static void onChannelStart(net.minecraft.entity.Entity caster, float durationTicks) {
+	public static void onChannelStart(Entity caster, float durationTicks) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client.getSoundManager() == null) return;
 		if (current != null) client.getSoundManager().stop(current);
 		current = null;
-		if (!net.jackcooper.shapeShifterCurseAddon.spell.SpellCastingRules.playsChargeSound(durationTicks)) return;
+		if (!SpellCastingRules.playsChargeSound(durationTicks)) return;
 		current = new SpellChargeSoundInstance(caster);
 		client.getSoundManager().play(current);
 	}
 
 	/** Audio ends at the authoritative end packet, independently of the HUD's exit animation. */
-	public static void stopFor(java.util.UUID caster) {
+	public static void stopFor(UUID caster) {
 		if (current == null || !current.caster.getUuid().equals(caster)) return;
 		stopCurrent();
 	}
@@ -92,7 +95,7 @@ public class SpellChargeSoundInstance extends MovingSoundInstance implements Ext
 		// 校准包每 20t 一发，裸用包内值会让 pitch 每 20t 阶梯跳变而非平滑上升）
 		SpellCastHud.State state = SpellCastHud.getState();
 		if (state != null && state.duration() > 0) {
-			int elapsedTicks = net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.getEffectiveElapsed(state);
+			int elapsedTicks = SpellCastHud.getEffectiveElapsed(state);
 			float progress = Math.min(1.0F, (float) elapsedTicks / state.duration());
 			this.pitch = PITCH_FROM + (PITCH_TO - PITCH_FROM) * progress;
 		}

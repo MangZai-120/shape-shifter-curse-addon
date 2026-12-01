@@ -53,6 +53,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.Objects;
+import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState;
+import net.jackcooper.shapeShifterCurseAddon.loot.MagicScrollLoot;
+import net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot;
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
+import net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.WorldRuneState;
+import net.minecraft.server.MinecraftServer;
 
 public class SscAddonCommands {
 	private static final Logger LOGGER = LoggerFactory.getLogger("SscAddon-Debug");
@@ -61,8 +74,8 @@ public class SscAddonCommands {
 	private static int giveUnanalyzedScroll(CommandContext<ServerCommandSource> context, int level) throws CommandSyntaxException {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 		String spellPath = StringArgumentType.getString(context, "spell");
-		var stack = net.jackcooper.shapeShifterCurseAddon.loot.MagicScrollLoot.createNaturalScroll(
-				net.jackcooper.shapeShifterCurseAddon.spell.research.WorldRuneState.get(player.getServer()),
+		var stack = MagicScrollLoot.createNaturalScroll(
+				WorldRuneState.get(player.getServer()),
 				spellPath, level, player.getWorld().random.nextLong());
 		if (stack.isEmpty()) {
 			context.getSource().sendError(Text.translatable("command.ssc_addon.unanalyzed.invalid", spellPath, level));
@@ -96,7 +109,7 @@ public class SscAddonCommands {
 						.requires(source -> source.hasPermissionLevel(2))
 						.then(CommandManager.argument("spell", StringArgumentType.word())
 								.suggests((context, builder) -> CommandSource.suggestMatching(
-										net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry.all().stream()
+										SpellRegistry.all().stream()
 												.map(spell -> spell.getId().getPath()), builder))
 								.executes(context -> giveUnanalyzedScroll(context, 1))
 								.then(CommandManager.argument("level", IntegerArgumentType.integer(1, 5))
@@ -133,7 +146,7 @@ public class SscAddonCommands {
 								.suggests((context, builder) -> {
 									// 自动补全：显示所有可用的书籍ID
 									return CommandSource.suggestMatching(
-											net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getBookIds(),
+											StoryBookLoot.getBookIds(),
 											builder
 									);
 								})
@@ -377,9 +390,9 @@ public class SscAddonCommands {
 
 	private static int mancianimaAssaultReset(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player) {
 		if (player == null) { ctx.getSource().sendError(Text.translatable("command.ssc_addon.common.no_target_player")); return 0; }
-		net.minecraft.server.MinecraftServer srv = ctx.getSource().getServer();
-		net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState state =
-				net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState.get(srv);
+		MinecraftServer srv = ctx.getSource().getServer();
+		MancianimaAssaultState state =
+				MancianimaAssaultState.get(srv);
 		if (state.lastRoll.remove(player.getUuid()) != null) {
 			state.markDirty();
 		}
@@ -389,9 +402,9 @@ public class SscAddonCommands {
 
 	private static int mancianimaAssaultLock(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player) {
 		if (player == null) { ctx.getSource().sendError(Text.translatable("command.ssc_addon.common.no_target_player")); return 0; }
-		net.minecraft.server.MinecraftServer srv = ctx.getSource().getServer();
-		net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState state =
-				net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState.get(srv);
+		MinecraftServer srv = ctx.getSource().getServer();
+		MancianimaAssaultState state =
+				MancianimaAssaultState.get(srv);
 		state.lastRoll.put(player.getUuid(), srv.getOverworld().getTime());
 		state.markDirty();
 		ctx.getSource().sendFeedback(() -> Text.translatable("command.ssc_addon.assault.lock", player.getName().getString()), true);
@@ -400,9 +413,9 @@ public class SscAddonCommands {
 
 	private static int mancianimaAssaultStatus(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player) {
 		if (player == null) { ctx.getSource().sendError(Text.translatable("command.ssc_addon.common.no_target_player")); return 0; }
-		net.minecraft.server.MinecraftServer srv = ctx.getSource().getServer();
-		net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState state =
-				net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAssaultState.get(srv);
+		MinecraftServer srv = ctx.getSource().getServer();
+		MancianimaAssaultState state =
+				MancianimaAssaultState.get(srv);
 		Long last = state.lastRoll.get(player.getUuid());
 		long now = srv.getOverworld().getTime();
 		if (last == null || now - last >= MANCIANIMA_ASSAULT_COOLDOWN_TICKS) {
@@ -474,7 +487,7 @@ public class SscAddonCommands {
 			int soulMax = PowerUtils.getResourceMax(player, FormIdentifiers.ANUBIS_WOLF_SP_SOUL_ENERGY);
 			if (soulMax > 0) {
 				int clamped = Math.min(amount, soulMax);
-				net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy.setEnergy(player, clamped);
+				AnubisWolfSpSoulEnergy.setEnergy(player, clamped);
 				updated = true;
 			}
 
@@ -521,7 +534,7 @@ public class SscAddonCommands {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 
 		// 获取玩家形态组件（getPlayerOrThrow 保证非空）
-		PlayerFormComponent component = RegPlayerFormComponent.PLAYER_FORM.get(java.util.Objects.requireNonNull(player));
+		PlayerFormComponent component = RegPlayerFormComponent.PLAYER_FORM.get(Objects.requireNonNull(player));
 
 		// 准备调试信息（服务器日志保留原始英文，玩家聘天用可翻译版本）
 		StringBuilder debugInfo = new StringBuilder();
@@ -613,7 +626,7 @@ public class SscAddonCommands {
 	private static int debugAnim(CommandContext<ServerCommandSource> context) throws CommandSyntaxException {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 		// 发 S2C 包给执行者客户端切换记录开关；反馈由客户端接收方给出（含切换后状态），此处不重复提示
-		net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.sendAnimDebugToggle(player);
+		SscAddonNetworking.sendAnimDebugToggle(player);
 		return 1;
 	}
 
@@ -641,7 +654,7 @@ public class SscAddonCommands {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 		String bookId = StringArgumentType.getString(context, "book_id");
 
-		net.minecraft.item.ItemStack book = net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getStoryBookById(bookId, language);
+		ItemStack book = StoryBookLoot.getStoryBookById(bookId, language);
 
 		if (book.isEmpty()) {
 			player.sendMessage(Text.translatable("command.ssc_addon.book.not_found", bookId).formatted(Formatting.RED), false);
@@ -649,8 +662,8 @@ public class SscAddonCommands {
 		}
 
 		// 获取书籍信息用于显示
-		net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.BookData bookData =
-				net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getBookDataById(bookId, language);
+		StoryBookLoot.BookData bookData =
+				StoryBookLoot.getBookDataById(bookId, language);
 
 		if (!player.getInventory().insertStack(book)) {
 			player.dropItem(book, false);
@@ -682,11 +695,11 @@ public class SscAddonCommands {
 	private static int listBooksInternal(CommandContext<ServerCommandSource> context, String language) throws CommandSyntaxException {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 
-		java.util.List<String> bookIds;
+		List<String> bookIds;
 		if (language != null && !language.isEmpty()) {
-			bookIds = net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getBookIds(language);
+			bookIds = StoryBookLoot.getBookIds(language);
 		} else {
-			bookIds = net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getBookIds();
+			bookIds = StoryBookLoot.getBookIds();
 		}
 
 		if (bookIds.isEmpty()) {
@@ -698,8 +711,8 @@ public class SscAddonCommands {
 		player.sendMessage(Text.translatable("command.ssc_addon.book.list.count", bookIds.size()).formatted(Formatting.AQUA), false);
 
 		for (String bookId : bookIds) {
-			net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.BookData bookData =
-					net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getBookDataById(bookId, language);
+			StoryBookLoot.BookData bookData =
+					StoryBookLoot.getBookDataById(bookId, language);
 
 			if (bookData != null) {
 				// 截断过长的标题
@@ -726,8 +739,8 @@ public class SscAddonCommands {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 
 		try {
-			net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.reloadBooks();
-			int bookCount = net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot.getBookCount();
+			StoryBookLoot.reloadBooks();
+			int bookCount = StoryBookLoot.getBookCount();
 			player.sendMessage(Text.translatable("command.ssc_addon.reload.books.success", bookCount).formatted(Formatting.GREEN), false);
 			return 1;
 		} catch (Exception e) {
@@ -769,7 +782,7 @@ public class SscAddonCommands {
 			context.getSource().sendError(Text.translatable("command.ssc_addon.whitelist.gui.console_only"));
 			return 0;
 		}
-		net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.sendWhitelistSync(player);
+		SscAddonNetworking.sendWhitelistSync(player);
 		return 1;
 	}
 
@@ -780,7 +793,7 @@ public class SscAddonCommands {
 	private static int addSpellbookExp(CommandContext<ServerCommandSource> context, boolean equipped) throws CommandSyntaxException {
 		ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
 		ItemStack book = SpellbookExperience.select(equipped, player.getMainHandStack(), player.getOffHandStack(),
-				() -> net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.getEquippedBook(player));
+				() -> SpellCastManager.getEquippedBook(player));
 		if (book == null || book.isEmpty()) {
 			context.getSource().sendError(Text.translatable("command.ssc_addon.moon_dust_spellbook.exp."
 					+ (equipped ? "not_equipped" : "not_held")));
@@ -826,20 +839,20 @@ public class SscAddonCommands {
 		int count = 0;
 		for (ServerPlayerEntity player : targets) {
 			// ① 共享 CD 表（权威）
-			net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.clearAllFor(player);
+			SharedSpellCooldowns.clearAllFor(player);
 			// ② 装备书内卷轴 NBT Cd（HUD 显示用；共享表已清，这里是保持显示一致）
-			net.minecraft.item.ItemStack book = net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.getEquippedBook(player);
+			ItemStack book = SpellCastManager.getEquippedBook(player);
 			if (book != null && !book.isEmpty()) {
-				for (int slot = 0; slot < net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData.getSlotCount(book); slot++) {
-					net.minecraft.item.ItemStack scroll = net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData.getScroll(book, slot);
+				for (int slot = 0; slot < SpellbookData.getSlotCount(book); slot++) {
+					ItemStack scroll = SpellbookData.getScroll(book, slot);
 					if (!scroll.isEmpty()) {
-						net.jackcooper.shapeShifterCurseAddon.spell.ScrollData.setCooldownEnd(scroll, 0L);
-						net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData.setScroll(book, slot, scroll);
+						ScrollData.setCooldownEnd(scroll, 0L);
+						SpellbookData.setScroll(book, slot, scroll);
 					}
 				}
 			}
 			// ③ 施法 GCD 门
-			net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.clearCastGate(player);
+			SpellChannelManager.clearCastGate(player);
 			count++;
 		}
 		final int cleared = count;

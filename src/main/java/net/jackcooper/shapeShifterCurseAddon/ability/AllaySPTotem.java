@@ -26,6 +26,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.minecraft.world.World;
 
 public class AllaySPTotem {
 
@@ -39,11 +43,11 @@ public class AllaySPTotem {
 	// 使用UUID追踪持有激活图腾的玩家，避免存储实体引用导致跨维度/重连后引用过期
 	private static final Set<UUID> playersWithActiveTotems = ConcurrentHashMap.newKeySet();
 	// 激活冷却记录（R1：uuid -> 最近一次激活的世界时间；会话级，断线/重启清零仅损失最长20秒冷却）
-	private static final java.util.Map<UUID, Long> ACTIVATE_COOLDOWNS = new ConcurrentHashMap<>();
+	private static final Map<UUID, Long> ACTIVATE_COOLDOWNS = new ConcurrentHashMap<>();
 
 	// 阶段 5：服务端权威快照读取（快照未初始化回退默认常量）
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.allay_sp_totem");
+	private static final BalanceReader BAL =
+			new BalanceReader("abilities.allay_sp_totem");
 
 	private AllaySPTotem() {
 		// Utility class
@@ -161,7 +165,7 @@ public class AllaySPTotem {
 		nbt.remove(OWNER_TAG);
 	}
 
-	private static TypedActionResult<ItemStack> onUseItem(PlayerEntity player, net.minecraft.world.World world, Hand hand) {
+	private static TypedActionResult<ItemStack> onUseItem(PlayerEntity player, World world, Hand hand) {
 		if (world.isClient) return TypedActionResult.pass(player.getStackInHand(hand));
 
 		ItemStack stack = player.getStackInHand(hand);
@@ -257,7 +261,7 @@ public class AllaySPTotem {
 			//   - whitelistEnabled = false：仅作用于非怪物/非敌对生物
 			//   - whitelistEnabled = true：白名单空时玩家/驯服宠物/owner-tag；非空时仅白名单成员
 			if (entity != serverPlayer) {
-				if (!net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.isBuffTarget(serverPlayer, entity)) {
+				if (!WhitelistUtils.isBuffTarget(serverPlayer, entity)) {
 					continue;
 				}
 			}

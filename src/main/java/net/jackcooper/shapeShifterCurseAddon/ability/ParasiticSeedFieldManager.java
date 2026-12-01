@@ -31,6 +31,12 @@ import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Comparator;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
+import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe;
 
 /**
  * 寄生果蝠主技能「灵果寄生」落地种子圈管理器。
@@ -78,14 +84,14 @@ public final class ParasiticSeedFieldManager {
 
     public static void init() {
         ServerTickEvents.END_WORLD_TICK.register(ParasiticSeedFieldManager::onWorldTick);
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             for (SeedField field : FIELDS) {
                 ServerWorld world = server.getWorld(field.worldKey);
                 if (world != null) killStand(world, field);
             }
             FIELDS.clear();
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity.getCommandTags().contains("ssca_seed_field")
                     && FIELDS.stream().noneMatch(field -> field.standUuid.equals(entity.getUuid()))) entity.discard();
         });
@@ -110,7 +116,7 @@ public final class ParasiticSeedFieldManager {
         nbt.putBoolean("NoBasePlate", true);
         stand.readCustomDataFromNbt(nbt);
         stand.equipStack(EquipmentSlot.HEAD, new ItemStack(twinPod
-                ? net.jackcooper.shapeShifterCurseAddon.SscAddon.TWIN_POD
+                ? SscAddon.TWIN_POD
                 : Items.TORCHFLOWER_SEEDS));
         stand.addCommandTag("ssca_seed_field");
         SeedField field = new SeedField(caster.getUuid(), world.getRegistryKey(), pos, now,
@@ -155,7 +161,7 @@ public final class ParasiticSeedFieldManager {
             if (!nearby.isEmpty()) {
                 if (f.twinPod) {
                     // Spread once: overlapping pickups must not plant the same twin pair twice.
-                    LivingEntity picker = nearby.stream().min(java.util.Comparator.comparingDouble(
+                    LivingEntity picker = nearby.stream().min(Comparator.comparingDouble(
                             e -> e.squaredDistanceTo(f.pos))).orElseThrow();
                     ParasiticFruitSeedPower.plantSeedSpread(caster, picker, true, f.selection);
                 } else {
@@ -175,8 +181,8 @@ public final class ParasiticSeedFieldManager {
     private static void drawField(ServerWorld world, SeedField f, long now) {
         Entity stand = world.getEntity(f.standUuid);
         if (stand != null) {
-            net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals.touch(stand,
-                    net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.SEED_FIELD,
+            SustainedVisuals.touch(stand,
+                    VisualRecipe.Kind.SEED_FIELD,
                     (int) (now - f.spawnTick), (int) (f.endTick - f.spawnTick), BAL.d("field_radius", FIELD_RADIUS), 0);
         }
     }

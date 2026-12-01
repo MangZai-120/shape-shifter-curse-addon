@@ -8,6 +8,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.minecraft.util.math.Vec3d;
 
 public class FoxFireBurnEffect extends StatusEffect {
 	public FoxFireBurnEffect() {
@@ -55,17 +59,17 @@ public class FoxFireBurnEffect extends StatusEffect {
 			if (entity.age % 20 == 0) {
 				DamageSource source = damageSource(entity);
 
-				net.minecraft.util.math.Vec3d oldVelocity = entity.getVelocity();
+				Vec3d oldVelocity = entity.getVelocity();
 				DamageSource burnSource = source;
-				net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.runAttachedEffect(burnSource.getAttacker(), entity, () -> {
-					if (net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager.damageBurn(entity, burnSource, 1.0f)) {
+				DomainManager.runAttachedEffect(burnSource.getAttacker(), entity, () -> {
+					if (KillEmpowerManager.damageBurn(entity, burnSource, 1.0f)) {
 						entity.setVelocity(oldVelocity);
 					}
 				});
 
 				// Spawn explicit particles on server for everyone to see
 				if (entity.getWorld() instanceof ServerWorld serverWorld) {
-					net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(serverWorld, ParticleTypes.SOUL_FIRE_FLAME,
+					ParticleUtils.spawnParticles(serverWorld, ParticleTypes.SOUL_FIRE_FLAME,
 							entity.getX(), entity.getY() + entity.getHeight() / 2.0, entity.getZ(),
 							2, 0.3, 0.3, 0.3, 0.05);
 				}

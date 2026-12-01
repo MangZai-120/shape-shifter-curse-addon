@@ -14,6 +14,8 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars;
 
 /** Restore persistent resources at the end of SSC's form rebuild, before gameplay ticks. */
 public final class LoginResourceRestoreHandler {
@@ -21,7 +23,7 @@ public final class LoginResourceRestoreHandler {
 
     private record Pending(Map<Identifier, Integer> resources, double mana, String manaType) { }
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
-    private static final java.util.Set<Identifier> OTHER_PERSISTENT = java.util.Set.of(
+    private static final Set<Identifier> OTHER_PERSISTENT = Set.of(
             new Identifier("ssc_addon", "form_mancianima_resistance"),
             new Identifier("ssc_addon", "form_ocelot_nova_nine_lives"),
             new Identifier("ssc_addon", "form_snow_fox_sp_switch_state"));
@@ -59,7 +61,7 @@ public final class LoginResourceRestoreHandler {
         Pending pending = PENDING.remove(player.getUuid());
         if (pending == null) return;
         for (var entry : pending.resources.entrySet()) {
-            if (net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.hasPowerId(player, entry.getKey())) {
+            if (ResourceBars.hasPowerId(player, entry.getKey())) {
                 PowerUtils.setResourceValueAndSync(player, entry.getKey(), entry.getValue());
             }
         }

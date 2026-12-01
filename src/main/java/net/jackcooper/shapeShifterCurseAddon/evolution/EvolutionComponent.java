@@ -10,6 +10,7 @@ import net.minecraft.nbt.NbtString;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 
 /**
  * SSCA 进化加点系统 - 玩家进化数据组件（服务端权威，自动同步到客户端）。
@@ -296,7 +297,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
     @Override
     public void readFromNbt(NbtCompound nbt) {
         this.route = nbt.getString("route");
-        this.routeStartForm = net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration
+        this.routeStartForm = FormIdMigration
                 .canonical(nbt.getString("routeStartForm"));
         this.branch = nbt.getString("branch");
         setExp(nbt.getInt("exp"));
@@ -316,7 +317,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
         this.expMigrationVersion = nbt.getInt("expMigrationVersion");
         this.jobChangeId = nbt.getString("jobChangeId");
         this.jobChangeRoute = nbt.getString("jobChangeRoute");
-        this.jobChangeForm = net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonical(nbt.getString("jobChangeForm"));
+        this.jobChangeForm = FormIdMigration.canonical(nbt.getString("jobChangeForm"));
         this.jobChangeLevel = Math.max(0, Math.min(EVO_LEVEL_CAP, nbt.getInt("jobChangeLevel")));
         this.jobChangePayment = nbt.contains("jobChangePayment", NbtElement.COMPOUND_TYPE)
                 ? ItemStack.fromNbt(nbt.getCompound("jobChangePayment")) : ItemStack.EMPTY;

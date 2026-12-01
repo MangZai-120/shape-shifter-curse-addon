@@ -30,6 +30,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashSet;
+import java.util.Set;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.minecraft.util.ActionResult;
 
 /**
  * 食梦魔（Nightmare）次要技能「惊吓」（Spook）—— 服务端权威。
@@ -104,7 +111,7 @@ public final class NightmareSpookManager {
 		long now = world.getTime();
 		List<LivingEntity> targets = NightmareDreamManager.collectDreamTargets(player, now);
 		if (targets.isEmpty()) {
-			net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower.markFail();
+			FailAwareActiveSelfPower.markFail();
 			return false;
 		}
 
@@ -120,7 +127,7 @@ public final class NightmareSpookManager {
 			}
 		}
 		if (!any) {
-			net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower.markFail();
+			FailAwareActiveSelfPower.markFail();
 			return false;
 		}
 		return true;
@@ -130,14 +137,14 @@ public final class NightmareSpookManager {
 	private static boolean directMobBite(ServerWorld world, ServerPlayerEntity caster, LivingEntity target, long now) {
 		if (!target.isAlive() || target.getWorld() != world) return false;
 		// 白名单保护：白名单内生物不受惊吓伤害
-		if (net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.isProtected(caster, target)) return false;
+		if (WhitelistUtils.isProtected(caster, target)) return false;
 		// 幽灵野猫贴身一击：12 点魔法伤害（同 completeCatAttack 的伤害源，可归因食梦魔）
 		target.damage(caster.getDamageSources().indirectMagic(caster, caster), (float) BAL.d("clone_damage", CLONE_DAMAGE));
 		// 入梦时间重置为 20 秒满额（不强制退出；与恐惧的重置同额）
 		NightmareDreamManager.resetDream(caster.getUuid(), target.getUuid(), now);
 		// 声效与粒子（生物无客户端屏幕：全员可闻的低沉猫啦 + 目标位置烟雾）
 		AddonSoundRange.play(world, null, target.getX(), target.getY(), target.getZ(),
-				SoundEvents.ENTITY_CAT_HISS, net.minecraft.sound.SoundCategory.HOSTILE, 1.0f, 0.85f);
+				SoundEvents.ENTITY_CAT_HISS, SoundCategory.HOSTILE, 1.0f, 0.85f);
 		world.spawnParticles(ParticleTypes.CLOUD,
 				target.getX(), target.getBodyY(0.5), target.getZ(), 6, 0.3, 0.3, 0.3, 0.02);
 		return true;
@@ -211,7 +218,7 @@ public final class NightmareSpookManager {
 		if (pos == null) pos = findAirPosBehind(world, target, 2.0, 3.0, 12, 0.9, 1.0);
 		if (pos == null) return;
 
-		GhostCatEntity cat = net.jackcooper.shapeShifterCurseAddon.SscAddon.GHOST_CAT_ENTITY.create(world);
+		GhostCatEntity cat = SscAddon.GHOST_CAT_ENTITY.create(world);
 		cat.refreshPositionAndAngles(pos.x, pos.y, pos.z, 0.0f, 0.0f);
 		faceTarget(cat, target, true);
 		// 幽灵化：NoAI + 无敌 + 隐身（仅目标客户端显形）；保留重力（要贴地跑/跳）
@@ -310,7 +317,7 @@ public final class NightmareSpookManager {
 		st.phase = 2;
 		ServerPlayerEntity caster = world.getServer().getPlayerManager().getPlayer(st.casterUuid);
 		if (caster != null && target.isAlive() && target.getWorld() == world
-                &&!net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.isProtected(caster,target)) {
+                &&!WhitelistUtils.isProtected(caster,target)) {
 			target.damage(caster.getDamageSources().indirectMagic(caster, caster), (float) BAL.d("clone_damage", CLONE_DAMAGE));
 			// 命中音效：哈气 + 挥击（定向，仅目标）
 			playSoundAt(target, SoundEvents.ENTITY_CAT_HISS, target.getX(), target.getY(), target.getZ(), 1.2f, 0.9f);
@@ -424,7 +431,7 @@ public final class NightmareSpookManager {
 
 	/** 目标断线/出梦清理：清其名下幽灵登记。 */
     public static void clearFor(UUID targetUuid, MinecraftServer server) {
-        java.util.Set<UUID> ghosts = new java.util.HashSet<>();
+        Set<UUID> ghosts = new HashSet<>();
         CREEPERS.forEach((id, state) -> { if (targetUuid.equals(state.target())) ghosts.add(id); });
         CATS.forEach((id, state) -> { if (targetUuid.equals(state.target.getUuid())) ghosts.add(id); });
         for (UUID id : ghosts) {
@@ -448,7 +455,7 @@ public final class NightmareSpookManager {
 
 	/** 服务器启动/数据包重载：清空全部状态并击杀残留的幽灵实体。 */
 	public static void clearAll(MinecraftServer server) {
-		for (net.minecraft.server.world.ServerWorld world : server.getWorlds()) {
+		for (ServerWorld world : server.getWorlds()) {
 			for (Entity e : world.iterateEntities()) {
 				if (e instanceof CreeperEntity && e.getCommandTags().contains("ssca_ghost_creeper")) {
 					e.discard();
@@ -464,14 +471,14 @@ public final class NightmareSpookManager {
 
 	/** 服务端事件注册（由 SscAddonServerEvents 调用）：目标攻击幽灵苦力怕的判定。 */
 	public static void registerEvents() {
-		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
 			// AttackEntityCallback 注入 PlayerEntity.attack，服务端触发（ServerPlayerEntityMixin 已核实）
-			if (world.isClient || !(player instanceof ServerPlayerEntity sp)) return net.minecraft.util.ActionResult.PASS;
+			if (world.isClient || !(player instanceof ServerPlayerEntity sp)) return ActionResult.PASS;
 			if (isGhostCreeperEntity(entity)) {
 				onGhostCreeperAttacked(sp, (CreeperEntity) entity);
-				return net.minecraft.util.ActionResult.FAIL;
+				return ActionResult.FAIL;
 			}
-			return net.minecraft.util.ActionResult.PASS;
+			return ActionResult.PASS;
 		});
 	}
 }

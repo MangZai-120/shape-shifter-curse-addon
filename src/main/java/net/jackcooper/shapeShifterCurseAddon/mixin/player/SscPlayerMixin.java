@@ -27,6 +27,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import java.util.UUID;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.jackcooper.shapeShifterCurseAddon.story.MoonScarStoryManager;
+import net.jackcooper.shapeShifterCurseAddon.story.TideSpiritStoryManager;
 
 @Mixin(PlayerEntity.class)
 public abstract class SscPlayerMixin implements MoistureTickSnapshot {
@@ -58,8 +61,8 @@ public abstract class SscPlayerMixin implements MoistureTickSnapshot {
 	private void ssc_addon$keepMoonScarStorySleeping(CallbackInfo ci) {
 		if ((Object) this instanceof ServerPlayerEntity sp) {
 			UUID uuid = sp.getUuid();
-			if (net.jackcooper.shapeShifterCurseAddon.story.MoonScarStoryManager.isStorySleeping(uuid)
-					|| net.jackcooper.shapeShifterCurseAddon.story.TideSpiritStoryManager.isStorySleeping(uuid)) {
+			if (MoonScarStoryManager.isStorySleeping(uuid)
+					|| TideSpiritStoryManager.isStorySleeping(uuid)) {
 				ci.cancel();
 			}
 		}
@@ -98,7 +101,7 @@ public abstract class SscPlayerMixin implements MoistureTickSnapshot {
 		boolean result;
 		if (bareHand) {
 			DamageSource bypassSrc = self.getDamageSources().indirectMagic(self, self);
-			result = original.call(target, bypassSrc, net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.fixedDamage(self, target, 2.0F));
+			result = original.call(target, bypassSrc, NpcCombatEnhancements.fixedDamage(self, target, 2.0F));
 		} else {
 			result = original.call(target, source, amount * 0.8F);
 		}

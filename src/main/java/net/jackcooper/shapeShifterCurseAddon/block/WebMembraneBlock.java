@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.block;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
@@ -180,7 +182,7 @@ public class WebMembraneBlock extends MultifaceGrowthBlock {
 			UUID casterId0 = WebMembraneOwners.get(world, pos);
 			ServerPlayerEntity webCaster = world instanceof ServerWorld sw0 && casterId0 != null
 					? sw0.getServer().getPlayerManager().getPlayer(casterId0) : null;
-			living.addStatusEffect(new StatusEffectInstance(RegAddonEffects.SPIDER_WEB_BOUND, WEB_BOUND_DURATION, 0, false, false, true), webCaster);
+			living.addStatusEffect(fromAbility(new StatusEffectInstance(RegAddonEffects.SPIDER_WEB_BOUND, WEB_BOUND_DURATION, 0, false, false, true)), webCaster);
 			// 踩烂前先取施法者，用于「仅施法者可见」的蓝色高亮
 			UUID casterId = WebMembraneOwners.get(world, pos);
 			// 踩烂脚下这块网：非免疫生物走过即毁

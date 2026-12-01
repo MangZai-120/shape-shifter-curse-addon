@@ -26,6 +26,7 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import net.minecraft.util.math.random.Random;
 
 public final class SnowFoxEffects {
     public record Tip(Vec3d feet, float angle) {}
@@ -116,7 +117,7 @@ public final class SnowFoxEffects {
             // Derive proportions once from the shared placement so observers see the same tooth.
             long seed = Double.doubleToLongBits(tip.feet().x) ^ Long.rotateLeft(Double.doubleToLongBits(tip.feet().z), 23)
                     ^ Float.floatToIntBits(tip.angle());
-            var variation = net.minecraft.util.math.random.Random.create(seed);
+            var variation = Random.create(seed);
             SPIKES.add(new Spike(tip, world.getTime(), .78f + .46f * variation.nextFloat(),
                     .68f + .66f * variation.nextFloat(), -8f + 19f * variation.nextFloat(), .8f * variation.nextFloat()));
             if (index++ % 3 != 0) continue;

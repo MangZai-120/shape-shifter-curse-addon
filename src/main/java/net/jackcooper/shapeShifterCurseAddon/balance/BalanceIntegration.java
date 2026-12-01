@@ -19,6 +19,17 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.S2CPlayChannelEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.jackcooper.shapeShifterCurseAddon.client.ClientConfigurationSync;
+import net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * balance 同步层与 Fabric/MC 的接线（制作流程 §6.2 落地，阶段 3）。
@@ -43,8 +54,8 @@ public final class BalanceIntegration {
      */
     public static boolean isPhysicalClient() {
         try {
-            var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
-            return loader != null && loader.getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT;
+            var loader = FabricLoader.getInstance();
+            return loader != null && loader.getEnvironmentType() == EnvType.CLIENT;
         } catch (Throwable t) {
             // 测试环境（纯 JavaExec）loader 处于半初始化状态：按非客户端处理
             return false;
@@ -55,11 +66,11 @@ public final class BalanceIntegration {
     private static volatile ServerBalanceState server;
     private static volatile BalanceSnapshot publishedServer;
     private static volatile Thread clientThread;
-    private static java.util.Map<String, Object> pendingTree;
+    private static Map<String, Object> pendingTree;
     private static BalanceSchema activeSchema;
-    private static final java.util.Map<java.util.UUID, Long> lastResync = new java.util.HashMap<>();
-    private static final long RETRY_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
-    private static final java.util.Map<java.util.UUID, Long> lastSyncAttempt = new java.util.HashMap<>();
+    private static final Map<UUID, Long> lastResync = new HashMap<>();
+    private static final long RETRY_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(10);
+    private static final Map<UUID, Long> lastSyncAttempt = new HashMap<>();
     /** 服务端最近一次提交的传输树 JSON（重载后为在线玩家重发）。 */
     private static String serverTreeJson;
 
@@ -74,23 +85,23 @@ public final class BalanceIntegration {
         publishedServer = server.current();
         serverTreeJson = treeJsonOfDefaults();
         lastSyncAttempt.clear();
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(BalanceIntegration::retryUnreadyPlayers);
+        ServerTickEvents.END_SERVER_TICK.register(BalanceIntegration::retryUnreadyPlayers);
         // Stage during apply; commit only at SERVER_STARTED or successful END_DATA_PACK_RELOAD.
-        net.jackcooper.shapeShifterCurseAddon.balance.BalanceLoader.register(layers -> {
+        BalanceLoader.register(layers -> {
             onLayersLoaded(layers);
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(BalanceIntegration::onServerReload);
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.START_DATA_PACK_RELOAD.register((srv, manager) -> {
+        ServerLifecycleEvents.SERVER_STARTED.register(BalanceIntegration::onServerReload);
+        ServerLifecycleEvents.START_DATA_PACK_RELOAD.register((srv, manager) -> {
             synchronized (BalanceIntegration.class) { pendingTree = null; }
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((srv, manager, success) -> {
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((srv, manager, success) -> {
             if (success) onServerReload(srv);
             else {
                 synchronized (BalanceIntegration.class) { pendingTree = null; }
-                net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry.INSTANCE.discardPending();
+                SpellRegistry.INSTANCE.discardPending();
             }
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(srv -> {
+        ServerLifecycleEvents.SERVER_STOPPED.register(srv -> {
             synchronized (BalanceIntegration.class) {
                 server = new ServerBalanceState(activeSchema);
                 server.commitDefaults();
@@ -99,7 +110,7 @@ public final class BalanceIntegration {
                 pendingTree = null;
                 lastResync.clear();
                 lastSyncAttempt.clear();
-                net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry.INSTANCE.clearServer();
+                SpellRegistry.INSTANCE.clearServer();
             }
         });
     }
@@ -115,7 +126,7 @@ public final class BalanceIntegration {
     }
 
     /** END_DATA_PACK_RELOAD 成功回调（须在服务端线程）：广播在线玩家（提交已在 Loader 回调完成）。 */
-    public static synchronized void onServerReload(net.minecraft.server.MinecraftServer srv) {
+    public static synchronized void onServerReload(MinecraftServer srv) {
         if (server == null) return;
         if (pendingTree != null) {
             int previousBloodMax = BatDesmodusBloodThirst.maxBlood();
@@ -127,7 +138,7 @@ public final class BalanceIntegration {
                 BloodThirstResourcePower.clampOnlinePlayers(srv);
             }
         }
-        net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry.INSTANCE.commitPending();
+        SpellRegistry.INSTANCE.commitPending();
         broadcastToOnline(srv);
     }
 
@@ -143,14 +154,14 @@ public final class BalanceIntegration {
         lastSyncAttempt.remove(player.getUuid());
     }
 
-    private static void broadcastToOnline(net.minecraft.server.MinecraftServer srv) {
+    private static void broadcastToOnline(MinecraftServer srv) {
         if (server == null || serverTreeJson == null) return;
         for (ServerPlayerEntity p : List.copyOf(PlayerLookup.all(srv))) {
             sendSequenceTo(p);
         }
     }
 
-    private static synchronized void retryUnreadyPlayers(net.minecraft.server.MinecraftServer srv) {
+    private static synchronized void retryUnreadyPlayers(MinecraftServer srv) {
         if (server == null || srv.getTicks() % 20 != 0) return;
         long now = System.nanoTime();
         // A snapshot also tolerates connection callbacks changing the live player list.
@@ -209,7 +220,7 @@ public final class BalanceIntegration {
     }
 
     public static synchronized void registerServerReceivers() {
-        net.fabricmc.fabric.api.networking.v1.S2CPlayChannelEvents.REGISTER.register((handler, sender, srv, channels) -> {
+        S2CPlayChannelEvents.REGISTER.register((handler, sender, srv, channels) -> {
             if (!channels.contains(PACKET_BALANCE_S2C) && !channels.contains(JsonSnapshotSync.CHUNKS)
                     && !channels.contains(JsonSnapshotSync.BEGIN_SCOPED) && !channels.contains(JsonSnapshotSync.SCOPED_CHUNKS)
                     && !channels.contains(SscAddonNetworking.PACKET_SPELL_CONFIG_SYNC)
@@ -225,7 +236,7 @@ public final class BalanceIntegration {
             if (buf.readableBytes() != 16) return;
             long session = buf.readLong();
             long revision = buf.readLong();
-            net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor.execute(srv, player, handler, () -> {
+            ServerPacketExecutor.execute(srv, player, handler, () -> {
                 if (player.networkHandler == handler && !player.isRemoved() && server != null
                         && EasyAuthBalanceCompatibility.canSynchronize(player)) {
                     server.playerAcked(player.getUuid(), session, revision);
@@ -234,11 +245,11 @@ public final class BalanceIntegration {
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(PACKET_BALANCE_RESYNC, (srv, player, handler, buf, rs) -> {
-            net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor.execute(srv, player, handler, () -> {
+            ServerPacketExecutor.execute(srv, player, handler, () -> {
                 if (server == null || player.networkHandler != handler || player.isRemoved()) return;
                 long now = System.nanoTime();
                 Long previous = lastResync.get(player.getUuid());
-                if (previous != null && now - previous < java.util.concurrent.TimeUnit.SECONDS.toNanos(2)) return;
+                if (previous != null && now - previous < TimeUnit.SECONDS.toNanos(2)) return;
                 lastResync.put(player.getUuid(), now);
                 sendSequenceTo(player);
             });
@@ -250,17 +261,17 @@ public final class BalanceIntegration {
     @Environment(EnvType.CLIENT)
     public static synchronized void initClient(BalanceSchema schema) {
         clientThread = Thread.currentThread();
-        net.jackcooper.shapeShifterCurseAddon.client.ClientConfigurationSync.register(schema);
+        ClientConfigurationSync.register(schema);
     }
 
     @Environment(EnvType.CLIENT)
     public static BalanceSnapshot clientSnapshot() {
-        return net.jackcooper.shapeShifterCurseAddon.client.ClientConfigurationSync.snapshot();
+        return ClientConfigurationSync.snapshot();
     }
 
     @Environment(EnvType.CLIENT)
     public static synchronized boolean clientReady() {
-        return net.jackcooper.shapeShifterCurseAddon.client.ClientConfigurationSync.isReady();
+        return ClientConfigurationSync.isReady();
     }
 
     /** Current authoritative server snapshot. */
@@ -290,6 +301,6 @@ public final class BalanceIntegration {
     // ==== 工具 ====
 
     private static String treeJsonOfDefaults() {
-        return GSON.toJson(java.util.Map.of("schema_version", BalanceSchema.CURRENT_SCHEMA_VERSION));
+        return GSON.toJson(Map.of("schema_version", BalanceSchema.CURRENT_SCHEMA_VERSION));
     }
 }

@@ -24,6 +24,9 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 
 /**
  * 月织蛛「织网术」主技能 - 服务端状态机。
@@ -79,8 +82,8 @@ public final class SpiderMoonWeaverWebManager {
 		final double tier1Mana, tier2Mana, totalMana;
 
 		ChargeState(ServerPlayerEntity player) {
-			castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
-			cooldownTicks = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cooldown(player, SKILL_ID);
+			castId = SkillCooldowns.currentCastId(player, SKILL_ID);
+			cooldownTicks = SkillCooldowns.cooldown(player, SKILL_ID);
 			mode = getMode(player);
 			int originalMax = BAL.i("max_ticks", MAX_TICKS);
 			int originalTier1 = Math.min(originalMax, BAL.i("tier1_ticks", TIER1_TICKS));
@@ -104,7 +107,7 @@ public final class SpiderMoonWeaverWebManager {
 			return tier2Mana + (totalMana - tier2Mana) * (progress - tier2Ticks) / (maxTicks - tier2Ticks);
 		}
 	}
-	private static final java.util.Set<UUID> FLAT_CHARGING = ConcurrentHashMap.newKeySet();
+	private static final Set<UUID> FLAT_CHARGING = ConcurrentHashMap.newKeySet();
 
 	private SpiderMoonWeaverWebManager() {}
 
@@ -164,9 +167,9 @@ public final class SpiderMoonWeaverWebManager {
 
 	/** 登记施放；power JSON cooldown = 满档（3 档）CD，松手时按档位比例折算。 */
 	private static boolean beginCharge(ServerPlayerEntity player) {
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return false;
+		if (!SkillCooldowns.ready(player, SKILL_ID)) return false;
 		if (mana(player).getMana() < BAL.d("start_mana", START_MANA)) return false;
-		return net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID);
+		return SkillCooldowns.begin(player, SKILL_ID);
 	}
 
 	/** 每服务端 tick 对每个在线玩家调用（挂在 SscAddonServerEvents 世界 tick 循环）。 */
@@ -196,10 +199,10 @@ public final class SpiderMoonWeaverWebManager {
 						SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), SoundCategory.PLAYERS, 0.8f, chime);
 				AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 						SoundEvents.BLOCK_NOTE_BLOCK_SNARE.value(), SoundCategory.PLAYERS, 0.8f, chime);
-				net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
+				DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
 						10, 0.5, 0.5, 0.5, 0.0);
 			} else if (s.ticks % 4 == 0) {
-				net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
+				DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
 						4, 0.4, 0.5, 0.4, 0.0);
 			}
 		}
@@ -220,9 +223,9 @@ public final class SpiderMoonWeaverWebManager {
 		boolean flat = FLAT_CHARGING.remove(player.getUuid());
 		if (s == null) return;
 		if (!player.isAlive() || !isSpiderMoonWeaver(player)
-				|| net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID) != s.castId
-				|| net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.spec(player, SKILL_ID) == null) {
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, s.castId);
+				|| SkillCooldowns.currentCastId(player, SKILL_ID) != s.castId
+				|| SkillCooldowns.spec(player, SKILL_ID) == null) {
+			SkillCooldowns.cancelled(player, SKILL_ID, s.castId);
 			return;
 		}
 		int ticks = s.ticks;
@@ -238,16 +241,16 @@ public final class SpiderMoonWeaverWebManager {
 	}
 
 	private static void completeCharge(ServerPlayerEntity player, ChargeState state, int tier) {
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.retune(player, SKILL_ID, state.castId,
+		SkillCooldowns.retune(player, SKILL_ID, state.castId,
 				(int) Math.ceil((double) state.cooldownTicks * tier / 3.0));
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, state.castId);
+		SkillCooldowns.completed(player, SKILL_ID, state.castId);
 	}
 
 	/** 取消蓄力（不结算、不进 CD：统一服务失败档=0 清记录）。 */
 	public static void cancel(ServerPlayerEntity player) {
 		ChargeState s = CHARGING.remove(player.getUuid());
 		FLAT_CHARGING.remove(player.getUuid());
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, s == null ? -1 : s.castId);
+		SkillCooldowns.cancelled(player, SKILL_ID, s == null ? -1 : s.castId);
 	}
 
 	/** 玩家掉线清理，防僵尸 UUID 残留。 */
@@ -275,7 +278,7 @@ public final class SpiderMoonWeaverWebManager {
 		ServerWorld sw = (ServerWorld) player.getWorld();
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.BLOCK_GRASS_PLACE, SoundCategory.PLAYERS, 0.6f, 0.8f);
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 0.5, player.getZ(),
+		DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 0.5, player.getZ(),
 				40, 1.0, 0.5, 1.0, 0.0);
 	}
 

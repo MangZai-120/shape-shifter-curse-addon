@@ -1,7 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.SemanticVersion;
+import net.fabricmc.loader.api.VersionParsingException;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+import net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility;
 
 /**
  * PreLaunch 入口点 —— 在游戏主类加载和 Mixin 应用之前运行。
@@ -55,7 +58,7 @@ public class SscAddonPreLaunch implements PreLaunchEntrypoint {
 			throw new RuntimeException(msg);
 		}
 
-		net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility.requireSupportedSnapshot(sscOpt.get());
+		SscSnapshotCompatibility.requireSupportedSnapshot(sscOpt.get());
 		checkGeckolibVersion();
 	}
 
@@ -132,28 +135,16 @@ public class SscAddonPreLaunch implements PreLaunchEntrypoint {
 	 */
 	private static boolean isVersionBelow(String current, String required) {
 		try {
-			int[] c = parseVersionParts(current);
-			int[] r = parseVersionParts(required);
+			SemanticVersion installed = SemanticVersion.parse(current.startsWith("v") ? current.substring(1) : current);
+			SemanticVersion minimum = SemanticVersion.parse(required);
 			for (int i = 0; i < 3; i++) {
-				if (c[i] < r[i]) return true;
-				if (c[i] > r[i]) return false;
+				int comparison = Integer.compare(installed.getVersionComponent(i), minimum.getVersionComponent(i));
+				if (comparison != 0) return comparison < 0;
 			}
 			return false;
-		} catch (Exception e) {
+		} catch (VersionParsingException e) {
+			// Fabric also accepts opaque version strings. Only enforce a numeric minimum we can compare.
 			return false;
 		}
-	}
-
-	/**
-	 * 将版本字符串解析为 [major, minor, patch] 数组
-	 * 例如 "1.9.0-beta.3" → [1, 9, 0]
-	 */
-	private static int[] parseVersionParts(String version) {
-		String[] parts = version.split("\\.");
-		int[] result = new int[3];
-		for (int i = 0; i < Math.min(3, parts.length); i++) {
-			result[i] = Integer.parseInt(parts[i].replaceAll("[^0-9]", ""));
-		}
-		return result;
 	}
 }

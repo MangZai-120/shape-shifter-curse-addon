@@ -7,6 +7,8 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.custom_ui.StartBookScreenV2;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 
 /**
  * SSCA 进化路线 - 开局入口：在原版「翻开幻形者之书」初始界面（{@link StartBookScreenV2}）
@@ -52,7 +54,7 @@ public final class SscaStartBookHook {
     }
 
     /** 打开确认对话框：说明 SSCA 进化路线与 SSC 本体的区别。 */
-    private static void openConfirm(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen startScreen) {
+    private static void openConfirm(MinecraftClient client, Screen startScreen) {
         ConfirmScreen confirm = new ConfirmScreen(
                 accepted -> {
                     if (accepted) {

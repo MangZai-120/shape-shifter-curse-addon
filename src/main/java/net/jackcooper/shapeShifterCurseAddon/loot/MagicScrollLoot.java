@@ -21,6 +21,8 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.item.ItemStack;
+import java.util.ArrayList;
+import net.minecraft.loot.entry.LootPoolEntry;
 
 /**
  * 魔法卷轴的自然宝箱生成（jackcooper）。各法术卷轴等级固定 1-5 级，<b>不可升级</b>，
@@ -111,7 +113,7 @@ public final class MagicScrollLoot {
 
 	// 1.20.1 中 SetNbtLootFunction.builder(NbtCompound) 是唯一可用重载（@Deprecated 但无替代，同 StoryBookLoot）
 	@SuppressWarnings("deprecation")
-	private static net.minecraft.loot.entry.LootPoolEntry.Builder<?> scrollEntry(String spellPath, int level, int weight) {
+	private static LootPoolEntry.Builder<?> scrollEntry(String spellPath, int level, int weight) {
 		NbtCompound nbt = createNaturalScroll(spellPath, level).getOrCreateNbt();
 		return ItemEntry.builder(SscAddon.MAGIC_SCROLL)
 				.apply(SetNbtLootFunction.builder(nbt))
@@ -159,7 +161,7 @@ public final class MagicScrollLoot {
 		if (world.random.nextFloat() >= chance) return;
 		ItemStack scroll = createNaturalScroll(spell, 1);
 		if (scroll.isEmpty()) return;
-		var empty = new java.util.ArrayList<Integer>();
+		var empty = new ArrayList<Integer>();
 		for (int slot = 0; slot < inventory.size(); slot++) {
 			if (inventory.getStack(slot).isEmpty()) empty.add(slot);
 		}

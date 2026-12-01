@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Objects;
 
 /** 客户端暂存与服务端批量解锁共用的依赖规则。 */
 public final class EvolutionSelection {
@@ -23,7 +24,7 @@ public final class EvolutionSelection {
         Set<String> remaining = new LinkedHashSet<>(requested);
         // A request naming both final forms does not express a player's choice.
         if (route.branchChoiceLevel > 0) {
-            List<String> choices = remaining.stream().map(route::getNode).filter(java.util.Objects::nonNull)
+            List<String> choices = remaining.stream().map(route::getNode).filter(Objects::nonNull)
                     .filter(route::isBranchChoice).map(node -> node.id).toList();
             if (choices.size() > 1) remaining.removeAll(choices);
         }

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -29,6 +31,20 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import java.util.Set;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.spell.AllaySpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.NightmareSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 /**
  * 月尘魔法·诅咒标记投射物（诅咒系，jackcooper）。结构与 {@link SpellFireBoltEntity} 同范式：
@@ -54,9 +70,9 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 
 	private Vec3d startPos;
 	private int ticksAlive = 0;
-	private java.util.UUID refundCastId;
+	private UUID refundCastId;
 
-	public void setRefundCastId(java.util.UUID castId) {
+	public void setRefundCastId(UUID castId) {
 		refundCastId = castId;
 	}
 
@@ -123,7 +139,7 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 
 		// 无重力匀速移动
 		Vec3d velocity = this.getVelocity();
-		boolean limited=((net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
+		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
         if(!limited)this.setPosition(this.getPos().add(velocity));
 
 		// 碰撞检测
@@ -167,25 +183,25 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 				return;
 			}
 			// amplifier = 等级-1（L1=0 … L5=4）：mixin 按其计算受伤加深 1.2+0.1×amp
-			boolean hadHarmfulEffect = net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.hasHarmfulEffect(livingTarget);
-            boolean applied=net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.with(net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.of(this),()->net.jackcooper.shapeShifterCurseAddon.spell.NightmareSpellLink.with(this.getOwner(),()->net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.with(net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.of(this),()->livingTarget.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(SscAddon.CURSE_MARK,getDuration(),getSpellLevel()-1),this.getOwner()))));
-			if (net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(
+			boolean hadHarmfulEffect = FormCastingStyle.hasHarmfulEffect(livingTarget);
+            boolean applied=CourtSpellLink.with(CourtSpellLink.of(this),()->NightmareSpellLink.with(this.getOwner(),()->BatSpellLink.with(BatSpellLink.of(this),()->livingTarget.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.CURSE_MARK,getDuration(),getSpellLevel()-1)),this.getOwner()))));
+			if (SpellAnomalyHits.acceptedStatus(
                     livingTarget, SscAddon.CURSE_MARK, getDuration(), getSpellLevel()-1, applied))
-                net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(this,livingTarget);
-			net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink.directHit(this,livingTarget);
+                SpellAnomalyHits.hit(this,livingTarget);
+			SpiderSpellLink.directHit(this,livingTarget);
 			if (applied && this.getOwner() instanceof ServerPlayerEntity caster) {
-				net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(caster, livingTarget,
-						net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.CURSE, refundCastId, hadHarmfulEffect);
+				FormCastingStyle.onSpellHit(caster, livingTarget,
+						FormationElement.CURSE, refundCastId, hadHarmfulEffect);
 			}
-            var link=net.jackcooper.shapeShifterCurseAddon.spell.AllaySpellLink.context(this);
-            if(link!=null&&this.getOwner() instanceof ServerPlayerEntity caster)link.chain(caster,livingTarget,java.util.Set.of(livingTarget.getUuid()),other->{
-                boolean before=net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.hasHarmfulEffect(other);
-                boolean changed=other.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(SscAddon.CURSE_MARK,getDuration(),getSpellLevel()-1),caster);
-                if(net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(
+            var link=AllaySpellLink.context(this);
+            if(link!=null&&this.getOwner() instanceof ServerPlayerEntity caster)link.chain(caster,livingTarget,Set.of(livingTarget.getUuid()),other->{
+                boolean before=FormCastingStyle.hasHarmfulEffect(other);
+                boolean changed=other.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.CURSE_MARK,getDuration(),getSpellLevel()-1)),caster);
+                if(SpellAnomalyHits.acceptedStatus(
                         other,SscAddon.CURSE_MARK,getDuration(),getSpellLevel()-1,changed))
-                    net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(this,other);
-                if(changed)net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(caster,other,
-                        net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.CURSE,refundCastId,before);
+                    SpellAnomalyHits.hit(this,other);
+                if(changed)FormCastingStyle.onSpellHit(caster,other,
+                        FormationElement.CURSE,refundCastId,before);
                 return changed;
             });
 			AddonSoundRange.play(this.getWorld(), null, target.getX(), target.getY(), target.getZ(),
@@ -247,9 +263,9 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 	}
 
 	@Override
-	public net.minecraft.item.ItemStack getStack() {
+	public ItemStack getStack() {
 		// 用恶魂之泪渲染（咒印意象）
-		return new net.minecraft.item.ItemStack(net.minecraft.item.Items.GHAST_TEAR);
+		return new ItemStack(Items.GHAST_TEAR);
 	}
 
 	@Override

@@ -42,10 +42,7 @@ public class AxolotlShifterRenderer extends GeoEntityRenderer<AxolotlShifterEnti
 	private static final float SWAY_SCALE = 0.05f;
 
 	// ==================== 每实体的尾巴拖拽状态 ====================
-	// [0]tailDragAmount [1]tailDragAmountO
-	// [2]tailDragAmountVertical [3]tailDragAmountVerticalO
-	// [4]currentTailDragAmount(平滑后) [5]currentTailDragAmountVertical(平滑后)
-	private static final WeakEntityStateMap<AxolotlShifterEntity, float[]> TAIL_STATES = new WeakEntityStateMap<>();
+	private static final WeakEntityStateMap<AxolotlShifterEntity, FormTailDrag> TAIL_STATES = new WeakEntityStateMap<>();
 	// ==================== 每实体的眨眼状态（复刻原版 FormEyeBlinkController） ====================
 	private static final String EYE_ROOT_BONE = "eyeRoot";
 	private static final float EYE_OPEN_SCALE = 1.0f;
@@ -91,16 +88,13 @@ public class AxolotlShifterRenderer extends GeoEntityRenderer<AxolotlShifterEnti
 		cachedAge = entity.age + partialTick;
 
 		// 插值并平滑尾巴拖拽量（在ProcessModel之前，与SSC render()一致）
-		float[] state = TAIL_STATES.computeIfAbsent(entity, k -> new float[6]);
-		float targetDrag = MathHelper.lerp(partialTick, state[1], state[0]);
-		state[4] = MathHelper.lerp(0.04f, state[4], targetDrag);
-		float targetVerticalDrag = MathHelper.lerp(partialTick, state[3], state[2]);
-		state[5] = MathHelper.lerp(0.04f, state[5], targetVerticalDrag);
+		FormTailDrag tailDrag = TAIL_STATES.computeIfAbsent(entity, key -> new FormTailDrag());
+		tailDrag.interpolate(partialTick);
 
 		super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
 
 		// 渲染完成后更新拖拽数据（下一帧使用，与SSC render()一致）
-		updateTailDrag(entity, state);
+		tailDrag.advance(entity);
 	}
 
 	@Override
@@ -179,10 +173,10 @@ public class AxolotlShifterRenderer extends GeoEntityRenderer<AxolotlShifterEnti
 		setRotation("bipedLeftLeg", leftLegPitch, 0, 0);
 
 		// ===== 6. 尾巴/腮链动态旋转 =====
-		float[] state = TAIL_STATES.getOrDefault(entity, new float[6]);
+		FormTailDrag tailDrag = TAIL_STATES.computeIfAbsent(entity, key -> new FormTailDrag());
 		setTailRotations(cachedLimbAngle, cachedLimbDistance, cachedAge,
-				state[4], state[5]);
-		setHeadTailRotations(cachedHeadYaw, cachedAge, state[4], state[5]);
+				tailDrag.smoothedHorizontal, tailDrag.smoothedVertical);
+		setHeadTailRotations(cachedHeadYaw, cachedAge, tailDrag.smoothedHorizontal, tailDrag.smoothedVertical);
 
 		// ===== 7. 眨眼（复刻原版 FormEyeBlinkController，纯客户端渲染侧状态机） =====
 		updateEyeBlink(entity);
@@ -297,27 +291,6 @@ public class AxolotlShifterRenderer extends GeoEntityRenderer<AxolotlShifterEnti
 		}
 	}
 
-	// ==================== 尾巴物理更新（逐行对应SSC FurRenderFeature.render()尾部计算） ====================
-
-	/**
-	 * 更新尾巴拖拽状态（每帧渲染后调用，与SSC render()尾部计算完全一致）
-	 */
-	private void updateTailDrag(AxolotlShifterEntity entity, float[] state) {
-		// 水平拖拽：身体偏航变化驱动，0.75倍衰减
-		state[1] = state[0]; // tailDragAmountO = tailDragAmount
-		state[0] *= 0.75f;
-		state[0] -= (float) (Math.toRadians(entity.bodyYaw - entity.prevBodyYaw) * 0.55f);
-		state[0] = MathHelper.clamp(state[0], -1.6f, 1.6f);
-
-		// 垂直拖拽：实体垂直速度驱动，0.8倍衰减
-		float verticalSpeed = (float) entity.getVelocity().y;
-		float targetVerticalDrag = MathHelper.clamp(verticalSpeed * 1.5f, -1.6f, 1.6f);
-		state[3] = state[2]; // tailDragAmountVerticalO = tailDragAmountVertical
-		state[2] *= 0.8f;
-		state[2] += targetVerticalDrag * 0.15f;
-		state[2] = MathHelper.clamp(state[2], -1.6f, 1.6f);
-	}
-
 	// ==================== 骨骼工具方法（等效SSC OriginFurModel.resetBone/setRotationForBone） ====================
 
 	/**
@@ -325,15 +298,9 @@ public class AxolotlShifterRenderer extends GeoEntityRenderer<AxolotlShifterEnti
 	 */
 	private void resetBone(String boneName) {
 		getGeoModel().getBone(boneName).ifPresent(bone -> {
-			bone.setPosX(0);
-			bone.setPosY(0);
-			bone.setPosZ(0);
-			bone.setRotX(0);
-			bone.setRotY(0);
-			bone.setRotZ(0);
-			bone.setScaleX(1);
-			bone.setScaleY(1);
-			bone.setScaleZ(1);
+			bone.updatePosition(0, 0, 0);
+			bone.updateRotation(0, 0, 0);
+			bone.updateScale(1, 1, 1);
 		});
 	}
 
@@ -341,10 +308,6 @@ public class AxolotlShifterRenderer extends GeoEntityRenderer<AxolotlShifterEnti
 	 * 设置骨骼旋转（弧度制，与SSC setRotationForBone一致）
 	 */
 	private void setRotation(String boneName, float rx, float ry, float rz) {
-		getGeoModel().getBone(boneName).ifPresent(bone -> {
-			bone.setRotX(rx);
-			bone.setRotY(ry);
-			bone.setRotZ(rz);
-		});
+		getGeoModel().getBone(boneName).ifPresent(bone -> bone.updateRotation(rx, ry, rz));
 	}
 }

@@ -22,6 +22,9 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
+import net.minecraft.server.world.ServerWorld;
 
 public class WaterSpearEntity extends TridentEntity {
 
@@ -30,7 +33,7 @@ public class WaterSpearEntity extends TridentEntity {
 	public WaterSpearEntity(EntityType<? extends TridentEntity> entityType, World world) {
 		super(SscAddon.WATER_SPEAR_ENTITY, world);
 		// 不可拾取：水矛只能合成获得（走 5 秒 CD + 最多一把），扔出即消耗
-		this.pickupType = net.minecraft.entity.projectile.PersistentProjectileEntity.PickupPermission.DISALLOWED;
+		this.pickupType = PersistentProjectileEntity.PickupPermission.DISALLOWED;
 	}
 
 	public WaterSpearEntity(World world, LivingEntity owner, ItemStack stack) {
@@ -39,7 +42,7 @@ public class WaterSpearEntity extends TridentEntity {
 		this.setPosition(owner.getX(), owner.getEyeY() - 0.1, owner.getZ());
 		this.waterSpearStack = stack.copy();
 		// 不可拾取：水矛只能合成获得（走 5 秒 CD + 最多一把），扔出即消耗
-		this.pickupType = net.minecraft.entity.projectile.PersistentProjectileEntity.PickupPermission.DISALLOWED;
+		this.pickupType = PersistentProjectileEntity.PickupPermission.DISALLOWED;
 	}
 
 	public ItemStack getWeaponStack() {
@@ -112,8 +115,8 @@ public class WaterSpearEntity extends TridentEntity {
 		AddonSoundRange.play(world, null, x, y, z, SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.PLAYERS, 1.0F, 0.8F);
 
 		// Spawn particles on server - 落地水花爆开（仿 RC-4 药水破碎特效）
-		if (world instanceof net.minecraft.server.world.ServerWorld serverWorld) {
-			net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnWaterBurst(serverWorld, x, y, z, 1.0);
+		if (world instanceof ServerWorld serverWorld) {
+			ParticleUtils.spawnWaterBurst(serverWorld, x, y, z, 1.0);
 		}
 	}
 

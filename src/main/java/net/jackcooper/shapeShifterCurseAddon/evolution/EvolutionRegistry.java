@@ -12,6 +12,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.jackcooper.shapeShifterCurseAddon.network.JsonSnapshotWire;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.minecraft.world.World;
 
 /**
  * SSCA 进化路线数据驱动加载器（datapack reload listener）。
@@ -66,7 +69,7 @@ public final class EvolutionRegistry implements SimpleSynchronousResourceReloadL
                         + "; retaining the previous registry", e);
             }
         }
-        net.jackcooper.shapeShifterCurseAddon.network.JsonSnapshotWire.encode(loadedRaw);
+        JsonSnapshotWire.encode(loadedRaw);
         snapshot = validatedSnapshot(loaded, loadedRaw);
     }
 
@@ -88,7 +91,7 @@ public final class EvolutionRegistry implements SimpleSynchronousResourceReloadL
         }
     }
 
-    public static EvolutionRegistry forWorld(net.minecraft.world.World world) {
+    public static EvolutionRegistry forWorld(World world) {
         return world.isClient ? CLIENT : INSTANCE;
     }
 
@@ -124,7 +127,7 @@ public final class EvolutionRegistry implements SimpleSynchronousResourceReloadL
         if (formId == null) {
             return null;
         }
-        formId = net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonical(formId);
+        formId = FormIdMigration.canonical(formId);
         for (EvolutionRoute r : snapshot.routes.values()) {
             if (formId.equals(r.startForm)) {
                 return r;

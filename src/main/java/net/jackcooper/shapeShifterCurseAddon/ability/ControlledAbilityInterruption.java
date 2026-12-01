@@ -10,6 +10,10 @@ import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.ParasiticFruitAbility;
+import net.jackcooper.shapeShifterCurseAddon.power.MistFormAbilityPower;
+import net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower;
 
 /** Cancels live casting state before a queued release can execute. Repeated calls are harmless. */
 public final class ControlledAbilityInterruption {
@@ -34,7 +38,7 @@ public final class ControlledAbilityInterruption {
                 && !SscAddonActions.PLAY_DEAD_SKILL_ID.equals(c.skillId)).toList();
         SpellChannelManager.onFullyControlled(player);
         VortexChargeManager.cancel(player);
-        net.jackcooper.shapeShifterCurseAddon.ability.fruit.ParasiticFruitAbility.cancel(player);
+        ParasiticFruitAbility.cancel(player);
         SpiderMoonWeaverWebManager.cancel(player);
         SpiderMoonWeaverSwingManager.interruptControl(player);
         WaterSpearLeapManager.cancel(player);
@@ -54,9 +58,9 @@ public final class ControlledAbilityInterruption {
         FrostSpikeManager.interruptControl(player);
         AllaySPGroupHeal.interruptControl(player);
         for (var power : PowerHolderComponent.getPowers(player,
-                net.jackcooper.shapeShifterCurseAddon.power.MistFormAbilityPower.class)) power.interruptControl();
+                MistFormAbilityPower.class)) power.interruptControl();
         for (var power : PowerHolderComponent.getPowers(player,
-                net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower.class)) power.interruptControl();
+                TrueInvisibilityAbilityPower.class)) power.interruptControl();
         for (var cast : casts) {
             clearCastResources(player, cast.skillId);
             manager.interrupt(cast.castId, SkillCastManager.now(player));
@@ -75,7 +79,7 @@ public final class ControlledAbilityInterruption {
         }
         if (root.startsWith("ssc_addon:form_familiar_fox_")
                 && (root.endsWith("_blue_fire_ring") || root.endsWith("_blue_fire_ring_amulet"))) {
-            player.removeStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.BLUE_FIRE_RING);
+            player.removeStatusEffect(SscAddon.BLUE_FIRE_RING);
         }
     }
 }

@@ -34,6 +34,9 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.SlottedSpellRecipes;
 
 public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableScreenHandler> {
 
@@ -102,7 +105,7 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 					() -> selectTab(targetTab)));
 		}
 		this.addDrawableChild(ResearchTableTabs.tutorial(this.x,this.y,
-                net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient::replay));
+                SpellTutorialClient::replay));
 		this.searchField = this.addDrawableChild(new TextFieldWidget(this.textRenderer,
 				this.x + PANEL_X, this.y + 23, PANEL_W, 16, label("search")));
 		this.searchField.setMaxLength(64);
@@ -178,7 +181,7 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 			FormationKnowledgeComponent knowledge = FormationKnowledgeComponent.get(this.client.player);
 			if (this.tab == 2) {
 				for (Spell spell : SpellRegistry.all()) {
-					if (net.jackcooper.shapeShifterCurseAddon.spell.research.SlottedSpellRecipes.get(spell.getId().getPath()) != null && knowledge.hasSpell(spell.getId().getPath())) {
+					if (SlottedSpellRecipes.get(spell.getId().getPath()) != null && knowledge.hasSpell(spell.getId().getPath())) {
 						next.add(new Entry(spell.getId().getPath(), null, 0, spell));
 					}
 				}
@@ -383,8 +386,8 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-		com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-		com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
 		context.drawTexture(BACKGROUND, this.x, this.y, 0, 0, this.backgroundWidth, this.backgroundHeight, 312, 212);
 		if (this.tab == ResearchTableTabs.ANALYSIS) context.drawTexture(BACKGROUND, this.x + 144, this.y + 20, 138, 20, 4, 96, 312, 212);
 		for (Slot slot : this.handler.slots) {

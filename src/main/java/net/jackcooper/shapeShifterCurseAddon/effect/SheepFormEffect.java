@@ -4,6 +4,12 @@ import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
+import java.util.UUID;
+import net.minecraft.entity.attribute.AttributeContainer;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 
 /**
  * 变羊状态（召唤系法术「羊了个羊 Beep Sheep」，jackcooper，2026-09-29 用户定稿）：
@@ -23,15 +29,15 @@ import net.minecraft.entity.effect.StatusEffectCategory;
  */
 public class SheepFormEffect extends StatusEffect {
 	// 固定 UUID：攻击力归零（同 StunEffect 命名规范，供孤儿修正清理按 UUID 精确移除）
-	public static final java.util.UUID ATTACK_MODIFIER_UUID =
-			java.util.UUID.fromString("A51E7C2D-9B34-4F5E-8D6A-3C0B7E1F9A24");
+	public static final UUID ATTACK_MODIFIER_UUID =
+			UUID.fromString("A51E7C2D-9B34-4F5E-8D6A-3C0B7E1F9A24");
 
 	public SheepFormEffect() {
 		super(StatusEffectCategory.HARMFUL, 0xE8D8C0);
 		// 攻击伤害 -100%（变羊后无法造成任何攻击伤害；击退仍存在，符合「羊乱撞」的直觉）。
 		// 移速/血量上限不走 addAttributeModifier（需要动态系数与换血顺序控制），由 Handler 管理。
-		this.addAttributeModifier(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE,
-				ATTACK_MODIFIER_UUID.toString(), -1.0, net.minecraft.entity.attribute.EntityAttributeModifier.Operation.MULTIPLY_TOTAL);
+		this.addAttributeModifier(EntityAttributes.GENERIC_ATTACK_DAMAGE,
+				ATTACK_MODIFIER_UUID.toString(), -1.0, EntityAttributeModifier.Operation.MULTIPLY_TOTAL);
 	}
 
 	@Override
@@ -49,21 +55,21 @@ public class SheepFormEffect extends StatusEffect {
 		// 变羊期间随机咩叫（演出）：约每 6~9 秒一声，客户端听到的是服务端广播的实体音
 		if (!entity.getWorld().isClient && entity.age % 140 == 0 && entity.getRandom().nextFloat() < 0.5f) {
 			AddonSoundRange.play(entity.getWorld(), null, entity.getX(), entity.getY(), entity.getZ(),
-					net.minecraft.sound.SoundEvents.ENTITY_SHEEP_AMBIENT,
-					net.minecraft.sound.SoundCategory.NEUTRAL, 0.9f,
+					SoundEvents.ENTITY_SHEEP_AMBIENT,
+					SoundCategory.NEUTRAL, 0.9f,
 					0.9f + entity.getRandom().nextFloat() * 0.2f);
 		}
 	}
 
 	@Override
-	public void onApplied(LivingEntity entity, net.minecraft.entity.attribute.AttributeContainer attributes, int amplifier) {
+	public void onApplied(LivingEntity entity, AttributeContainer attributes, int amplifier) {
 		super.onApplied(entity, attributes, amplifier);
 		if (entity.getWorld().isClient) return;
 		SheepFormRestoreHandler.onSheepStart(entity);
 	}
 
 	@Override
-	public void onRemoved(LivingEntity entity, net.minecraft.entity.attribute.AttributeContainer attributes, int amplifier) {
+	public void onRemoved(LivingEntity entity, AttributeContainer attributes, int amplifier) {
 		super.onRemoved(entity, attributes, amplifier);
 		if (entity.getWorld().isClient) return;
 		SheepFormRestoreHandler.onSheepEnd(entity);

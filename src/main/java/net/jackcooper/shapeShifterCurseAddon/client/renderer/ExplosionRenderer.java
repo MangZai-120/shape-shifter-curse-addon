@@ -23,6 +23,15 @@ import org.joml.Matrix4f;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.SpellcastClient;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.network.PacketByteBuf;
 
 /**
  * 爆裂魔法世界视觉渲染器（jackcooper，2026-09-22）：
@@ -104,7 +113,7 @@ public final class ExplosionRenderer {
 		final ExplosionEffects effects = new ExplosionEffects();
 		View(Vec3d center, int elapsed, boolean detonated) { this.center = center; this.elapsed = elapsed; this.detonated = detonated; }
 		float realAge(float delta) { return elapsed + Math.max(0, world.getTime() - receivedAt) + delta; }
-		float age(float delta) { return (float)net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.Timing.logical(
+		float age(float delta) { return (float)FormSpellStyle.Timing.logical(
                 realAge(delta),originalPre,preparation); }
 		/** 生效核心半径：包值优先，无包值（旧版本包/异常）回退 ExplosionRules.coreRadius()。 */
 		double coreRadius() { return coreRadius > 0 ? coreRadius : ExplosionRules.coreRadius(); }
@@ -121,7 +130,7 @@ public final class ExplosionRenderer {
 		View view=SEQUENCES.get(id);if(view!=null)view.effects.interrupt(view.center,false);
 	}
 
-	private static Map<UUID, View> readSequences(net.minecraft.network.PacketByteBuf buf) {
+	private static Map<UUID, View> readSequences(PacketByteBuf buf) {
 			int count = buf.readVarInt();
 			Map<UUID, View> parsed = new HashMap<>();
 			for (int i = 0; i < count; i++) {
@@ -154,10 +163,10 @@ public final class ExplosionRenderer {
 				applySnapshot(parsed, world.getTime());
 			});
 		});
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
+		ClientPlayConnectionEvents.DISCONNECT
 				.register((handler, client) -> { clearSequences(); world = null; });
 		WorldRenderEventsHolder.register();
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.world != world) { clearSequences(); world = client.world; }
 			if (world == null) return;
 			if(!RANGE_SUPPRESSED.isEmpty())RANGE_SUPPRESSED.values().removeIf(until->world.getTime()>until);
@@ -203,7 +212,7 @@ public final class ExplosionRenderer {
 	/** 在世界渲染末阶段绘制；保留深度测试使法阵/光柱/球被地形与实体正常遮挡。 */
 	private static final class WorldRenderEventsHolder {
 		static void register() {
-			net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST
+			WorldRenderEvents.LAST
 					.register(ExplosionRenderer::render);
 		}
 	}
@@ -211,7 +220,7 @@ public final class ExplosionRenderer {
 	private static void render(WorldRenderContext context) {
 		if (context.world() == null) return;
 		Vec3d camera = context.camera().getPos();
-		Vec3d selected = net.jackcooper.shapeShifterCurseAddon.client.SpellcastClient.targetSelectionPreview(context.tickDelta());
+		Vec3d selected = SpellcastClient.targetSelectionPreview(context.tickDelta());
 		// 常态早退：无目标指针、无施法者法阵、无爆炸序列时不动渲染状态机，
 		// 直接 return（省 BUFFER.begin + 7 次 RenderSystem 切换 + 空绘制）。
 		boolean anyCaster = false;
@@ -249,7 +258,7 @@ public final class ExplosionRenderer {
 			matrices.pop();
 		}
 		if (world == context.world()) for (View view : SEQUENCES.values()) {
-			var listener = net.minecraft.client.MinecraftClient.getInstance().player;
+			var listener = MinecraftClient.getInstance().player;
 			if (listener == null || !ExplosionRules.visualsInRange(listener.squaredDistanceTo(view.center))) continue;
 			float age = view.age(context.tickDelta());
 			var matrices = context.matrixStack();
@@ -310,7 +319,7 @@ public final class ExplosionRenderer {
 	}
 
 	/** 落点法阵：2 格半径红紫双色，与玩家脚底共用统一图案。 */
-	private static void renderGroundCircle(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void renderGroundCircle(MatrixStack matrices,
 	                                       VertexConsumer vertices, float elapsed) {
 		float alpha = Math.min(1f, elapsed / 6f);
 		CastingCircleRenderer.drawGround(vertices, matrices, 2.0, 0.025,
@@ -318,7 +327,7 @@ public final class ExplosionRenderer {
 	}
 
 	/** 红色光柱：0.15 格直径 16 棱圆柱，从地面到当前渲染高度（爆前 0.3s 向下收缩归零）。 */
-	private static void renderBeam(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void renderBeam(MatrixStack matrices,
 	                               VertexConsumer vertices, float elapsed) {
 		double height = ExplosionRules.beamRenderHeight(elapsed);
 		if (height <= 0) return;
@@ -338,7 +347,7 @@ public final class ExplosionRenderer {
 	}
 
 	/** 光柱途中七层法阵（各层图案固定，光柱经过后出现，旋转方向交替）。 */
-	private static void renderLayerCircles(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void renderLayerCircles(MatrixStack matrices,
 	                                       VertexConsumer vertices, float elapsed) {
 		double height = ExplosionRules.beamHeight(elapsed);
 		for (int layer = 0; layer < ExplosionRules.CIRCLE_HEIGHTS.length; layer++) {
@@ -355,7 +364,7 @@ public final class ExplosionRenderer {
 	/** 终章（2026-09-22 用户定稿）：爆炸后七层法阵原地保持 0.7s，随后自最上层（36格）向下
 	 * 每隔 0.12s 启动一层，每层 0.5s 内快速加速上飞（0.2s 加速到末速）并线性淡出到消失；
 	 * 末速自上而下 16/14/12/10/7/5/3 格每秒。光柱与红白球在爆炸时已消散，不参与终章。 */
-	private static void renderFinale(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void renderFinale(MatrixStack matrices,
 	                                 VertexConsumer vertices, float sinceBlast, View view) {
 		if (sinceBlast < 0) return;
 		// 冲击波球（2026-09-22 用户需求）：爆炸瞬间白色半透明球从爆心 0 半径扩张到 64 格，
@@ -367,7 +376,7 @@ public final class ExplosionRenderer {
 					ExplosionRules.SHOCKWAVE_ALPHA * (1f - progress));
 		}
 		float frozenAge = view.suppressedAt < 0 ? ExplosionRules.EXPLODE_TICKS
-				: (float)net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.Timing.logical(view.suppressedAt, view.originalPre, view.preparation);
+				: (float)FormSpellStyle.Timing.logical(view.suppressedAt, view.originalPre, view.preparation);
 		double visibleHeight = ExplosionRules.beamHeight(frozenAge);
 		int highest = ExplosionRules.CIRCLE_HEIGHTS.length - 1;
 		while (highest >= 0 && visibleHeight < ExplosionRules.CIRCLE_HEIGHTS[highest]) highest--;
@@ -398,7 +407,7 @@ public final class ExplosionRenderer {
 	}
 
 	/** 冲击波球：白色单色球壳（12 纬度 × 24 经度条带），透明度随扩张递减。 */
-	private static void renderShockwaveSphere(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void renderShockwaveSphere(MatrixStack matrices,
 	                                          VertexConsumer vertices, double radius, float alpha) {
 		if (radius <= 0.05 || alpha <= 0f) return;
 		Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -413,7 +422,7 @@ public final class ExplosionRenderer {
 	}
 
 	/** 爆前红白球：从中心生长至 12 格（类领域壳的简化单壳，红白双色条带）。 */
-	private static void renderBall(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void renderBall(MatrixStack matrices,
 	                               VertexConsumer vertices, float elapsed) {
 		float since = elapsed - ExplosionRules.BALL_START_TICKS;
 		if (since <= 0) return;
@@ -436,10 +445,10 @@ public final class ExplosionRenderer {
 	// ---- 几何工具 ----
 
 	/** 参考图重绘：粗线圆环与嵌套星形，无文字和装饰符号；红晕与亮色线条分层绘制。 */
-	private static void drawMagicCircle(net.minecraft.client.util.math.MatrixStack matrices,
+	private static void drawMagicCircle(MatrixStack matrices,
 	                                    VertexConsumer vertices, double height, double radius,
 	                                    double rotation, float alpha, boolean ground,
-	                                    java.util.List<MagicCircleGeometry.Stroke> strokes) {
+	                                    List<MagicCircleGeometry.Stroke> strokes) {
 		CastingCircleRenderer.drawPattern(vertices, matrices, radius, height, rotation,
 				alpha * (ground ? 1 : 0.94f), strokes, MagicCircleGeometry.GLOW_COLOR);
 	}

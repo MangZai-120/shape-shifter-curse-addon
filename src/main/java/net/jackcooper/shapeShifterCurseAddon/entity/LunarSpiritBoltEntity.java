@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.effect.SpellPoison;
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -30,6 +32,9 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellDamageSource;
 
 /**
  * 月灵光弹（jackcooper，召唤系）：月灵远程攻击的曲线光弹——发射时朝目标方向
@@ -134,8 +139,8 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 
 		// 末地烛拖尾的参数和时间线同步一次，由客户端按原数量每 tick 生成。
 		if (this.getWorld() instanceof ServerWorld serverWorld) {
-			net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.touch(
-					this, getUuid(), net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Kind.LUNAR_BOLT_TRAIL,
+			ParametricVisuals.touch(
+					this, getUuid(), ParametricVisuals.Kind.LUNAR_BOLT_TRAIL,
 					null, getPos(), true, serverWorld.getTime() - age, 0, 0);
 		}
 	}
@@ -158,24 +163,24 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 			boolean damaged;
 			if (ownerPlayer != null) {
 				// 法术伤害专用类型；source 保持光弹本体（供 LunarSpiritTargetLink 区分玩家亲手攻击），attacker 归因主人
-				damaged = livingTarget.damage(net.jackcooper.shapeShifterCurseAddon.spell.SpellDamageSource
+				damaged = livingTarget.damage(SpellDamageSource
 						.of(this.getDamageSources(), this, ownerPlayer), damage);
 			} else {
-				damaged = livingTarget.damage(net.jackcooper.shapeShifterCurseAddon.spell.SpellDamageSource
+				damaged = livingTarget.damage(SpellDamageSource
 						.of(this.getDamageSources()), damage);
 			}
 			// 变体 debuff：粉=点燃 3s / 蓝=缓速 I 3s / 绿=中毒 I 3s
 			if (variant == 0) {
 				SscIgnitedEntityAccessor.setSpellFire(livingTarget, 60, ownerPlayer);
 			} else if (variant == 1) {
-				livingTarget.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-						net.minecraft.entity.effect.StatusEffects.SLOWNESS, 60, 0));
+				livingTarget.addStatusEffect(fromAbility(new StatusEffectInstance(
+						StatusEffects.SLOWNESS, 60, 0)));
 			} else {
 				livingTarget.addStatusEffect(SpellPoison.fromCaster(new StatusEffectInstance(StatusEffects.POISON, 60, 0), ownerPlayer));
 			}
 			AddonSoundRange.play(this.getWorld(), null, target.getX(), target.getY(), target.getZ(),
 					SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.7f, 1.6f);
-            if (damaged) net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(this, livingTarget);
+            if (damaged) SpellAnomalyHits.hit(this, livingTarget);
 		}
 	}
 
@@ -198,7 +203,7 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 
 	/** 归因链：光弹主人（月灵）的玩家主人。 */
 	private ServerPlayerEntity resolveOwnerPlayer() {
-        var snapshot = ((net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.ProjectileData)this).ssca$anomaly();
+        var snapshot = ((SpellAnomalyHits.ProjectileData)this).ssca$anomaly();
         if (snapshot != null && this.getWorld() instanceof ServerWorld world) {
             var acceptedOwner = world.getEntity(snapshot.casterUUID());
             return acceptedOwner instanceof ServerPlayerEntity player ? player : null;

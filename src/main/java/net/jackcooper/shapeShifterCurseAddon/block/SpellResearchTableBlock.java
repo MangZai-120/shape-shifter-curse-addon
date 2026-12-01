@@ -27,6 +27,9 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.WorldRuneState;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.util.ItemScatterer;
 
 /**
  * 法术研究台（jackcooper）。右键打开双页签界面：
@@ -71,12 +74,12 @@ public class SpellResearchTableBlock extends BlockWithEntity {
 	}
 
 	@Override
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, net.minecraft.block.ShapeContext context) {
+	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		return SHAPES.getOrDefault(state.get(FACING), SHAPE_NORTH);
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, net.minecraft.block.ShapeContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		return SHAPES.getOrDefault(state.get(FACING), SHAPE_NORTH);
 	}
 
@@ -119,7 +122,7 @@ public class SpellResearchTableBlock extends BlockWithEntity {
 		if (world.isClient || !type.equals(RegAddonBlockEntities.SPELL_RESEARCH_TABLE_BE)) return null;
 		return (serverWorld, pos, blockState, entity) -> {
 					if (entity instanceof SpellResearchTableBlockEntity table && (!table.getStack(SpellResearchTableBlockEntity.SLOT_ANALYSIS).isEmpty() || table.getAnalysisTicks() > 0))
-						table.advanceAnalysis(net.jackcooper.shapeShifterCurseAddon.spell.research.WorldRuneState.get(serverWorld.getServer()));
+						table.advanceAnalysis(WorldRuneState.get(serverWorld.getServer()));
 				};
 	}
 
@@ -128,7 +131,7 @@ public class SpellResearchTableBlock extends BlockWithEntity {
 		if (!state.isOf(newState.getBlock())) {
 			BlockEntity be = world.getBlockEntity(pos);
 			if (be instanceof SpellResearchTableBlockEntity table) {
-				net.minecraft.util.ItemScatterer.spawn(world, pos, table.getItems());
+				ItemScatterer.spawn(world, pos, table.getItems());
 				world.updateComparators(pos, this);
 			}
 			super.onStateReplaced(state, world, pos, newState, moved);

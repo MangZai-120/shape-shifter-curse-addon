@@ -20,6 +20,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.item.Items;
 
 public class SnowballLauncherItem extends Item {
 	public static final int MAX_AMMO = 20;
@@ -82,7 +83,7 @@ public class SnowballLauncherItem extends Item {
 
 		if (!world.isClient) {
 			SnowballEntity snowball = new SnowballEntity(world, entity);
-			snowball.setItem(new ItemStack(net.minecraft.item.Items.SNOWBALL));
+			snowball.setItem(new ItemStack(Items.SNOWBALL));
 			// 2.25F velocity
 			snowball.setVelocity(entity, entity.getPitch(), entity.getYaw(), 0.0F, 2.25F, 1.0F);
 			world.spawnEntity(snowball);

@@ -18,6 +18,16 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.EnergyBottlerRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.EnergyStorageTankRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.PocketPortalRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.PotionStorageBoxRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.EnergyBottlerScreen;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.InfusionAltarScreen;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.PotionStorageBoxScreen;
+import net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceBlocks;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.item.ItemStack;
 
 /**
  * SSCA 附属方块注册（jackcooper 署名）。
@@ -113,7 +123,7 @@ public final class RegAddonBlocks {
 					.nonOpaque());
 
 	public static void init() {
-		net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceBlocks.init();
+		PocketSpaceBlocks.init();
 		register("web_membrane", WEB_MEMBRANE);
 		// 燃烧快、蔓延强（蛛丝易燃；数值对齐草 / 树叶级别）
 		FlammableBlockRegistry.getDefaultInstance().add(WEB_MEMBRANE, 60, 100);
@@ -131,7 +141,7 @@ public final class RegAddonBlocks {
 			Registry.register(Registries.BLOCK, glintId, CREATIVE_ENERGY_TANK);
 			Registry.register(Registries.ITEM, glintId, new BlockItem(CREATIVE_ENERGY_TANK, new Item.Settings()) {
 				@Override
-				public boolean hasGlint(net.minecraft.item.ItemStack stack) {
+				public boolean hasGlint(ItemStack stack) {
 					return true; // 附魔光效：创造物品标识
 				}
 			});
@@ -156,23 +166,23 @@ public final class RegAddonBlocks {
 		// 贴图含大量真半透明像素（约 40%），用 translucent 层才能正确渲染 alpha 渐变；cutout 会把半透明二值化导致大片「不显示」
 		BlockRenderLayerMap.INSTANCE.putBlock(WEB_MEMBRANE, RenderLayer.getTranslucent());
 		// 能量储罐无级液面 BER（玻璃内随网络能量比例升降的半透明液体盒）
-		net.jackcooper.shapeShifterCurseAddon.client.renderer.EnergyStorageTankRenderer.register();
+		EnergyStorageTankRenderer.register();
 		// 能量装瓶器动态瓶子 BER（类炼药台：按槽位动态显示空瓶/能量瓶）
-		net.jackcooper.shapeShifterCurseAddon.client.renderer.EnergyBottlerRenderer.register();
+		EnergyBottlerRenderer.register();
 		// 储药柜动态药水瓶 BER（8 槽装填后在柜内对应位置显示 3D 能量瓶）
-		net.jackcooper.shapeShifterCurseAddon.client.renderer.PotionStorageBoxRenderer.register();
+		PotionStorageBoxRenderer.register();
 		// 口袋空间墙壁完全不可见，不注册墙面渲染器；传送台仍正常渲染。
-		net.jackcooper.shapeShifterCurseAddon.client.renderer.PocketPortalRenderer.register();
+		PocketPortalRenderer.register();
 		// 能量系统容器界面注册（汲取器/储罐无 GUI，右键走动作栏）
-		net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+		HandledScreens.register(
 				RegAddonBlockEntities.ENERGY_BOTTLER_SH,
-				net.jackcooper.shapeShifterCurseAddon.client.screen.EnergyBottlerScreen::new);
-		net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+				EnergyBottlerScreen::new);
+		HandledScreens.register(
 				RegAddonBlockEntities.POTION_STORAGE_BOX_SH,
-				net.jackcooper.shapeShifterCurseAddon.client.screen.PotionStorageBoxScreen::new);
-		net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+				PotionStorageBoxScreen::new);
+		HandledScreens.register(
 				RegAddonBlockEntities.INFUSION_ALTAR_SH,
-				net.jackcooper.shapeShifterCurseAddon.client.screen.InfusionAltarScreen::new);
+				InfusionAltarScreen::new);
 	}
 
 	private static void register(String path, Block block) {

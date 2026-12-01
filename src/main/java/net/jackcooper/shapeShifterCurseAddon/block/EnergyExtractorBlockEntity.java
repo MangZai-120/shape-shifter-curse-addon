@@ -39,7 +39,6 @@ public class EnergyExtractorBlockEntity extends BlockEntity implements EnergyNet
 
 	/** 所在网络成员缓存（事件驱动失效，避免每 tick 洪泛扫描）。 */
 	private EnergyNetwork.Cache networkCache;
-	private boolean networkDirty = true;
 
 	public EnergyExtractorBlockEntity(BlockPos pos, BlockState state) {
 		super(RegAddonBlockEntities.ENERGY_EXTRACTOR_BE, pos, state);
@@ -101,16 +100,15 @@ public class EnergyExtractorBlockEntity extends BlockEntity implements EnergyNet
 
 	@Override
 	public void markNetworkDirty() {
-		networkDirty = true;
+		networkCache = null;
 	}
 
 	/** 获取所在网络成员（缓存，脏时重建）。 */
 	public List<EnergyNetworkMember> getNetwork() {
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
-        if (networkDirty || members == null) {
+        if (members == null) {
             members = EnergyNetwork.collect(this.world, this.pos);
             networkCache = new EnergyNetwork.Cache(world, members);
-            networkDirty = false;
         }
         return members;
     }

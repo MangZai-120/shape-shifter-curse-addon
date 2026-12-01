@@ -3,11 +3,15 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectMap;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughPotions;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.attribute.AttributeContainer;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -24,6 +28,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.HashSet;
@@ -33,7 +38,9 @@ import java.util.Set;
 @Mixin(LivingEntity.class)
 abstract class BoughStoredEffectsMixin implements BoughStoredEffects {
     @Shadow private boolean effectsChanged;
+    @Shadow protected abstract void onStatusEffectUpgraded(StatusEffectInstance effect, boolean reapply, Entity source);
     @Unique private Set<StatusEffect> ssca$dormant;
+    @Unique private boolean ssca$hadStorageRules;
 
     @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;", remap = false))
     private HashMap<StatusEffect, StatusEffectInstance> ssca$observePlayerEffects(HashMap<StatusEffect, StatusEffectInstance> original) {
@@ -44,18 +51,39 @@ abstract class BoughStoredEffectsMixin implements BoughStoredEffects {
     // HUD, packets, milk, stacking and expiry all use the original active effect instances.
     @ModifyReturnValue(method = "hasStatusEffect", at = @At("RETURN"))
     private boolean ssca$activeForGameplay(boolean present, StatusEffect type) {
-        return present && !BoughPotions.dormant((LivingEntity)(Object)this, type);
+        if (!present || !((Object)this instanceof PlayerEntity player)) return present;
+        return !BoughPotions.dormant(player, player.getActiveStatusEffects().get(type));
     }
 
     @ModifyReturnValue(method = "getStatusEffect", at = @At("RETURN"))
     private StatusEffectInstance ssca$activeInstance(StatusEffectInstance instance, StatusEffect type) {
-        return instance != null && BoughPotions.dormant((LivingEntity)(Object)this, type) ? null : instance;
+        return BoughPotions.dormant((LivingEntity)(Object)this, instance) ? null : instance;
+    }
+
+    // A saved effect or a forced replacement can already contain weaker hidden doses.
+    @ModifyVariable(method = {"addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z",
+            "setStatusEffect"}, at = @At("HEAD"), argsOnly = true)
+    private StatusEffectInstance ssca$orderIncomingChain(StatusEffectInstance effect) {
+        if (((BoughEffectInstanceAccessor)(Object)effect).ssca$hiddenEffect() != null
+                && BoughPotions.canStore((LivingEntity)(Object)this, effect.getEffectType())) {
+            BoughEffectLayers.reconcile(effect, true);
+        }
+        return effect;
+    }
+
+    @WrapOperation(method = "addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/effect/StatusEffectInstance;upgrade(Lnet/minecraft/entity/effect/StatusEffectInstance;)Z"))
+    private boolean ssca$mergeStoredDose(StatusEffectInstance active, StatusEffectInstance incoming, Operation<Boolean> original) {
+        if (BoughPotions.canStore((LivingEntity)(Object)this, incoming.getEffectType())) {
+            return BoughEffectLayers.upgrade(active, incoming);
+        }
+        return original.call(active, incoming);
     }
 
     @WrapWithCondition(method = {"onStatusEffectApplied", "onStatusEffectUpgraded"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/effect/StatusEffect;onApplied(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/entity/attribute/AttributeContainer;I)V"))
     private boolean ssca$apply(StatusEffect type, LivingEntity bearer, AttributeContainer attributes, int amplifier) {
-        if (!BoughPotions.dormant(bearer, type)) return true;
+        if (!BoughPotions.dormant(bearer, bearer.getActiveStatusEffects().get(type))) return true;
         if (ssca$dormant == null) ssca$dormant = new HashSet<>();
         ssca$dormant.add(type);
         return false;
@@ -80,12 +108,21 @@ abstract class BoughStoredEffectsMixin implements BoughStoredEffects {
         Set<StatusEffect> wanted = BoughStance.isBough(player) ? BoughPotions.familiarList(player) : null;
         // Reloads replace the immunity set. Use the original full reconciliation for
         // foreign effect maps whose changes cannot be observed.
-        if (active instanceof BoughEffectMap tracked && !tracked.needsReconciliation(wanted)) return;
-        if (wanted == null && (ssca$dormant == null || ssca$dormant.isEmpty())) return;
+        if (active instanceof BoughEffectMap tracked) {
+            if (!tracked.needsReconciliation(wanted)) return;
+        } else if (wanted == null && !ssca$hadStorageRules && (ssca$dormant == null || ssca$dormant.isEmpty())) {
+            return;
+        }
+        ssca$hadStorageRules = wanted != null;
         if (ssca$dormant != null) ssca$dormant.retainAll(active.keySet());
         for (StatusEffectInstance effect : active.values()) {
             StatusEffect type = effect.getEffectType();
-            if (wanted != null && wanted.contains(type)) {
+            boolean storedType = wanted != null && wanted.contains(type);
+            if (BoughEffectLayers.reconcile(effect, storedType)) {
+                onStatusEffectUpgraded(effect, true, null);
+                continue;
+            }
+            if (storedType && !BoughEffectLayers.isAbility(effect)) {
                 if (ssca$dormant == null) ssca$dormant = new HashSet<>();
                 if (ssca$dormant.add(type)) {
                     type.onRemoved(player, player.getAttributes(), effect.getAmplifier());

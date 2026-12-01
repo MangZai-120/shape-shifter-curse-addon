@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.GoldenSandstormErosionBrand;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -79,9 +78,7 @@ public final class GoldenSandstormPerks {
         return true;
     }
     private static boolean enabled(PlayerEntity player, Identifier id) {
-        if (player == null || !isSupported(FormUtils.getPlayerForm(player)) || !PowerTypeRegistry.contains(id)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(id));
-        return power != null && power.isActive();
+        return player != null && isSupported(FormUtils.getPlayerForm(player)) && PowerUtils.isActive(player, id);
     }
     private static Identifier addon(String path) { return new Identifier("ssc_addon", path); }
 }

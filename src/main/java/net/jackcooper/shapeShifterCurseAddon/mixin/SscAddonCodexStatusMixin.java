@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 
 /** 在幻形者之书的本能栏补充永久形态的进化线索，在外观栏记录已解锁的进化节点。 */
 @Mixin(CodexData.class)
@@ -48,7 +49,7 @@ public class SscAddonCodexStatusMixin {
         }
 
         // 根据当前形态选择对应的加点树；非进化形态不处理
-        var route = net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry.forWorld(player.getWorld())
+        var route = EvolutionRegistry.forWorld(player.getWorld())
                 .getRouteByStartForm(currentForm.getFormID());
         if (route == null) return;
         List<EvolutionNode> nodes = route.nodes;

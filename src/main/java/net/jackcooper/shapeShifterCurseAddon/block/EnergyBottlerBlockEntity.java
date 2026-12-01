@@ -32,7 +32,6 @@ import net.jackcooper.shapeShifterCurseAddon.screen.EnergyBottlerScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomPotions;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -66,7 +65,6 @@ public class EnergyBottlerBlockEntity extends BlockEntity
 
 	/** 相邻能量网络缓存（消费者：事件驱动失效，非每 tick 洪泛）。 */
 	private EnergyNetwork.Cache networkCache;
-	private boolean networkDirty = true;
 
 	/** 客户端槽位镜像（仅渲染用）：索引 0~5 对应输入 0~2 / 输出 0~2。 */
 	private final DefaultedList<ItemStack> clientItems = DefaultedList.ofSize(LINES * 2, ItemStack.EMPTY);
@@ -206,35 +204,18 @@ public class EnergyBottlerBlockEntity extends BlockEntity
 
 	@Override
 	public void markNetworkDirty() {
-		networkDirty = true;
+		networkCache = null;
 	}
 
 	/** 定位并缓存相邻能量网络（除正下方外任一面相邻的能量源，取其整个共享网络）。 */
 	public List<EnergyNetworkMember> getEnergyNetwork() {
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
-        if (networkDirty || members == null) {
-            members = findAdjacentNetwork();
+        if (members == null) {
+            members = EnergyNetwork.collectAdjacent(world, pos, Direction.DOWN);
             networkCache = new EnergyNetwork.Cache(world, members);
-            networkDirty = false;
         }
         return members;
     }
-
-	private List<EnergyNetworkMember> findAdjacentNetwork() {
-		if (world == null) {
-			return Collections.emptyList();
-		}
-		for (Direction dir : Direction.values()) {
-			if (dir == Direction.DOWN) {
-				continue; // 除正下方外任一面相邻
-			}
-			BlockEntity be = EnergyNetwork.getLoadedBlockEntity(world, pos.offset(dir));
-			if (be instanceof EnergyNetworkMember) {
-				return EnergyNetwork.collect(world, pos.offset(dir));
-			}
-		}
-		return Collections.emptyList();
-	}
 
 	// ==================== GUI 按钮回调（服务端） ====================
 
@@ -283,11 +264,7 @@ public class EnergyBottlerBlockEntity extends BlockEntity
 		Inventories.readNbt(nbt, items);
 		// 客户端 BE 数据包路径：刷新渲染镜像（服务端磁盘加载读到也无妨，会被快照同步覆盖）
 		clientItems.clear();
-		DefaultedList<ItemStack> mirror = DefaultedList.ofSize(LINES * 2, ItemStack.EMPTY);
-		Inventories.readNbt(nbt, mirror);
-		for (int i = 0; i < LINES * 2 && i < mirror.size(); i++) {
-			clientItems.set(i, mirror.get(i));
-		}
+		Inventories.readNbt(nbt, clientItems);
 		int[] p = nbt.getIntArray("Progress");
 		for (int i = 0; i < LINES; i++) {
 			progress[i] = i < p.length ? p[i] : 0;

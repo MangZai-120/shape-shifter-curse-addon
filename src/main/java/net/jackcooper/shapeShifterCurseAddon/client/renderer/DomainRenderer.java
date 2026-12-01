@@ -21,6 +21,8 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.client.DomainSound;
+import net.minecraft.entity.Entity;
 
 @Environment(EnvType.CLIENT)
 public final class DomainRenderer {
@@ -45,7 +47,7 @@ public final class DomainRenderer {
 	private DomainRenderer() {}
 
 	public static void register() {
-		net.jackcooper.shapeShifterCurseAddon.client.DomainSound.register();
+		DomainSound.register();
 		ClientPlayNetworking.registerGlobalReceiver(DomainManager.STATE, (client, handler, buf, sender) -> {
 			var dimension = buf.readIdentifier();
 			int count = buf.readVarInt();
@@ -208,7 +210,7 @@ public final class DomainRenderer {
 		return false;
 	}
 
-	public static boolean blocksTargetingClient(net.minecraft.entity.Entity target) {
+	public static boolean blocksTargetingClient(Entity target) {
 		var player = MinecraftClient.getInstance().player;
 		return player != null && target != null && target != player
 				&& blocksCrossBoundaryClient(player.getPos(), target.getPos());

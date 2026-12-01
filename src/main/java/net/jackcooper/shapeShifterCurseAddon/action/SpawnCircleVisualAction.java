@@ -11,12 +11,14 @@ import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.additional_power.SpawnParticlesInCircleAction;
 
 import java.util.function.Predicate;
+import io.github.apace100.apoli.power.factory.action.ActionFactory;
+import net.minecraft.util.Identifier;
 
 /** Parametric circles are opt-in for SSCA data; SSC and third-party actions remain untouched. */
 public final class SpawnCircleVisualAction {
-    public static io.github.apace100.apoli.power.factory.action.ActionFactory<Entity> getFactory() {
-        return new io.github.apace100.apoli.power.factory.action.ActionFactory<>(
-                new net.minecraft.util.Identifier("ssc_addon", "spawn_particles_in_circle"),
+    public static ActionFactory<Entity> getFactory() {
+        return new ActionFactory<>(
+                new Identifier("ssc_addon", "spawn_particles_in_circle"),
                 SpawnParticlesInCircleAction.getFactory().getSerializableData(), SpawnCircleVisualAction::action);
     }
     public static void action(SerializableData.Instance data, Entity actor) {

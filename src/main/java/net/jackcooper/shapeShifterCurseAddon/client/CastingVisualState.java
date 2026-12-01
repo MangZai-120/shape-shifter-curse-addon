@@ -15,6 +15,18 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Collection;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.particle.OwnedDecoration;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.CastingCircleRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance;
+import net.jackcooper.shapeShifterCurseAddon.spell.ExplosionRules;
+import net.minecraft.client.particle.EndRodParticle;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * 施法视觉状态客户端镜像（jackcooper）：接收服务端 {@code spell_cast_visual} S2C 包，
@@ -37,12 +49,12 @@ public final class CastingVisualState {
 	/** 施法视觉条目：receivedAt 用客户端世界时间（连续不回退，dimension 无关）。 */
 	private static final Map<UUID, Entry> ACTIVE = new HashMap<>();
 	private static final Map<UUID,Cancellation> CANCELLATIONS=new HashMap<>();
-	public record Cancellation(net.minecraft.util.math.Vec3d position,int color,long started) {}
-	public record Suppression(net.minecraft.util.Identifier dimension,UUID caster,net.minecraft.util.math.Vec3d position,int color,UUID explosionSequence) {}
-	public static java.util.Collection<Cancellation> cancellations(){return CANCELLATIONS.values();}
-	public static Suppression readSuppression(net.minecraft.network.PacketByteBuf buf) {
+	public record Cancellation(Vec3d position,int color,long started) {}
+	public record Suppression(Identifier dimension,UUID caster,Vec3d position,int color,UUID explosionSequence) {}
+	public static Collection<Cancellation> cancellations(){return CANCELLATIONS.values();}
+	public static Suppression readSuppression(PacketByteBuf buf) {
 		var dimension=buf.readIdentifier();var caster=buf.readUuid();
-		var position=new net.minecraft.util.math.Vec3d(buf.readDouble(),buf.readDouble(),buf.readDouble());
+		var position=new Vec3d(buf.readDouble(),buf.readDouble(),buf.readDouble());
 		int color=buf.readInt();return new Suppression(dimension,caster,position,color,buf.readBoolean()?buf.readUuid():null);
 	}
 	private static ClientWorld visualWorld;
@@ -67,8 +79,8 @@ public final class CastingVisualState {
 	}
 
 	public static void register() {
-		net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(
-				net.jackcooper.shapeShifterCurseAddon.client.renderer.CastingCircleRenderer::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(
+				CastingCircleRenderer::render);
 		ClientTickEvents.END_CLIENT_TICK.register(CastingVisualState::tick);
 		ClientPlayNetworking.registerGlobalReceiver(SpellChannelManager.SUPPRESSION,(client,handler,buf,sender)->{
 			Suppression failure=readSuppression(buf);
@@ -79,8 +91,8 @@ public final class CastingVisualState {
 				if(old!=null&&!old.explosion&&!old.deathFinale)
 					CANCELLATIONS.put(failure.caster(),new Cancellation(failure.position(),failure.color(),now));
 				if(failure.explosionSequence()!=null)
-					net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer.interruptForRange(failure.explosionSequence(),client.world,now);
-				net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance.stopFor(failure.caster());
+					ExplosionRenderer.interruptForRange(failure.explosionSequence(),client.world,now);
+				SpellChargeSoundInstance.stopFor(failure.caster());
 				ExplosionEffects.playSuppressionCues(failure.position());
 			});
 		});
@@ -91,8 +103,8 @@ public final class CastingVisualState {
 			int schoolColor = active ? buf.readInt() : 0;
 			int rarityColor = active ? buf.readInt() : 0;
 			var spellId = active ? buf.readIdentifier() : null;
-			boolean explosion = spellId != null && spellId.equals(new net.minecraft.util.Identifier("ssc_addon", "explosion"));
-			boolean deathFinale = spellId != null && spellId.equals(new net.minecraft.util.Identifier("ssc_addon", "death_finale"));
+			boolean explosion = spellId != null && spellId.equals(new Identifier("ssc_addon", "explosion"));
+			boolean deathFinale = spellId != null && spellId.equals(new Identifier("ssc_addon", "death_finale"));
 			client.execute(() -> {
 				checkWorld(client);
 				if (client.world == null) return;
@@ -139,13 +151,13 @@ public final class CastingVisualState {
 		if (client.world == null) return;
 		long now = client.world.getTime();
 		ACTIVE.values().removeIf(entry -> now > entry.expiresAt);
-		if(!CANCELLATIONS.isEmpty())CANCELLATIONS.values().removeIf(entry->now-entry.started()>net.jackcooper.shapeShifterCurseAddon.spell.ExplosionRules.AFTER_GLOW_TICKS);
+		if(!CANCELLATIONS.isEmpty())CANCELLATIONS.values().removeIf(entry->now-entry.started()>ExplosionRules.AFTER_GLOW_TICKS);
 		if (now % 2 != 0) return;
 		for (var player : client.world.getPlayers()) {
 			Entry entry = ACTIVE.get(player.getUuid());
 			if (entry == null || !entry.active || !entry.armPose || !player.isAlive()
 					|| player.isSpectator() || player.isInvisible()) continue;
-			if (net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer.isCharging(player.getUuid())) continue;
+			if (DomainRenderer.isCharging(player.getUuid())) continue;
 			if (client.getCameraEntity() == null || player.squaredDistanceTo(client.getCameraEntity()) > 32 * 32) continue;
 			var random = client.world.random;
 			for (int count = 0; count < 2; count++) {
@@ -154,12 +166,12 @@ public final class CastingVisualState {
 						player.getY() + player.getHeight() + 0.12 + random.nextDouble() * 0.12,
 						player.getZ() + (random.nextDouble() - 0.5) * 0.65, 0, 0.04, 0);
 				if (particle == null) continue;
-				if (particle instanceof net.jackcooper.shapeShifterCurseAddon.client.particle.OwnedDecoration decoration) {
+				if (particle instanceof OwnedDecoration decoration) {
 					decoration.ssca$setDecorationOwner(player.getUuid());
 				}
 				particle.setColor(((entry.schoolColor >> 16) & 255) / 255F,
 						((entry.schoolColor >> 8) & 255) / 255F, (entry.schoolColor & 255) / 255F);
-				if (particle instanceof net.minecraft.client.particle.EndRodParticle endRod) {
+				if (particle instanceof EndRodParticle endRod) {
 					endRod.setTargetColor(entry.schoolColor);
 				}
 				particle.setVelocity(0, 0.035 + random.nextDouble() * 0.02, 0);

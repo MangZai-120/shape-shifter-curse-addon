@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.slf4j.LoggerFactory;
 
 /**
  * SSCA 饰品 IO「空壳 Curios」降级守卫（jackcooper）。
@@ -40,7 +41,7 @@ public class AddonAccessoryIoFallbackMixin {
 		// 结果是「装在 Curios 槽的饰品全部不挂 power」（2026-10-23 实机 Bug）。
 		// 第三方注册的真实 IO 也不能因 SSC 自带的 CurioUtils 仍为空壳而被降级。
 		if (!AccessoryIoFallback.restoreTrinketsForStubCurios(curiosImplementationIsReal())) return;
-		org.slf4j.LoggerFactory.getLogger("ssc-addon").info(
+		LoggerFactory.getLogger("ssc-addon").info(
 				"[SSCA] Demoted stub curios Accessory IO back to trinkets (Kilt/Connector environment)");
 	}
 

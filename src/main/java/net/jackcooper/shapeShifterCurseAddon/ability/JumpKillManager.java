@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -17,7 +19,6 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -31,6 +32,16 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.RaycastContext;
 
 /**
  * 跳蛛「跳杀（Jump Kill）」主技能（sp_primary）—— 服务端状态机。
@@ -140,11 +151,11 @@ public final class JumpKillManager {
 				return;
 			}
 		}
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
+		if (!SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
 		if (STATES.containsKey(player.getUuid())) return; // 施法中不可重入
 		if (!SpiderSalticidaePerks.beginSkill(player, SKILL_ID, false)) return;
         State s = new State();
-        s.castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+        s.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 		s.chargeMax = SpiderSalticidaePerks.chargeTicks(player, BAL.i("charge_max", CHARGE_MAX));
 		s.killHealing = SpiderSalticidaePerks.killHealing(player);
 		s.strengthTicks = SpiderSalticidaePerks.strengthTicks(player);
@@ -177,7 +188,7 @@ public final class JumpKillManager {
 		LivingEntity lock = pickLockTarget(player, sw, scanDist);
 
 		s.phase = 1;
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.released(player, SKILL_ID, s.castId);
+        SkillCooldowns.released(player, SKILL_ID, s.castId);
 		s.leapTick = 0;
 		Vec3d look = player.getRotationVector().normalize();
 		s.lastDir = look;
@@ -260,7 +271,7 @@ public final class JumpKillManager {
 		SpiderSalticidaePerks.setSensing(player, false);
         State s = new State();
         State previous = STATES.get(player.getUuid());
-        if (previous != null) net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, previous.castId);
+        if (previous != null) SkillCooldowns.completed(player, SKILL_ID, previous.castId);
 		s.phase = 2;
 		STATES.put(player.getUuid(), s);
 		PlayerGravityLease.acquire(player, SKILL_ID);
@@ -284,7 +295,7 @@ public final class JumpKillManager {
 		double dist = player.getPos().distanceTo(anchor.pos);
 		// 断丝判定：撞墙卡住 / 连续多 tick 距离不缩短（外力过强拽不回来）/ 丝线被遮挡
 		if (s.leapTick > 3 && player.horizontalCollision) { snapSilk(player, sw, anchor); finishRecall(player, false); return; }
-		if (computeObscuration(player, bodyCenter(player), anchor.pos) > OBSCURE_BREAK_BLOCKS) {
+		if (SpiderSilk.isObstructed(player.getWorld(), bodyCenter(player), anchor.pos, OBSCURE_BREAK_BLOCKS)) {
 			snapSilk(player, sw, anchor); finishRecall(player, false); return;
 		}
 		if (anchor.lastDist >= 0) {
@@ -324,7 +335,7 @@ public final class JumpKillManager {
 			int segs = (int) (len / 2.0);
 			for (int i = 1; i <= segs; i++) {
 				Vec3d p = player.getPos().add(dir.multiply(i * 2.0));
-				sw.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT, p.x, p.y + 0.4, p.z, 1, 0, 0, 0, 0);
+				sw.spawnParticles(ParticleTypes.CRIT, p.x, p.y + 0.4, p.z, 1, 0, 0, 0, 0);
 			}
 		}
 	}
@@ -334,7 +345,7 @@ public final class JumpKillManager {
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.BLOCK_WOOL_BREAK, SoundCategory.PLAYERS, 0.9f, 1.4f);
 		// owner 打标：仅本人第一人称避让，他人视角原样
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, net.minecraft.particle.ParticleTypes.CLOUD, player.getX(), player.getBodyY(0.5), player.getZ(),
+		DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getBodyY(0.5), player.getZ(),
 				10, 0.2, 0.2, 0.2, 0.02);
 	}
 
@@ -361,7 +372,7 @@ public final class JumpKillManager {
 
 	/** 可站立判定：方块外形轮廓非空（栏杆/栅栏/半砖/台阶/门等有碰撞面即算，空气/草丛不算）。 */
 	private static boolean isStandable(ServerPlayerEntity player, BlockPos pos) {
-		net.minecraft.block.BlockState state = player.getWorld().getBlockState(pos);
+		BlockState state = player.getWorld().getBlockState(pos);
 		return !state.getOutlineShape(player.getWorld(), pos).isEmpty();
 	}
 
@@ -402,11 +413,11 @@ public final class JumpKillManager {
 		boolean cryNow = s.chargeTick < chargeMax && s.chargeTick % interval == 0 && s.chargeTick > 0;
 		if (cryNow) {
 			float pitch = 0.6f + (float) ratio * 0.8f;
-			net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkManager
+			MancianimaMarkManager
 					.playSoundToPlayer(player, SoundEvents.ENTITY_SPIDER_AMBIENT, 0.5f, pitch);
 		}
 		if (justReachedMax) {
-			net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkManager
+			MancianimaMarkManager
 					.playSoundToPlayer(player, SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.6f);
 		}
 	}
@@ -467,7 +478,7 @@ public final class JumpKillManager {
 
 		// 跳跃拖尾：蛛丝微粒（owner 打标：仅本人第一人称避让）
 		if (s.leapTick % 2 == 0) {
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getBodyY(0.5), player.getZ(),
+			DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getBodyY(0.5), player.getZ(),
 					2, 0.1, 0.1, 0.1, 0.0);
 		}
 	}
@@ -480,15 +491,15 @@ public final class JumpKillManager {
 		boolean damaged = target.damage(src, NpcCombatEnhancements.scale(player, target, (float) BAL.d("damage", DAMAGE), "salticidae_primary_damage", 2.0));
 		State cast = STATES.get(player.getUuid());
 		if (damaged && cast != null) SpiderSalticidaePerks.rewardDirectHit(player, target, before - target.getHealth(), cast.killHealing, cast.strengthTicks);
-		boolean gland = net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.isWearingBy(player);
+		boolean gland = VenomGlandItem.isWearingBy(player);
 		int amp = BAL.i("poison_amplifier", POISON_AMPLIFIER) + (gland ? 1 : 0);
 		int baseDur = BAL.i("poison_duration", POISON_DURATION);
-		int dur = gland ? Math.round(baseDur * net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.DURATION_SCALE) : baseDur;
+		int dur = gland ? Math.round(baseDur * VenomGlandItem.DURATION_SCALE) : baseDur;
 		dur = NpcCombatEnhancements.duration(player, target, dur, "salticidae_primary_duration", 2.0);
-		target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON, dur, amp, false, true, true), player);
+		target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.POISON, dur, amp, false, true, true)), player);
 		int stunTicks = NpcCombatEnhancements.duration(player, target, BAL.i("stun_duration", STUN_DURATION), "salticidae_primary_duration", 2.0);
-		target.addStatusEffect(new StatusEffectInstance(SscAddon.STUN, stunTicks, 0, false, false, false), player);
-        if(damaged)net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink.onJumpHit(player,target);
+		target.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.STUN, stunTicks, 0, false, false, false)), player);
+        if(damaged)SpiderSpellLink.onJumpHit(player,target);
 		AddonSoundRange.play(sw, null, target.getX(), target.getY(), target.getZ(),
 				SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 1.0f, 0.9f);
 		AddonSoundRange.play(sw, null, target.getX(), target.getY(), target.getZ(),
@@ -509,8 +520,8 @@ public final class JumpKillManager {
 			SscAddonNetworking.syncJumpKillSilk(player, true, anchor.pos.x, anchor.pos.y, anchor.pos.z, RECALL_WINDOW);
 		}
 		// 扑中 = 成功 CD（cooldown），扑空 = 失败 CD（fail_cooldown）
-		if (hit) net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, finishing.castId);
-		else net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.failed(player, SKILL_ID, finishing.castId);
+		if (hit) SkillCooldowns.completed(player, SKILL_ID, finishing.castId);
+		else SkillCooldowns.failed(player, SKILL_ID, finishing.castId);
 		STATES.remove(player.getUuid());
 	}
 
@@ -519,7 +530,7 @@ public final class JumpKillManager {
 		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor == null) return;
 		boolean overstretch = player.getPos().distanceTo(anchor.pos) > SILK_MAX;
-		boolean obscured = computeObscuration(player, bodyCenter(player), anchor.pos) > OBSCURE_BREAK_BLOCKS;
+		boolean obscured = SpiderSilk.isObstructed(player.getWorld(), bodyCenter(player), anchor.pos, OBSCURE_BREAK_BLOCKS);
 		if (overstretch || obscured) {
 			if (player.getWorld() instanceof ServerWorld sw) snapSilk(player, sw, anchor);
 			ANCHORS.remove(player.getUuid());
@@ -527,31 +538,11 @@ public final class JumpKillManager {
 		}
 	}
 
-	/** 丝线遮挡量：沿丝线采样累计实心方块数（同月织蛛算法，两端各跳过 0.6 格防贴墙误断）。 */
-	private static double computeObscuration(ServerPlayerEntity player, Vec3d from, Vec3d to) {
-		double totalDist = from.distanceTo(to);
-		if (totalDist < 2.0) return 0.0;
-		int samples = MathHelper.ceil(totalDist * 2.0);
-		double obscured = 0.0;
-		Vec3d dir = to.subtract(from).normalize();
-		double skip = 0.6 / totalDist;
-		for (int i = 0; i < samples; i++) {
-			double t = (i + 0.5) / samples;
-			if (t < skip || t > 1.0 - skip) continue;
-			Vec3d p = from.add(dir.multiply(totalDist * t));
-			BlockPos bp = BlockPos.ofFloored(p);
-			if (player.getWorld().getBlockState(bp).isSolidBlock(player.getWorld(), bp)) {
-				obscured += 0.5;
-			}
-		}
-		return obscured;
-	}
-
 	/** 取消（死亡/丢形态/断线）：移除减速、恢复重力、清状态与锦点（带断丝特效），不进 CD。 */
 	public static void cancel(ServerPlayerEntity player) {
 		SpiderSalticidaePerks.setSensing(player, false);
 		State s = STATES.remove(player.getUuid());
-        if (s != null) net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, s.castId);
+        if (s != null) SkillCooldowns.cancelled(player, SKILL_ID, s.castId);
 		if (s != null) {
 			removeChargeSlow(player);
 			PlayerGravityLease.release(player, SKILL_ID);
@@ -614,10 +605,10 @@ public final class JumpKillManager {
 		Box box = player.getBoundingBox().expand(scanDist);
 		List<LivingEntity> all = sw.getEntitiesByClass(LivingEntity.class, box,
 				e -> e != player && e.isAlive() && !e.isSpectator()
-						&& !net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(player, e)
+						&& !DomainManager.blocksTargeting(player, e)
 						&& eye.distanceTo(bodyCenter(e)) <= scanDist
 						&& !WhitelistUtils.isProtected(player, e));
-		List<LivingEntity> visible = new java.util.ArrayList<>(all.size());
+		List<LivingEntity> visible = new ArrayList<>(all.size());
 		for (LivingEntity e : all) {
 			if (hasLineOfSight(player, e)) visible.add(e);
 		}
@@ -641,10 +632,10 @@ public final class JumpKillManager {
 	private static boolean hasLineOfSight(ServerPlayerEntity player, LivingEntity target) {
 		Vec3d from = player.getEyePos();
 		Vec3d to = bodyCenter(target);
-		net.minecraft.util.hit.BlockHitResult hit = player.getWorld().raycast(new net.minecraft.world.RaycastContext(
-				from, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
-				net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-		return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+		BlockHitResult hit = player.getWorld().raycast(new RaycastContext(
+				from, to, RaycastContext.ShapeType.COLLIDER,
+				RaycastContext.FluidHandling.NONE, player));
+		return hit.getType() == HitResult.Type.MISS;
 	}
 
 	private static LivingEntity resolve(ServerWorld sw, UUID uuid) {

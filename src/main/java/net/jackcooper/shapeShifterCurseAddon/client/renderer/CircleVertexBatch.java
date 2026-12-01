@@ -9,6 +9,8 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.nio.ByteBuffer;
+import net.fabricmc.loader.api.FabricLoader;
+import org.lwjgl.BufferUtils;
 
 /** 保留原顶点顺序与浮点运算，通过 Sodium 公开 API 一次提交完整线层；其它消费者沿用原路径。 */
 final class CircleVertexBatch {
@@ -24,7 +26,7 @@ final class CircleVertexBatch {
             if(buffer==null||buffer.capacity()<bytes) {
                 int capacity=1024;while(capacity<bytes)capacity*=2;
                 // 有上限的直接缓冲区交由 JVM 清理，不留下显式分配的原生内存。
-                buffer=org.lwjgl.BufferUtils.createByteBuffer(capacity);
+                buffer=BufferUtils.createByteBuffer(capacity);
             }
             return MemoryUtil.memAddress(buffer);
         }
@@ -54,7 +56,7 @@ final class CircleVertexBatch {
         static final Object FORMAT;
         static {
             MethodHandle find=null,push=null;Object format=null;
-            if(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium"))try {
+            if(FabricLoader.getInstance().isModLoaded("sodium"))try {
                 Class<?> writer=Class.forName("net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter");
                 Class<?> description=Class.forName("net.caffeinemc.mods.sodium.api.vertex.format.VertexFormatDescription");
                 var lookup=MethodHandles.publicLookup();

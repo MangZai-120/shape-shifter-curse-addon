@@ -30,6 +30,12 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
 
 /**
  * 月尘魔法·火球投射物（jackcooper）。结构与 {@link SpellFrostSpikeEntity} 同范式：
@@ -90,9 +96,9 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 	}
 
 	/** 本次施法实际耗蓝（命中返还类流派用；与经验赏金同模式跨 tick 存 NBT）。 */
-	private java.util.UUID refundCastId;
+	private UUID refundCastId;
 
-	public void setRefundCastId(java.util.UUID castId) {
+	public void setRefundCastId(UUID castId) {
 		this.refundCastId = castId;
 	}
 	/** 魔法等级（1-5）。 */
@@ -134,7 +140,7 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 
 		// 无重力匀速移动
 		Vec3d velocity = this.getVelocity();
-		boolean limited=((net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
+		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
         if(!limited)this.setPosition(this.getPos().add(velocity));
 
 		// 碰撞检测
@@ -162,8 +168,8 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 
 		// 服务端只公布弹道视觉状态；各客户端按同一时间线生成原密度拖尾。
 		if (this.getWorld() instanceof ServerWorld serverWorld) {
-			net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.touch(
-					this, getUuid(), net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Kind.FIRE_BOLT_TRAIL,
+			ParametricVisuals.touch(
+					this, getUuid(), ParametricVisuals.Kind.FIRE_BOLT_TRAIL,
 					null, getPos(), true, serverWorld.getTime() - age, 0, 0);
 		}
 	}
@@ -188,15 +194,15 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 		Entity target = entityHitResult.getEntity();
 		if (target instanceof LivingEntity livingTarget && !this.getWorld().isClient) {
 			// 公共命中结算（白名单豁免 → 法术伤害 → 经验补发 → 流派钩子）：见 SpellHitHelper
-			net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult hit =
-					net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.projectileHit(
+			SpellHitHelper.HitResult hit =
+					SpellHitHelper.projectileHit(
 							this, livingTarget, damage,
-							net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.FIRE, refundCastId, expBountyTen);
-			if (hit == net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult.HIT) {
-				net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink.directHit(this,livingTarget);
+							FormationElement.FIRE, refundCastId, expBountyTen);
+			if (hit == SpellHitHelper.HitResult.HIT) {
+				SpiderSpellLink.directHit(this,livingTarget);
 				expBountyTen = 0; // 经验已发放，清零防重复
 			}
-			if (hit == net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult.PROTECTED) {
+			if (hit == SpellHitHelper.HitResult.PROTECTED) {
 				return; // 白名单豁免：不点燃、不播音
 			}
 			// 点燃目标（伤害数值外的固定附加效果；时长由法术按等级写入）

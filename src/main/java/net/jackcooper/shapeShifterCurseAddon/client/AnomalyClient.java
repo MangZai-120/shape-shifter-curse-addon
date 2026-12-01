@@ -17,6 +17,7 @@ import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalySnapshot;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
+import java.util.Set;
 
 /** Read-only mirror for world badges and target HUDs. No rendering or combat decisions live here. */
 public final class AnomalyClient {
@@ -130,7 +131,7 @@ public final class AnomalyClient {
         var effects = state.effects().stream().filter(effect -> effect.ticks() > elapsed)
                 .map(effect -> new AnomalyEffects.EffectView(effect.id(), effect.ticks() - elapsed, effect.strength())).toList();
         view.projected = new AnomalySnapshot(state.maximum(), view.values(elapsed), remaining,
-                link == 0 ? "" : state.lastElement(), link, effects, full, full == 0 ? java.util.Set.of() : state.fullElements());
+                link == 0 ? "" : state.lastElement(), link, effects, full, full == 0 ? Set.of() : state.fullElements());
         view.projectedTick = ticks;
         return view.projected;
     }

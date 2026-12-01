@@ -14,12 +14,13 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
-import net.onixary.shapeShifterCurseFabric.player_form.IForm;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 
 import java.util.UUID;
 import java.util.function.Predicate;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer;
+import net.minecraft.entity.projectile.ProjectileUtil;
 
 /**
  * 客户端：契灵准星目标缓存。
@@ -49,7 +50,7 @@ public final class MancianimaCrosshairTracker {
 	private static void onTick(MinecraftClient mc) {
 		if (mc.player == null || mc.world == null) { currentTarget = null; return; }
 		PlayerEntity player = mc.player;
-		if (!isMancianima(player)) { currentTarget = null; return; }
+		if (!FormUtils.isForm(player, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA)) { currentTarget = null; return; }
 
 		// 性能：准星指向 + 位置都没变时跳过双 raycast（原每 tick 无条件重算）；
 		// 每 4t 强制刷新兜底（目标自己移动/死亡不会被视角检测捕获）
@@ -78,21 +79,14 @@ public final class MancianimaCrosshairTracker {
 		Box box = player.getBoundingBox().stretch(look.multiply(MAX_DIST)).expand(1.0);
 		// 过滤：跳过自身、玩家、已驯服宠物（与服务端默认白名单行为对齐）
 		Predicate<Entity> filter = e -> e != player && e.isAlive() && e instanceof LivingEntity
-				&& !net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer.blocksTargetingClient(e)
+				&& !DomainRenderer.blocksTargetingClient(e)
 				&& !(e instanceof PlayerEntity)
 				&& !(e instanceof TameableEntity tame && tame.getOwnerUuid() != null);
-		EntityHitResult hit = net.minecraft.entity.projectile.ProjectileUtil.raycast(player, eye, end, box, filter, maxDistSq);
+		EntityHitResult hit = ProjectileUtil.raycast(player, eye, end, box, filter, maxDistSq);
 		if (hit != null && hit.getType() == HitResult.Type.ENTITY) {
 			currentTarget = hit.getEntity().getUuid();
 		} else {
 			currentTarget = null;
 		}
-	}
-
-	private static boolean isMancianima(PlayerEntity player) {
-		try {
-			IForm form = player.getComponent(RegPlayerFormComponent.PLAYER_FORM).nowForm;
-			return form != null && FormIdentifiers.FAMILIAR_FOX_MANCIANIMA.equals(form.getFormID());
-		} catch (Exception e) { return false; }
 	}
 }

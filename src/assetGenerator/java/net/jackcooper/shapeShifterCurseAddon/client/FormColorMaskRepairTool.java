@@ -22,6 +22,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
 import javax.imageio.ImageIO;
+import java.util.Locale;
 
 /** Repairs packed RGBA channel data, without altering any source appearance texture. */
 public final class FormColorMaskRepairTool {
@@ -83,7 +84,7 @@ public final class FormColorMaskRepairTool {
         for (JsonElement element : geo.getAsJsonArray("bones")) {
             JsonObject bone = element.getAsJsonObject();
             if (!bone.has("cubes")) continue;
-            boolean eyeBone = bone.get("name").getAsString().toLowerCase(java.util.Locale.ROOT).contains("eye");
+            boolean eyeBone = bone.get("name").getAsString().toLowerCase(Locale.ROOT).contains("eye");
             for (JsonElement c : bone.getAsJsonArray("cubes")) {
                 JsonObject cube = c.getAsJsonObject();
                 if (!cube.has("uv")) continue;

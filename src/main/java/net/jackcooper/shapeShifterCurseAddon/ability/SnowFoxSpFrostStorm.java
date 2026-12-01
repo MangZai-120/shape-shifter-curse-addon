@@ -18,6 +18,10 @@ import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 
 /**
  * SP雪狐远程次要技能 - 冰风暴
@@ -38,8 +42,8 @@ public class SnowFoxSpFrostStorm {
     private static final int REGEN_LOCK_TICKS = 100; // 默认 5秒回能锁；balance regen_lock_ticks 可覆盖
 
     // 阶段 5：服务端权威快照读取
-    private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-            new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.snow_fox_sp_frost_storm");
+    private static final BalanceReader BAL =
+            new BalanceReader("abilities.snow_fox_sp_frost_storm");
     //未使用: private static final int COOLDOWN = 600;  30秒CD = 600tick（CD 已回归 power JSON 原生管理）
     
     private static final Identifier RESOURCE_ID = new Identifier("ssc_addon", "form_snow_fox_sp_resource");
@@ -65,12 +69,12 @@ public class SnowFoxSpFrostStorm {
         }
 
         // 消耗霜寒值（在蓄力开始时就消耗）
-        if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return false;
+        if (!SkillCooldowns.begin(player, SKILL_ID)) return false;
         changeResourceValue(player, -BAL.i("mana_cost", MANA_COST));
         // 设置回复冷却（默认5秒；balance regen_lock_ticks 可覆盖）
         setRegenCooldown(player, BAL.i("regen_lock_ticks", REGEN_LOCK_TICKS));
 
-        CHARGING_PLAYERS.put(player.getUuid(), new ChargingData(0, net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID)));
+        CHARGING_PLAYERS.put(player.getUuid(), new ChargingData(0, SkillCooldowns.currentCastId(player, SKILL_ID)));
         
         // 播放蓄力开始音效
         AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
@@ -85,7 +89,7 @@ public class SnowFoxSpFrostStorm {
     public static void cancelCharging(ServerPlayerEntity player) {
         ChargingData data = CHARGING_PLAYERS.remove(player.getUuid());
         if (data != null) {
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.failed(player, SKILL_ID, data.castId);
+            SkillCooldowns.failed(player, SKILL_ID, data.castId);
             // 播放打断音效
             AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BLOCK_BEACON_DEACTIVATE, SoundCategory.PLAYERS, 0.5f, 1.5f);
@@ -95,7 +99,7 @@ public class SnowFoxSpFrostStorm {
     /**
      * 玩家断线时清理所有状态，防止内存泄漏
      */
-    public static void clearPlayer(java.util.UUID uuid) {
+    public static void clearPlayer(UUID uuid) {
         CHARGING_PLAYERS.remove(uuid);
     }
 
@@ -124,7 +128,7 @@ public class SnowFoxSpFrostStorm {
         }
         
         // 检查是否被净化 - 如果有purified效果则取消蓄力
-        if (player.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.PURIFIED)) {
+        if (player.hasStatusEffect(SscAddon.PURIFIED)) {
             cancelCharging(player);
             return;
         }
@@ -139,7 +143,7 @@ public class SnowFoxSpFrostStorm {
             double x = pos.x + Math.cos(angle) * radius;
             double z = pos.z + Math.sin(angle) * radius;
             // 充能态每 tick 单发：只广播 64 格（原 512 格 ParticleUtils.spawnParticles），减少远处玩家高频网络包；充能主体特效不受影响
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(serverWorld, player,
+            DecorationParticles.forced(serverWorld, player,
                     ParticleTypes.SNOWFLAKE, x, pos.y + 1, z, 1, 0, 0.1, 0, 0, 64);
         }
         
@@ -154,8 +158,8 @@ public class SnowFoxSpFrostStorm {
      * 释放冰风暴
      */
     private static void releaseStorm(ServerPlayerEntity player, long castId) {
-        if (castId < 0 || net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID) != castId) return;
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.released(player, SKILL_ID, castId);
+        if (castId < 0 || SkillCooldowns.currentCastId(player, SKILL_ID) != castId) return;
+        SkillCooldowns.released(player, SKILL_ID, castId);
 
         // 计算准星位置（射线检测）
         Vec3d start = player.getEyePos();

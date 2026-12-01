@@ -22,6 +22,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.ItemScatterer;
 
 /**
  * 注魔台（jackcooper）。右键打开界面，往书槽放月尘魔法书 + 燃料槽放月尘粉/纯晶充法力，
@@ -97,7 +98,7 @@ public class InfusionAltarBlock extends BlockWithEntity {
 		if (!state.isOf(newState.getBlock())) {
 			BlockEntity be = world.getBlockEntity(pos);
 			if (be instanceof InfusionAltarBlockEntity altar) {
-				net.minecraft.util.ItemScatterer.spawn(world, pos, altar.getItems());
+				ItemScatterer.spawn(world, pos, altar.getItems());
 				world.updateComparators(pos, this);
 			}
 			super.onStateReplaced(state, world, pos, newState, moved);

@@ -17,6 +17,10 @@ import me.shedaniel.rei.api.common.entry.comparison.ItemComparatorRegistry;
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
+import me.shedaniel.rei.api.client.registry.screen.OverlayDecider;
+import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen;
+import net.minecraft.client.gui.screen.Screen;
 
 public class SSCA_REIPlugin implements REIClientPlugin {
     public Identifier getIdentifier() { return new Identifier("ssc_addon", "rei_plugin"); }
@@ -34,7 +38,7 @@ public class SSCA_REIPlugin implements REIClientPlugin {
     }
     @Override public void registerCategories(CategoryRegistry registry) {
         registry.add(new SscProcessingDisplay.Category());
-        registry.addWorkstations(SscProcessingDisplay.ID, EntryStacks.of(net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks.ENERGY_BOTTLER));
+        registry.addWorkstations(SscProcessingDisplay.ID, EntryStacks.of(RegAddonBlocks.ENERGY_BOTTLER));
     }
 	@Override
 	public void registerScreens(ScreenRegistry registry) {
@@ -42,15 +46,15 @@ public class SSCA_REIPlugin implements REIClientPlugin {
 		// 注册 OverlayDecider 对该屏幕返回 FAIL，REI 遍历 decider 时一票否决、不渲染 overlay
 		//（反编译核实：RoughlyEnoughItemsCoreClient._shouldReturn 遇任何非 PASS 即隐藏）。
 		// 对其它屏幕一律 PASS，行为不变。
-		registry.registerDecider(new me.shedaniel.rei.api.client.registry.screen.OverlayDecider() {
+		registry.registerDecider(new OverlayDecider() {
 			@Override
-			public <R extends net.minecraft.client.gui.screen.Screen> boolean isHandingScreen(Class<R> screen) {
-				return screen == net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen.class;
+			public <R extends Screen> boolean isHandingScreen(Class<R> screen) {
+				return screen == SlottedFormationScreen.class;
 			}
 
 			@Override
-			public <R extends net.minecraft.client.gui.screen.Screen> ActionResult shouldScreenBeOverlaid(R screen) {
-				return screen instanceof net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen
+			public <R extends Screen> ActionResult shouldScreenBeOverlaid(R screen) {
+				return screen instanceof SlottedFormationScreen
 						? ActionResult.FAIL : ActionResult.PASS;
 			}
 		});

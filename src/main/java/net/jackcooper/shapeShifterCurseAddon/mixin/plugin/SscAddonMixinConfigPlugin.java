@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.util.List;
 import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.compat.MixinSelection;
+import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryPriorityUtils;
 
 /**
  * 附属包 Mixin 条件加载 / 冲突自动让路插件（对应"mixin 冲突自动兼容"策略的 L3 层）。
@@ -61,8 +63,8 @@ public class SscAddonMixinConfigPlugin implements IMixinConfigPlugin {
                     && !loader.isModLoaded("sodium")
                     && getClass().getClassLoader().getResource(SODIUM_WRITER + ".class") == null;
         }
-        return net.jackcooper.shapeShifterCurseAddon.compat.MixinSelection.select(mixinClassName, mod -> FabricLoader.getInstance().isModLoaded(mod),
-                () -> net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryPriorityUtils.getHighestPriorityPlugin());
+        return MixinSelection.select(mixinClassName, mod -> FabricLoader.getInstance().isModLoaded(mod),
+                () -> AccessoryPriorityUtils.getHighestPriorityPlugin());
     }
 
     @Override

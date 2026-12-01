@@ -2,6 +2,9 @@ package net.jackcooper.shapeShifterCurseAddon.compat;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
 import net.minecraft.server.network.ServerPlayerEntity;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 
 /** Optional authentication bridge. No EasyAuth classes are loaded when the mod is absent. */
 public final class EasyAuthBalanceCompatibility {
@@ -18,13 +21,13 @@ public final class EasyAuthBalanceCompatibility {
     }
 
     private static final class Api {
-        private static final java.lang.invoke.MethodHandle AUTHENTICATED = resolve();
-        private static java.lang.invoke.MethodHandle resolve() {
+        private static final MethodHandle AUTHENTICATED = resolve();
+        private static MethodHandle resolve() {
             try {
                 var type = Class.forName("xyz.nikitacartes.easyauth.interfaces.PlayerAuth");
-                return java.lang.invoke.MethodHandles.publicLookup().findVirtual(type, "easyAuth$isAuthenticated",
-                        java.lang.invoke.MethodType.methodType(boolean.class))
-                        .asType(java.lang.invoke.MethodType.methodType(boolean.class, Object.class));
+                return MethodHandles.publicLookup().findVirtual(type, "easyAuth$isAuthenticated",
+                        MethodType.methodType(boolean.class))
+                        .asType(MethodType.methodType(boolean.class, Object.class));
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Unsupported EasyAuth PlayerAuth API", error);
             }

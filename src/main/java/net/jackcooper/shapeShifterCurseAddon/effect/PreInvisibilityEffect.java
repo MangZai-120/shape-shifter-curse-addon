@@ -17,6 +17,7 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 
 public class PreInvisibilityEffect extends StatusEffect {
 	public PreInvisibilityEffect() {
@@ -42,7 +43,7 @@ public class PreInvisibilityEffect extends StatusEffect {
 			ServerWorld serverWorld = (ServerWorld) entity.getWorld();
 
 			// 1. Spawn Black Particles
-			net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(serverWorld, ParticleTypes.SQUID_INK,
+			ParticleUtils.spawnParticles(serverWorld, ParticleTypes.SQUID_INK,
 					entity.getX(), entity.getY() + entity.getHeight() / 2.0, entity.getZ(),
 					20, 0.5, 0.5, 0.5, 0.1);
 

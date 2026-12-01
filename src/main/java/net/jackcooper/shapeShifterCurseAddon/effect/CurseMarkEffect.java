@@ -4,6 +4,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
 
 /**
  * 诅咒标记（jackcooper，诅咒系法术）：标记期间受到的所有伤害加深（每级 +10%，L1=+20% … L5=+60%）。
@@ -65,9 +67,9 @@ public class CurseMarkEffect extends StatusEffect {
 	@Override
 	public void applyUpdateEffect(LivingEntity entity, int amplifier) {
 		// 周期粒子：暗紫咒纹环绕（服务端撒，天然多人同步）
-		if (entity.getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld
+		if (entity.getWorld() instanceof ServerWorld serverWorld
 				&& entity.age % 20 == 0) {
-			serverWorld.spawnParticles(net.minecraft.particle.ParticleTypes.WITCH,
+			serverWorld.spawnParticles(ParticleTypes.WITCH,
 					entity.getX(), entity.getBodyY(0.5), entity.getZ(), 2, 0.3, 0.4, 0.3, 0.01);
 		}
 	}

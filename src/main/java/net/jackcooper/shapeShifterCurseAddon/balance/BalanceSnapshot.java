@@ -5,6 +5,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * balance 有效配置快照（制作流程 §5 的 BalanceSnapshot 组件，阶段 2）。
@@ -29,7 +34,7 @@ public final class BalanceSnapshot {
     private final int schemaVersion;
     private final Map<String, Map<String, Object>> values;   // scopeId -> paramId -> typed value
     private final String hash;
-    private java.util.Set<String> explicitPowerOverrides = java.util.Set.of();
+    private Set<String> explicitPowerOverrides = Set.of();
     public boolean overridesPower(String scope, String param) { return explicitPowerOverrides.contains(scope + "." + param); }
 
     private BalanceSnapshot(int schemaVersion, Map<String, Map<String, Object>> values, String hash) {
@@ -107,16 +112,16 @@ public final class BalanceSnapshot {
                 }
             }
         }
-        java.util.Set<String> explicit = new java.util.TreeSet<>();
+        Set<String> explicit = new TreeSet<>();
         Object snow = resolveNested(tree, "forms.snow_fox_sp");
         if (snow instanceof Map<?, ?> fields) {
-            for (String key : java.util.List.of("melee_speed_bonus", "ranged_speed_penalty"))
+            for (String key : List.of("melee_speed_bonus", "ranged_speed_penalty"))
                 if (fields.containsKey(key)) explicit.add("forms.snow_fox_sp." + key);
         }
         String hash = computeHash(schema, all);
         if (!explicit.isEmpty()) hash = sha256Hex(hash + explicit);
         var snapshot = new BalanceSnapshot(schema.schemaVersion(), all, hash);
-        snapshot.explicitPowerOverrides = java.util.Set.copyOf(explicit);
+        snapshot.explicitPowerOverrides = Set.copyOf(explicit);
         return snapshot;
     }
 
@@ -292,14 +297,14 @@ public final class BalanceSnapshot {
 
     private static String sha256Hex(String input) {
         try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(digest.length * 2);
             for (byte b : digest) {
                 hex.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
             }
             return hex.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 不可用", e);
         }
     }

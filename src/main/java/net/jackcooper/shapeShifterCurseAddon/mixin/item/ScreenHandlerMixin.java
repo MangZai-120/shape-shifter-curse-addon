@@ -30,6 +30,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem;
 
 @Mixin(ScreenHandler.class)
 public abstract class ScreenHandlerMixin {
@@ -150,8 +151,8 @@ public abstract class ScreenHandlerMixin {
 				return false;
 			}
 			maxStack = n;
-		} else if (cursor.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem) {
-			maxStack = net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem.getStackLimitFor(player);
+		} else if (cursor.getItem() instanceof WitherPotionItem) {
+			maxStack = WitherPotionItem.getStackLimitFor(player);
 			if (maxStack <= 1) {
 				return false;
 			}
@@ -199,8 +200,8 @@ public abstract class ScreenHandlerMixin {
 		if (PotionTestTubes.hasCustomStackLimit(stack)) {
 			return PotionTestTubes.stackLimit(stack, player);
 		}
-		if (stack.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem) {
-			return Math.max(net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem.getStackLimitFor(player), original.call(stack));
+		if (stack.getItem() instanceof WitherPotionItem) {
+			return Math.max(WitherPotionItem.getStackLimitFor(player), original.call(stack));
 		}
 		// 通用能量药水：与 GUI 槽位同源，按非水瓶限定 power 抬升
 		if (stack.getItem() instanceof UniversalEnergyPotionItem) {
@@ -255,8 +256,8 @@ public abstract class ScreenHandlerMixin {
 					.max()
 					.orElse(1));
 		}
-		if (stack.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem) {
-			return net.jackcooper.shapeShifterCurseAddon.item.WitherPotionItem.getStackLimitFor(player);
+		if (stack.getItem() instanceof WitherPotionItem) {
+			return WitherPotionItem.getStackLimitFor(player);
 		}
 		return -1;
 	}

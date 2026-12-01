@@ -1,7 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 
 /**
  * 增强法阵物品的 NBT 数据读写工具（jackcooper）。法阵 NBT：
@@ -17,6 +20,9 @@ import net.minecraft.nbt.NbtCompound;
  * 注魔台六芒星装入魔法书生效。</p>
  */
 public final class FormationData {
+	private static final BalanceReader BALANCE = new BalanceReader("systems.formation");
+	private static final BalanceReader EXTRA_BALANCE = new BalanceReader("systems.formation_extra");
+
 	public static final String NBT_ELEMENT = "Element";
 	public static final String NBT_LEVEL = "Level";
 	/** 通用系变体 NBT 键（仅 UNIVERSAL 系法阵有意义；缺省 = regen，兼容旧档）。 */
@@ -38,59 +44,24 @@ public final class FormationData {
 	public static final float MANA_COST_OTHER_ELEMENT_PER_LEVEL = MANA_COST_PER_LEVEL / 4f;
 	public static final float SPACE_RANGE_BONUS_PER_LEVEL = 0.06f;
 
-	// 平衡迁移（systems.formation）：双端从 balance 快照读取，物理客户端优先 clientSnapshot 镜像
-	// （tooltip/界面与服务端结算同源）；服务端/快照未就绪回退默认常量。
-	// 测试环境（纯 JavaExec）无 Fabric loader → 走服务端分支且快照为 null → 回退默认，与原行为一致。
-	private static double balF(String param, double def) {
-		boolean physicalClient = false;
-		try {
-			physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread();
-		} catch (Throwable ignored) {
-			// 无 Fabric 环境 → 按非客户端处理
-		}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return cs.getDouble("systems.formation", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : s.getDouble("systems.formation", param);
-	}
-
-	// 平衡迁移（systems.formation_extra）：通用法阵转化汇率双端从 balance 快照读取，
-	// 物理客户端优先 clientSnapshot 镜像；快照未初始化回退默认常量。与 balF 同构、仅 scope 不同。
-	private static double balX(String param, double def) {
-		boolean physicalClient = false;
-		try {
-			physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread();
-		} catch (Throwable ignored) {
-			// 无 Fabric 环境 → 按非客户端处理
-		}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return cs.getDouble("systems.formation_extra", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : s.getDouble("systems.formation_extra", param);
-	}
-
 	/** 当前生效的同系伤害加成/级（balance 可调）。 */
-	public static float damageBonusPerLevel() { return (float) balF("damage_bonus_per_level", DAMAGE_BONUS_PER_LEVEL); }
+	public static float damageBonusPerLevel() { return (float) BALANCE.d("damage_bonus_per_level", DAMAGE_BONUS_PER_LEVEL); }
 	/** 当前生效的对立系伤害惩罚/级（balance 可调）。 */
-	public static float damagePenaltyPerLevel() { return (float) balF("damage_penalty_per_level", DAMAGE_PENALTY_PER_LEVEL); }
+	public static float damagePenaltyPerLevel() { return (float) BALANCE.d("damage_penalty_per_level", DAMAGE_PENALTY_PER_LEVEL); }
 	/** 当前生效的同系冷却缩减/级（balance 可调）。 */
-	public static float cooldownReductionPerLevel() { return (float) balF("cooldown_reduction_per_level", COOLDOWN_REDUCTION_PER_LEVEL); }
+	public static float cooldownReductionPerLevel() { return (float) BALANCE.d("cooldown_reduction_per_level", COOLDOWN_REDUCTION_PER_LEVEL); }
 	/** 当前生效的对立系冷却惩罚/级（balance 可调）。 */
-	public static float cooldownPenaltyPerLevel() { return (float) balF("cooldown_penalty_per_level", COOLDOWN_PENALTY_PER_LEVEL); }
+	public static float cooldownPenaltyPerLevel() { return (float) BALANCE.d("cooldown_penalty_per_level", COOLDOWN_PENALTY_PER_LEVEL); }
 	/** 当前生效的同系/对立系耗蓝代价/级（balance 可调）。 */
-	public static float manaCostPerLevel() { return (float) balF("mana_cost_per_level", MANA_COST_PER_LEVEL); }
+	public static float manaCostPerLevel() { return (float) BALANCE.d("mana_cost_per_level", MANA_COST_PER_LEVEL); }
 	/** 当前生效的其它系耗蓝代价/级（派生 = 同系 1/4，基于读取值计算，不独立读取）。 */
 	public static float manaCostOtherElementPerLevel() { return manaCostPerLevel() / 4f; }
 	/** 当前生效的空间魔法距离加成/级（balance 可调）。 */
-	public static float spaceRangeBonusPerLevel() { return (float) balF("space_range_bonus_per_level", SPACE_RANGE_BONUS_PER_LEVEL); }
+	public static float spaceRangeBonusPerLevel() { return (float) BALANCE.d("space_range_bonus_per_level", SPACE_RANGE_BONUS_PER_LEVEL); }
 	/** 当前生效的经验法阵 exp 效率/级（balance 可调）。 */
-	public static float universalExpPerLevel() { return (float) balF("universal_exp_per_level", UNIVERSAL_EXP_PER_LEVEL); }
+	public static float universalExpPerLevel() { return (float) BALANCE.d("universal_exp_per_level", UNIVERSAL_EXP_PER_LEVEL); }
 	/** 当前生效的增能法阵法力上限基础比例（Lv1 起始值，balance 可调）。 */
-	public static float universalManaCapBase() { return (float) balF("universal_mana_cap_base", UNIVERSAL_MANA_CAP_BASE); }
+	public static float universalManaCapBase() { return (float) BALANCE.d("universal_mana_cap_base", UNIVERSAL_MANA_CAP_BASE); }
 
 	private FormationData() {
 	}
@@ -141,7 +112,7 @@ public final class FormationData {
 
 	/** 新建一个指定系别、等级、变体的法阵（variant 仅通用系合法，非法时归 regen）。 */
 	public static ItemStack create(FormationElement element, int level, String variant) {
-		ItemStack stack = new ItemStack(net.jackcooper.shapeShifterCurseAddon.SscAddon.FORMATION);
+		ItemStack stack = new ItemStack(SscAddon.FORMATION);
 		stack.getOrCreateNbt().putString(NBT_ELEMENT, element.id);
 		int lv = Math.max(1, Math.min(MAX_FORMATION_LEVEL, level == 0 ? 1 : level));
 		stack.getOrCreateNbt().putInt(NBT_LEVEL, lv);
@@ -279,9 +250,9 @@ public final class FormationData {
 	public static final double UNIVERSAL_BOOK_MANA_PER_SEC = 10.0;
 
 	/** 当前生效的通用法阵每秒形态能量消耗（balance 可调）。 */
-	public static double universalManaDrainPerSec() { return balX("universal_drain_per_sec", UNIVERSAL_MANA_DRAIN_PER_SEC); }
+	public static double universalManaDrainPerSec() { return EXTRA_BALANCE.d("universal_drain_per_sec", UNIVERSAL_MANA_DRAIN_PER_SEC); }
 	/** 当前生效的通用法阵每秒书法术值回复（balance 可调）。 */
-	public static double universalBookManaPerSec() { return balX("universal_restore_per_sec", UNIVERSAL_BOOK_MANA_PER_SEC); }
+	public static double universalBookManaPerSec() { return EXTRA_BALANCE.d("universal_restore_per_sec", UNIVERSAL_BOOK_MANA_PER_SEC); }
 	/** 通用法阵触发水位（书法术值占比）按等级插值：Lv1=20% … Lv5=100%。 */
 	public static double universalThreshold(int level) {
 		return 0.2 + 0.2 * (clampFormationLevel(level) - 1);

@@ -9,6 +9,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import org.lwjgl.glfw.GLFW;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 
 /**
  * 单个形态的「特殊键位」配置界面：
@@ -34,7 +35,7 @@ public class SscAddonKeybindConfigScreen extends Screen {
 	public SscAddonKeybindConfigScreen(Screen parent, String formPath) {
 		super(SscAddonSkillForms.displayName(formPath));
 		this.parent = parent;
-		this.formPath = net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonicalPath(formPath);
+		this.formPath = FormIdMigration.canonicalPath(formPath);
 	}
 
 	@Override

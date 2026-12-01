@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.CooldownPower;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
@@ -31,10 +32,7 @@ public final class FluorescentAxolotlPerks {
     }
 
     public static boolean hasWaterMagicEfficiency(PlayerEntity player) {
-        if (player == null || !isFluorescent(FormUtils.getPlayerForm(player))
-                || !PowerTypeRegistry.contains(WATER_MAGIC_ATTACK)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(WATER_MAGIC_ATTACK));
-        return power != null && power.isActive();
+        return player != null && isFluorescent(FormUtils.getPlayerForm(player)) && PowerUtils.isActive(player, WATER_MAGIC_ATTACK);
     }
 
     public static Identifier effectivePower(IForm form, Identifier power) {

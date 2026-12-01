@@ -31,6 +31,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Predicate;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 
 /**
  * SP悦灵单体治疗物品
@@ -44,8 +47,8 @@ public class AllayHealWandItem extends Item {
 	public static final double MAX_RANGE = 20.0;
 	public static final int MANA_COST = 12;
 
-	private static final Identifier MANA_RESOURCE_ID = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.ALLAY_MANA_RESOURCE;
-	private static final Identifier MANA_COOLDOWN_ID = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.ALLAY_MANA_COOLDOWN;
+	private static final Identifier MANA_RESOURCE_ID = FormIdentifiers.ALLAY_MANA_RESOURCE;
+	private static final Identifier MANA_COOLDOWN_ID = FormIdentifiers.ALLAY_MANA_COOLDOWN;
 
 	public AllayHealWandItem(Settings settings) {
 		super(settings);
@@ -165,7 +168,7 @@ public class AllayHealWandItem extends Item {
 				// 统一强化目标判定：受服务端白名单总开关控制
 				// - 开关关闭：仅作用于非怪物/非敌对生物
 				// - 开关开启：白名单空时仅治疗玩家/驯服宠物/owner-tag；非空时仅治疗白名单内对象
-				if (!net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.isBuffTarget(serverPlayer, target)) {
+				if (!WhitelistUtils.isBuffTarget(serverPlayer, target)) {
 					serverPlayer.sendMessage(Text.translatable("item.ssc_addon.allay_heal_wand.no_target").formatted(Formatting.RED), true);
 					return TypedActionResult.fail(stack);
 				}
@@ -191,7 +194,7 @@ public class AllayHealWandItem extends Item {
 
 					// Spawn heal particles
 					ServerWorld serverWorld = (ServerWorld) world;
-					net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(serverWorld, ParticleTypes.HEART,
+					ParticleUtils.spawnParticles(serverWorld, ParticleTypes.HEART,
 							target.getX(), target.getY() + target.getHeight() + 0.5, target.getZ(),
 							5, 0.3, 0.3, 0.3, 0.01);
 

@@ -12,6 +12,8 @@ import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
 import net.minecraft.util.Identifier;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.item.ItemStack;
+import net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis;
+import net.minecraft.loot.entry.LootPoolEntry;
 
 /**
  * 增强法阵的自然宝箱生成（jackcooper）。与魔法卷轴同域注入：目标结构箱子 3% 概率触发 →
@@ -76,7 +78,7 @@ public final class FormationLoot {
 
 	// 1.20.1 中 SetNbtLootFunction.builder(NbtCompound) 是唯一可用重载（@Deprecated 但无替代，同 MagicScrollLoot）
 	@SuppressWarnings("deprecation")
-	private static net.minecraft.loot.entry.LootPoolEntry.Builder<?> formationEntry(FormationElement element, String variant, int level, int weight) {
+	private static LootPoolEntry.Builder<?> formationEntry(FormationElement element, String variant, int level, int weight) {
 		NbtCompound nbt = createNaturalFormation(element, level, variant).getOrCreateNbt();
 		return ItemEntry.builder(SscAddon.FORMATION)
 				.apply(SetNbtLootFunction.builder(nbt))
@@ -98,6 +100,6 @@ public final class FormationLoot {
 	}
 
 	public static ItemStack createNaturalFormation(FormationElement element, int level, String variant) {
-		return net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis.markUnanalyzed(FormationData.create(element, level, variant));
+		return ArcaneAnalysis.markUnanalyzed(FormationData.create(element, level, variant));
 	}
 }

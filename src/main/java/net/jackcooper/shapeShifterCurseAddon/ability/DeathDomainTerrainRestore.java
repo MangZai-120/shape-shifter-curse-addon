@@ -17,6 +17,7 @@ import net.minecraft.util.shape.VoxelShapes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.block.Block;
 
 /** Resolve only the collisions introduced by one batch of terrain restoration. */
 final class DeathDomainTerrainRestore {
@@ -57,7 +58,7 @@ final class DeathDomainTerrainRestore {
                 for (var pos : hits) {
                     var change = written.remove(pos);
                     if (world.getBlockState(pos).equals(change.original())
-                            && world.setBlockState(pos, change.expected(), net.minecraft.block.Block.NOTIFY_ALL)) {
+                            && world.setBlockState(pos, change.expected(), Block.NOTIFY_ALL)) {
                         DeathDomainRecovery.defer(world, pos, change);
                     }
                 }

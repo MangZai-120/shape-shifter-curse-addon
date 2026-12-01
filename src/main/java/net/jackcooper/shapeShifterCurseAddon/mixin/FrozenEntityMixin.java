@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyManager;
 
 @Mixin(LivingEntity.class)
 public abstract class FrozenEntityMixin {
@@ -23,8 +25,8 @@ public abstract class FrozenEntityMixin {
         boolean damaged = original.call(source, amount);
         if (wasFrozen && damaged) FrozenControl.breakFromHit(target);
         if (damaged && !target.getWorld().isClient)
-            net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyManager.damageObserved(target);
-        net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.afterDamage(target, source, damaged);
+            AnomalyManager.damageObserved(target);
+        AnomalyEffects.afterDamage(target, source, damaged);
         return damaged;
     }
     @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)

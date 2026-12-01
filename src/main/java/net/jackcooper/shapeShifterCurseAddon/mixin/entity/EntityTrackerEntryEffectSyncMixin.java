@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.registry.Registries;
 
 /**
  * 追踪开始时补发实体状态效果包（羊了个羊配套，2026-09-30 根因修复）。
@@ -37,7 +38,7 @@ public abstract class EntityTrackerEntryEffectSyncMixin {
 			for (StatusEffectInstance effect : living.getStatusEffects()) {
 				// Fabric START_TRACKING runs before the spawn packet; retain this post-spawn hook.
 				// Only SSCA-owned effects need our extra tracking synchronization.
-				var id = net.minecraft.registry.Registries.STATUS_EFFECT.getId(effect.getEffectType());
+				var id = Registries.STATUS_EFFECT.getId(effect.getEffectType());
 				if (id == null || !id.getNamespace().equals("ssc_addon")) continue;
 				player.networkHandler.sendPacket(new EntityStatusEffectS2CPacket(living.getId(), effect));
 			}

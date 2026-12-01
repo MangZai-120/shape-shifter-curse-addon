@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import java.util.Objects;
+import java.util.function.IntUnaryOperator;
 
 public final class SpellCastingRules {
 	private SpellCastingRules() {}
@@ -27,7 +29,7 @@ public final class SpellCastingRules {
 		return cost >= 0 && available >= cost;
 	}
 
-	public static int highestAffordableLevel(int maxLevel, long available, java.util.function.IntUnaryOperator costAtLevel) {
+	public static int highestAffordableLevel(int maxLevel, long available, IntUnaryOperator costAtLevel) {
 		for (int level = maxLevel; level >= 1; level--) {
 			if (canAfford(costAtLevel.applyAsInt(level), available)) return level;
 		}
@@ -41,7 +43,7 @@ public final class SpellCastingRules {
 		private int presses;
 
 		public int press(Object context, long now) {
-			if (presses == 0 || !java.util.Objects.equals(this.context, context)
+			if (presses == 0 || !Objects.equals(this.context, context)
 					|| now < startedAt || now - startedAt > BAL.i("triple_press_window_ms", 1000)) {
 				this.context = context;
 				startedAt = now;

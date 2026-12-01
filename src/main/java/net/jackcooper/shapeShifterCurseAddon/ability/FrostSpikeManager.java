@@ -21,6 +21,11 @@ import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem;
 
 /**
  * 寒棘狐「冰刺」蓄力 / 发射 / 环绕 / 计时 / 替换 / 净化 服务端状态机。
@@ -92,7 +97,7 @@ public final class FrostSpikeManager {
 	/** 客户端「点按」→ 按生成顺序（最旧优先）发射一根冰锥。 */
 	public static void fire(ServerPlayerEntity player) {
 		if (!isFrostspine(player)) return;
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return; // 发射冷却
+		if (!SkillCooldowns.ready(player, SKILL_ID)) return; // 发射冷却
 		State s = STATES.get(player.getUuid());
 		if (s == null) return;
 		cleanupDead(s);
@@ -107,7 +112,7 @@ public final class FrostSpikeManager {
 		ServerWorld sw = (ServerWorld) player.getWorld();
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, SoundCategory.PLAYERS, 0.9f, 1.4f);
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.instant(player, SKILL_ID);
+		SkillCooldowns.instant(player, SKILL_ID);
 	}
 
 /**
@@ -254,8 +259,8 @@ public final class FrostSpikeManager {
 			// 主技能持续汇聚已移到客户端（状态包驱动本地自算，零网络粒子包）
 			// 寒棘项圈：凝聚间隔 ×1.75（1.2s → 2.1s = 42t），与被动/饰品实时判定、摘下即回原
 			int baseInterval = BAL.i("charge_interval", CHARGE_INTERVAL);
-			int interval = net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem.isWearingBy(player)
-					? Math.round(baseInterval * net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem.CHARGE_INTERVAL_MULTIPLIER)
+			int interval = FrostSpineCollarItem.isWearingBy(player)
+					? Math.round(baseInterval * FrostSpineCollarItem.CHARGE_INTERVAL_MULTIPLIER)
 					: baseInterval;
 			if (s.chargeTicks >= interval) { s.chargeTicks = 0; spawnOrReplaceThorn(player, s); }
 		}
@@ -282,7 +287,7 @@ public final class FrostSpikeManager {
 		if (s != null) endSecondaryCharge(player, s);
 		FrostSpikeState state = FrostSpikeState.get(player.getServer());
 		int[] ticks = new int[s != null ? s.slots.length : BAL.i("max_thorns", MAX_THORNS)];
-		java.util.Arrays.fill(ticks, -1);
+		Arrays.fill(ticks, -1);
 		if (s != null) {
 			for (int i = 0; i < s.slots.length; i++) {
 				FrostThornEntity t = s.slots[i];
@@ -292,7 +297,7 @@ public final class FrostSpikeManager {
 				}
 			}
 		}
-        if (java.util.Arrays.stream(ticks).anyMatch(t -> t >= 0)) state.thorns.put(player.getUuid(), ticks);
+        if (Arrays.stream(ticks).anyMatch(t -> t >= 0)) state.thorns.put(player.getUuid(), ticks);
         else state.thorns.remove(player.getUuid());
 		state.markDirty();
 		// 飞行中的冰锥：同主人的全部清空（速度/起点不持久化，留着会冻在空中）
@@ -443,11 +448,11 @@ public final class FrostSpikeManager {
 	}
 
 	/** Current same-world hovering contributors, without consuming or including already fired thorns. */
-	public static java.util.List<FrostThornEntity> hoveringThorns(ServerPlayerEntity player) {
+	public static List<FrostThornEntity> hoveringThorns(ServerPlayerEntity player) {
 		State s=STATES.get(player.getUuid());
-		if(s==null)return java.util.List.of();
+		if(s==null)return List.of();
 		cleanupDead(s);
-		return java.util.Arrays.stream(s.slots).filter(java.util.Objects::nonNull)
+		return Arrays.stream(s.slots).filter(Objects::nonNull)
 				.filter(t->t.getWorld()==player.getWorld()&&player.getUuid().equals(t.getOwnerUuid().orElse(null))).toList();
 	}
 

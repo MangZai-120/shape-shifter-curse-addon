@@ -16,6 +16,11 @@ import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import io.github.apace100.apoli.component.PowerHolderComponent;
+import java.util.function.ToDoubleFunction;
+import net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower;
+import net.minecraft.entity.Entity;
+import net.minecraft.text.Text;
 
 /** 本次施法的形态协同快照；原生mana与身体崩解度分别支付。 */
 public final class FormSpellStyle {
@@ -28,15 +33,15 @@ public final class FormSpellStyle {
     public static BatSpellLink.Cast currentBat(){var style=EFFECT.get();return style==null?null:style.bat;}
     public static ServerPlayerEntity currentCaster(){var style=EFFECT.get();return style==null?null:style.player;}
     /** Capture the paid cast while it still owns the projectile, even if tracking starts later. */
-    public static void bindWeaving(net.minecraft.entity.Entity owner, SpiderSpellLink.Impact impact) {
+    public static void bindWeaving(Entity owner, SpiderSpellLink.Impact impact) {
         var style = EFFECT.get();
         if (style != null && style.moonWeaver && style.player == owner) impact.enable(style.weave.id);
     }
-    public void bindBat(net.jackcooper.shapeShifterCurseAddon.spell.NeoState.Experiment record){if(spreading)bat=new BatSpellLink.Cast(player,record);record.bloodSpent=blood.spent();court=CourtSpellLink.create(player,record);}
+    public void bindBat(NeoState.Experiment record){if(spreading)bat=new BatSpellLink.Cast(player,record);record.bloodSpent=blood.spent();court=CourtSpellLink.create(player,record);}
     public static AllaySpellLink.Cast currentAllay(){var style=EFFECT.get();return style==null?null:style.allay;}
-    public void bindAllay(double actual,net.jackcooper.shapeShifterCurseAddon.spell.NeoState.Experiment record,boolean directCurse){allay=AllaySpellLink.create(player,actual,record,directCurse);}
+    public void bindAllay(double actual,NeoState.Experiment record,boolean directCurse){allay=AllaySpellLink.create(player,actual,record,directCurse);}
     /** Client wiring supplies the server-authoritative active-cast snapshot without loading client classes here. */
-    public static java.util.function.ToDoubleFunction<PlayerEntity> clientRangeSnapshot = player -> Double.NaN;
+    public static ToDoubleFunction<PlayerEntity> clientRangeSnapshot = player -> Double.NaN;
     private final ServerPlayerEntity player;
     public final Timing timing;
     public final boolean accelerated;
@@ -53,7 +58,7 @@ public final class FormSpellStyle {
     private final int mana;
     private final int moisture;
     private boolean paid;
-    private net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower cloak;
+    private TrueInvisibilityAbilityPower cloak;
     private long cloakCast=-1;
 
     /** originalPre之前按比例推进演出，之后严格每真实tick推进一tick。 */
@@ -158,13 +163,13 @@ public final class FormSpellStyle {
         if(moisture>0&&player.getAir()<moisture)return false;
         if(mana>0&&!ResourceBars.consume(player,BarKeys.VANILLA_MANA,mana)) {
             SpellChannelManager.playNoManaSound(player);
-            player.sendMessage(net.minecraft.text.Text.translatable("message.ssc_addon.spell.homing_mana",mana),true);
+            player.sendMessage(Text.translatable("message.ssc_addon.spell.homing_mana",mana),true);
             return false;
         }
         if(moisture>0&&!MoistureWaterRecovery.consume(player,moisture))return false;
         if(frost!=null&&!frost.pay())return false;
         if(!blood.pay())return false;
-        for(var power:io.github.apace100.apoli.component.PowerHolderComponent.getPowers(player,net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower.class)) {
+        for(var power:PowerHolderComponent.getPowers(player,TrueInvisibilityAbilityPower.class)) {
             long id=power.beginSpellCover();if(id>=0){cloak=power;cloakCast=id;break;}
         }
         paid=true;return true;

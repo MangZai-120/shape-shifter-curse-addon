@@ -25,6 +25,11 @@ import net.minecraft.screen.*;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import java.util.List;
+import mezz.jei.api.gui.handlers.IGuiProperties;
+import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen;
+import net.minecraft.client.gui.screen.Screen;
 
 /** The Fabric entrypoint also feeds Connector's JEI bridge; a Forge annotation registers it twice. */
 public class SSCA_JEIPlugin implements IModPlugin {
@@ -35,10 +40,10 @@ public class SSCA_JEIPlugin implements IModPlugin {
         // Forge packs commonly use JEI 15.20; the newer ISubtypeInterpreter only
         // exists in later JEI releases. This shared API keeps the same subtype key.
         registration.registerSubtypeInterpreter(PotionTestTubes.FILLED,
-                (mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<ItemStack>)
+                (IIngredientSubtypeInterpreter<ItemStack>)
                         (stack, context) -> PotionTestTubes.subtypeData(stack).toString());
         registration.registerSubtypeInterpreter(SscAddon.PORTABLE_MOISTURIZER,
-                (mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<ItemStack>)
+                (IIngredientSubtypeInterpreter<ItemStack>)
                         (stack, context) -> Integer.toString(PortableMoisturizerItem.getLevel(stack)));
     }
     @Override public void registerExtraIngredients(IExtraIngredientRegistration registration) {
@@ -66,7 +71,7 @@ public class SSCA_JEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(RegAddonBlocks.ENERGY_BOTTLER, PROCESSING);
     }
 	@Override
-	public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+	public void registerGuiHandlers(IGuiHandlerRegistration registration) {
 		// 绘制法阵界面（FormationResearchScreen）是全屏画布，JEI 物品侧栏会盖住画布。
 		// JEI 机制（反编译核实）：ScreenHelper.getGuiProperties 按「类距离升序 + isInstance」取第一个
 		// 非 null 的 IScreenHandler；JEI 内部给 HandledScreen 注册了兜底（返回 GUI 框矩形），
@@ -74,11 +79,11 @@ public class SSCA_JEIPlugin implements IModPlugin {
 		// JEI 侧栏被挤到屏幕外、无空间显示，等效隐藏。数值全部合法（>0 且 <1e9），
 		// 不会触发 validateGuiProperties 的 error 日志。返回研究台界面后自动恢复。
 		registration.addGuiScreenHandler(
-				net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen.class,
-				screen -> new mezz.jei.api.gui.handlers.IGuiProperties() {
+				SlottedFormationScreen.class,
+				screen -> new IGuiProperties() {
 					@Override
-					public Class<? extends net.minecraft.client.gui.screen.Screen> getScreenClass() {
-						return net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen.class;
+					public Class<? extends Screen> getScreenClass() {
+						return SlottedFormationScreen.class;
 					}
 
 					@Override

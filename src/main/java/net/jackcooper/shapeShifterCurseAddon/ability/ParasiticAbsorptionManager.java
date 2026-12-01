@@ -10,6 +10,7 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.server.world.ServerWorld;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 
 /** Parasitic absorption is owned and persisted by its target, including non-player entities. */
 public final class ParasiticAbsorptionManager {
@@ -18,7 +19,7 @@ public final class ParasiticAbsorptionManager {
     private ParasiticAbsorptionManager() { }
 
     public static void init() {
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+        PlayerSessionCleanup.register((handler, server) -> {
             if (handler.player instanceof ParasiticAbsorptionAccess access) {
                 access.ssca$parasiticAbsorption().remove(handler.player);
                 handler.player.removeStatusEffect(SscAddon.BAT_ABSORPTION);

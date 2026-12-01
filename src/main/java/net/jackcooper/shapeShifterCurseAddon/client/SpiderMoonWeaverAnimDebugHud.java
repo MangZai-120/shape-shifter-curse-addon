@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.lang.reflect.Field;
 
 /**
  * 月织蛛动画调试 - 日志记录器。
@@ -130,14 +131,14 @@ public final class SpiderMoonWeaverAnimDebugHud {
 	public static KeyframeAnimationPlayer findActivePlayerFromStack(AnimationStack stack) {
 		if (stack == null) return null;
 		try {
-			java.lang.reflect.Field f = AnimationStack.class.getDeclaredField("layers");
+			Field f = AnimationStack.class.getDeclaredField("layers");
 			f.setAccessible(true);
 			Object layers = f.get(stack);
 			if (layers instanceof List<?> list) {
 				for (Object entry : list) {
 					if (entry == null) continue;
 					// 层是 Pair<Integer, IAnimation>，KosmX Pair 字段名可能不是 second；遍历所有字段取 IAnimation
-					for (java.lang.reflect.Field df : entry.getClass().getDeclaredFields()) {
+					for (Field df : entry.getClass().getDeclaredFields()) {
 						df.setAccessible(true);
 						Object anim = df.get(entry);
 						KeyframeAnimationPlayer kp = findActivePlayer(anim);

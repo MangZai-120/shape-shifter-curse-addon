@@ -26,6 +26,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
+import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars;
+import net.minecraft.item.Item;
 
 /**
  * 寄生果蝠形态吃种子机制：
@@ -40,7 +44,7 @@ import java.util.UUID;
 public final class SeedEnergyEatingHandler {
 
     /** 视为可"吃"的原版种子物品集合（与 form_bat_parasitic_fruit_seed_eat.json 列表对齐）。 */
-    public static final Set<net.minecraft.item.Item> EDIBLE_SEEDS = Set.of(
+    public static final Set<Item> EDIBLE_SEEDS = Set.of(
             Items.MELON_SEEDS,
             Items.PUMPKIN_SEEDS,
             Items.BEETROOT_SEEDS,
@@ -88,10 +92,10 @@ public final class SeedEnergyEatingHandler {
                     return ActionResult.FAIL;
                 }
                 // 能量已满则不进入吃食流程，让玩家保留种子
-                int current = net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.get(sp,
-                        net.jackcooper.shapeShifterCurseAddon.resource.BarKeys.SEED);
-                int max = net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.maxOf(sp,
-                        net.jackcooper.shapeShifterCurseAddon.resource.BarKeys.SEED);
+                int current = ResourceBars.get(sp,
+                        BarKeys.SEED);
+                int max = ResourceBars.maxOf(sp,
+                        BarKeys.SEED);
                 if (max <= 0) max = 10;
                 if (current >= max) return ActionResult.FAIL;
             }
@@ -138,8 +142,8 @@ public final class SeedEnergyEatingHandler {
             return true;
         }
 
-        net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.gain(sp,
-                net.jackcooper.shapeShifterCurseAddon.resource.BarKeys.SEED, 1);
+        ResourceBars.gain(sp,
+                BarKeys.SEED, 1);
 
         recent.addLast(now);
         return true;
@@ -171,7 +175,7 @@ public final class SeedEnergyEatingHandler {
     }
     /** Keep unexpired quotas across reconnects; discard only entries whose window has elapsed. */
     public static void pruneAll(long now) {
-        for (UUID uuid : java.util.List.copyOf(RECENT_EATS.keySet())) {
+        for (UUID uuid : List.copyOf(RECENT_EATS.keySet())) {
             pruneQuota(uuid, now);
             Deque<Long> recent = RECENT_EATS.get(uuid);
             if (recent != null && recent.isEmpty()) RECENT_EATS.remove(uuid);

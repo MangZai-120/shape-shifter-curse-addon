@@ -1,9 +1,14 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.world.World;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * 月尘魔法书的 NBT 数据读写工具（jackcooper）。全部数据存魔法书 ItemStack 自身 NBT，
@@ -23,6 +28,8 @@ import net.minecraft.world.World;
  * 施法经验获取效率同步提升（见 {@code SpellCastManager}，每级 +10%）。</p>
  */
 public final class SpellbookData {
+	private static final BalanceReader MASTERY = new BalanceReader("systems.spellbook_mastery");
+
 	public static final int MAX_LEVEL = 3;
 	/** 各等级卷轴槽数（index = level-1）。 */
 	private static final int[] LEVEL_SLOTS = {3, 5, 7};
@@ -33,24 +40,6 @@ public final class SpellbookData {
 	/** 最大卷轴槽数（= 魔法释放快捷键数量）。 */
 	public static final int MAX_SLOTS = 7;
 
-	// 阶段 5：精通三参数运行时从 balance 快照读取（systems.spellbook_mastery；未初始化回退默认常量）。
-	// 双端读取：服务端结算/客户端 UI（注魔台界面）共用同一套方法，物理客户端优先读 clientSnapshot 镜像。
-	private static int bal(String param, int def) {
-		// 测试环境（纯 JavaExec）Fabric loader 未初始化：任何环境探测都可能 NPE，整体 try 守卫
-		boolean physicalClient = false;
-		try {
-			physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread();
-		} catch (Throwable ignored) {
-			// 无 Fabric 环境 → 按非客户端处理
-		}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return (int) cs.getInt("systems.spellbook_mastery", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : (int) s.getInt("systems.spellbook_mastery", param);
-	}
-
 	/** 满级后每提升一档法力上限所需经验（×10 整数 = 600.0 exp）。默认值；运行时从 balance 快照读取。 */
 	public static final int MASTERY_EXP_PER_TIER = 600 * 10;
 	/** 满级后每档增加的法力上限。默认值；运行时从 balance 快照读取。 */
@@ -59,11 +48,11 @@ public final class SpellbookData {
 	public static final int MASTERY_MAX_BONUS = 600;
 
 	/** 当前生效的每档经验（balance 可调）。 */
-	public static int masteryExpPerTier() { return bal("mastery_exp_per_tier", MASTERY_EXP_PER_TIER); }
+	public static int masteryExpPerTier() { return MASTERY.i("mastery_exp_per_tier", MASTERY_EXP_PER_TIER); }
 	/** 当前生效的每档法力（balance 可调）。 */
-	public static int masteryManaPerTier() { return bal("mastery_mana_per_tier", MASTERY_MANA_PER_TIER); }
+	public static int masteryManaPerTier() { return MASTERY.i("mastery_mana_per_tier", MASTERY_MANA_PER_TIER); }
 	/** 当前生效的加成封顶（balance 可调）。 */
-	public static int masteryMaxBonus() { return bal("mastery_max_bonus", MASTERY_MAX_BONUS); }
+	public static int masteryMaxBonus() { return MASTERY.i("mastery_max_bonus", MASTERY_MAX_BONUS); }
 
 	public static final String NBT_LEVEL = "Level";
 	/** 经验 ×10 整数（6.0 exp = 60）；旧键 {@code Exp} 读档自动迁移。 */
@@ -159,8 +148,8 @@ public final class SpellbookData {
 	}
 
 	/** Reads formation properties from serialized ItemStack tags, with legacy flat entries still accepted. */
-	public static java.util.List<NbtCompound> getFormationEntriesNbt(NbtCompound nbt) {
-		java.util.List<NbtCompound> result = new java.util.ArrayList<>();
+	public static List<NbtCompound> getFormationEntriesNbt(NbtCompound nbt) {
+		List<NbtCompound> result = new ArrayList<>();
 		if (nbt == null || !nbt.contains(NBT_FORMATIONS, 9)) {
 			return result;
 		}
@@ -305,23 +294,7 @@ public final class SpellbookData {
 
 	/** 升级经验与玩家精通沿用同一获取倍率，避免重复乘算。 */
 	public static int boostedExpTen(int amountTen) {
-		return Math.max(0, Math.round(amountTen * balF("exp_gain_multiplier", 1.5f)));
-	}
-
-	/** balance float 读取辅助（exp_gain_multiplier 用 float 精度，避免 int 截断）。 */
-	private static float balF(String param, float def) {
-		boolean physicalClient = false;
-		try {
-			physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread();
-		} catch (Throwable ignored) {
-			// 无 Fabric 环境 → 按非客户端处理
-		}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return (float) cs.getDouble("systems.spellbook_mastery", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : (float) s.getDouble("systems.spellbook_mastery", param);
+		return Math.max(0, Math.round(amountTen * (float) MASTERY.d("exp_gain_multiplier", 1.5f)));
 	}
 
 	/** 升到下一级所需经验（×10 整数）；满级返回 -1。 */
@@ -370,7 +343,7 @@ public final class SpellbookData {
 		return nextFilledSlot(getSlotCount(book), from, dir, slot -> hasScroll(book, slot));
 	}
 
-	public static int nextFilledSlot(int count, int from, int dir, java.util.function.IntPredicate occupied) {
+	public static int nextFilledSlot(int count, int from, int dir, IntPredicate occupied) {
 		if (count <= 0) {
 			return -1;
 		}
@@ -457,8 +430,8 @@ public final class SpellbookData {
 	// ---- 增强法阵槽读写（六芒星，与 Items 同构的 NbtList） ----
 
 	/** 读取书内全部法阵（跳过无效条目；无数据返回空列表）。 */
-	public static java.util.List<ItemStack> getFormations(ItemStack book) {
-		java.util.List<ItemStack> result = new java.util.ArrayList<>();
+	public static List<ItemStack> getFormations(ItemStack book) {
+		List<ItemStack> result = new ArrayList<>();
 		NbtCompound nbt = book.getNbt();
 		if (nbt == null || !nbt.contains(NBT_FORMATIONS, 9)) {
 			return result;

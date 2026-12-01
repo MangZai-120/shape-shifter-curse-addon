@@ -21,6 +21,8 @@ import software.bernie.geckolib.core.keyframe.BoneAnimation;
 import software.bernie.geckolib.core.keyframe.Keyframe;
 import software.bernie.geckolib.loading.json.typeadapter.BakedAnimationsAdapter;
 import software.bernie.geckolib.loading.object.BakedAnimations;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 
 /** Rebuilds section bounds using the authored geometry and the same clips sampled by the renderer. */
 final class OrcafisCollisionRig {
@@ -205,8 +207,8 @@ final class OrcafisCollisionRig {
         try (var stream = OrcafisCollisionRig.class.getResourceAsStream(ASSETS + relativePath)) {
             if (stream == null) throw new IllegalStateException("Missing Orcafis asset " + relativePath);
             return JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
-        } catch (java.io.IOException failure) {
-            throw new java.io.UncheckedIOException(failure);
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
         }
     }
 

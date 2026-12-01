@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** Optional dependency and mutually exclusive bridge policy shared by the Mixin plugin and regressions. */
 public final class MixinSelection {
@@ -32,6 +34,7 @@ public final class MixinSelection {
         // 该 mixin 仍保留 @Pseudo + 字符串 target（编译期附属无此 Forge 类，必须如此编译）；
         // 此处 mod 检测是运行期额外条件，未装时更早、更明确地跳过。
         requireMod("IronsSpellbooksAnimationMixin", "irons_spellbooks");
+        requireMod("effect.IronsSpellEffectOriginMixin", "irons_spellbooks");
         // Iris（光影加载器）未装时跳过恐惧失明雾的内存补丁 mixin（目标类 ProgramSource 不存在会崩）。
         // 该 mixin 在 Iris 载入光影时把 DoBlindnessFog 内存替换为粉色 12→16 格版（不改光影文件）。
         requireMod("client.IrisShaderPackMixin", "iris");
@@ -74,8 +77,8 @@ public final class MixinSelection {
         CONFLICT_MODS.put(MIXIN_PREFIX + simpleMixinName, mods);
     }
 
-    public static boolean select(String mixinClassName, java.util.function.Predicate<String> modLoaded,
-                               java.util.function.Supplier<String> highestBackend) {
+    public static boolean select(String mixinClassName, Predicate<String> modLoaded,
+                               Supplier<String> highestBackend) {
         boolean connector = modLoaded.test("connectormod") || modLoaded.test("connector");
         if ((MIXIN_PREFIX + "compat.ForgeSavedRegistryNamespaceMixin").equals(mixinClassName)
                 || (MIXIN_PREFIX + "compat.ForgeSavedEffectNamespaceMixin").equals(mixinClassName)

@@ -20,6 +20,13 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.ArrayList;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.Registries;
 
 /**
  * SP悦灵群体治疗 - 白名单治疗系统
@@ -48,8 +55,8 @@ public class AllaySPGroupHeal {
 	private static final int HEAL_ABSORPTION_TICKS = 600;
 
 	// 阶段 5：服务端权威快照读取（快照未初始化回退默认常量）
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.allay_sp_group_heal");
+	private static final BalanceReader BAL =
+			new BalanceReader("abilities.allay_sp_group_heal");
 
 	private AllaySPGroupHeal() {
 		throw new UnsupportedOperationException("This class cannot be instantiated.");
@@ -61,7 +68,7 @@ public class AllaySPGroupHeal {
 	public static void tick(ServerPlayerEntity player) {
 		// 廉价形态门控前置：非 SP 悦灵玩家直接跳过，避免对全员每 tick 做 Apoli 资源查询
 		// （getResourceValue 每次都要遍历玩家全部 power 列表，非持有者 100% 浪费）
-		if (!net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(player, FormIdentifiers.ALLAY_SP)) {
+		if (!FormUtils.isForm(player, FormIdentifiers.ALLAY_SP)) {
 			return;
 		}
 		if (SkillBlocker.isSkillBlocked(player, "allay", "group_heal")) {
@@ -84,18 +91,18 @@ public class AllaySPGroupHeal {
 	/** 净化只中断群体治疗；不改变其它悦灵群体净化的蓄力资源。 */
 	public static void onPurified(ServerPlayerEntity player) {
 		long castId = stopCharge(player);
-		if (castId >= 0) net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.interruptedFull(player, SKILL_ID, castId);
+		if (castId >= 0) SkillCooldowns.interruptedFull(player, SKILL_ID, castId);
 	}
 
 	public static void interruptControl(ServerPlayerEntity player) {
 		long castId = stopCharge(player);
-		if (castId >= 0) net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, castId);
+		if (castId >= 0) SkillCooldowns.cancelled(player, SKILL_ID, castId);
 	}
 
 	private static long stopCharge(ServerPlayerEntity player) {
-		if (!net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(player, FormIdentifiers.ALLAY_SP)) return -1;
+		if (!FormUtils.isForm(player, FormIdentifiers.ALLAY_SP)) return -1;
 		if (getResourceValue(player, CHARGING_STATE_ID) <= 0 && getResourceValue(player, HEAL_EXECUTE_ID) <= 0) return -1;
-		long castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+		long castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 		PowerUtils.setResourceValueAndSync(player, CHARGING_STATE_ID, 0);
 		PowerUtils.setResourceValueAndSync(player, CHARGE_TIMER_ID, 0);
 		PowerUtils.setResourceValueAndSync(player, HEAL_EXECUTE_ID, 0);
@@ -185,7 +192,7 @@ public class AllaySPGroupHeal {
 	 * 将目标实体的所有者（如果是宠物）或实体本身（如果是普通生物/玩家）加入白名单
 	 */
 	public static void addToWhitelist(ServerPlayerEntity allayPlayer, LivingEntity target) {
-		if (target instanceof net.minecraft.entity.player.PlayerEntity) {
+		if (target instanceof PlayerEntity) {
 			// 玩家：只写 player 前缀
 			allayPlayer.getCommandTags().add(WHITELIST_TAG_PREFIX + target.getUuid().toString());
 		} else {
@@ -194,8 +201,8 @@ public class AllaySPGroupHeal {
 			// 这里写宠物自身 UUID 仅在该宠物被显式标记时生效，不影响主人的其它宠物。
 			String uuidStr = target.getUuid().toString();
 			allayPlayer.getCommandTags().add(WHITELIST_TAG_PREFIX + uuidStr);
-			net.minecraft.util.Identifier typeId = net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType());
-			String mobTag = net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.WHITELIST_MOB_TAG_PREFIX
+			Identifier typeId = Registries.ENTITY_TYPE.getId(target.getType());
+			String mobTag = WhitelistUtils.WHITELIST_MOB_TAG_PREFIX
 					+ uuidStr + ":" + typeId.getNamespace() + ":" + typeId.getPath();
 			allayPlayer.getCommandTags().add(mobTag);
 		}
@@ -208,7 +215,7 @@ public class AllaySPGroupHeal {
 		// 始终按 target 自身 UUID 移除（与 addToWhitelist 对称）
 		allayPlayer.getCommandTags().remove(WHITELIST_TAG_PREFIX + target.getUuid().toString());
 		// 同时清除生物白名单上的 mob 前缀 tag（包含剩余的 :ns:path 变体）
-		net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.removeMobFromWhitelist(allayPlayer, target.getUuid());
+		WhitelistUtils.removeMobFromWhitelist(allayPlayer, target.getUuid());
 	}
 
 	/**
@@ -231,7 +238,7 @@ public class AllaySPGroupHeal {
 	 * 在实体位置生成爱心粒子
 	 */
 	private static void spawnHealParticles(ServerWorld world, LivingEntity entity) {
-		net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(world, ParticleTypes.HEART,
+		ParticleUtils.spawnParticles(world, ParticleTypes.HEART,
 				entity.getX(), entity.getY() + entity.getHeight() + 0.5, entity.getZ(),
 				5, 0.3, 0.3, 0.3, 0.01);
 	}
@@ -250,8 +257,8 @@ public class AllaySPGroupHeal {
 	/**
 	 * 获取白名单中的所有UUID
 	 */
-	public static java.util.List<UUID> getWhitelistUuids(ServerPlayerEntity allayPlayer) {
-		java.util.List<UUID> uuids = new java.util.ArrayList<>();
+	public static List<UUID> getWhitelistUuids(ServerPlayerEntity allayPlayer) {
+		List<UUID> uuids = new ArrayList<>();
 		for (String tag : allayPlayer.getCommandTags()) {
 			if (tag.startsWith(WHITELIST_TAG_PREFIX)) {
 				try {

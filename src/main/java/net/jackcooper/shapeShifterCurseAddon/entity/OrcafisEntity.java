@@ -44,6 +44,7 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import org.joml.Vector3f;
 
 /** A coastal predator with authored locomotion and committed hunting attacks. */
 public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
@@ -151,8 +152,8 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     private static final TrackedData<Float> JET_PITCH = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> JET_LENGTH = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Boolean> DRAWING_WATER = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final TrackedData<org.joml.Vector3f> JET_ORIGIN = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
-    private static final TrackedData<org.joml.Vector3f> JET_DIRECTION = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
+    private static final TrackedData<Vector3f> JET_ORIGIN = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
+    private static final TrackedData<Vector3f> JET_DIRECTION = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
     private static final TrackedData<Boolean> SURFACE_JET = DataTracker.registerData(OrcafisEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
 
     boolean surfaceJet() { return motion() == Motion.WATER_JET && dataTracker.get(SURFACE_JET); }
@@ -286,8 +287,8 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         dataTracker.startTracking(JET_LENGTH, 0f);
         dataTracker.startTracking(SURFACE_JET,false);
         dataTracker.startTracking(DRAWING_WATER,false);
-        dataTracker.startTracking(JET_ORIGIN,new org.joml.Vector3f());
-        dataTracker.startTracking(JET_DIRECTION,new org.joml.Vector3f(0,0,1));
+        dataTracker.startTracking(JET_ORIGIN,new Vector3f());
+        dataTracker.startTracking(JET_DIRECTION,new Vector3f(0,0,1));
         dataTracker.startTracking(SPLASH_POINTS, new NbtCompound());
         dataTracker.startTracking(DURATION, Motion.WALK.ticks);
         dataTracker.startTracking(PAUSED_TICK, -1);
@@ -666,7 +667,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     }
     @Override public boolean isPushedByFluids() { return false; }
     @Override public boolean canBreatheInWater() { return true; }
-    @Override public net.minecraft.util.math.Box getVisibilityBoundingBox() {
+    @Override public Box getVisibilityBoundingBox() {
         return super.getVisibilityBoundingBox().expand(26, 11, 26);
     }
 

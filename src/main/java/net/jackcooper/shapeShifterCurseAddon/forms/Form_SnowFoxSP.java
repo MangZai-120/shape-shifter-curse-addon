@@ -6,14 +6,15 @@ import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControllerDP.OneAnimController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControllerDP.RideAnimController;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
 
 public class Form_SnowFoxSP extends AbstractFeralForm {
 	public static final AbstractAnimStateController RIDE_CONTROLLER = new RideAnimController(
-			new net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("familiar_fox_3_riding")),
-			new net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("form_feral_common_sneak_idle"))
+			new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("familiar_fox_3_riding")),
+			new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("form_feral_common_sneak_idle"))
 	);
 	public static final AbstractAnimStateController FALL_CONTROLLER_SP = new OneAnimController(
-			new net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils.AnimationHolderData(new Identifier("ssc_addon", "form_snow_fox_sp_fall"))
+			new AnimUtils.AnimationHolderData(new Identifier("ssc_addon", "form_snow_fox_sp_fall"))
 	);
 
 	public Form_SnowFoxSP(Identifier formID) {

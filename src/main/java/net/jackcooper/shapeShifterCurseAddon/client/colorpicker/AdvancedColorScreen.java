@@ -11,6 +11,16 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.text.Text;
 import org.joml.Quaternionf;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+import me.shedaniel.autoconfig.AutoConfig;
+import net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePresetsScreen;
+import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
+import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
+import net.jackcooper.shapeShifterCurseAddon.util.ClientSaveUtils;
+import net.minecraft.client.gui.screen.ConfirmScreen;
+import net.minecraft.client.gui.widget.ClickableWidget;
 
 /**
  * 高级调色 GUI：
@@ -194,7 +204,7 @@ public class AdvancedColorScreen extends Screen {
         // → 预设管理：传 this 而不是 this.parent，让预设屏关闭后能返回本屏实例，保留 working 状态
         addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.to_presets"),
                 b -> MinecraftClient.getInstance().setScreen(
-                        new net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePresetsScreen(this)
+                        new PalettePresetsScreen(this)
                 )).size(botBtnW, botBtnH).position(botStartX, btnY).build());
         // 取消
         addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.cancel"),
@@ -222,23 +232,23 @@ public class AdvancedColorScreen extends Screen {
     private void maybeShowTutorial() {
         if (this.client == null) return;
         if (tutorialPrompted) return;   // 同一界面实例只问一次，避免 init 重入递归
-        String saveId = net.jackcooper.shapeShifterCurseAddon.util.ClientSaveUtils.getCurrentSaveId();
-        net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig cfg =
-                me.shedaniel.autoconfig.AutoConfig.getConfigHolder(
-                        net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig.class).getConfig();
+        String saveId = ClientSaveUtils.getCurrentSaveId();
+        SSCAddonClientConfig cfg =
+                AutoConfig.getConfigHolder(
+                        SSCAddonClientConfig.class).getConfig();
         if (cfg.colorTutorialSeenSaves.contains(saveId)) return;
         tutorialPrompted = true;
 
         Runnable markSeen = () -> {
             if (!cfg.colorTutorialSeenSaves.contains(saveId)) {
                 cfg.colorTutorialSeenSaves.add(saveId);
-                me.shedaniel.autoconfig.AutoConfig.getConfigHolder(
-                        net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig.class).save();
+                AutoConfig.getConfigHolder(
+                        SSCAddonClientConfig.class).save();
             }
         };
 
         // 先弹「是否查看教程」确认框：确认 → 播放教程；取消 → 标记已看过、直接进入编辑界面
-        net.minecraft.client.gui.screen.ConfirmScreen confirm = new net.minecraft.client.gui.screen.ConfirmScreen(
+        ConfirmScreen confirm = new ConfirmScreen(
                 yes -> {
                     if (yes) {
                         this.client.setScreen(new ColorTutorialOverlay(this, markSeen, buildTutorialSteps()));
@@ -256,8 +266,8 @@ public class AdvancedColorScreen extends Screen {
     }
 
     /** 构造教程步骤列表（高亮区域用屏幕相对坐标实时计算）。 */
-    private java.util.List<ColorTutorialOverlay.TutorialStep> buildTutorialSteps() {
-        java.util.List<ColorTutorialOverlay.TutorialStep> steps = new java.util.ArrayList<>();
+    private List<ColorTutorialOverlay.TutorialStep> buildTutorialSteps() {
+        List<ColorTutorialOverlay.TutorialStep> steps = new ArrayList<>();
         // 1. 颜色项切换色块（顶部居中）
         steps.add(new ColorTutorialOverlay.TutorialStep(
                 () -> rectOf(colorTabs[0], colorTabs[colorTabs.length - 1]),
@@ -277,7 +287,7 @@ public class AdvancedColorScreen extends Screen {
                 () -> {
                     PENDING_PRESET_TUTORIAL = true;
                     MinecraftClient.getInstance().setScreen(
-                            new net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePresetsScreen(this));
+                            new PalettePresetsScreen(this));
                 }));
         return steps;
     }
@@ -286,8 +296,8 @@ public class AdvancedColorScreen extends Screen {
     public static boolean PENDING_PRESET_TUTORIAL = false;
 
     /** 由两个控件计算包围矩形（含小边距）。 */
-    private static int[] rectOf(net.minecraft.client.gui.widget.ClickableWidget a,
-                                net.minecraft.client.gui.widget.ClickableWidget b) {
+    private static int[] rectOf(ClickableWidget a,
+                                ClickableWidget b) {
         int x1 = Math.min(a.getX(), b.getX());
         int y1 = Math.min(a.getY(), b.getY());
         int x2 = Math.max(a.getX() + a.getWidth(), b.getX() + b.getWidth());
@@ -295,7 +305,7 @@ public class AdvancedColorScreen extends Screen {
         return new int[]{x1 - 2, y1 - 2, x2 - x1 + 4, y2 - y1 + 4};
     }
 
-    private TextFieldWidget makeNumField(int x, int y, int w, int min, int max, java.util.function.IntConsumer onValid) {
+    private TextFieldWidget makeNumField(int x, int y, int w, int min, int max, IntConsumer onValid) {
         TextFieldWidget f = new TextFieldWidget(this.textRenderer, x, y, w, 18, Text.literal(""));
         f.setMaxLength(3);
         f.setChangedListener(s -> {
@@ -546,7 +556,7 @@ public class AdvancedColorScreen extends Screen {
     }
 
     /** 让预设屏 apply 某个槽位后，同步更新本屏 working，避免 tick 恣复发心推回旧色。 */
-    public void applyPaletteData(net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec.PaletteData data) {
+    public void applyPaletteData(PaletteCodec.PaletteData data) {
         if (working == null) {
             this.initialSnapshot = AdvancedColorBridge.snapshotFromConfig();
             this.working = initialSnapshot.copy();
@@ -656,9 +666,9 @@ public class AdvancedColorScreen extends Screen {
      */
     private static class RgbSlider extends SliderWidget {
         private final String channelLabel;
-        private final java.util.function.IntConsumer onValueChanged;
+        private final IntConsumer onValueChanged;
 
-        RgbSlider(int x, int y, int w, int h, String channelLabel, int initial, java.util.function.IntConsumer onValueChanged) {
+        RgbSlider(int x, int y, int w, int h, String channelLabel, int initial, IntConsumer onValueChanged) {
             super(x, y, w, h, Text.literal(channelLabel + ": " + initial), initial / 255.0);
             this.channelLabel = channelLabel;
             this.onValueChanged = onValueChanged;
@@ -686,12 +696,12 @@ public class AdvancedColorScreen extends Screen {
     }
 
     /** 色块按钮：仅作为可点击 + 可叙述区域，vanilla 背景全部抑制；色块本身由 Screen.render() 自行绘制。 */
-    private static class SwatchButton extends net.minecraft.client.gui.widget.ButtonWidget {
+    private static class SwatchButton extends ButtonWidget {
         SwatchButton(int x, int y, int w, int h, PressAction onPress) {
             super(x, y, w, h, Text.literal(""), onPress, ButtonWidget.DEFAULT_NARRATION_SUPPLIER);
         }
         @Override
-        protected void renderButton(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) {
+        protected void renderButton(DrawContext ctx, int mouseX, int mouseY, float delta) {
             // 不画任何 vanilla 背景，避免 hover 灰色覆盖外部色块绘制
         }
     }
@@ -747,7 +757,7 @@ public class AdvancedColorScreen extends Screen {
             // 在确认期间持续把 working 颜色推回预览，
             // 防止客机 tick 用服务端旧 ColorComponent 覆盖回"编辑前"颜色，
             // 这样玩家点"返回继续编辑"时看到的颜色与编辑前的 RGBA 数值一致。
-            net.jackcooper.shapeShifterCurseAddon.client.colorpicker.AdvancedColorBridge
+            AdvancedColorBridge
                     .applyPreview(owner.working);
         }
 

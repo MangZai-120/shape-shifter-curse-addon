@@ -18,6 +18,10 @@ import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.entity.player.PlayerEntity;
 
 /**
  * 统一技能 power（所有形态主/副键技能共用这一种写法）。
@@ -71,7 +75,7 @@ public class FailAwareActiveSelfPower extends ActiveCooldownPower implements Ski
 
 	@Override
 	public boolean canUse() {
-		if(entity instanceof net.minecraft.entity.player.PlayerEntity player&&net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.windLocked(player))return false;
+		if(entity instanceof PlayerEntity player&&OcelotSpellLink.windLocked(player))return false;
 		if (entity instanceof ServerPlayerEntity player) {
 			return isActive() && SkillCooldowns.ready(player, powerIdentifier());
 		}
@@ -80,10 +84,10 @@ public class FailAwareActiveSelfPower extends ActiveCooldownPower implements Ski
 
 	@Override
 	public void onUse() {
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(entity)) return;
+		if (AbilityUseGuard.blocked(entity)) return;
 		if (!(entity instanceof ServerPlayerEntity player) || !isActive() || entityActionRef == null) return;
-		if(net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.wind(player)
-				&&!net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.onSkillAction(player))return;
+		if(OcelotSpellLink.wind(player)
+				&&!SpellChannelManager.onSkillAction(player))return;
 		String id = powerIdentifier();
 		SkillCastManager.Cast active = SkillCastManager.get(player.getServerWorld()).control(player.getUuid(), id);
 		if (active != null) {

@@ -2,6 +2,8 @@ package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellBacklash;
@@ -18,6 +20,11 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils;
 
 /**
  * 虚空侵蚀（虚无系，绿色基底，jackcooper）：以自身为圆心爆发虚无波，
@@ -40,8 +47,8 @@ public class VoidErosionSpell extends Spell {
     public SpellBacklash.Effects backlashEffects(ServerPlayerEntity caster, float power, boolean solo, int level) {
         int ticks = negativeDuration(), amplifier = (level - 1) / 2;
         return SpellBacklash.Effects.debuffs(0,
-                new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.MINING_FATIGUE, ticks, amplifier),
-                new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WEAKNESS, ticks, 1 + amplifier));
+                new StatusEffectInstance(StatusEffects.MINING_FATIGUE, ticks, amplifier),
+                new StatusEffectInstance(StatusEffects.WEAKNESS, ticks, 1 + amplifier));
     }
 
     private static int negativeDuration() { return RuneCastContext.current().duration(BAL.i("duration_ticks", DURATION_TICKS),RuneModifiers.Stat.NEGATIVE); }
@@ -70,7 +77,7 @@ public class VoidErosionSpell extends Spell {
 				continue;
 			}
 			// 领域隔离：目标被任一领域壳隔开（与施法者分属内外）→ 不变减益
-			if (net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(caster, target)) {
+			if (DomainManager.blocksTargeting(caster, target)) {
 				continue;
 			}
 			// 默认白名单：受保护目标免受减益
@@ -79,21 +86,21 @@ public class VoidErosionSpell extends Spell {
 			}
 			// 减益每两级 +1 级：L1/L2=疲劳 I + 虚弱 II、L3/L4=II + III、L5=III + IV
 			int debuffAmplifier = (level - 1) / 2;
-			boolean applied = target.addStatusEffect(new StatusEffectInstance(StatusEffects.MINING_FATIGUE, durationTicks, debuffAmplifier));
-			applied |= target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, durationTicks, 1 + debuffAmplifier));
-            if (applied || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(target,StatusEffects.MINING_FATIGUE,durationTicks,debuffAmplifier,false)
-                    || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(target,StatusEffects.WEAKNESS,durationTicks,1+debuffAmplifier,false))
-                net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(caster,target);
+			boolean applied = target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.MINING_FATIGUE, durationTicks, debuffAmplifier)));
+			applied |= target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, durationTicks, 1 + debuffAmplifier)));
+            if (applied || SpellAnomalyHits.acceptedStatus(target,StatusEffects.MINING_FATIGUE,durationTicks,debuffAmplifier,false)
+                    || SpellAnomalyHits.acceptedStatus(target,StatusEffects.WEAKNESS,durationTicks,1+debuffAmplifier,false))
+                SpellAnomalyHits.hit(caster,target);
 			if (applied) {
-				net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(caster, target,
-						net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.VOID,
+				FormCastingStyle.onSpellHit(caster, target,
+						FormationElement.VOID,
 						solo ? null : ssc_addon$getRefundCastId());
 			}
 		}
 		// 演出：暗紫侵蚀波纹（双圈）+ 低沉音效
-		net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
+		SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
 				caster.getX(), caster.getY() + 0.2, caster.getZ(), radius * 0.6, 20);
-		net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
+		SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
 				caster.getX(), caster.getY() + 0.4, caster.getZ(), radius, 28);
 		AddonSoundRange.play(serverWorld, null, caster.getX(), caster.getY(), caster.getZ(),
 				SoundEvents.ENTITY_WARDEN_AMBIENT, SoundCategory.PLAYERS, 0.6f, 0.6f);

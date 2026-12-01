@@ -1,11 +1,16 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+
 import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
 import java.util.function.Predicate;
+import net.jackcooper.shapeShifterCurseAddon.sound.SoundRangeRules;
 
 public final class DomainRules {
+	private static final BalanceReader BALANCE = new BalanceReader("systems.domain");
+
 	private static final double BOUNDARY_EPSILON = 1.0e-9;
 	/** 默认蓄力时长（15s）；运行时从 balance 快照读取（systems.domain.charge_ticks）。 */
 	public static final int CHARGE_TICKS = 300;
@@ -26,51 +31,26 @@ public final class DomainRules {
 
 	private DomainRules() {}
 
-	// ==== balance 快照读取（systems.domain，双端同源）：物理客户端读 clientSnapshot 镜像，
-	// 否则读服务端权威快照，缺快照回退默认常量（测试环境无 Fabric/快照 → 默认值，与原行为一致）。 ====
-
-	private static double balD(String param, double def) {
-		boolean physicalClient = false;
-		try { physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread(); } catch (Throwable ignored) {}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return cs.getDouble("systems.domain", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : s.getDouble("systems.domain", param);
-	}
-
-	private static int balI(String param, int def) {
-		boolean physicalClient = false;
-		try { physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread(); } catch (Throwable ignored) {}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return (int) cs.getInt("systems.domain", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : (int) s.getInt("systems.domain", param);
-	}
-
 	/** 内层半径（双端一致）。 */
-	public static double innerRadius() { return balD("inner_radius", INNER_RADIUS); }
+	public static double innerRadius() { return BALANCE.d("inner_radius", INNER_RADIUS); }
 
 	/** 外层半径（双端一致）。 */
-	public static double outerRadius() { return balD("outer_radius", OUTER_RADIUS); }
+	public static double outerRadius() { return BALANCE.d("outer_radius", OUTER_RADIUS); }
 
 	/** 蓄力时长 tick（双端一致）。 */
-	public static int chargeTicks() { return balI("charge_ticks", CHARGE_TICKS); }
+	public static int chargeTicks() { return BALANCE.i("charge_ticks", CHARGE_TICKS); }
 
 	/** 完全体持续时长 tick（双端一致）。 */
-	public static int durationTicks() { return balI("duration_ticks", DURATION_TICKS); }
+	public static int durationTicks() { return BALANCE.i("duration_ticks", DURATION_TICKS); }
 
 	/** 扩张起点 tick（双端一致）。 */
-	public static int expandStartTick() { return balI("expand_start_tick", EXPAND_START_TICK); }
+	public static int expandStartTick() { return BALANCE.i("expand_start_tick", EXPAND_START_TICK); }
 
 	/** 扩张时长 tick（双端一致）。 */
-	public static int expandDurationTicks() { return balI("expand_duration_ticks", EXPAND_DURATION_TICKS); }
+	public static int expandDurationTicks() { return BALANCE.i("expand_duration_ticks", EXPAND_DURATION_TICKS); }
 
 	/** 蓄力期最大位移（双端一致）。 */
-	public static double maxCastDisplacement() { return balD("max_cast_displacement", MAX_CAST_DISPLACEMENT); }
+	public static double maxCastDisplacement() { return BALANCE.d("max_cast_displacement", MAX_CAST_DISPLACEMENT); }
 
 	public static float soundVolume(double distance) {
 		return soundVolume(distance, innerRadius(), outerRadius());
@@ -79,8 +59,8 @@ public final class DomainRules {
 	/** 起手快照版：半径由 Field 快照/网络包传入（2026-09-27，双端几何同源）。 */
 	public static float soundVolume(double distance, double inner, double outer) {
 		if (!Double.isFinite(distance) || distance >= SOUND_RANGE) return 0;
-		inner = net.jackcooper.shapeShifterCurseAddon.sound.SoundRangeRules.distance(inner);
-		outer = net.jackcooper.shapeShifterCurseAddon.sound.SoundRangeRules.distance(outer);
+		inner = SoundRangeRules.distance(inner);
+		outer = SoundRangeRules.distance(outer);
 		if (distance <= inner) return (float) (1.0 - 0.2 * Math.max(0, distance) / inner);
 		if (distance <= outer) return 0.8f;
 		return (float) (0.8 * (SOUND_RANGE - distance) / (SOUND_RANGE - outer));

@@ -5,6 +5,14 @@ import net.minecraft.particle.ParticleEffect;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.Entity;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.math.random.Random;
+import org.joml.Vector3f;
 
 public class ParticleUtils {
 	private ParticleUtils() {
@@ -16,10 +24,10 @@ public class ParticleUtils {
 	private static final double NEARBY_RANGE_SQ = 4096.0;      // 64^2
 
 	/** Same forced broadcast as spawnParticles, with explicit ownership for personal skill decoration. */
-	public static void spawnDecorationParticles(ServerWorld world, net.minecraft.entity.Entity owner,
+	public static void spawnDecorationParticles(ServerWorld world, Entity owner,
 			ParticleEffect particle, double x, double y, double z, int count,
 			double offsetX, double offsetY, double offsetZ, double speed) {
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(world, owner, particle,
+		DecorationParticles.forced(world, owner, particle,
 				x, y, z, count, offsetX, offsetY, offsetZ, speed, 512);
 	}
 
@@ -60,7 +68,7 @@ public class ParticleUtils {
 					(float) offsetX, (float) offsetY, (float) offsetZ, (float) speed, count);
 			for (ServerPlayerEntity player : world.getPlayers()) {
 				if (player.squaredDistanceTo(x, y, z) <= maxDistSq) {
-					if (!net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.trySendScoped(world, player, packet))
+					if (!DecorationParticles.trySendScoped(world, player, packet))
 						player.networkHandler.sendPacket(packet);
 				}
 			}
@@ -69,20 +77,20 @@ public class ParticleUtils {
 	}
 
 	public static void spawnSnowflakeParticles(ServerWorld world, Vec3d pos) {
-		spawnParticles(world, net.minecraft.particle.ParticleTypes.SNOWFLAKE, pos, 5, 0.2, 0.2, 0.2, 0.02);
+		spawnParticles(world, ParticleTypes.SNOWFLAKE, pos, 5, 0.2, 0.2, 0.2, 0.02);
 	}
 
 	public static void spawnHitParticles(ServerWorld world, Vec3d pos) {
-		spawnParticles(world, net.minecraft.particle.ParticleTypes.SNOWFLAKE, pos, 20, 0.5, 0.5, 0.5, 0.1);
-		spawnParticles(world, net.minecraft.particle.ParticleTypes.CLOUD, pos, 10, 0.3, 0.3, 0.3, 0.05);
+		spawnParticles(world, ParticleTypes.SNOWFLAKE, pos, 20, 0.5, 0.5, 0.5, 0.1);
+		spawnParticles(world, ParticleTypes.CLOUD, pos, 10, 0.3, 0.3, 0.3, 0.05);
 	}
 
 	// ===== 水花爆开（仿 RC-4 药水破碎）：水矛落地 / 涡流释放共用 =====
-	private static final net.minecraft.particle.DustParticleEffect WATER_CYAN_DUST =
-			new net.minecraft.particle.DustParticleEffect(new org.joml.Vector3f(0.20f, 0.62f, 0.92f), 1.5f);
-	private static final net.minecraft.particle.BlockStateParticleEffect WATER_PRISMARINE =
-			new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK,
-					net.minecraft.block.Blocks.PRISMARINE.getDefaultState());
+	private static final DustParticleEffect WATER_CYAN_DUST =
+			new DustParticleEffect(new Vector3f(0.20f, 0.62f, 0.92f), 1.5f);
+	private static final BlockStateParticleEffect WATER_PRISMARINE =
+			new BlockStateParticleEffect(ParticleTypes.BLOCK,
+					Blocks.PRISMARINE.getDefaultState());
 
 	/**
 	 * 仿 RC-4 药水破碎的水花爆开特效：中心水花/泡泡/青色尘埃扩散云 + 向外抛射的水滴与青色碎块（带重力 → 抛物线）。
@@ -93,12 +101,12 @@ public class ParticleUtils {
 	}
 
 	/** Own skill bursts can avoid the camera; projectile impacts use the original overload. */
-	public static void spawnWaterBurst(ServerWorld world, net.minecraft.entity.Entity owner, double x, double y, double z, double scale) {
+	public static void spawnWaterBurst(ServerWorld world, Entity owner, double x, double y, double z, double scale) {
 		if (world == null) return;
-		net.minecraft.util.math.random.Random rnd = world.getRandom();
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(world, owner, net.minecraft.particle.ParticleTypes.SPLASH, x, y, z, (int) (40 * scale), 0.6 * scale, 0.3, 0.6 * scale, 0.2, 512);
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(world, owner, net.minecraft.particle.ParticleTypes.BUBBLE, x, y, z, (int) (20 * scale), 0.5 * scale, 0.3, 0.5 * scale, 0.05, 512);
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(world, owner, WATER_CYAN_DUST, x, y + 0.3, z, (int) (18 * scale), 0.5 * scale, 0.35, 0.5 * scale, 0.02, 512);
+		Random rnd = world.getRandom();
+		DecorationParticles.forced(world, owner, ParticleTypes.SPLASH, x, y, z, (int) (40 * scale), 0.6 * scale, 0.3, 0.6 * scale, 0.2, 512);
+		DecorationParticles.forced(world, owner, ParticleTypes.BUBBLE, x, y, z, (int) (20 * scale), 0.5 * scale, 0.3, 0.5 * scale, 0.05, 512);
+		DecorationParticles.forced(world, owner, WATER_CYAN_DUST, x, y + 0.3, z, (int) (18 * scale), 0.5 * scale, 0.35, 0.5 * scale, 0.02, 512);
 		int n = (int) (24 * scale);
 		for (int i = 0; i < n; i++) {
 			double ang = rnd.nextDouble() * Math.PI * 2;
@@ -107,7 +115,7 @@ public class ParticleUtils {
 			double vz = Math.sin(ang) * horiz;
 			double vy = 0.35 + rnd.nextDouble() * 0.45;
 			// count=0 → offset 作为速度向量；白色水花与青色海晶石碎块都带重力 → 抛物线
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(world, owner, (i & 1) == 0 ? net.minecraft.particle.ParticleTypes.SPLASH : WATER_PRISMARINE,
+			DecorationParticles.forced(world, owner, (i & 1) == 0 ? ParticleTypes.SPLASH : WATER_PRISMARINE,
 					x, y + 0.2, z, 0, vx, vy, vz, 1.0, 512);
 		}
 	}

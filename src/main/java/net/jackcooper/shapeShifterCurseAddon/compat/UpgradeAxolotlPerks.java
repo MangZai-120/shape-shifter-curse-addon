@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
@@ -57,9 +56,7 @@ public final class UpgradeAxolotlPerks {
     }
 
     public static boolean enabled(PlayerEntity player, Identifier id) {
-        if (player == null || !isSupported(FormUtils.getPlayerForm(player)) || !PowerTypeRegistry.contains(id)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(id));
-        return power != null && power.isActive();
+        return player != null && isSupported(FormUtils.getPlayerForm(player)) && PowerUtils.isActive(player, id);
     }
 
     /** 与服务端扣费及客户端可用性判定共用，配置下限为零。 */

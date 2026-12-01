@@ -33,6 +33,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 
 /** Server-owned portable beacon: one payment clock and a whitelisted Haste II aura per owner. */
 public final class AllaySPPortableBeacon {
@@ -68,7 +70,7 @@ public final class AllaySPPortableBeacon {
         });
         ServerTickEvents.END_SERVER_TICK.register(AllaySPPortableBeacon::tickPlayers);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> clearPlayer(handler.player));
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+        PlayerSessionCleanup.register((handler, server) -> {
             RETAINED_FLAG_OWNERS.remove(handler.player.getUuid());
             clearPlayer(handler.player);
         });
@@ -195,7 +197,7 @@ public final class AllaySPPortableBeacon {
         return !stack.isEmpty() ? stack : findCarried(inventory.offHand, player.getUuid(), session);
     }
 
-    private static ItemStack findCarried(java.util.List<ItemStack> stacks, UUID owner, Session session) {
+    private static ItemStack findCarried(List<ItemStack> stacks, UUID owner, Session session) {
         for (int slot = 0; slot < stacks.size(); slot++) {
             ItemStack stack = stacks.get(slot);
             if (belongsToSession(stack, owner, session)) return stack;
@@ -245,7 +247,7 @@ public final class AllaySPPortableBeacon {
         if (changed) inventory.markDirty();
     }
 
-    private static boolean clearMarkers(java.util.List<ItemStack> stacks) {
+    private static boolean clearMarkers(List<ItemStack> stacks) {
         boolean changed = false;
         for (int slot = 0; slot < stacks.size(); slot++) {
             ItemStack stack = stacks.get(slot);

@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.util.Identifier;
 import java.util.*;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /** Owner-only snapshots: state transitions immediately, running clocks every second. */
 public final class SkillCooldownSync {
@@ -49,7 +51,7 @@ public final class SkillCooldownSync {
     }
 
     public static void init() {
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> server.execute(() -> {
+        PlayerSessionCleanup.register((handler, server) -> server.execute(() -> {
             var online = server.getPlayerManager().getPlayer(handler.player.getUuid());
             if (online == null || online.networkHandler == handler) SENT.remove(handler.player.getUuid());
         }));
@@ -87,7 +89,7 @@ public final class SkillCooldownSync {
         });
     }
     private static void recoverOnlineClock(SkillCastManager manager,
-                                            net.minecraft.server.network.ServerPlayerEntity player, long now) {
+                                            ServerPlayerEntity player, long now) {
         if (player.networkHandler != null && player.networkHandler.isConnectionOpen()
                 && player.getServer().getPlayerManager().getPlayer(player.getUuid()) == player) {
             manager.onPlayerJoined(player.getUuid(), now);

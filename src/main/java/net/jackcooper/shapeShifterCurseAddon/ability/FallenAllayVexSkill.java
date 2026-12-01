@@ -5,6 +5,7 @@ import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.VexEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 
 /** 堕落悦灵召唤恼鬼：施放持续到最后一只恼鬼消失，之后按 power JSON 的 cooldown 起算（on_end）。 */
 public final class FallenAllayVexSkill {
@@ -45,7 +46,7 @@ public final class FallenAllayVexSkill {
         if (hasOwnedVex(owner, null, castId)) {
             SkillCooldowns.released(owner, SKILL_ID, castId);
             // 召唤成功：推送存活窗口给客户端（主技能辅助栏自满格倒数「召唤物消失时间」）
-            net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncFallenAllayVexWindow(owner, VEX_LIFE_TICKS);
+            SscAddonNetworking.syncFallenAllayVexWindow(owner, VEX_LIFE_TICKS);
         }
         else SkillCooldowns.failed(owner, SKILL_ID, castId);
 	}
@@ -59,7 +60,7 @@ public final class FallenAllayVexSkill {
                 if (!hasOwnedVex(owner, vex, castId)) {
                     SkillCooldowns.ended(owner, SKILL_ID, castId);
                     // 全部恼鬼消失：关闭存活窗口（辅助栏立即归零）
-                    net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncFallenAllayVexWindow(owner, 0);
+                    SscAddonNetworking.syncFallenAllayVexWindow(owner, 0);
                 }
             } catch (NumberFormatException ignored) { }
         }
@@ -71,7 +72,7 @@ public final class FallenAllayVexSkill {
 		if (cast != null && cast.phase == SkillCastManager.PHASE_ACTIVE && !hasOwnedVex(owner, null, cast.castId)) {
 			SkillCooldowns.ended(owner, SKILL_ID, cast.castId);
 			// 兜底路径全灭：同样关闭存活窗口
-			net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncFallenAllayVexWindow(owner, 0);
+			SscAddonNetworking.syncFallenAllayVexWindow(owner, 0);
 		}
 	}
 }

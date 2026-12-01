@@ -4,6 +4,9 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
 import java.util.*;
+import java.nio.file.Files;
+import java.security.SecureRandom;
+import net.minecraft.util.WorldSavePath;
 
 public final class WorldRuneState extends PersistentState {
     public static final int VERSION = 2;
@@ -14,7 +17,7 @@ public final class WorldRuneState extends PersistentState {
     private NbtCompound legacyPatterns = new NbtCompound();
     private NbtCompound schemes = new NbtCompound();
     private WorldRuneState() {
-        worldId = UUID.randomUUID(); seed = new java.security.SecureRandom().nextLong(); language = RuneLanguage.generate(seed);
+        worldId = UUID.randomUUID(); seed = new SecureRandom().nextLong(); language = RuneLanguage.generate(seed);
         markDirty();
     }
     private WorldRuneState(NbtCompound n) {
@@ -29,8 +32,8 @@ public final class WorldRuneState extends PersistentState {
         WorldRuneState state=manager.get(WorldRuneState::new,KEY);
         if(state!=null)return state;
         // PersistentStateManager logs decoding errors and returns null. Never replace an existing language.
-        var saved=server.getSavePath(net.minecraft.util.WorldSavePath.ROOT).resolve("data").resolve(KEY+".dat");
-        if(java.nio.file.Files.exists(saved))throw new IllegalStateException("Cannot read saved rune language; refusing to replace "+saved);
+        var saved=server.getSavePath(WorldSavePath.ROOT).resolve("data").resolve(KEY+".dat");
+        if(Files.exists(saved))throw new IllegalStateException("Cannot read saved rune language; refusing to replace "+saved);
         state=new WorldRuneState();manager.set(KEY,state);return state;
     }
     public UUID worldId() { return worldId; }

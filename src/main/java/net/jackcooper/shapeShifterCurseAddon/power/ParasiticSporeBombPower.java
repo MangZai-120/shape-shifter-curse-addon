@@ -26,13 +26,18 @@ import net.jackcooper.shapeShifterCurseAddon.entity.InfectionSporeBombEntity;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.minecraft.item.Items;
 
 /**
  * 寄生果蝠次要技能：感染孢子炸弹。
  * 投出一颗西瓜种子样式的孢子炸弹，落地或撞击生物时无伤害爆炸，4 格内
  * 非白名单生物被施加感染孢子状态（参见 InfectionSporeManager）。
  */
-public class ParasiticSporeBombPower extends ActiveCooldownPower implements net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder {
+public class ParasiticSporeBombPower extends ActiveCooldownPower implements SkillCooldownHolder {
 
     // 以下均为默认值；运行时从 balance 快照读取（abilities.parasitic_spore_bomb）
     /** 投掷物初速度（与原版雪球速度相近） */
@@ -44,13 +49,13 @@ public class ParasiticSporeBombPower extends ActiveCooldownPower implements net.
     /** balance 快照读取（快照未初始化回退默认常量） */
     private static final BalanceReader BAL = new BalanceReader("abilities.parasitic_spore_bomb");
 
-    private final net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec spec;
+    private final SkillCooldownSpec spec;
     private final int cooldownTicks;
     /** 内部冷却结束 tick：客户端侧门禁用 */
     private long internalCooldownEndTime = 0L;
 
     public ParasiticSporeBombPower(PowerType<?> type, LivingEntity entity,
-                                   net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec spec,
+                                   SkillCooldownSpec spec,
                                    HudRender hudRender, Active.Key key) {
         super(type, entity, Math.max(1, spec.cooldown()), hudRender, e -> {
         });
@@ -60,18 +65,18 @@ public class ParasiticSporeBombPower extends ActiveCooldownPower implements net.
     }
 
     @Override
-    public net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec cooldownSpec() {
+    public SkillCooldownSpec cooldownSpec() {
         return spec;
     }
 
     public static PowerFactory<Power> createFactory() {
         return new PowerFactory<>(new Identifier("ssc_addon", "parasitic_spore_bomb"),
-                net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec.addFields(new SerializableData()
+                SkillCooldownSpec.addFields(new SerializableData()
                         .add("hud_render", ApoliDataTypes.HUD_RENDER, HudRender.DONT_RENDER)
                         .add("key", ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY, new Active.Key()),
                         400, SkillCastManager.START_ON_CAST),
                 data -> {
-                    var spec = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec.read(data);
+                    var spec = SkillCooldownSpec.read(data);
                     return (type, player) -> new ParasiticSporeBombPower(type, player, spec, data.get("hud_render"), data.get("key"));
                 }
         ).allowCondition();
@@ -80,15 +85,15 @@ public class ParasiticSporeBombPower extends ActiveCooldownPower implements net.
     @Override
     public boolean canUse() {
         if (entity instanceof ServerPlayerEntity sp) {
-            return net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(sp, powerIdentifier());
+            return SkillCooldowns.ready(sp, powerIdentifier());
         }
         return entity.getWorld().getTime() >= internalCooldownEndTime;
     }
 
     @Override
     public void onUse() {
-        if (entity instanceof net.minecraft.server.network.ServerPlayerEntity syncPlayer
-                && !net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(syncPlayer)) return;
+        if (entity instanceof ServerPlayerEntity syncPlayer
+                && !BalanceIntegration.isPlayerReady(syncPlayer)) return;
         if (!(entity instanceof ServerPlayerEntity caster)) return;
         if (caster.getWorld().isClient) return;
         if (caster.hasStatusEffect(SscAddon.PURIFIED)) return;
@@ -105,7 +110,7 @@ public class ParasiticSporeBombPower extends ActiveCooldownPower implements net.
 
         // 生成投掷物（贴图改为史莱姆球）
         InfectionSporeBombEntity bomb = new InfectionSporeBombEntity(caster.getWorld(), caster);
-        bomb.setItem(net.minecraft.item.Items.SLIME_BALL.getDefaultStack());
+        bomb.setItem(Items.SLIME_BALL.getDefaultStack());
         bomb.setOwner(caster);
         // 从眼部位置发射；速度向量与玩家视线一致
         bomb.setPos(caster.getX(), caster.getEyeY() - 0.1, caster.getZ());
@@ -122,7 +127,7 @@ public class ParasiticSporeBombPower extends ActiveCooldownPower implements net.
 
         internalCooldownEndTime = entity.getWorld().getTime() + cooldownTicks;
         this.use();
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.instant(caster, powerIdentifier());
+        SkillCooldowns.instant(caster, powerIdentifier());
     }
 
     /** 本 power 的稳定技能 ID（= power 注册路径）。 */

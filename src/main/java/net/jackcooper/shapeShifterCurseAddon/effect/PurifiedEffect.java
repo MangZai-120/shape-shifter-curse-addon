@@ -14,6 +14,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.spell.WrathMark;
 
 /**
  * 净化标记效果 - SP悦灵净化技能施加的短暂标记
@@ -30,7 +31,7 @@ public class PurifiedEffect extends StatusEffect {
 	@Override
 	public void onApplied(LivingEntity entity, AttributeContainer attributes, int amplifier) {
 		super.onApplied(entity, attributes, amplifier);
-		net.jackcooper.shapeShifterCurseAddon.spell.WrathMark.purify(entity);
+		WrathMark.purify(entity);
 		// Interrupt immediately, before a last-tick release or its cooldown can win the tick order.
 		interruptCasting(entity);
 	}

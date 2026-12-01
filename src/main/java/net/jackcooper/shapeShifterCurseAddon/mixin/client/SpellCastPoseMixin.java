@@ -1,15 +1,16 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * 施法举手动画（jackcooper）：施法时双手前举（铁魔法式）。
@@ -35,28 +36,21 @@ public abstract class SpellCastPoseMixin {
 	@Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"), require = 0)
 	private void sscAddon$raiseArmsWhileCasting(LivingEntity entity, float limbAngle, float limbDistance,
 			float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
-		if (entity == null || entity.getWorld() == null || !entity.getWorld().isClient) return;
-		if (!(entity instanceof net.minecraft.entity.player.PlayerEntity)) return; // 人形怪物无形态组件
+		if (!(entity instanceof PlayerEntity player) || !player.getWorld().isClient) return;
 		if (!CastingVisualState.isCasting(entity.getUuid())) return;
 		// 仅人形态（FERAL 兽形有自己的动画系统，biped 手臂角度会被复制进兽形骨骼，不能覆盖）
-		PlayerFormComponent component;
-		try {
-			component = RegPlayerFormComponent.PLAYER_FORM.get(entity);
-		} catch (Exception exception) {
-			return; // 组件未就绪（理论上玩家必有；防御式降级 = 不举手）
-		}
-		if (component == null || component.nowForm == null
-				|| component.nowForm.getBodyType() != PlayerFormBodyType.NORMAL) return;
+		var form = FormUtils.getCurrentForm(player);
+		if (form == null || form.getBodyType() != PlayerFormBodyType.NORMAL) return;
 		BipedEntityModel<?> self = (BipedEntityModel<?>) (Object) this;
 		float progress = CastingVisualState.raiseProgress(entity.getUuid());
 		if (progress <= 0.0F) return;
 		// 铁魔法式：双臂向前上方举起（pitch 负值 = 向前抬）。从当前角度渐进插值到目标角。
 		float targetPitch = -2.6F; // ≈149°，双臂高举过头偏前
-		self.rightArm.pitch = net.minecraft.util.math.MathHelper.lerp(progress, self.rightArm.pitch,
+		self.rightArm.pitch = MathHelper.lerp(progress, self.rightArm.pitch,
 				targetPitch + CastingVisualState.armSway(animationProgress, true) * 0.12F);
-		self.rightArm.yaw = net.minecraft.util.math.MathHelper.lerp(progress, self.rightArm.yaw, 0.0F);
-		self.leftArm.pitch = net.minecraft.util.math.MathHelper.lerp(progress, self.leftArm.pitch,
+		self.rightArm.yaw = MathHelper.lerp(progress, self.rightArm.yaw, 0.0F);
+		self.leftArm.pitch = MathHelper.lerp(progress, self.leftArm.pitch,
 				targetPitch + CastingVisualState.armSway(animationProgress, false) * 0.12F);
-		self.leftArm.yaw = net.minecraft.util.math.MathHelper.lerp(progress, self.leftArm.yaw, 0.0F);
+		self.leftArm.yaw = MathHelper.lerp(progress, self.leftArm.yaw, 0.0F);
 	}
 }

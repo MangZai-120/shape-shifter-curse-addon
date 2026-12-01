@@ -37,6 +37,15 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 
 import java.util.List;
 import java.util.UUID;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.client.ClientLaserBeams;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.damage.DamageType;
 
 /**
  * 荧光幼灵主要技能「法阵激光」实体（自驱状态机）。
@@ -254,8 +263,8 @@ public class LaserBeamEntity extends Entity {
 
 	public float enhBeamRadius() {
 		// 渲染器（客户端）与服务端 shotDamage（Manager 侧独立读）共用：双端一致读取
-		if (net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread()) {
-			var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
+		if (BalanceIntegration.isClientThread()) {
+			var s = BalanceIntegration.clientSnapshot();
 			if (s != null) return (float) s.getDouble("abilities.laser_beam", "enh_beam_radius");
 		}
 		return (float) BAL.d("enh_beam_radius", ENH_BEAM_RADIUS);
@@ -268,8 +277,8 @@ public class LaserBeamEntity extends Entity {
 	public double beamLength() {
 		// 渲染器（客户端）与服务端 beamDamage 共用：双端一致读取——
 		// 客户端读客户端镜像快照，服务端读权威快照（同 MeteorSpell.maxRange 模式）
-		if (net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread()) {
-			var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
+		if (BalanceIntegration.isClientThread()) {
+			var s = BalanceIntegration.clientSnapshot();
 			if (s != null) return s.getDouble("abilities.laser_beam", "beam_length");
 		}
 		return BAL.d("beam_length", BEAM_LENGTH);
@@ -400,7 +409,7 @@ public class LaserBeamEntity extends Entity {
 		// （第一人称不生成、第三人称生成），避免服务端粒子无法区分视角导致第一人称被遮挡
 		if (phaseTicks >= chargeTicks) {
 			phase = Phase.RELEASE;
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.released(owner, net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.SKILL_ID, cooldownCastId);
+            SkillCooldowns.released(owner, FluorescentLaserManager.SKILL_ID, cooldownCastId);
 			phaseTicks = 0;
 			this.dataTracker.set(PHASE, 1);
 			syncLaserStateDedup(owner, 2);
@@ -439,8 +448,8 @@ public class LaserBeamEntity extends Entity {
 			// 完全消失 → 进 CD、解除定身、清状态
 			owner.removeStatusEffect(SscAddon.ROOTED);
 			syncLaserStateDedup(owner, 0);
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(owner,
-					net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.SKILL_ID, cooldownCastId);
+			SkillCooldowns.completed(owner,
+					FluorescentLaserManager.SKILL_ID, cooldownCastId);
 			AddonSoundRange.play(sw, null, arrayPos.x, arrayPos.y, arrayPos.z,
 					SoundEvents.BLOCK_BEACON_DEACTIVATE, SoundCategory.PLAYERS, 3.0f, 1.0f);
 			this.discard();
@@ -458,7 +467,7 @@ public class LaserBeamEntity extends Entity {
 		Box box = new Box(arrayPos, end).expand(radius);
 		List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class, box,
 				e -> e.isAlive() && !e.isSpectator() && !e.getUuid().equals(ownerUuid));
-		RegistryKey<net.minecraft.entity.damage.DamageType> key =
+		RegistryKey<DamageType> key =
 				RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier("minecraft", "magic"));
 		for (LivingEntity t : targets) {
 			// 默认白名单豁免
@@ -480,9 +489,9 @@ public class LaserBeamEntity extends Entity {
     public void remove(RemovalReason reason) {
         if (!isRemoved() && getWorld() instanceof ServerWorld world) {
             ServerPlayerEntity owner = getOwner(world);
-            var manager = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.get(world);
+            var manager = SkillCastManager.get(world);
             var cast = ownerUuid == null ? null : manager.control(ownerUuid,
-                    net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.SKILL_ID);
+                    FluorescentLaserManager.SKILL_ID);
             if (!isEnhanced() && cast != null && cast.castId == cooldownCastId) {
                 manager.interrupt(cooldownCastId, world.getServer().getOverworld().getTime());
                 if (owner != null) {
@@ -491,7 +500,7 @@ public class LaserBeamEntity extends Entity {
                 }
             }
             super.remove(reason);
-            net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.onBeamRemoved(this, owner);
+            FluorescentLaserManager.onBeamRemoved(this, owner);
             return;
         }
         super.remove(reason);
@@ -505,7 +514,7 @@ public class LaserBeamEntity extends Entity {
 
 	private void cancelNoCd(ServerPlayerEntity owner) {
 		if (owner != null) {
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(owner, net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.SKILL_ID, cooldownCastId);
+            SkillCooldowns.cancelled(owner, FluorescentLaserManager.SKILL_ID, cooldownCastId);
 			owner.removeStatusEffect(SscAddon.ROOTED);
 			syncLaserStateDedup(owner, 0);
 		}
@@ -516,8 +525,8 @@ public class LaserBeamEntity extends Entity {
 		if (owner != null) {
 			owner.removeStatusEffect(SscAddon.ROOTED);
 			syncLaserStateDedup(owner, 0);
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.failed(owner,
-					net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.SKILL_ID, cooldownCastId);
+			SkillCooldowns.failed(owner,
+					FluorescentLaserManager.SKILL_ID, cooldownCastId);
 		}
 	}
 
@@ -534,9 +543,9 @@ public class LaserBeamEntity extends Entity {
 			new Identifier("ssc_addon", "form_axolotl_fluorescent_laser_state");
 
 	/** Find the owner's normal laser; enhanced arrays have independent aiming. */
-	@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
-	public static LaserBeamEntity getActiveForClient(net.minecraft.client.network.ClientPlayerEntity player) {
-		return net.jackcooper.shapeShifterCurseAddon.client.ClientLaserBeams.find(player);
+	@Environment(EnvType.CLIENT)
+	public static LaserBeamEntity getActiveForClient(ClientPlayerEntity player) {
+		return ClientLaserBeams.find(player);
 	}
 
 	@Override

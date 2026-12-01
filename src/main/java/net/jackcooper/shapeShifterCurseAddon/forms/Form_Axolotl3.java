@@ -17,13 +17,15 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.minecraft.util.Pair;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.MOD_ID;
 
 public class Form_Axolotl3 extends NormalForm {
     @Override
-    public net.minecraft.util.Pair<Identifier, Identifier> getFormLayer() {
-        return net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.originLayer(getFormID());
+    public Pair<Identifier, Identifier> getFormLayer() {
+        return FormIdMigration.originLayer(getFormID());
     }
 
 	public static final AbstractAnimStateController SWIM_CONTROLLER = new SwimAnimController(new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("axolotl_2_swimming_idle")), new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("axolotl_2_swimming")));

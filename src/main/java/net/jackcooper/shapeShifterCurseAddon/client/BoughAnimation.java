@@ -30,6 +30,8 @@ import virtuoel.pehkui.util.ScaleUtils;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 
 public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_MAS {
     // Calibrated against SSC's permanent jackal in its four-legged idle pose.
@@ -139,8 +141,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         try {
             matrices.translate(pos.x, pos.y, pos.z);
             var texture = form.realModel.getTextureResource(form.realAnimatable);
-            var buffer = ctx.consumers().getBuffer(net.minecraft.client.render.RenderLayer.getEntityTranslucent(texture));
-            int overlay = net.minecraft.client.render.OverlayTexture.packUv(0, net.minecraft.client.render.OverlayTexture.getV(player.hurtTime > 0));
+            var buffer = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucent(texture));
+            int overlay = OverlayTexture.packUv(0, OverlayTexture.getV(player.hurtTime > 0));
             animation.tailAim.drawTail(motion.pose, stroke.root, form, matrices, buffer,
                     renderer.getLight(player, dt), overlay, true);
         } finally {

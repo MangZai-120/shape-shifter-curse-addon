@@ -9,6 +9,7 @@ import net.minecraft.world.PersistentState;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Arrays;
 
 /**
  * 寒棘狐「冰刺」环绕冰锥的持久化存储（attach 到主世界 dat）：
@@ -39,7 +40,7 @@ public final class FrostSpikeState extends PersistentState {
 				for (int i = 0; i < 5; i++) {
 					ticks[i] = p.contains("t" + i) ? p.getInt("t" + i) : -1;
 				}
-                if (java.util.Arrays.stream(ticks).anyMatch(t -> t >= 0)) s.thorns.put(uuid, ticks);
+                if (Arrays.stream(ticks).anyMatch(t -> t >= 0)) s.thorns.put(uuid, ticks);
 			} catch (IllegalArgumentException ignored) {
 				// 跳过非法 UUID，避免存档损坏导致加载失败
 			}

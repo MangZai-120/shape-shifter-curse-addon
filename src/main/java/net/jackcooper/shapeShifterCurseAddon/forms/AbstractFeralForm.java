@@ -10,6 +10,8 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_FeralBase;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.minecraft.util.Pair;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.MOD_ID;
 
@@ -20,8 +22,8 @@ import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.MOD_ID
  */
 public abstract class AbstractFeralForm extends Form_FeralBase {
     @Override
-    public net.minecraft.util.Pair<Identifier, Identifier> getFormLayer() {
-        return net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.originLayer(getFormID());
+    public Pair<Identifier, Identifier> getFormLayer() {
+        return FormIdMigration.originLayer(getFormID());
     }
 
 	protected AnimationHolder anim_idle = AnimationHolder.EMPTY;

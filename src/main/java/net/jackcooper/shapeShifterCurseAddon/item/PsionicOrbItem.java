@@ -22,6 +22,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 灵能宝珠：仅进化形态（数据驱动 —— 某进化路线的起点形态）可用。
@@ -73,7 +74,7 @@ public class PsionicOrbItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @org.jetbrains.annotations.Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
         super.appendTooltip(stack, world, tooltip, context);
         String key = "item.ssc_addon.psionic_orb.tooltip";
         if (I18n.hasTranslation(key)) {

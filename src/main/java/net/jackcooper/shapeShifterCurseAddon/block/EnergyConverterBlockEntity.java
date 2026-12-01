@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
@@ -16,7 +15,6 @@ import net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetworkMember;
 import team.reborn.energy.api.EnergyStorage;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -144,7 +142,6 @@ return MAX_E_PER_TICK;
 
 /** 相邻能量网络缓存（消费者：事件驱动失效 + 邻居更新标脏）。 */
 private EnergyNetwork.Cache networkCache;
-private boolean networkDirty = true;
 
 /** 每 tick 输出预算记账（推+拉共享；按 world time 惰性重置）。 */
 private long lastTickTime = -1;
@@ -267,42 +264,17 @@ return list;
 
 @Override
 public void markNetworkDirty() {
-networkDirty = true;
+networkCache = null;
 }
 
 /** 定位并缓存相邻能量网络（任一面相邻的能量源，含正下方；取其整个共享网络）。 */
 public List<EnergyNetworkMember> getEnergyNetwork() {
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
-        if (networkDirty || members == null) {
-            members = findAdjacentNetwork();
+        if (members == null) {
+            members = EnergyNetwork.collectAdjacent(world, pos, null);
             networkCache = new EnergyNetwork.Cache(world, members);
-            networkDirty = false;
         }
         return members;
     }
 
-private List<EnergyNetworkMember> findAdjacentNetwork() {
-if (world == null) {
-return Collections.emptyList();
-}
-for (Direction dir : Direction.values()) {
-BlockEntity be = EnergyNetwork.getLoadedBlockEntity(world, pos.offset(dir));
-if (be instanceof EnergyNetworkMember) {
-return EnergyNetwork.collect(world, pos.offset(dir));
-}
-}
-return Collections.emptyList();
-}
-
-// ==================== NBT 持久化（无缓冲后无能量字段） ====================
-
-@Override
-protected void writeNbt(NbtCompound nbt) {
-super.writeNbt(nbt);
-}
-
-@Override
-public void readNbt(NbtCompound nbt) {
-super.readNbt(nbt);
-}
 }

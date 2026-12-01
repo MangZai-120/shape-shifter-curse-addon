@@ -14,11 +14,13 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.minecraft.util.Pair;
 
 public class Form_Allay extends NormalForm {
     @Override
-    public net.minecraft.util.Pair<Identifier, Identifier> getFormLayer() {
-        return net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.originLayer(getFormID());
+    public Pair<Identifier, Identifier> getFormLayer() {
+        return FormIdMigration.originLayer(getFormID());
     }
 
 	private static final String ANIM_NS = "ssc_addon";

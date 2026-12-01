@@ -8,6 +8,8 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.spell.FrostArmorState;
+import net.minecraft.nbt.NbtCompound;
 
 /**
  * 装死回血给予的「黄心」存留 + 衰减管理。
@@ -19,12 +21,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PlayDeadAbsorptionManager {
 
 	/** 对外暴露同 scope 读取器（SscAddonActions 装死 CD 共用，避免双份维护）。 */
-	public static net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader balanceReader() {
+	public static BalanceReader balanceReader() {
 		return EARLY_END_BAL;
 	}
 
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader EARLY_END_BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.playing_dead");
+	private static final BalanceReader EARLY_END_BAL =
+			new BalanceReader("abilities.playing_dead");
 	// 「装死黄心」预算（只有这部分会在 30s 后衰减）
 	private static final Map<UUID, Float> BUDGET = new ConcurrentHashMap<>();
 	// 衰减开始的服务端 tick（= 装死结束那刻 + 30s）
@@ -43,10 +45,10 @@ public class PlayDeadAbsorptionManager {
     private static final String SAVE_KEY = "ssca_play_dead_absorption";
 
     /** Preserve the owned budget across reconnects without keeping disconnected UUIDs in memory. */
-    public static void writePlayerData(ServerPlayerEntity player, net.minecraft.nbt.NbtCompound nbt) {
+    public static void writePlayerData(ServerPlayerEntity player, NbtCompound nbt) {
         float budget = Math.min(BUDGET.getOrDefault(player.getUuid(), 0f), player.getAbsorptionAmount());
         if (!Float.isFinite(budget) || budget <= 0) { nbt.remove(SAVE_KEY); return; }
-        var data = new net.minecraft.nbt.NbtCompound();
+        var data = new NbtCompound();
         data.putFloat("Budget", budget);
         Long start = DECAY_START.get(player.getUuid());
         if (start != null) {
@@ -58,7 +60,7 @@ public class PlayDeadAbsorptionManager {
         nbt.put(SAVE_KEY, data);
     }
 
-    public static void readPlayerData(ServerPlayerEntity player, net.minecraft.nbt.NbtCompound nbt) {
+    public static void readPlayerData(ServerPlayerEntity player, NbtCompound nbt) {
         forgetPlayer(player.getUuid());
         if (!nbt.contains(SAVE_KEY, 10)) return;
         var data = nbt.getCompound(SAVE_KEY);
@@ -114,7 +116,7 @@ public class PlayDeadAbsorptionManager {
 		// 到点后每秒减 2 HP（代码直接扣，无受击特效）
 		if (now >= decayStart && (now - decayStart) % BAL.i("decay_interval", DECAY_INTERVAL) == 0) {
 			float reduce = Math.min(budget, (float) BAL.d("decay_per_sec", DECAY_PER_SEC));
-			net.jackcooper.shapeShifterCurseAddon.spell.FrostArmorState.removeOther(player, reduce);
+			FrostArmorState.removeOther(player, reduce);
 			budget -= reduce;
 		}
 

@@ -5,16 +5,67 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRoute;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.Objects;
 
 /** Shared painted presentation; starting a route and changing jobs keep their own actions. */
 public abstract class EvolutionFormSelectionScreen extends Screen {
     protected static final int PANEL_W = 280, PANEL_H = 210;
     private static final int ICON_SIZE = 48;
 
-    protected record FormPage(String routeId, String portrait, Text name, Text description) {
-        public FormPage { }
+    protected record FormPage(Identifier formId, String routeId, String portrait, Text name, Text description) {}
+
+    private static final List<String> DISPLAY_ORDER = List.of("familiar_fox", "axolotl");
+    private final List<FormPage> forms = new ArrayList<>();
+    private int page;
+
+    @Override
+    protected void init() {
+        forms.clear();
+        Map<String, EvolutionRoute> routes = new TreeMap<>();
+        for (EvolutionRoute route : EvolutionRegistry.CLIENT.all().values()) {
+            if (route.enabled && route.startForm != null) routes.put(route.routeId, route);
+        }
+        for (String routeId : DISPLAY_ORDER) {
+            EvolutionRoute preferred = routes.remove(routeId);
+            if (preferred != null) forms.add(pageFor(preferred));
+        }
+        for (EvolutionRoute route : routes.values()) forms.add(pageFor(route));
+        page = Math.max(0, Math.min(page, forms.size() - 1));
+
+        int arrowY = panelY() + PANEL_H / 2 - 10;
+        ButtonWidget previous = paperButton(panelX() + 40, arrowY, 22, 22,
+                Text.literal("<"), button -> turnPage(-1), -1);
+        ButtonWidget next = paperButton(panelX() + PANEL_W - 62, arrowY, 22, 22,
+                Text.literal(">"), button -> turnPage(1), 1);
+        previous.active = next.active = forms.size() > 1;
+        addDrawableChild(previous);
+        addDrawableChild(next);
     }
 
+    private static FormPage pageFor(EvolutionRoute route) {
+        Identifier translationId = FormIdMigration.legacy(route.startForm);
+        String namespace = translationId.getNamespace(), path = translationId.getPath();
+        return new FormPage(route.startForm, route.routeId, portraitFor(route.routeId, route.getBaseNodeId()),
+                Text.translatable("origin." + namespace + ".form_" + path + ".name"),
+                Text.translatable("evolution." + namespace + ".start.form." + path + ".desc"));
+    }
+
+    private void turnPage(int direction) {
+        if (!forms.isEmpty()) page = Math.floorMod(page + direction, forms.size());
+    }
+
+    protected final FormPage currentFormPage() {
+        return forms.isEmpty() ? null : forms.get(page);
+    }
     protected EvolutionFormSelectionScreen(Text title) { super(title); }
     protected final int panelX() { return (width - PANEL_W) / 2; }
     protected final int panelY() { return (height - PANEL_H) / 2; }
@@ -28,8 +79,8 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
         return new PaperButton(x, y, w, h, label, action, arrow);
     }
 
-    protected final void renderFormPage(DrawContext ctx, int mouseX, int mouseY, float delta,
-                                        int page, int count, FormPage form, Text status) {
+    protected final void renderFormPage(DrawContext ctx, int mouseX, int mouseY, float delta, Text status) {
+        FormPage form = currentFormPage();
         int px = panelX(), py = panelY();
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, 0, 400);
@@ -42,7 +93,7 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
             centered(ctx, title, width / 2, py + 12, PANEL_W - 64);
             EvolutionInk.divider(ctx, px + 48, py + 36, PANEL_W - 96);
             if (form != null) {
-                centered(ctx, Text.translatable("evolution.ssc_addon.start.select.page", page + 1, count),
+                centered(ctx, Text.translatable("evolution.ssc_addon.start.select.page", page + 1, forms.size()),
                         width / 2, py + 25, 64);
                 int iconTop = py + 44;
                 EvolutionInk.frame(ctx, width / 2 - ICON_SIZE / 2 - 4, iconTop - 3, ICON_SIZE + 8, ICON_SIZE + 6);
@@ -71,7 +122,7 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
         } finally { ctx.draw(); ctx.getMatrices().pop(); }
     }
 
-    private String plain(Text value) { return java.util.Objects.requireNonNullElse(Formatting.strip(value.getString()), ""); }
+    private String plain(Text value) { return Objects.requireNonNullElse(Formatting.strip(value.getString()), ""); }
     private void centered(DrawContext ctx, Text value, int cx, int y, int maxWidth) {
         String text = plain(value);
         float scale = Math.min(1, maxWidth / (float)Math.max(1, textRenderer.getWidth(text)));

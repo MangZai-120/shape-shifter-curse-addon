@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(PlayerEntity.class)
 abstract class BoughMeleeMixin {
@@ -74,7 +75,7 @@ abstract class BoughMeleeMixin {
             target = "Lnet/minecraft/entity/LivingEntity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"), index = 1)
     private float ssca$sweepingDamage(float original) { return ssca$weaponHit(original); }
 
-    @org.spongepowered.asm.mixin.Unique
+    @Unique
     private float ssca$weaponHit(float original) {
         PlayerEntity player = (PlayerEntity)(Object)this;
         return BoughWeapons.penalized(player, player.getMainHandStack()) ? original * BoughWeapons.DAMAGE_FACTOR : original;

@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.objectweb.asm.Opcodes;
 
 /**
  * 当 SSCA 颜色编辑开关 ON 时，拦截 setScreen(FormColorSelectMenu)，替换为 AdvancedColorScreen。
@@ -34,7 +35,7 @@ public abstract class MinecraftClientSetScreenMixin {
 
     @Inject(method = "setScreen", at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/MinecraftClient;currentScreen:Lnet/minecraft/client/gui/screen/Screen;",
-            opcode = org.objectweb.asm.Opcodes.PUTFIELD))
+            opcode = Opcodes.PUTFIELD))
     private void ssca$changeColorPreview(Screen next, CallbackInfo ci) {
         ColorPreviewTextures.changeScreen(next);
     }

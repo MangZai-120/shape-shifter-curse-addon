@@ -2,7 +2,6 @@ package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
-import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
@@ -19,6 +18,14 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
+import net.minecraft.entity.EntityPose;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 /**
  * 空间跳跃（空间系，绿色基底，jackcooper）：按住施法键在准星方向显示落点预览圈
@@ -44,10 +51,6 @@ public class SpaceBlinkSpell extends Spell {
 
 	/** 基础瞬移距离（双端一致）：客户端读客户端镜像，服务端读权威快照。 */
 	private static double baseRange() {
-		if (BalanceIntegration.isClientThread()) {
-			var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (s != null) return s.getDouble("spells.space_blink", "base_range");
-		}
 		return BAL.d("base_range", BASE_RANGE);
 	}
 
@@ -85,13 +88,13 @@ public class SpaceBlinkSpell extends Spell {
 
 	@Override
 	public boolean canCast(ServerPlayerEntity caster) {
-		return !net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.teleportBlocked(caster);
+		return !AnomalyEffects.teleportBlocked(caster);
 	}
 
-    @Override public net.minecraft.text.Text getCastFailureMessage(ServerPlayerEntity caster) {
-        return net.minecraft.text.Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
+    @Override public Text getCastFailureMessage(ServerPlayerEntity caster) {
+        return Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
     }
-    @Override public boolean canContinueCasting(ServerPlayerEntity caster, net.minecraft.item.ItemStack scroll) {
+    @Override public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
         return canCast(caster);
     }
 
@@ -102,8 +105,8 @@ public class SpaceBlinkSpell extends Spell {
 
 	@Override
 	public void cast(ServerPlayerEntity caster, float power, boolean solo, int level) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard.reject(caster)) {
-            net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.miss(); return;
+		if (AnomalyTeleportGuard.reject(caster)) {
+            NeoLegacyCasting.miss(); return;
         }
 		if (!(caster.getWorld() instanceof ServerWorld serverWorld)) {
 			return;
@@ -113,11 +116,11 @@ public class SpaceBlinkSpell extends Spell {
 			return; // 理论不可达（回退链已兜底），防御性保留
 		}
 		// 起点消散演出
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, caster, ParticleTypes.PORTAL,
+		DecorationParticles.spawn(serverWorld, caster, ParticleTypes.PORTAL,
 				caster.getX(), caster.getBodyY(0.5), caster.getZ(), 20, 0.3, 0.5, 0.3, 0.1);
 		caster.teleport(dest.x, dest.y, dest.z);
 		// 终点汇聚演出
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, caster, ParticleTypes.END_ROD,
+		DecorationParticles.spawn(serverWorld, caster, ParticleTypes.END_ROD,
 				dest.x, dest.y + 1.0, dest.z, 16, 0.3, 0.5, 0.3, 0.05);
 		AddonSoundRange.play(serverWorld, null, dest.x, dest.y, dest.z,
 				SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0f, 1.4f);
@@ -134,8 +137,8 @@ public class SpaceBlinkSpell extends Spell {
 		Vec3d start = caster.getPos();
 		Vec3d dir = caster.getRotationVec(1.0F).normalize();
 		double range = effectiveRange(level);
-		float width = caster.getDimensions(net.minecraft.entity.EntityPose.STANDING).width;
-		float height = caster.getDimensions(net.minecraft.entity.EntityPose.STANDING).height;
+		float width = caster.getDimensions(EntityPose.STANDING).width;
+		float height = caster.getDimensions(EntityPose.STANDING).height;
 
 		// ① 首选：最远合法落点（有地面 + 空间无阻挡；领域跨界候选不算合法——防 blink 逃出领域）
 		Vec3d best = null;
@@ -144,7 +147,7 @@ public class SpaceBlinkSpell extends Spell {
 			BlockPos feet = BlockPos.ofFloored(p.x, p.y, p.z);
 			if (caster.getWorld().isSpaceEmpty(caster, boxAt(p, width, height))
 					&& !caster.getWorld().getBlockState(feet.down()).isAir()
-					&& !net.jackcooper.shapeShifterCurseAddon.spell.DomainManager
+					&& !DomainManager
 						.blocksAimBoundary(caster.getWorld(), start, p)) {
 				best = p;
 			}

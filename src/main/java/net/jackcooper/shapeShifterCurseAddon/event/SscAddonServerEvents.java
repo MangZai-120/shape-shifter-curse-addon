@@ -47,6 +47,28 @@ import net.jackcooper.shapeShifterCurseAddon.ability.WitherFrenzyManager;
 import net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils;
 
 import java.util.Collection;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.ability.ControlledAbilityInterruption;
+import net.jackcooper.shapeShifterCurseAddon.ability.DeathDomainRecovery;
+import net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.RedFormTickManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverMoonPoisonManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.VenomSkillManager;
+import net.jackcooper.shapeShifterCurseAddon.block.WebMembraneOwners;
+import net.jackcooper.shapeShifterCurseAddon.compat.ForcedSneakSync;
+import net.jackcooper.shapeShifterCurseAddon.compat.MoistureWaterRecovery;
+import net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.effect.SheepFormRestoreHandler;
+import net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetwork;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.screen.ScreenHandler;
 
 /**
  * SSCA 服务端 tick / 生命周期相关事件注册（从 SscAddon 拆分而来）：
@@ -60,17 +82,17 @@ public final class SscAddonServerEvents {
 	private SscAddonServerEvents() {}
 
 	public static void registerTickHandlers() {
-        net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetwork.init();
+        EnergyNetwork.init();
         AllaySPJukebox.init();
-        net.jackcooper.shapeShifterCurseAddon.ability.DeathDomainRecovery.init();
-        net.jackcooper.shapeShifterCurseAddon.ability.RedFormTickManager.init();
+        DeathDomainRecovery.init();
+        RedFormTickManager.init();
         SkillStateMaintenance.init();
-        net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup.init();
+        TransformSessionCleanup.init();
 		ServerTickEvents.START_SERVER_TICK.register(server -> {
 			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-				net.jackcooper.shapeShifterCurseAddon.compat.MoistureWaterRecovery.capture(player);
-				if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.fullyControlled(player)) {
-					net.jackcooper.shapeShifterCurseAddon.ability.ControlledAbilityInterruption.interrupt(player);
+				MoistureWaterRecovery.capture(player);
+				if (AbilityUseGuard.fullyControlled(player)) {
+					ControlledAbilityInterruption.interrupt(player);
 				}
 			}
 		});
@@ -88,7 +110,7 @@ public final class SscAddonServerEvents {
 				}
 			}
 			// 冻雪智被动「寒棘护体」反刺层过期清理（世界级，每 tick 轻量）
-			net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager.tick(world);
+			FrostArmorManager.tick(world);
 			for (ServerPlayerEntity player : world.getPlayers()) {
 				// 修复局域网多人游戏中远程玩家的自定义可食用物品Map未在服务端刷新的问题
 				// 原版mod在集成服务器(EnvType.CLIENT)环境下跳过了OnServerTick，导致非主机玩家无法食用自定义食物（如悦灵吃紫水晶）
@@ -111,13 +133,13 @@ public final class SscAddonServerEvents {
 				VortexChargeManager.tick(player);
 				// 野猫系昼夜移速被动（代码实现：持久修饰符替代药水周期施加，消除 FOV 弹动）
 				WildCatPaceManager.tick(player);
-				net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.tick(player);
-				net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager.tick(player);
-				net.jackcooper.shapeShifterCurseAddon.ability.VenomSkillManager.tick(player);
+				FrostSpikeManager.tick(player);
+				JumpKillManager.tick(player);
+				VenomSkillManager.tick(player);
 				// 跳蛛安全丝：纯锚点（跳杀已结束）6 秒倒计时推进，到时丝线消失
-				net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager.tickAnchors(player);
-				net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.tick(player);
-				net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager.tick(player);			net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverMoonPoisonManager.tick(player);				WindSpiritClawManager.tick(player);
+				JumpKillManager.tickAnchors(player);
+				SpiderMoonWeaverWebManager.tick(player);
+				SpiderMoonWeaverSwingManager.tick(player);			SpiderMoonWeaverMoonPoisonManager.tick(player);				WindSpiritClawManager.tick(player);
 				WindDashManager.tick(player);
 				WindSpiritLandingSurgeManager.tick(player);
 				WaterSpearLeapManager.tick(player);
@@ -128,13 +150,13 @@ public final class SscAddonServerEvents {
 				FluorescentLaserManager.tick(player);
 				// 冥裁者凋零阶梯 / 凋零抗性追踪（凋零持续时长分层 + tick 跳过计数）
 				WitherFrenzyManager.tick(player);			// 食梦魔「入梦」状态推进（到期出梦清理 + 粉红描边同步）
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager.tick(player);
+			NightmareDreamManager.tick(player);
 				// 食梦魔「恐惧」状态推进（入梦锁定/心跳/1s隐匿窗口/到期出梦+免疫）
-				net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager.tick(player);
+				NightmareFearManager.tick(player);
 				// 食梦魔「惊吓」幻影推进（复制品到期攻击结算）
-				net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager.tick(player);				EvolutionManager.tickPlayer(player);
+				NightmareSpookManager.tick(player);				EvolutionManager.tickPlayer(player);
 			// 红使魔 / SP 形态周期逻辑（原 RedFormTickMixin 的 tick 注入迁来；内部自带 1 秒门控）
-			net.jackcooper.shapeShifterCurseAddon.ability.RedFormTickManager.tick(player);
+			RedFormTickManager.tick(player);
 		}
 	});
 
@@ -143,44 +165,44 @@ public final class SscAddonServerEvents {
 			Collection<ServerPlayerEntity> players = server.getPlayerManager().getPlayerList();
 			FluorescentTidalManager.tickPendingCd(players);
 			for (ServerPlayerEntity player : players) {
-				net.jackcooper.shapeShifterCurseAddon.compat.MoistureWaterRecovery.restore(player);
-				net.jackcooper.shapeShifterCurseAddon.compat.ForcedSneakSync.tick(player);
+				MoistureWaterRecovery.restore(player);
+				ForcedSneakSync.tick(player);
 			}
 		});
 
 
 		// 月织蛛「织网术」/「蛛丝荡漾」/ 食梦魔「惊吓」：玩家掉线清理状态，防僵尸 UUID 残留
-		net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((netHandler, server) -> {
-			net.jackcooper.shapeShifterCurseAddon.compat.ForcedSneakSync.forget(netHandler.player);
-			net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.onDisconnect(netHandler.player);
-			net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager.onDisconnect(netHandler.player);
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager.onDisconnect(netHandler.player);
+		PlayerSessionCleanup.register((netHandler, server) -> {
+			ForcedSneakSync.forget(netHandler.player);
+			SpiderMoonWeaverWebManager.onDisconnect(netHandler.player);
+			SpiderMoonWeaverSwingManager.onDisconnect(netHandler.player);
+			NightmareSpookManager.onDisconnect(netHandler.player);
 			// 寒棘狐冰刺：退出时环绕冰锥随玩家消失（存档保留各槽存在时间，重进由 JOIN 恢复）
-			net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.onDisconnect(netHandler.player);
+			FrostSpikeManager.onDisconnect(netHandler.player);
 		});
 		// 寒棘狐冰刺：重进后按退出前存档重建环绕冰锥（存在时间延续）
-		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-				server.execute(() -> net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.onJoin(handler.player)));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				server.execute(() -> FrostSpikeManager.onJoin(handler.player)));
 		// 漩涡蓄力：VORTEX_STATE 资源随 NBT 持久化，但服务端 CHARGING 表断线即清——
 		// 重进时若资源残留 >0 而 CHARGING 已空，客户端会一直认为"蓄力中"且 tick 无法自动释放，
 		// 故 JOIN 时检测残留并复位为 0（刚进服不可能处于真蓄力，复位永远安全）。
-		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 				server.execute(() -> {
 					var player = handler.player;
-					if (net.jackcooper.shapeShifterCurseAddon.util.PowerUtils.getResourceValue(
-							player, net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager.VORTEX_STATE) > 0) {
-						net.jackcooper.shapeShifterCurseAddon.util.PowerUtils.setResourceValueAndSync(
-								player, net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager.VORTEX_STATE, 0);
+					if (PowerUtils.getResourceValue(
+							player, VortexChargeManager.VORTEX_STATE) > 0) {
+						PowerUtils.setResourceValueAndSync(
+								player, VortexChargeManager.VORTEX_STATE, 0);
 					}
 				}));
 		// 食梦魔「惊吓」：服务端监听目标攻击幽灵苦力怕（真实体受击判定）
-		net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager.registerEvents();
+		NightmareSpookManager.registerEvents();
 
 		// 减速蜘网施法者表：服务器停止时清空，防跨存档/重启残留
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-			net.jackcooper.shapeShifterCurseAddon.block.WebMembraneOwners.clear();
-			net.jackcooper.shapeShifterCurseAddon.compat.MoistureWaterRecovery.clear();
-			net.jackcooper.shapeShifterCurseAddon.compat.ForcedSneakSync.clear();
+			WebMembraneOwners.clear();
+			MoistureWaterRecovery.clear();
+			ForcedSneakSync.clear();
 		});
 	}
 
@@ -214,7 +236,7 @@ public final class SscAddonServerEvents {
 					// 否则左键拾取水矛时光标持有、背包扫描为 0 → 误判「水矛消失」→ 错误触发合成CD。
 					// currentScreenHandler 在无打开容器时是 playerScreenHandler（玩家自身背包），始终非 null。
 					// 必须在 put 取 wsPrev 之前累加，保证 wsCnt 与 wsPrev 都基于「背包+光标」完整口径。
-					net.minecraft.screen.ScreenHandler handler = player.currentScreenHandler;
+					ScreenHandler handler = player.currentScreenHandler;
 					if (handler != null && handler.getCursorStack().isOf(SscAddon.WATER_SPEAR)) {
 						wsCnt += handler.getCursorStack().getCount();
 					}
@@ -230,7 +252,7 @@ public final class SscAddonServerEvents {
 				// 省掉每 tick 每玩家 hasStatusEffect + 2×getAttributeInstance + 2×getModifier
 				if (server.getTicks() % 10 == 0) {
 					// 不依赖变羊恢复快照；即使仍有 STUN，也先独立清除已结束的变羊修正。
-					net.jackcooper.shapeShifterCurseAddon.effect.SheepFormRestoreHandler
+					SheepFormRestoreHandler
 							.clearOrphanedAttackModifier(player);
 					if (player.hasStatusEffect(SscAddon.STUN)) continue;
 					EntityAttributeInstance atk =
@@ -254,7 +276,7 @@ public final class SscAddonServerEvents {
 			System.out.println("[SSC_ADDON] SERVER_STARTING event fired, clearing all ability static state");
 			SnowFoxSpMeleeAbility.clearAll();
 			SnowFoxSpTeleportAttack.clearAll();
-			SnowFoxSpFrostStorm.resetForServerStart();				net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager.clearAll();			AnubisWolfSpDeathDomain.clearAll();
+			SnowFoxSpFrostStorm.resetForServerStart();				FrostArmorManager.clearAll();			AnubisWolfSpDeathDomain.clearAll();
 			AnubisWolfSpSummonWolves.clearAll(server);
 			AllaySPTotem.clearAll();
 			GoldenSandstormErosionBrand.clearAll();
@@ -265,10 +287,10 @@ public final class SscAddonServerEvents {
 			MancianimaPassive.clearAll();
 			SscAddonActions.clearAll();
 			FluorescentLaserManager.clearAll();   // 海晶荧光坠增强激光：清残留待机法阵实体
-			net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager.clearAll(); // 荧光幼灵潮汐波动：清 session + 法球实体
-			net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager.clearAll(); // 跳蛛跳杀：清蓄力/跳跃状态
-			net.jackcooper.shapeShifterCurseAddon.ability.VenomSkillManager.clearAll(); // 跳蛛毒液：清冲刺状态
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
+			FluorescentTidalManager.clearAll(); // 荧光幼灵潮汐波动：清 session + 法球实体
+			JumpKillManager.clearAll(); // 跳蛛跳杀：清蓄力/跳跃状态
+			VenomSkillManager.clearAll(); // 跳蛛毒液：清冲刺状态
+			NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
 			System.out.println("[SSC_ADDON] SERVER_STARTING ability state cleared");
 		});
 		// 服务器关闭前还原所有死亡领域方块（在世界存档之前触发）
@@ -285,7 +307,7 @@ public final class SscAddonServerEvents {
 			}
 			System.out.println("[SSC_ADDON] END_DATA_PACK_RELOAD: reload successful, clearing all ability static state");
             for (var player : server.getPlayerManager().getPlayerList()) {
-                net.jackcooper.shapeShifterCurseAddon.ability.ControlledAbilityInterruption.cancelTransient(player);
+                ControlledAbilityInterruption.cancelTransient(player);
             }
 			SnowFoxSpMeleeAbility.clearAll();
 			SnowFoxSpTeleportAttack.clearAll();
@@ -302,9 +324,9 @@ public final class SscAddonServerEvents {
 			MancianimaPassive.clearAll();
 			SscAddonActions.clearAll();
             FluorescentLaserManager.clearAll();
-            net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager.clearAll();
-            net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager.clearAll();
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
+            FluorescentTidalManager.clearAll();
+            JumpKillManager.clearAll();
+			NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
 			System.out.println("[SSC_ADDON] END_DATA_PACK_RELOAD ability state cleared");
 
 			// balance 数据包数值（阶段 4）：提交已在 Loader 回调完成，此处广播在线玩家

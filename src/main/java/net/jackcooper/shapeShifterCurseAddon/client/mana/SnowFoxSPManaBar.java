@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
+import net.minecraft.client.MinecraftClient;
 
 /** SP 雪狐霜寒条（80×5）：按近战/远程切换状态选用两套贴图。 */
 @Environment(EnvType.CLIENT)
@@ -36,6 +37,6 @@ public class SnowFoxSPManaBar extends SimpleResourceBarRenderer {
 
 	private static boolean isRanged() {
 		return PowerUtils.getClientResourceValue(
-				net.minecraft.client.MinecraftClient.getInstance().player, SWITCH_STATE_ID) == 1;
+				MinecraftClient.getInstance().player, SWITCH_STATE_ID) == 1;
 	}
 }

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -37,6 +39,21 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Kind;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
+import net.jackcooper.shapeShifterCurseAddon.effect.FoxFireBurnOwnership;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticleScope;
+import net.jackcooper.shapeShifterCurseAddon.util.FireballDebugLog;
+import net.minecraft.entity.FlyingItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 /**
  * red（红堕落使魔）次要技能 - 狐火火球。
@@ -44,7 +61,7 @@ import java.util.List;
  * 12 格后固定 2 格/s 飞行至多 3 秒（达 18 格上限）；撞墙立即爆炸，12 格后碍生物也爆炸，未命中则泡泡裂开消散。
  * 爆炸：6 格球范围 6 物理（不穿墙） + 仅直接碰到火球者腰部火环向 2 格内连锁 4 物理（不再二次连锁）。
  */
-public class FoxFireballEntity extends ProjectileEntity implements net.minecraft.entity.FlyingItemEntity {
+public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEntity {
 
     // 狐火火球参数：默认与注释一致；运行时从 balance 快照读取（abilities.fox_fireball）
     private static final double ARM_DISTANCE = 12.0;   // 默认；12 格后才进入杀伤（碰墙/生物爆炸）
@@ -62,12 +79,12 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
     private static final int PHASE2_DURATION = 60;     // 默认；12 格后最多飞 3 秒（60 tick → 18 格上限）
 
     // 阶段 5：服务端权威快照读取（客户端/快照未初始化回退默认常量；客户端预测分支与原编译期常量行为一致）
-    private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-            new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.fox_fireball");
+    private static final BalanceReader BAL =
+            new BalanceReader("abilities.fox_fireball");
 
     private static final TrackedData<Boolean> EXPLODED = DataTracker.registerData(FoxFireballEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** 施法者 UUID 同步给客户端：拖尾粒子打 owner 标（仅本人第一人称避让）用，2026-09-26 */
-    private static final TrackedData<java.util.Optional<java.util.UUID>> OWNER_UUID =
+    private static final TrackedData<Optional<UUID>> OWNER_UUID =
             DataTracker.registerData(FoxFireballEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
 
     private Vec3d direction = new Vec3d(0, 0, 1);
@@ -77,9 +94,9 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
     private boolean exploded = false;
     private boolean empowered = false;
     private boolean exploding = false;           // 爆炸后停止移动、等待所有火环播完即消失
-    private record ActiveRing(java.util.UUID id, float[] frame) {}
-    private final java.util.List<ActiveRing> activeRings = new java.util.ArrayList<>();   // 活跃火环 [cx,cy,cz,已播放tick]
-    private final java.util.Set<java.util.UUID> piercedEntities = new java.util.HashSet<>();
+    private record ActiveRing(UUID id, float[] frame) {}
+    private final List<ActiveRing> activeRings = new ArrayList<>();   // 活跃火环 [cx,cy,cz,已播放tick]
+    private final Set<UUID> piercedEntities = new HashSet<>();
 
     public FoxFireballEntity(EntityType<? extends FoxFireballEntity> type, World world) {
         super(type, world);
@@ -90,7 +107,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
         this.setOwner(owner);
         this.setPosition(owner.getX(), owner.getEyeY() - 0.1, owner.getZ());
         // 同步施法者 UUID 给客户端：拖尾粒子 owner 打标用
-        if (owner != null) this.dataTracker.set(OWNER_UUID, java.util.Optional.of(owner.getUuid()));
+        if (owner != null) this.dataTracker.set(OWNER_UUID, Optional.of(owner.getUuid()));
     }
 
     public void setDirection(Vec3d dir) {
@@ -129,7 +146,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
     @Override
     protected void initDataTracker() {
         this.dataTracker.startTracking(EXPLODED, false);
-        this.dataTracker.startTracking(OWNER_UUID, java.util.Optional.empty());
+        this.dataTracker.startTracking(OWNER_UUID, Optional.empty());
     }
 
     @Override
@@ -233,7 +250,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
                         && !piercedEntities.contains(e.getUuid()));
         for (LivingEntity e : list) {
             if (this.getOwner() instanceof ServerPlayerEntity op && WhitelistUtils.isProtected(op, e)) {
-                net.jackcooper.shapeShifterCurseAddon.util.FireballDebugLog.LOGGER.debug("PIERCE skipped (whitelist) target={}", e.getType());
+                FireballDebugLog.LOGGER.debug("PIERCE skipped (whitelist) target={}", e.getType());
                 continue;
             }
             float hpBefore = e.getHealth();
@@ -244,14 +261,14 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
             float dmg = scaleFor(e, pierceDmg);
             boolean dmgOk = KillEmpowerManager.damage(e, magicSource(e, owner), dmg, !empowered);
             if (dmgOk) e.timeUntilRegen = 0;   // 命中后清：不留无敌帧反吞普攻
-            net.jackcooper.shapeShifterCurseAddon.util.FireballDebugLog.LOGGER.debug("PIERCE target={} amount={} returned={} hp {} -> {}",
+            FireballDebugLog.LOGGER.debug("PIERCE target={} amount={} returned={} hp {} -> {}",
                     e.getType(), pierceDmg, dmgOk, hpBefore, e.getHealth());
             piercedEntities.add(e.getUuid());
             applyFoxFireBurn(e);
             double ex = e.getX(), ey = e.getY() + e.getHeight() * 0.5, ez = e.getZ();
             // 2026-09-26 用户定稿：火球命中粒子参与避让（owner 作用域，仅本人第一人称淡化，他人原样）
             // 弹道作用域：豁免准星锥压制（拖尾/爆炸/火环沿视线飞行，再叠锥会把整条弹道压到 10%）
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticleScope.runProjectile(owner, () -> {
+            DecorationParticleScope.runProjectile(owner, () -> {
                 world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, ex, ey, ez, 8, 0.3, 0.3, 0.3, 0.02);
                 world.spawnParticles(ParticleTypes.FLAME, ex, ey, ez, 6, 0.25, 0.25, 0.25, 0.02);
             });
@@ -273,7 +290,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
      */
     private void spawnTrailParticlesClient() {
         // 2026-09-26 用户定稿：拖尾参与避让——用 DataTracker 同步的 owner UUID 打标（仅本人第一人称淡化）
-        java.util.Optional<java.util.UUID> ownerUuid = this.dataTracker.get(OWNER_UUID);
+        Optional<UUID> ownerUuid = this.dataTracker.get(OWNER_UUID);
         Runnable spawn = () -> {
             double x = this.getX(), y = this.getY(), z = this.getZ();
             World w = this.getWorld();
@@ -321,7 +338,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
                     z + back.z * 1.5 + rnd.nextGaussian() * 0.1, 0, 0, 0);
         };
         if (ownerUuid.isPresent()) {
-            net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles.emitProjectile(ownerUuid.get(), spawn);
+            FirstPersonParticles.emitProjectile(ownerUuid.get(), spawn);
         } else {
             spawn.run();
         }
@@ -367,7 +384,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
             float scaledExplode = scaleFor(e, dmg);
             boolean dmgOk = KillEmpowerManager.damage(e, physicalSource(e, owner), scaledExplode, !empowered);
             if (dmgOk) e.timeUntilRegen = 0;   // 命中后清：不留无敌帧反吞普攻
-            net.jackcooper.shapeShifterCurseAddon.util.FireballDebugLog.LOGGER.debug("EXPLODE target={} amount={} returned={} hp {} -> {}",
+            FireballDebugLog.LOGGER.debug("EXPLODE target={} amount={} returned={} hp {} -> {}",
                     e.getType(), dmg, dmgOk, hpBefore, e.getHealth());
             applyFoxFireBurn(e);
         }
@@ -391,7 +408,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
     /** 额外爆炸：被影响者腰部火环扩散 + 2 格内连锁伤害（不再二次连锁）；穿透段与爆炸段共用。 */
     private void triggerExtraExplosion(ServerWorld w, LivingEntity owner, LivingEntity center) {
         double cx = center.getX(), cy = center.getY() + center.getHeight() * 0.5, cz = center.getZ();
-        activeRings.add(new ActiveRing(java.util.UUID.randomUUID(), new float[]{(float) cx, (float) cy, (float) cz, 0f}));   // 腰部火环，由 tick 逐帧播放
+        activeRings.add(new ActiveRing(UUID.randomUUID(), new float[]{(float) cx, (float) cy, (float) cz, 0f}));   // 腰部火环，由 tick 逐帧播放
         double chainRadius = BAL.d("chain_radius", CHAIN_RADIUS);
         double chainRadiusSq = chainRadius * chainRadius;
         Box box = new Box(cx - chainRadius, cy - chainRadius, cz - chainRadius,
@@ -413,18 +430,18 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
     /** 火球命中附加狐火灼烧 5 秒（每秒掉血），并记录施法者归属（供灼烧 DoT 归因）。 */
     private void applyFoxFireBurn(LivingEntity target) {
         // 带施法者 source 供食梦魔「入梦」debuff 拦截归因
-        target.addStatusEffect(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, 100, 0, false, true, true), this.getOwner());
+        target.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, 100, 0, false, true, true)), this.getOwner());
         if (this.getOwner() instanceof ServerPlayerEntity player) {
             KillEmpowerManager.trackBurn(player, target, 100, !empowered);
         }
-        net.jackcooper.shapeShifterCurseAddon.effect.FoxFireBurnOwnership.record(target,
+        FoxFireBurnOwnership.record(target,
                 this.getOwner() == null ? null : this.getOwner().getUuid());
     }
 
     /** 推进并绘制所有活跃火环（穿透/爆炸触发），播完移除。 */
     private void updateActiveRings(ServerWorld w) {
         int ringDuration = BAL.i("ring_duration", RING_DURATION);
-        java.util.Iterator<ActiveRing> it = activeRings.iterator();
+        Iterator<ActiveRing> it = activeRings.iterator();
         while (it.hasNext()) {
             ActiveRing ring = it.next();
             float[] r = ring.frame();
@@ -457,7 +474,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
 
     /** 按目标类型缩放伤害：非玩家生物 × NON_PLAYER_MULT（balance 快照可覆盖；对玩家保持原值）。 */
     private static float scaleFor(LivingEntity target, float base) {
-        if (target instanceof net.minecraft.entity.player.PlayerEntity) return base;
+        if (target instanceof PlayerEntity) return base;
         return base * (float) BAL.d("non_player_mult", NON_PLAYER_MULT);
     }
 
@@ -488,7 +505,7 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
         }
         // OWNER_UUID 未持久化时从 ProjectileEntity 已恢复的 owner UUID 回填，拖尾打标不断链
         if (this.dataTracker.get(OWNER_UUID).isEmpty() && super.getOwner() != null) {
-            this.dataTracker.set(OWNER_UUID, java.util.Optional.of(super.getOwner().getUuid()));
+            this.dataTracker.set(OWNER_UUID, Optional.of(super.getOwner().getUuid()));
         }
     }
 
@@ -504,8 +521,8 @@ public class FoxFireballEntity extends ProjectileEntity implements net.minecraft
     }
 
     @Override
-    public net.minecraft.item.ItemStack getStack() {
-        return new net.minecraft.item.ItemStack(net.minecraft.item.Items.FIRE_CHARGE);
+    public ItemStack getStack() {
+        return new ItemStack(Items.FIRE_CHARGE);
     }
 
     @Override

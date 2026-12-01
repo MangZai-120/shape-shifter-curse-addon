@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.compat.rei;
 import me.shedaniel.rei.api.client.registry.transfer.TransferHandler;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscGridClickTransfer;
 import net.minecraft.text.Text;
+import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan;
 
 /** Only our own display is claimed: other datapacks may craft the same output differently. */
 public final class SscSpecialRecipeTransferHandler implements TransferHandler {
@@ -15,7 +16,7 @@ public final class SscSpecialRecipeTransferHandler implements TransferHandler {
     @Override public Result handle(Context context) {
         if (!(context.getDisplay() instanceof SscSpecialCraftingDisplay display)) return Result.createNotApplicable();
         var outcome = SscGridClickTransfer.transfer(context.getMinecraft(), display.recipe(), !context.isActuallyCrafting());
-        if (outcome == net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan.Outcome.SUCCESS) {
+        if (outcome == SscTransferPlan.Outcome.SUCCESS) {
             if (context.isActuallyCrafting()) context.getMinecraft().setScreen(context.getContainerScreen());
             return Result.createSuccessful();
         }

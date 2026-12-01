@@ -14,6 +14,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
 import java.util.*;
+import net.jackcooper.shapeShifterCurseAddon.ability.BeepSheepFormManager;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.text.Text;
 import static net.jackcooper.shapeShifterCurseAddon.spell.NeoModel.*;
 
 public final class NeoRuntime {
@@ -32,9 +37,9 @@ public final class NeoRuntime {
         public boolean legacyBook,legacyReleased;
         public UUID refundCastId;
         public float curseDurationMultiplier=1;
-        public net.jackcooper.shapeShifterCurseAddon.spell.CastRangeGuard.Lock targetLock,guidanceLock;
-        public net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle style;
-        public net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext anomaly;
+        public CastRangeGuard.Lock targetLock,guidanceLock;
+        public FormSpellStyle style;
+        public SpellAnomalyContext anomaly;
         public Set<UUID> chainPrimaries=Set.of();
         public int age, beganTick;
         public boolean settled;
@@ -49,8 +54,8 @@ public final class NeoRuntime {
     public static Profile bodyProfile(ServerPlayerEntity p) {
         String id=form(p);
         Profile actual=NeoRules.profile(id);
-        if(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.SHEEP_FORM.toString().equals(id)) {
-            String original=net.jackcooper.shapeShifterCurseAddon.ability.BeepSheepFormManager.originalFormId(p);
+        if(FormIdentifiers.SHEEP_FORM.toString().equals(id)) {
+            String original=BeepSheepFormManager.originalFormId(p);
             if(original!=null&&!original.equals(id))return new Profile(NeoRules.profile(original).safety(),
                     actual.failure(),actual.offset(),actual.merge(),actual.split(),actual.reference());
         }
@@ -63,11 +68,11 @@ public final class NeoRuntime {
     public static void refreshForm(ServerPlayerEntity p) {
         var d=data(p);String current=form(p);
         if(!current.equals(d.form)) {
-            net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink.clear(p);
-            net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.clear(p);
+            FrostSpellLink.clear(p);
+            OcelotSpellLink.clear(p);
             if(ACTIVE.containsKey(p.getUuid())) cancel(p,"form_changed");
             NeoEffects.clearStored(p.getUuid());
-            net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties.clear(p);
+            CollapsePenalties.clear(p);
             d.burden=0;d.recovery=0;d.form=current;dirty(p);
         }
     }
@@ -84,7 +89,7 @@ public final class NeoRuntime {
         NeoEffects.Anchor anchor=NeoEffects.capture(p,b);
         if(!NeoEffects.preflight(p,b,anchor)) {message(p,"target_invalid");return;}
         Quote quote=NeoLegacyCasting.blueprintQuote(p,b);
-        var style=net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.plan(p,b.carrier()==Carrier.PROJECTILE,
+        var style=FormSpellStyle.plan(p,b.carrier()==Carrier.PROJECTILE,
                 b.range()*NeoLegacyCasting.blueprintRangeMultiplier(p,b),b.prep(),b.prep(),-1,b.output()==Core.FROST,b.output()==Core.FROST||b.output()==Core.CURSE);
         if(!style.pay())return;
         var e=new NeoState.Experiment();e.blueprint=b;e.form=d.form;e.profile=NeoRules.profile(d.form);e.initial=d.burden;
@@ -105,13 +110,13 @@ public final class NeoRuntime {
         active.rangeMultiplier=NeoLegacyCasting.blueprintRangeMultiplier(p,b)*style.projectileRange;
         if(b.carrier()==Carrier.LOCK&&anchor.target()!=null) {
             var target=p.getServerWorld().getEntity(anchor.target());
-            if(target instanceof net.minecraft.entity.LivingEntity living)
-                active.targetLock=net.jackcooper.shapeShifterCurseAddon.spell.CastRangeGuard.entity(living,b.range()*active.rangeMultiplier);
+            if(target instanceof LivingEntity living)
+                active.targetLock=CastRangeGuard.entity(living,b.range()*active.rangeMultiplier);
         }
-        active.guidanceLock=net.jackcooper.shapeShifterCurseAddon.spell.CastRangeGuard.entity(style.target,style.range);
+        active.guidanceLock=CastRangeGuard.entity(style.target,style.range);
         active.beganTick=p.getServer().getTicks();ACTIVE.put(p.getUuid(),active);
-        if(net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.wind(p))
-            net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.applyMovement(p,net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.walkingMultiplier());
+        if(OcelotSpellLink.wind(p))
+            SpellChannelManager.applyMovement(p,OcelotSpellLink.walkingMultiplier());
         advance(p,active);
     }
     private static void advance(ServerPlayerEntity p,Active a) {
@@ -129,7 +134,7 @@ public final class NeoRuntime {
         else if(s.complete) {
             ACTIVE.remove(p.getUuid());
             if(a.style!=null)a.style.endCloak();
-            net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.clearSlow(p);
+            SpellChannelManager.clearSlow(p);
             // Effects receive one immutable outcome; no later collapse checks run on it.
             if(NeoEffects.release(p,a)) {
                 a.record.result=s.quote.plan().stored()?"stored":"released";
@@ -152,7 +157,7 @@ public final class NeoRuntime {
         if(a.settled)return;a.settled=true;
         if(a.style!=null)a.style.endCloak();
         ACTIVE.remove(p.getUuid());a.record.result="failed";
-        net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.clearSlow(p);
+        SpellChannelManager.clearSlow(p);
         setCooldown(p,a.session.blueprint.identity(),a.fullCooldown);
         backlash(p,a.session.quote.actual());
     }
@@ -160,15 +165,15 @@ public final class NeoRuntime {
         if(a.settled)return;a.settled=true;a.session.failed=true;ACTIVE.remove(p.getUuid(),a);
         if(a.style!=null)a.style.endCloak();
         a.record.result="failed";a.record.failureReason="range_exceeded";
-        net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.clearSlow(p);
-        setCooldown(p,a.session.blueprint.identity(),net.jackcooper.shapeShifterCurseAddon.spell.SpellCastingRules.interruptedCooldown(a.fullCooldown));
-        net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.sendSuppression(p,NeoLegacyCasting.element(a.session.blueprint.output()).color,null);
-        p.sendMessage(net.minecraft.text.Text.translatable("message.ssc_addon.spell.range_exceeded"),true);
+        SpellChannelManager.clearSlow(p);
+        setCooldown(p,a.session.blueprint.identity(),SpellCastingRules.interruptedCooldown(a.fullCooldown));
+        SpellChannelManager.sendSuppression(p,NeoLegacyCasting.element(a.session.blueprint.output()).color,null);
+        p.sendMessage(Text.translatable("message.ssc_addon.spell.range_exceeded"),true);
         dirty(p);NeoNetwork.hud(p);
     }
     static void grantExperience(ServerPlayerEntity p,Active a) {
         double amount=a.session.quote.normal()*a.session.blueprint.tier()*a.experienceMultiplier;
-        net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.grant(p,null,(int)Math.min(Integer.MAX_VALUE,Math.round(amount)));
+        PlayerSpellMastery.grant(p,null,(int)Math.min(Integer.MAX_VALUE,Math.round(amount)));
     }
     public static void backlash(ServerPlayerEntity p,double actualCost) {
         // Continuous penalties are settled once per server tick, rather than stacked on failed casts.
@@ -177,7 +182,7 @@ public final class NeoRuntime {
     public static void cancel(ServerPlayerEntity p,String reason) {
         Active a=ACTIVE.remove(p.getUuid());if(a==null)return;
         if(a.style!=null)a.style.endCloak();
-        net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.clearSlow(p);
+        SpellChannelManager.clearSlow(p);
         a.record.result=reason;a.settled=true;setCooldown(p,a.session.blueprint.identity(),Math.max(10,a.fullCooldown/2));
         dirty(p);
     }
@@ -199,13 +204,13 @@ public final class NeoRuntime {
             d.cooldowns.replaceAll((key,ticks)->d.cooldownStarted.getOrDefault(key,Integer.MIN_VALUE)==server.getTicks()?ticks:Math.max(0,ticks-1));
             d.cooldowns.values().removeIf(ticks->ticks==0);d.cooldownStarted.keySet().retainAll(d.cooldowns.keySet());
             if(a!=null) {
-                if(blocked(p)||net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.rushing(p)
+                if(blocked(p)||OcelotSpellLink.rushing(p)
                         ||p.getStackInHand(a.hand)!=a.wand||!a.record.dimension.equals(p.getWorld().getRegistryKey().getValue().toString()))cancel(p,"interrupted");
                 else if(server.getTicks()>a.beganTick){a.age++;advance(p,a);}
             } else if(p.isAlive()&&!NeoLegacyCasting.isCasting(p)) {
-                if(server.getTicks()>d.lastPaymentTick){if(d.recovery>0)d.recovery--;else if(d.burden>0)d.burden=Math.max(0,d.burden-NeoRules.recoveryRate*NeoLegacyCasting.recoveryMultiplier(net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.getEquippedBook(p)));}
+                if(server.getTicks()>d.lastPaymentTick){if(d.recovery>0)d.recovery--;else if(d.burden>0)d.burden=Math.max(0,d.burden-NeoRules.recoveryRate*NeoLegacyCasting.recoveryMultiplier(SpellCastManager.getEquippedBook(p)));}
             }
-            net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties.tick(p);
+            CollapsePenalties.tick(p);
             if(server.getTicks()%5==0)NeoNetwork.hud(p);
             if(prior!=d.burden||priorRecovery!=d.recovery||hadCooldowns)dirty(p);
         }
@@ -217,11 +222,11 @@ public final class NeoRuntime {
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->server.execute(()->{
             var online=server.getPlayerManager().getPlayer(handler.player.getUuid());
             if(online!=null&&online.networkHandler!=handler)return;
-            cancel(handler.player,"disconnected");net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties.clear(handler.player);NeoEffects.clearStored(handler.player.getUuid());dirty(handler.player);NeoNetwork.close(handler.player);
+            cancel(handler.player,"disconnected");CollapsePenalties.clear(handler.player);NeoEffects.clearStored(handler.player.getUuid());dirty(handler.player);NeoNetwork.close(handler.player);
         }));
-        ServerPlayerEvents.AFTER_RESPAWN.register((old,p,alive)->{cancel(old,"death");net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties.clear(old);var d=data(p);if (!alive) { d.taotieTier=0; d.taotieUntil=0; } d.burden=0;d.recovery=0;NeoEffects.clearStored(p.getUuid());dirty(p);});
+        ServerPlayerEvents.AFTER_RESPAWN.register((old,p,alive)->{cancel(old,"death");CollapsePenalties.clear(old);var d=data(p);if (!alive) { d.taotieTier=0; d.taotieUntil=0; } d.burden=0;d.recovery=0;NeoEffects.clearStored(p.getUuid());dirty(p);});
         ServerLifecycleEvents.SERVER_STOPPING.register(server->{
-            for(var p:server.getPlayerManager().getPlayerList()){cancel(p,"server_stopped");net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties.clear(p);}
+            for(var p:server.getPlayerManager().getPlayerList()){cancel(p,"server_stopped");CollapsePenalties.clear(p);}
             NeoEffects.clear();for(var p:server.getPlayerManager().getPlayerList())dirty(p);NeoNetwork.clear();ACTIVE.clear();
         });
     }

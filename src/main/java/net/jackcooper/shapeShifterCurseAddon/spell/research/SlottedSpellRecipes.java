@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell.research;
 
 import net.jackcooper.shapeShifterCurseAddon.spell.*;
 import java.util.*;
+import java.util.Arrays;
 
 public final class SlottedSpellRecipes {
     public record Recipe(String spell, int family, RuneRole behavior, RuneRole modifier) {}
@@ -63,7 +64,7 @@ public final class SlottedSpellRecipes {
     /** 阶段E惰性迁移：slots 若为旧配方序列则返回等价新序列，否则返回 null（未变更法术/不匹配均为 null）。 */
     public static int[] migrateIfLegacy(String spell,int level,int[] slots,RuneLanguage language){
         int[] legacy=legacyGlyphs(spell,level,language);
-        return legacy!=null&&java.util.Arrays.equals(slots,legacy)?glyphs(get(spell),level,language):null;
+        return legacy!=null&&Arrays.equals(slots,legacy)?glyphs(get(spell),level,language):null;
     }
     private SlottedSpellRecipes() {}
     public static List<Recipe> all() { return RECIPES; }

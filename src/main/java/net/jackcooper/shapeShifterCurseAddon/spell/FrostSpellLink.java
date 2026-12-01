@@ -15,13 +15,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
 import java.util.*;
+import java.util.function.ToDoubleFunction;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 
 /** Ice-only native-form collaboration. Quotes never consume a buff or a hovering thorn. */
 public final class FrostSpellLink {
     private static final BalanceReader BAL=new BalanceReader("systems.form_casting");
     private record Ready(ServerPlayerEntity player,ServerWorld world,long until) {}
     private static final Map<UUID,Ready> READY=new HashMap<>();
-    public static java.util.function.ToDoubleFunction<PlayerEntity> clientMultiplier=player->1;
+    public static ToDoubleFunction<PlayerEntity> clientMultiplier=player->1;
     private FrostSpellLink() {}
 
     public static void onNativeHit(ServerPlayerEntity caster,LivingEntity target) {
@@ -84,7 +86,7 @@ public final class FrostSpellLink {
             for(var thorn:thorns)lifetimeSpent+=thorn.spendHoverLifetime(lifetimeCost);
             paid=true;return true;
         }
-        public void record(net.jackcooper.shapeShifterCurseAddon.spell.NeoState.Experiment record) {
+        public void record(NeoState.Experiment record) {
             if(!paid)return;
             record.snowReadyUsed=buff!=null;record.frostThornsSpent=thorns.size();record.frostLifetimeTicksSpent=lifetimeSpent;
         }
@@ -93,7 +95,7 @@ public final class FrostSpellLink {
         Ready value=READY.get(player.getUuid());if(value!=null&&value.player==player)READY.remove(player.getUuid(),value);
     }
     public static void register() {
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler,server)->clear(handler.player));
+        PlayerSessionCleanup.register((handler,server)->clear(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((old,player,alive)->clear(old));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->READY.clear());
     }

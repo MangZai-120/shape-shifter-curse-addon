@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.action;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import io.github.apace100.apoli.power.factory.action.ActionFactory;
 import io.github.apace100.apoli.registry.ApoliRegistries;
@@ -47,6 +49,39 @@ import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
 
 import java.util.UUID;
+import io.github.apace100.apoli.component.PowerHolderComponent;
+import io.github.apace100.apoli.data.ApoliDataTypes;
+import io.github.apace100.apoli.power.MultiplePowerType;
+import io.github.apace100.apoli.power.PowerTypeRegistry;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import net.jackcooper.shapeShifterCurseAddon.ability.FallenAllayVexSkill;
+import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.compat.AnubisWolfSpPerks;
+import net.jackcooper.shapeShifterCurseAddon.compat.BatEchoFeedback;
+import net.jackcooper.shapeShifterCurseAddon.compat.GoldenSandstormPerks;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.entity.FoxFireballEntity;
+import net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem;
+import net.jackcooper.shapeShifterCurseAddon.network.CountdownSync;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticleScope;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
+import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.VexEntity;
+import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.raid.RaiderEntity;
+import net.minecraft.particle.ParticleTypes;
+import org.slf4j.LoggerFactory;
 
 public class SscAddonActions {
 
@@ -70,53 +105,53 @@ public class SscAddonActions {
 	}
 
 	public static void register() {
-		registerBiEntity(net.jackcooper.shapeShifterCurseAddon.compat.BatEchoFeedback.factory());
-		net.jackcooper.shapeShifterCurseAddon.compat.BatEchoFeedback.registerLifecycle();
-		registerSkillLifecycle("skill_begin", net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns::begin);
-		registerSkillLifecycle("skill_released", net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns::released);
-		registerSkillLifecycle("skill_completed", net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns::completed);
-		registerSkillLifecycle("skill_ended", net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns::ended);
-		registerSkillLifecycle("skill_failed", net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns::failed);
-		registerSkillLifecycle("skill_cancelled", net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns::cancelled);
+		registerBiEntity(BatEchoFeedback.factory());
+		BatEchoFeedback.registerLifecycle();
+		registerSkillLifecycle("skill_begin", SkillCooldowns::begin);
+		registerSkillLifecycle("skill_released", SkillCooldowns::released);
+		registerSkillLifecycle("skill_completed", SkillCooldowns::completed);
+		registerSkillLifecycle("skill_ended", SkillCooldowns::ended);
+		registerSkillLifecycle("skill_failed", SkillCooldowns::failed);
+		registerSkillLifecycle("skill_cancelled", SkillCooldowns::cancelled);
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "self_decoration"),
-				new SerializableData().add("entity_action", io.github.apace100.apoli.data.ApoliDataTypes.ENTITY_ACTION),
-				(data, entity) -> net.jackcooper.shapeShifterCurseAddon.network.DecorationParticleScope.run(entity,
-						() -> data.<java.util.function.Consumer<Entity>>get("entity_action").accept(entity))));
+				new SerializableData().add("entity_action", ApoliDataTypes.ENTITY_ACTION),
+				(data, entity) -> DecorationParticleScope.run(entity,
+						() -> data.<Consumer<Entity>>get("entity_action").accept(entity))));
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "fallen_allay_scream"),
 				new SerializableData(),
 				(data, entity) -> {
 					if (entity instanceof ServerPlayerEntity player) {
-						net.minecraft.server.world.ServerWorld world = (net.minecraft.server.world.ServerWorld) player.getWorld();
+						ServerWorld world = (ServerWorld) player.getWorld();
 
 // Particle and sound（owner 打标：仅本人第一人称避让）
-					AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(), net.minecraft.sound.SoundEvents.ENTITY_ENDER_DRAGON_GROWL, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 1.2f);
-					net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(world, player, net.minecraft.particle.ParticleTypes.SONIC_BOOM, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.5, 0.5, 0.5, 0.1, 512);
+					AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 1.0f, 1.2f);
+					DecorationParticles.forced(world, player, ParticleTypes.SONIC_BOOM, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.5, 0.5, 0.5, 0.1, 512);
 
 						Box box = player.getBoundingBox().expand(25.0);
 
 						// Glow non-whitelisted
-						java.util.List<LivingEntity> entities = world.getEntitiesByClass(LivingEntity.class, box,
+						List<LivingEntity> entities = world.getEntitiesByClass(LivingEntity.class, box,
 								e -> e != player && e.isAlive() && !e.isRemoved() && !e.isSpectator());
 						for (LivingEntity e : entities) {
 							// 始终跳过：自己的驯服动物、自己的恕魔、劫掠阵营
-							if (e instanceof net.minecraft.entity.passive.TameableEntity tameable && player.getUuid().equals(tameable.getOwnerUuid())) {
+							if (e instanceof TameableEntity tameable && player.getUuid().equals(tameable.getOwnerUuid())) {
 								continue;
 							}
-							if (e instanceof net.minecraft.entity.mob.VexEntity vex && vex.getCommandTags().contains("owner:" + player.getUuidAsString())) {
+							if (e instanceof VexEntity vex && vex.getCommandTags().contains("owner:" + player.getUuidAsString())) {
 								continue;
 							}
-							if (e instanceof net.minecraft.entity.raid.RaiderEntity) {
+							if (e instanceof RaiderEntity) {
 								continue;
 							}
 							// 统一白名单判定：受服务端总开关控制
 							if (WhitelistUtils.isProtected(player, e)) continue;
-						net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.applyFallenScream(player, e, 160);
+						NpcCombatEnhancements.applyFallenScream(player, e, 160);
 						}
 
 						// Kill projectiles
-						java.util.List<Entity> projectiles = world.getOtherEntities(player, box, e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity);
+						List<Entity> projectiles = world.getOtherEntities(player, box, e -> e instanceof ProjectileEntity);
 						for (Entity p : projectiles) {
-							net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(world, net.minecraft.particle.ParticleTypes.SMOKE, p.getX(), p.getY(), p.getZ(), 5, 0.1, 0.1, 0.1, 0.05);
+							ParticleUtils.spawnParticles(world, ParticleTypes.SMOKE, p.getX(), p.getY(), p.getZ(), 5, 0.1, 0.1, 0.1, 0.05);
 							p.discard();
 						}
 					}
@@ -127,11 +162,11 @@ public class SscAddonActions {
 				new SerializableData(),
 				(data, entity) -> {
 					if (entity instanceof ServerPlayerEntity player) {
-						net.minecraft.server.world.ServerWorld world = (net.minecraft.server.world.ServerWorld) player.getWorld();
+						ServerWorld world = (ServerWorld) player.getWorld();
 
 						// Check if player already has vex
 						boolean hasVex = false;
-						for (Entity e : world.getEntitiesByClass(net.minecraft.entity.mob.VexEntity.class, player.getBoundingBox().expand(128.0), v -> true)) {
+						for (Entity e : world.getEntitiesByClass(VexEntity.class, player.getBoundingBox().expand(128.0), v -> true)) {
 							if (e.getCommandTags().contains("owner:" + player.getUuidAsString()) && e.getCommandTags().contains("ssc_fallen_allay_vex")) {
 								hasVex = true;
 								break;
@@ -140,7 +175,7 @@ public class SscAddonActions {
 
 						if (!hasVex) {
 							for (int i = 0; i < 2; i++) {
-								net.minecraft.entity.mob.VexEntity vex = net.minecraft.entity.EntityType.VEX.create(world);
+								VexEntity vex = EntityType.VEX.create(world);
 								if (vex != null) {
 									vex.refreshPositionAndAngles(player.getX(), player.getEyeY(), player.getZ(), player.getYaw(), player.getPitch());
 									// Spawn two vexes 180° apart with small velocity so they don't overlap
@@ -153,7 +188,7 @@ public class SscAddonActions {
 								}
 							}
 						}
-						net.jackcooper.shapeShifterCurseAddon.ability.FallenAllayVexSkill.onSummoned(player);
+						FallenAllayVexSkill.onSummoned(player);
 					}
 				}
 		));
@@ -161,19 +196,19 @@ public class SscAddonActions {
 				new SerializableData(),
 				(data, entity) -> {
 					if (entity instanceof ServerPlayerEntity player) {
-						net.jackcooper.shapeShifterCurseAddon.ability.FallenAllayVexSkill.watchdog(player);
+						FallenAllayVexSkill.watchdog(player);
 					}
 				}));
 		registerEntity(PhantomBellTeleportAction.getFactory());
                 // 物品冷却动作（幻铃/救命猫尾等饰品 power 用；此前漏注册导致相关 power 整体被跳过）
-                registerEntity(net.jackcooper.shapeShifterCurseAddon.action.ItemCooldownAction.getFactory());
+                registerEntity(ItemCooldownAction.getFactory());
 
 		// 食梦魔主要技能「恐惧」：对所有已入梦目标施加恐惧（粉雾/减速/心跳/伤害翻倍/1s隐匿）
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "nightmare_fear"),
 				new SerializableData(),
 				(data, entity) -> {
 					if (entity instanceof ServerPlayerEntity player) {
-						net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager.execute(player);
+						NightmareFearManager.execute(player);
 					}
 				}));
 
@@ -182,7 +217,7 @@ public class SscAddonActions {
 				new SerializableData(),
 				(data, entity) -> {
 					if (entity instanceof ServerPlayerEntity player) {
-						net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager.execute(player);
+						NightmareSpookManager.execute(player);
 					}
 				}));
 
@@ -220,20 +255,20 @@ public class SscAddonActions {
 
 						if (dot > 0.8 && distSq < distance * distance) {
 							// 目标非玩家生物 → 应用倍率（狐火吐息对怪物伤害×3 等）
-							final float finalDamage = target instanceof net.minecraft.entity.player.PlayerEntity
+							final float finalDamage = target instanceof PlayerEntity
 									? damageAmount : damageAmount * nonPlayerMult;
 							Vec3d oldVelocity = target.getVelocity();
 							if (bypassIframes) target.timeUntilRegen = 0;	// 命中前清：不被普攻无敌帧吞
 							RegistryKey<DamageType> magicKey = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier("minecraft", "magic"));
-							if (net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager.damage(target,
+							if (KillEmpowerManager.damage(target,
 									target.getDamageSources().create(magicKey, living, living), finalDamage, data.getBoolean("grants_empower"))) {
 								target.setVelocity(oldVelocity);
 								if (bypassIframes) target.timeUntilRegen = 0;	// 命中后清：不留无敌帧反吞普攻
 							}
 
-							target.addStatusEffect(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, duration, 0), living); // Duration from data; source=施法者供入梦拦截归因
+							target.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, duration, 0)), living); // Duration from data; source=施法者供入梦拦截归因
 							if (living instanceof ServerPlayerEntity player && data.getBoolean("grants_empower")) {
-								net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager.trackBurn(player, target, duration, true);
+								KillEmpowerManager.trackBurn(player, target, duration, true);
 							}
 
 							if (living instanceof PlayerEntity player && target instanceof SscIgnitedEntityAccessor accessor) {
@@ -254,22 +289,22 @@ public class SscAddonActions {
 				// 毒牙（跳蛛被动）：左键命中 → 中毒 I 5s（100t）；毒液腺体：等级+1（变 II）/ 3s（60t）
 				Entity actor = pair.getLeft();
 				Entity target = pair.getRight();
-				if (!(actor instanceof net.minecraft.server.network.ServerPlayerEntity player)
-						|| !(target instanceof net.minecraft.entity.LivingEntity living)) return;
-				boolean gland = net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.isWearingBy(player);
+				if (!(actor instanceof ServerPlayerEntity player)
+						|| !(target instanceof LivingEntity living)) return;
+				boolean gland = VenomGlandItem.isWearingBy(player);
 				int amp = 0 + (gland ? 1 : 0);
 				int dur = gland ? 60 : 100;
-					living.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-							net.minecraft.entity.effect.StatusEffects.POISON, dur, amp, false, true, true), player);
+					living.addStatusEffect(fromAbility(new StatusEffectInstance(
+							StatusEffects.POISON, dur, amp, false, true, true)), player);
 					AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
-							net.minecraft.sound.SoundEvents.ENTITY_SPIDER_AMBIENT,
-							net.minecraft.sound.SoundCategory.PLAYERS, 0.4f, 1.6f);
+							SoundEvents.ENTITY_SPIDER_AMBIENT,
+							SoundCategory.PLAYERS, 0.4f, 1.6f);
 				}));
 
 		registerBiEntity(new ActionFactory<>(new Identifier("ssc_addon", "npc_purification_debuffs"),
 				new SerializableData(), (data, pair) -> {
 					if (pair.getRight() instanceof LivingEntity target)
-						net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.applyPurification(pair.getLeft(), target);
+						NpcCombatEnhancements.applyPurification(pair.getLeft(), target);
 				}));
 
 		registerBiEntity(new ActionFactory<>(new Identifier("ssc_addon", "damage_target_from_actor"),
@@ -288,7 +323,7 @@ public class SscAddonActions {
 
 					float amount = data.getFloat("amount");
 					// 目标非玩家生物 → 应用倍率（SP使魔蓝火环对怪物伤害×2 等）
-					if (!(target instanceof net.minecraft.entity.player.PlayerEntity)) {
+					if (!(target instanceof PlayerEntity)) {
 						amount *= data.getFloat("non_player_multiplier");
 					}
 					Identifier damageTypeId = data.getId("damage_type");
@@ -305,13 +340,13 @@ public class SscAddonActions {
 						}
 						RegistryKey<DamageType> damageTypeKey = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, damageTypeId);
 						Vec3d oldVelocity = target.getVelocity();
-						if (net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager.damage(livingTarget,
+						if (KillEmpowerManager.damage(livingTarget,
 								target.getDamageSources().create(damageTypeKey, null, actor), amount, data.getBoolean("grants_empower"))) {
 							target.setVelocity(oldVelocity);
 						}
 						if (data.getBoolean("grants_empower") && actor instanceof ServerPlayerEntity player
 								&& data.getInt("empower_burn_ticks") > 0) {
-							net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager.trackBurn(player, livingTarget,
+							KillEmpowerManager.trackBurn(player, livingTarget,
 									data.getInt("empower_burn_ticks"), true);
 						}
 					}
@@ -424,13 +459,13 @@ public class SscAddonActions {
 							FailAwareActiveSelfPower.markFail();
 							return;
 						}
-						living.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, duration, 0, false, false));
-						living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, duration, 10, false, false));
+						living.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.BLINDNESS, duration, 0, false, false)));
+						living.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, duration, 10, false, false)));
 
 						// 2. Clear Aggro
 						double radius = 64.0;
 						Box box = living.getBoundingBox().expand(radius);
-						living.getWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, box, mob -> mob.getTarget() == living).forEach(mob -> {
+						living.getWorld().getEntitiesByClass(MobEntity.class, box, mob -> mob.getTarget() == living).forEach(mob -> {
 							mob.setTarget(null);
 							mob.setAttacker(null);
 						});
@@ -515,20 +550,20 @@ public class SscAddonActions {
 		// ==== 冥狼Perk - 被动召唤与技能3回收 ====
 		registerBiEntity(new ActionFactory<>(new Identifier("ssc_addon", "anubis_wolf_sp_passive_summon"),
 				new SerializableData().add("reverse", SerializableDataTypes.BOOLEAN, false),
-				(data, pair) -> net.jackcooper.shapeShifterCurseAddon.compat.AnubisWolfSpPerks
+				(data, pair) -> AnubisWolfSpPerks
 						.summonPassive(pair, data.getBoolean("reverse"))));
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "anubis_wolf_sp_soul_recall"),
 				new SerializableData(), (data, entity) -> {
 			if (entity instanceof ServerPlayerEntity player) {
-				net.jackcooper.shapeShifterCurseAddon.compat.AnubisWolfSpPerks.recall(player);
+				AnubisWolfSpPerks.recall(player);
 			}
 		}));
 
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "golden_sandstorm_brand_recall"),
 				new SerializableData(), (data, entity) -> {
 			if (entity instanceof ServerPlayerEntity player
-					&& !net.jackcooper.shapeShifterCurseAddon.compat.GoldenSandstormPerks.recall(player)) {
-				net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower.markFail();
+					&& !GoldenSandstormPerks.recall(player)) {
+				FailAwareActiveSelfPower.markFail();
 			}
 		}));
 
@@ -574,18 +609,18 @@ public class SscAddonActions {
 		registerEntity(SpawnRotatingCircleAction.getFactory());
 		registerEntity(SpawnCircleVisualAction.getFactory());
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "tick_countdown"),
-				new SerializableData().add("resource", io.github.apace100.apoli.data.ApoliDataTypes.POWER_TYPE),
-				(data, entity) -> net.jackcooper.shapeShifterCurseAddon.network.CountdownSync.decrement(entity, data.get("resource"))));
+				new SerializableData().add("resource", ApoliDataTypes.POWER_TYPE),
+				(data, entity) -> CountdownSync.decrement(entity, data.get("resource"))));
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "red_fire_ring_visual"),
 				new SerializableData().add("amulet", SerializableDataTypes.BOOLEAN, false)
 						.add("empowered", SerializableDataTypes.BOOLEAN, false)
 						.add("radius", SerializableDataTypes.DOUBLE, 6.0), (data, entity) -> {
 			var kind = !data.getBoolean("amulet")
-					? net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.RED_RING
+					? VisualRecipe.Kind.RED_RING
 					: data.getBoolean("empowered")
-					? net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.EMPOWERED_AMULET_RING
-					: net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.AMULET_RING;
-			net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals.touch(
+					? VisualRecipe.Kind.EMPOWERED_AMULET_RING
+					: VisualRecipe.Kind.AMULET_RING;
+			SustainedVisuals.touch(
 					entity, kind, entity.age, 0, data.getDouble("radius"), 0);
 		}));
 
@@ -600,7 +635,7 @@ public class SscAddonActions {
 	public static void launchFoxFireball(ServerPlayerEntity player, boolean empowered) {
 		ServerWorld world = player.getServerWorld();
 		Vec3d look = player.getRotationVec(1.0F);
-		var ball = new net.jackcooper.shapeShifterCurseAddon.entity.FoxFireballEntity(world, player);
+		var ball = new FoxFireballEntity(world, player);
 		ball.setEmpowered(empowered);
 		ball.setDirection(look);
 		world.spawnEntity(ball);
@@ -614,7 +649,7 @@ public class SscAddonActions {
 			if (look.dotProduct(toTarget) > 0.5 && player.squaredDistanceTo(target) < 16.0) {
 				target.timeUntilRegen = 0;
 				float damage = target instanceof PlayerEntity ? 5.0f : 5.0f * 1.5f;
-				net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager.damage(target,
+				KillEmpowerManager.damage(target,
 						target.getDamageSources().create(magicKey, player, player), damage, !empowered);
 			}
 		});
@@ -633,7 +668,7 @@ public class SscAddonActions {
 	}
 
 	/** 纯 JSON 技能的通用冷却生命周期 action：{"type":"ssc_addon:skill_xxx","power":"<技能 power id>"}。 */
-	private static void registerSkillLifecycle(String name, java.util.function.BiConsumer<ServerPlayerEntity, String> step) {
+	private static void registerSkillLifecycle(String name, BiConsumer<ServerPlayerEntity, String> step) {
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", name),
 				new SerializableData().add("power", SerializableDataTypes.IDENTIFIER),
 				(data, entity) -> {
@@ -685,8 +720,8 @@ public class SscAddonActions {
 	}
 
 	/** 冰球 CD/回能锁的 balance 读取器（与命令侧同 scope：abilities.frost_ball）。 */
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader FROST_BALL_BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.frost_ball");
+	private static final BalanceReader FROST_BALL_BAL =
+			new BalanceReader("abilities.frost_ball");
 	private static final int FROST_BALL_REGEN_LOCK_TICKS = 100; // 默认 5秒回能锁；balance regen_lock_ticks 可覆盖（pin 锚点）
 
 	/** 装死 CD 读取器（与 PlayDeadAbsorptionManager 共用同 scope 读取器，单一事实源，避免双份维护）。 */
@@ -697,30 +732,30 @@ public class SscAddonActions {
     private static void repairPlayDeadPowers(LivingEntity entity) {
         if (!(entity instanceof ServerPlayerEntity player)) return;
         var parentId = new Identifier("ssc_addon", "form_axolotl_sp_play_dead");
-        if (!io.github.apace100.apoli.power.PowerTypeRegistry.contains(parentId)) return;
-        var parent = io.github.apace100.apoli.power.PowerTypeRegistry.get(parentId);
-        if (!(parent instanceof io.github.apace100.apoli.power.MultiplePowerType<?> multiple)) return;
-        var holder = io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(player);
+        if (!PowerTypeRegistry.contains(parentId)) return;
+        var parent = PowerTypeRegistry.get(parentId);
+        if (!(parent instanceof MultiplePowerType<?> multiple)) return;
+        var holder = PowerHolderComponent.KEY.get(player);
         var sources = holder.getSources(parent);
         if (sources.isEmpty()) return;
         int restored = 0;
         for (var childId : multiple.getSubPowers()) {
-            if (!io.github.apace100.apoli.power.PowerTypeRegistry.contains(childId)
-                    || io.github.apace100.apoli.power.PowerTypeRegistry.isDisabled(childId)) continue;
-            var child = io.github.apace100.apoli.power.PowerTypeRegistry.get(childId);
+            if (!PowerTypeRegistry.contains(childId)
+                    || PowerTypeRegistry.isDisabled(childId)) continue;
+            var child = PowerTypeRegistry.get(childId);
             // Existing instances (and their configured conditions) remain authoritative.
             if (holder.hasPower(child)) continue;
             for (var source : sources) if (holder.addPower(child, source)) restored++;
         }
         if (restored > 0) {
-            io.github.apace100.apoli.component.PowerHolderComponent.sync(player);
-            org.slf4j.LoggerFactory.getLogger("ssc_addon").warn(
+            PowerHolderComponent.sync(player);
+            LoggerFactory.getLogger("ssc_addon").warn(
                     "[PlayDead] Restored {} missing power sources for player {}", restored, player.getUuid());
         }
     }
 
 
-	private static net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader frostBallBalance() {
+	private static BalanceReader frostBallBalance() {
 		return FROST_BALL_BAL;
 	}
 }

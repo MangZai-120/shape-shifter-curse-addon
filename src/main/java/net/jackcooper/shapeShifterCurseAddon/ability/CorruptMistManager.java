@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.effect.SpellPoison;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
@@ -14,6 +16,16 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.NightmareSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.CorruptMistSpell;
 
 /**
  * 腐蚀之雾持续区域结算（jackcooper，服务端权威）。每个施法者至多一团雾
@@ -40,15 +52,15 @@ public final class CorruptMistManager {
 		final UUID castId;
 		final int poisonTicks;
 		final int slownessTicks;
-        final net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.Cast bat;
-        final net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.Cast court;
-        final net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext anomaly;
+        final BatSpellLink.Cast bat;
+        final CourtSpellLink.Cast court;
+        final SpellAnomalyContext anomaly;
 
 		Mist(ServerPlayerEntity caster, double radius, int durationTicks, int intervalTicks, int level, UUID castId) {
 			this.casterId = caster.getUuid();
-            this.bat=net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.current();
-            this.court=net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.current();
-            this.anomaly=net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.current();
+            this.bat=BatSpellLink.current();
+            this.court=CourtSpellLink.current();
+            this.anomaly=SpellAnomalyHits.current();
 			this.caster = caster;
 			this.radius = radius;
 			this.durationTicks = durationTicks;
@@ -59,8 +71,8 @@ public final class CorruptMistManager {
 			this.ticksToNextPulse = intervalTicks;
 			this.level = level;
 			this.castId = castId;
-            this.poisonTicks = net.jackcooper.shapeShifterCurseAddon.spell.spells.CorruptMistSpell.poisonDuration(caster, castId == null);
-            this.slownessTicks = net.jackcooper.shapeShifterCurseAddon.spell.spells.CorruptMistSpell.slownessDuration(caster, castId == null);
+            this.poisonTicks = CorruptMistSpell.poisonDuration(caster, castId == null);
+            this.slownessTicks = CorruptMistSpell.slownessDuration(caster, castId == null);
 		}
 	}
 
@@ -95,7 +107,7 @@ public final class CorruptMistManager {
 				}
 			}
 		});
-		net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) ->
+		PlayerSessionCleanup.register((handler, server) ->
 				removeMist(handler.player.getUuid()));
 	}
 
@@ -130,23 +142,23 @@ public final class CorruptMistManager {
 				continue;
 			}
 			// 领域隔离：目标被任一领域壳隔开（与施法者分属内外）→ 不中毒不缓速
-			if (net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(mist.caster, target)) {
+			if (DomainManager.blocksTargeting(mist.caster, target)) {
 				continue;
 			}
 			if (WhitelistUtils.isProtected(mist.caster, target)) {
 				continue;
 			}
-			boolean hadHarmfulEffect = net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.hasHarmfulEffect(target);
+			boolean hadHarmfulEffect = FormCastingStyle.hasHarmfulEffect(target);
             var poison = SpellPoison.fromCaster(new StatusEffectInstance(StatusEffects.POISON, mist.poisonTicks, poisonAmplifier), mist.caster);
-            boolean applied=net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.with(mist.court,()->net.jackcooper.shapeShifterCurseAddon.spell.NightmareSpellLink.with(mist.caster,()->net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.with(mist.bat,()->target.addStatusEffect(poison))));
-            boolean slowed=net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.with(mist.court,()->net.jackcooper.shapeShifterCurseAddon.spell.NightmareSpellLink.with(mist.caster,()->net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.with(mist.bat,()->target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,mist.slownessTicks,slownessAmplifier)))));
+            boolean applied=CourtSpellLink.with(mist.court,()->NightmareSpellLink.with(mist.caster,()->BatSpellLink.with(mist.bat,()->target.addStatusEffect(poison))));
+            boolean slowed=CourtSpellLink.with(mist.court,()->NightmareSpellLink.with(mist.caster,()->BatSpellLink.with(mist.bat,()->target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,mist.slownessTicks,slownessAmplifier))))));
             applied|=slowed;
-            if (applied || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(target,StatusEffects.POISON,mist.poisonTicks,poisonAmplifier,false)
-                    || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(target,StatusEffects.SLOWNESS,mist.slownessTicks,slownessAmplifier,false))
-                net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(mist.anomaly,target);
+            if (applied || SpellAnomalyHits.acceptedStatus(target,StatusEffects.POISON,mist.poisonTicks,poisonAmplifier,false)
+                    || SpellAnomalyHits.acceptedStatus(target,StatusEffects.SLOWNESS,mist.slownessTicks,slownessAmplifier,false))
+                SpellAnomalyHits.hit(mist.anomaly,target);
 			if (applied) {
-				net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(mist.caster, target,
-						net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.CURSE, mist.castId, hadHarmfulEffect);
+				FormCastingStyle.onSpellHit(mist.caster, target,
+						FormationElement.CURSE, mist.castId, hadHarmfulEffect);
 			}
 		}
 	}

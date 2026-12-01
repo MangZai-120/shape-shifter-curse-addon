@@ -29,6 +29,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import org.joml.Vector3f;
 
 import java.util.List;
+import net.minecraft.entity.Entity;
 
 /**
  * 寄生果蝠次要技能：感染孢子炸弹的投掷物。
@@ -94,7 +95,7 @@ public class InfectionSporeBombEntity extends ThrownItemEntity {
 
     /** 通用碰撞预过滤：忽略发射者本人。 */
     @Override
-    protected boolean canHit(net.minecraft.entity.Entity entity) {
+    protected boolean canHit(Entity entity) {
         return super.canHit(entity) && entity != this.getOwner();
     }
 

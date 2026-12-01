@@ -3,12 +3,6 @@ package net.jackcooper.shapeShifterCurseAddon.item;
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.IllagerEntity;
-import net.minecraft.entity.mob.PillagerEntity;
-import net.minecraft.entity.mob.VindicatorEntity;
-import net.minecraft.entity.mob.EvokerEntity;
-import net.minecraft.entity.mob.IllusionerEntity;
-import net.minecraft.entity.mob.WitchEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.ItemStack;
@@ -62,15 +56,7 @@ public class BindingAnkletItem extends AccessoryItem {
 	 * 判定 attacker 是否属于劫掠阵营 NPC（不含玩家、不含玩家的召唤物 / 宠物）。
 	 */
 	public static boolean isRaiderFaction(LivingEntity attacker) {
-		if (attacker instanceof PlayerEntity) return false;
-		if (attacker instanceof RaiderEntity) return true; // 含 pillager / vindicator / evoker / illusioner / ravager / witch（注：witch 在 1.20 也是 RaiderEntity 子类）
-		// 兜底：直接列举（避免某些 mod 替换继承链时漏判）
-		return attacker instanceof PillagerEntity
-				|| attacker instanceof VindicatorEntity
-				|| attacker instanceof EvokerEntity
-				|| attacker instanceof IllusionerEntity
-				|| attacker instanceof WitchEntity
-				|| attacker instanceof IllagerEntity;
+		return attacker instanceof RaiderEntity;
 	}
 
 	/**

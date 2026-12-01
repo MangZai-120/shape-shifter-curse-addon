@@ -13,6 +13,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 
 /**
  * 空间漫步（空间系，白色基底，jackcooper）：探索向群体增益——缓降 20s +
@@ -54,9 +55,9 @@ public class SpaceStrideSpell extends Spell {
 		caster.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, slowFall, 0));
 		caster.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, jump, jumpAmplifier));
 		// 演出：脚下星尘环绕
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, caster, ParticleTypes.CLOUD,
+		DecorationParticles.spawn(serverWorld, caster, ParticleTypes.CLOUD,
 				caster.getX(), caster.getY() + 0.2, caster.getZ(), 8, 0.4, 0.1, 0.4, 0.02);
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, caster, ParticleTypes.END_ROD,
+		DecorationParticles.spawn(serverWorld, caster, ParticleTypes.END_ROD,
 				caster.getX(), caster.getY() + 1.0, caster.getZ(), 10, 0.3, 0.5, 0.3, 0.03);
 		AddonSoundRange.play(serverWorld, null, caster.getX(), caster.getY(), caster.getZ(),
 				SoundEvents.ENTITY_RABBIT_JUMP, SoundCategory.PLAYERS, 0.8f, 1.2f);

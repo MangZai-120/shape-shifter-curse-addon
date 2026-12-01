@@ -24,6 +24,16 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
+import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * SP雪狐近战次要技能 - 瞬移攻击
@@ -43,8 +53,8 @@ public class SnowFoxSpTeleportAttack {
 	private static final int TELEPORT_REGEN_LOCK_TICKS = 100; // 回能锁默认；balance regen_lock_ticks 可覆盖
 
 	// 阶段 5：服务端权威快照读取
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.snow_fox_sp_teleport");
+	private static final BalanceReader BAL =
+			new BalanceReader("abilities.snow_fox_sp_teleport");
 	// ==== NEW CODE: 使用FormIdentifiers（霜寒值读写已改走 ResourceBars，RESOURCE_ID 仅存于旧注释）====
 	private static final Identifier REGEN_COOLDOWN_ID = FormIdentifiers.SNOW_FOX_REGEN_COOLDOWN;
 
@@ -59,15 +69,15 @@ public class SnowFoxSpTeleportAttack {
 	private static final String SKILL_ID = "ssc_addon:form_snow_fox_sp_melee_secondary";
 
 	public static boolean execute(ServerPlayerEntity player) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard.reject(player)) return false;
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return false;
+		if (AnomalyTeleportGuard.reject(player)) return false;
+		if (AbilityUseGuard.blocked(player)) return false;
 		if (ATTACKING_PLAYERS.containsKey(player.getUuid())) {
 			FailAwareActiveSelfPower.markFail();
 			return false;
 		}
 
-		int currentMana = net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.get(player,
-				net.jackcooper.shapeShifterCurseAddon.resource.BarKeys.SNOW_FOX);
+		int currentMana = ResourceBars.get(player,
+				BarKeys.SNOW_FOX);
 		if (currentMana < BAL.i("mana_cost_fail", MANA_COST_FAIL)) {
 			AddonSoundRange.play(player, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.PLAYERS, 0.5f, 1.0f);
 			FailAwareActiveSelfPower.markFail();
@@ -78,8 +88,8 @@ public class SnowFoxSpTeleportAttack {
 
 		if (targets.isEmpty()) {
 			AddonSoundRange.play(player, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.PLAYERS, 1.0f, 1.0f);
-			net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.consume(player,
-					net.jackcooper.shapeShifterCurseAddon.resource.BarKeys.SNOW_FOX, BAL.i("mana_cost_fail", MANA_COST_FAIL));
+			ResourceBars.consume(player,
+					BarKeys.SNOW_FOX, BAL.i("mana_cost_fail", MANA_COST_FAIL));
 			setRegenCooldown(player, BAL.i("regen_lock_ticks", TELEPORT_REGEN_LOCK_TICKS));
 			FailAwareActiveSelfPower.markFail();
 			return false;
@@ -91,11 +101,11 @@ public class SnowFoxSpTeleportAttack {
 			return false;
 		}
 
-        if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return false;
-		net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars.consume(player,
-				net.jackcooper.shapeShifterCurseAddon.resource.BarKeys.SNOW_FOX, BAL.i("mana_cost_success", MANA_COST_SUCCESS));
+        if (!SkillCooldowns.begin(player, SKILL_ID)) return false;
+		ResourceBars.consume(player,
+				BarKeys.SNOW_FOX, BAL.i("mana_cost_success", MANA_COST_SUCCESS));
 		setRegenCooldown(player, BAL.i("regen_lock_ticks", TELEPORT_REGEN_LOCK_TICKS));
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.released(player, SKILL_ID);
+		SkillCooldowns.released(player, SKILL_ID);
 
 		Vec3d originalPos = player.getPos();
 		float originalYaw = player.getYaw();
@@ -105,7 +115,7 @@ public class SnowFoxSpTeleportAttack {
 				player.getServerWorld(), originalPos, originalYaw, originalPitch,
 				targets, 0, 0
 		);
-		data.castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+		data.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
         ATTACKING_PLAYERS.put(player.getUuid(), data);
 
 		teleportToTarget(player, data);
@@ -120,29 +130,29 @@ public class SnowFoxSpTeleportAttack {
 		TeleportAttackData data = ATTACKING_PLAYERS.get(player.getUuid());
 		if (data == null) return;
         if (player.getServerWorld() != data.originalWorld
-                || net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID) != data.castId
-                || net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.fullyControlled(player)) {
+                || SkillCooldowns.currentCastId(player, SKILL_ID) != data.castId
+                || AbilityUseGuard.fullyControlled(player)) {
             ATTACKING_PLAYERS.remove(player.getUuid());
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
+            SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
             return;
         }
         if (!player.isAlive()) {
             ATTACKING_PLAYERS.remove(player.getUuid());
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
+            SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
             return;
         }
-        if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard.reject(player)) {
+        if (AnomalyTeleportGuard.reject(player)) {
             // Cancelling a committed sequence still performs its safety return to the original position.
             returnToOrigin(player, data);
             ATTACKING_PLAYERS.remove(player.getUuid());
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID, data.castId);
+            SkillCooldowns.ended(player, SKILL_ID, data.castId);
             return;
         }
 
 		if (player.hasStatusEffect(SscAddon.PURIFIED)) {
 			returnToOrigin(player, data);
 			ATTACKING_PLAYERS.remove(player.getUuid());
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID, data.castId);
+			SkillCooldowns.ended(player, SKILL_ID, data.castId);
 			return;
 		}
 
@@ -160,7 +170,7 @@ public class SnowFoxSpTeleportAttack {
 			} else {
 				returnToOrigin(player, data);
 				ATTACKING_PLAYERS.remove(player.getUuid());
-				net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID, data.castId);
+				SkillCooldowns.ended(player, SKILL_ID, data.castId);
 			}
 		}
 	}
@@ -169,7 +179,7 @@ public class SnowFoxSpTeleportAttack {
 	 * 瞬移到目标身后并攻击
 	 */
 	private static void teleportToTarget(ServerPlayerEntity player, TeleportAttackData data) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.teleportBlocked(player)) return;
+		if (AnomalyEffects.teleportBlocked(player)) return;
 		if (data.currentTargetIndex >= data.targets.size()) return;
 
 		LivingEntity target = data.targets.get(data.currentTargetIndex);
@@ -177,7 +187,7 @@ public class SnowFoxSpTeleportAttack {
 		if (!target.isAlive() || target.isRemoved() || target.isSpectator()
 				|| target.getWorld() != player.getWorld() || player.getServerWorld() != data.originalWorld
 				|| WhitelistUtils.isProtected(player, target)
-				|| net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(player, target)
+				|| DomainManager.blocksTargeting(player, target)
 				|| target.getPos().squaredDistanceTo(data.originalPos) > Math.pow(BAL.d("range", RANGE), 2)) {
 			return;
 		}
@@ -217,7 +227,7 @@ public class SnowFoxSpTeleportAttack {
 		Vec3d oldVelocity = target.getVelocity();
 		if (target.damage(source, damage)) {
 			target.setVelocity(oldVelocity);
-			net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink.onNativeHit(player,target);
+			FrostSpellLink.onNativeHit(player,target);
 		}
 
 		if (player.getWorld() instanceof ServerWorld serverWorld) {
@@ -262,7 +272,7 @@ public class SnowFoxSpTeleportAttack {
 			for (int dx : new int[]{0, -1, 1}) for (int dz : new int[]{0, -1, 1}) {
 				Vec3d candidate = requested.add(dx, dy, dz);
 				Box box = player.getBoundingBox().offset(candidate.subtract(player.getPos()));
-				if (world.isChunkLoaded(net.minecraft.util.math.BlockPos.ofFloored(candidate))
+				if (world.isChunkLoaded(BlockPos.ofFloored(candidate))
 						&& box.minY >= world.getBottomY() && box.maxY <= world.getTopY()
 						&& world.getWorldBorder().contains(box) && world.isSpaceEmpty(player, box)
 						&& !world.containsFluid(box)) return candidate;
@@ -283,7 +293,7 @@ public class SnowFoxSpTeleportAttack {
 				entity -> entity != player &&
 						!entity.isSpectator() &&
 						entity.isAlive() &&
-						!net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(player, entity) &&
+						!DomainManager.blocksTargeting(player, entity) &&
 						player.squaredDistanceTo(entity) <= BAL.d("range", RANGE) * BAL.d("range", RANGE) &&
 						!WhitelistUtils.isProtected(player, entity)
 		);
@@ -307,7 +317,7 @@ public class SnowFoxSpTeleportAttack {
 	/**
 	 * 玩家断线/死亡时清理所有状态，防止内存泄漏和重连后传送到错误位置
 	 */
-	public static void clearPlayer(java.util.UUID uuid) {
+	public static void clearPlayer(UUID uuid) {
 		ATTACKING_PLAYERS.remove(uuid);
 	}
 

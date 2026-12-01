@@ -69,7 +69,7 @@ public final class SpiderMoonWeaverDoubleJumpClient {
 		if (pressed && !wasJumpPressed && !player.isOnGround() && jumpAvailable && airTicks >= MIN_AIR_TICKS
 				&& (FormUtils.isForm(player, FormIdentifiers.SPIDER_MOON_WEAVER)
 						|| FormUtils.isForm(player, FormIdentifiers.SPIDER_SALTICIDAE))
-				&& !net.jackcooper.shapeShifterCurseAddon.client.SpiderMoonWeaverSwingClient.isLocalActive()) {
+				&& !SpiderMoonWeaverSwingClient.isLocalActive()) {
 			// 手动复刻 vanilla 跳跃速度：velY 覆盖为跳跃初速、疾跑时自带水平前冲（走路/跑步两套），
 			doDoubleJump(player);
 			jumpAvailable = false; // 消耗本次滞空的二段跳额度，落地才补满

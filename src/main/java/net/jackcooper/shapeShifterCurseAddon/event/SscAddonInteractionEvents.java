@@ -24,6 +24,11 @@ import net.jackcooper.shapeShifterCurseAddon.ability.AxolotlTailFlint;
 import net.jackcooper.shapeShifterCurseAddon.power.WaterSpearCraftPower;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import io.github.apace100.apoli.component.PowerHolderComponent;
+import io.github.apace100.apoli.power.ActionOnEntityUsePower;
+import io.github.apace100.apoli.power.PowerType;
+import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.minecraft.util.Identifier;
 
 /**
  * SSCA 各形态交互事件注册（从 SscAddon.registerMancianimaEvents 拆分而来）：
@@ -62,11 +67,11 @@ public final class SscAddonInteractionEvents {
 			if (entity instanceof MerchantEntity) {
 				// Fabric's interaction callback runs before Apoli's PlayerEntity.interact hook.
 				// Resolve this existing drain power before refusing ordinary merchant trading.
-				io.github.apace100.apoli.power.PowerType<?> drainType =
-						io.github.apace100.apoli.power.PowerTypeRegistry.get(
-								new net.minecraft.util.Identifier("ssc_addon", "form_familiar_fox_mancianima_villager_drain"));
-				var drain = io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(sp).getPower(drainType);
-				if (drain instanceof io.github.apace100.apoli.power.ActionOnEntityUsePower use
+				PowerType<?> drainType =
+						PowerTypeRegistry.get(
+								new Identifier("ssc_addon", "form_familiar_fox_mancianima_villager_drain"));
+				var drain = PowerHolderComponent.KEY.get(sp).getPower(drainType);
+				if (drain instanceof ActionOnEntityUsePower use
 						&& use.isActive() && use.shouldExecute(entity, hand, sp.getStackInHand(hand))) {
 					return use.executeAction(entity, hand);
 				}

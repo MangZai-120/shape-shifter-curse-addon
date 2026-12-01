@@ -11,6 +11,10 @@ import net.minecraft.util.Identifier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.github.apace100.apoli.power.CooldownPower;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.jackcooper.shapeShifterCurseAddon.network.CountdownSync;
 
 public class PowerUtils {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PowerUtils.class);
@@ -22,7 +26,7 @@ public class PowerUtils {
 	 * 从Apoli VariableIntPower读取当前值（客户端侧）
 	 * 用于HUD渲染器等只能在客户端读取资源的场景
 	 */
-	@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public static int getClientResourceValue(PlayerEntity player, Identifier resourceId) {
 		// 走每 tick 缓存，避免每帧遍历玩家全部 power
 		return ClientResourceCache.getValue(player, resourceId);
@@ -33,10 +37,15 @@ public class PowerUtils {
 	 *
 	 * @return int[2] {current, max}，失败返回 {0, 1}
 	 */
-	@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public static int[] getClientResourceValueAndMax(PlayerEntity player, Identifier resourceId) {
 		// 走每 tick 缓存，避免每帧每个 HUD 条都遍历玩家全部 power
 		return ClientResourceCache.getValueAndMax(player, resourceId);
+	}
+
+	/** 数据包可移除能力定义。已登记的能力由 Apoli 判断玩家是否持有并已激活。 */
+	public static boolean isActive(PlayerEntity player, Identifier powerId) {
+		return PowerTypeRegistry.contains(powerId) && PowerTypeRegistry.get(powerId).isActive(player);
 	}
 
 	public static int getResourceValue(ServerPlayerEntity player, Identifier resourceId) {
@@ -105,7 +114,7 @@ public class PowerUtils {
 	public static void countDownAndSync(ServerPlayerEntity player, Identifier resourceId, int value) {
 		if (getResourceValue(player, resourceId) == value) return;
 		setResourceValue(player, resourceId, value);
-		net.jackcooper.shapeShifterCurseAddon.network.CountdownSync.mark(player, resourceId);
+		CountdownSync.mark(player, resourceId);
 	}
 
 	public static void changeResourceValueAndSync(ServerPlayerEntity player, Identifier resourceId, int change) {
@@ -159,7 +168,7 @@ public class PowerUtils {
 			PowerHolderComponent powerHolder = PowerHolderComponent.KEY.get(player);
 			PowerType<?> powerType = PowerTypeRegistry.get(cooldownPowerId);
 			Power power = powerHolder.getPower(powerType);
-			if (power instanceof io.github.apace100.apoli.power.CooldownPower cooldownPower) {
+			if (power instanceof CooldownPower cooldownPower) {
 				cooldownPower.use();
 				// 只同步该冷却 power 自身，避免全量重发全部 powers
 				PowerHolderComponent.syncPower(player, powerType);

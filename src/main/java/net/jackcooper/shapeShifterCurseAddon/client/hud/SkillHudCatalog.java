@@ -23,6 +23,20 @@ import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import io.github.apace100.apoli.power.PowerType;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.WaterSpearLeapManager;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.client.ClientTickCache;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
+import net.jackcooper.shapeShifterCurseAddon.state.RegParasiticFruitStateComponent;
+import net.minecraft.client.MinecraftClient;
+import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 
 @Environment(EnvType.CLIENT)
 public final class SkillHudCatalog {
@@ -31,8 +45,8 @@ public final class SkillHudCatalog {
 
     public record Skill(Identifier icon, Identifier cooldown, Identifier internalCooldown,
                         int internalTicks, String talent, boolean primary,
-                        java.util.function.Predicate<PlayerEntity> condition,
-                        java.util.function.Function<PlayerEntity, Identifier> iconOverride) {
+                        Predicate<PlayerEntity> condition,
+                        Function<PlayerEntity, Identifier> iconOverride) {
 
         /** Resolve on demand: this catalog is initialized before joining a server. */
         public int internalTicks() {
@@ -73,25 +87,25 @@ public final class SkillHudCatalog {
 
     /** 客户端读 balance 快照（同包 HUD 渲染器复用；快照未初始化回退默认值）。 */
     static int balanceInt(String scope, String parameter, int fallback) {
-        var snapshot = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
+        var snapshot = BalanceIntegration.clientSnapshot();
         return snapshot == null ? fallback : (int) snapshot.getInt(scope, parameter);
     }
 
     /** 客户端读技能 power 的 extra_cooldowns（power 数据随数据包同步到客户端）。 */
     private static int clientExtra(String powerId, String key, int fallback) {
-        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        var player = MinecraftClient.getInstance().player;
         Identifier id = Identifier.tryParse(powerId);
-        if (player == null || id == null || !io.github.apace100.apoli.power.PowerTypeRegistry.contains(id)) return fallback;
+        if (player == null || id == null || !PowerTypeRegistry.contains(id)) return fallback;
         // 用 PowerType<?> 局部变量接住 raw 返回值，避免 unchecked 泛型警告（同 SkillCooldownBarRenderer 模式）
-        io.github.apace100.apoli.power.PowerType<?> type = io.github.apace100.apoli.power.PowerTypeRegistry.get(id);
-        var power = io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(player).getPower(type);
-        return power instanceof net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder holder
+        PowerType<?> type = PowerTypeRegistry.get(id);
+        var power = PowerHolderComponent.KEY.get(player).getPower(type);
+        return power instanceof SkillCooldownHolder holder
                 ? holder.cooldownSpec().extra(key) : fallback;
     }
 
     /** 门槛：SSC 主包 mana 系（CCA AutoSyncedComponent，客户端直读同步值）。 */
     private static boolean hasMana(PlayerEntity p, double need) {
-        var m = net.onixary.shapeShifterCurseFabric.mana.RegManaComponent.MANA.get(p);
+        var m = RegManaComponent.MANA.get(p);
         return m != null && m.getMana() >= need;
     }
 
@@ -102,7 +116,7 @@ public final class SkillHudCatalog {
 
     /** 野猫SP震慑冲刺门槛：真实隐身中才可用（状态效果服务端同步，客机即时可见）。 */
     private static boolean wildCatInvisible(PlayerEntity p) {
-        return p.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.TRUE_INVISIBILITY);
+        return p.hasStatusEffect(SscAddon.TRUE_INVISIBILITY);
     }
 
     private static final Identifier ICON_INVISIBILITY =
@@ -167,12 +181,12 @@ public final class SkillHudCatalog {
             perk("perk_wingbeat_bat_parasitic_fruit", "perk_bat_parasitic_fruit_wingbeat", RegPerks.T_Bat3PerkTree, RegPerks.P_BatWingbeat,
                     FormIdentifiers.BAT_PARASITIC_FRUIT));
         // SP雪狐四主动技能门槛：霜寒值（近战冲刺15 / 瞬移20 / 冰球15 / 冰风暴30）
-        private static final java.util.function.Predicate<PlayerEntity> SNOW_15 =
+        private static final Predicate<PlayerEntity> SNOW_15 =
                 p -> hasResource(p, FormIdentifiers.SNOW_FOX_RESOURCE, balanceInt("abilities.snow_fox_sp_melee", "mana_cost", 15));
         // 瞬移攻击门槛（2026-09-27 定夺）：取成功价 30——HUD 显示保守值，防「显示够蓝但成功扣 30 失败」误导
-        private static final java.util.function.Predicate<PlayerEntity> SNOW_20 =
+        private static final Predicate<PlayerEntity> SNOW_20 =
                 p -> hasResource(p, FormIdentifiers.SNOW_FOX_RESOURCE, balanceInt("abilities.snow_fox_sp_teleport", "mana_cost_success", 30));
-        private static final java.util.function.Predicate<PlayerEntity> SNOW_30 =
+        private static final Predicate<PlayerEntity> SNOW_30 =
                 p -> hasResource(p, FormIdentifiers.SNOW_FOX_RESOURCE, balanceInt("abilities.snow_fox_sp_frost_storm", "mana_cost", 30));
         private static final List<Skill> SNOW_MELEE = List.of(
             skill("snow_teleport", "form_snow_fox_sp_melee_secondary", true, SNOW_20),
@@ -209,13 +223,13 @@ public final class SkillHudCatalog {
         // 月织蛛：第三槽只显示服务端同步的织网模式，不挂冷却或魔力门槛。
         FORMS.put("spider_moon_weaver", List.of(
                 skill("moon_web", "form_spider_moon_weaver_web", true,
-                        p -> hasMana(p, net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.startManaForHud())),
+                        p -> hasMana(p, SpiderMoonWeaverWebManager.startManaForHud())),
                 skill("web_swing", "form_spider_moon_weaver_swing", false, p -> hasMana(p, 1.0)),
                 new Skill(ICON_WEB_BRIDGE, null, null, 0, null, false, null,
                         p -> moonWeaverAttackMode(p) ? ICON_WEB_ATTACK : ICON_WEB_BRIDGE)));
 
         FORMS.put("axolotl_fluorescent", List.of(
-                skill("fluorescent_laser", "form_axolotl_fluorescent_laser", "form_axolotl_fluorescent_shot_cd", net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.shotTicksForHud(), null, true),
+                skill("fluorescent_laser", "form_axolotl_fluorescent_laser", "form_axolotl_fluorescent_shot_cd", FluorescentLaserManager.shotTicksForHud(), null, true),
                 skill("tidal_wave", "form_axolotl_fluorescent_tidal", false)));
         FORMS.put("axolotl_aling", FORMS.get("axolotl_fluorescent"));
         FORMS.put("anubis_wolf_sp", List.of(
@@ -228,7 +242,7 @@ public final class SkillHudCatalog {
                 skill("spore_bomb", "form_bat_parasitic_fruit_spore_bomb", false),
                 new Skill(new Identifier("ssc_addon", "textures/gui/skill_icons/fruit_auto.png"), null, null, 0, null, false, null,
                         p -> new Identifier("ssc_addon", "textures/gui/skill_icons/fruit_" +
-                                net.jackcooper.shapeShifterCurseAddon.state.RegParasiticFruitStateComponent.STATE.maybeGet(p)
+                                RegParasiticFruitStateComponent.STATE.maybeGet(p)
                                         .map(c -> c.selection().key()).orElse("auto") + ".png"))));
         pair("golden_sandstorm_sp", "wither_sand", "form_golden_sandstorm_sp_wither_sand", "brand_detonation", "form_golden_sandstorm_sp_erosion_brand");
         pair("ocelot_nova", "nova_explosion", "form_ocelot_nova_charge", "spirit_leap", "form_ocelot_nova_leap");
@@ -257,7 +271,7 @@ public final class SkillHudCatalog {
                 skill("frost_forge", null, false, SkillHudCatalog::hasHoverThorn)));
         FORMS.put("axolotl_sp", List.of(
                 // 涡流冲击：湿润度（air）≥每发消耗（balance 可调，服务端同源）
-                skill("vortex_impact", "form_axolotl_sp_vortex_charge", true, p -> p.getAir() >= net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager.airPerHitForHud(p)),
+                skill("vortex_impact", "form_axolotl_sp_vortex_charge", true, p -> p.getAir() >= VortexChargeManager.airPerHitForHud(p)),
                 skill("play_dead", "form_axolotl_sp_play_dead_activate", false),
                 skill("water_burst", "form_axolotl_sp_water_ball", false)));
         FORMS.put("snow_fox_upgrade", List.of(
@@ -266,7 +280,7 @@ public final class SkillHudCatalog {
         FORMS.put("upgrade_axolotl", List.of(
                 // 投掷水矛：湿润度（air）≥空气消耗（balance 可调，服务端同源）
                 skill("water_spear", "form_upgrade_axolotl_water_spear", null, 0, AxolotlTree.NODE_WATER_SPEAR, true,
-                        p -> p.getAir() >= net.jackcooper.shapeShifterCurseAddon.ability.WaterSpearLeapManager.airCostForHud(p)),
+                        p -> p.getAir() >= WaterSpearLeapManager.airCostForHud(p)),
                 skill("vortex_guide", "form_upgrade_axolotl_vortex_guide", null, 0, AxolotlTree.NODE_VORTEX_GUIDE, false),
                 skill("water_dash_upgrade_axolotl", "form_upgrade_axolotl_dash_hud_water", null, 0, AxolotlTree.NODE_WATER_SPURT, false)));
         FORMS.put("upgrade_familiar_fox", List.of(
@@ -292,7 +306,7 @@ public final class SkillHudCatalog {
     }
 
     private static Skill skill(String icon, String cooldown, boolean primary,
-                                java.util.function.Predicate<PlayerEntity> condition) {
+                                Predicate<PlayerEntity> condition) {
         return skill(icon, cooldown, null, 0, null, primary, condition);
     }
 
@@ -301,7 +315,7 @@ public final class SkillHudCatalog {
     }
 
     private static Skill skill(String icon, String cooldown, String internal, int ticks, String talent, boolean primary,
-                               java.util.function.Predicate<PlayerEntity> condition) {
+                               Predicate<PlayerEntity> condition) {
         return new Skill(new Identifier("ssc_addon", "textures/gui/skill_icons/" + icon + ".png"),
                 powerId(cooldown), powerId(internal), ticks, talent, primary, condition, null);
     }
@@ -312,7 +326,7 @@ public final class SkillHudCatalog {
 
     /** 寒棘狐凝棘门槛：每 tick 缓存的环绕冰锥存在性（DataTracker 同步，与服务端判定同源）。 */
     private static boolean hasHoverThorn(PlayerEntity player) {
-        return net.jackcooper.shapeShifterCurseAddon.client.ClientTickCache.hasHoverThorn();
+        return ClientTickCache.hasHoverThorn();
     }
 
     public static List<Skill> forForm(Identifier form, PlayerEntity player) {
@@ -321,8 +335,8 @@ public final class SkillHudCatalog {
         String resourcePath = FormIdMigration.legacy(form).getPath();
                 // 护符佩戴判定走每 tick 缓存（原每帧全饰品扫描 + Curios 反射链，只为选一张静态技能表）
                 if ((FormIdentifiers.FAMILIAR_FOX_SP.equals(form) || FormIdentifiers.FAMILIAR_FOX_RED.equals(form))
-                                && net.jackcooper.shapeShifterCurseAddon.client.ClientTickCache.isWearing(
-                                                net.jackcooper.shapeShifterCurseAddon.SscAddon.BLUE_FIRE_AMULET)) {
+                                && ClientTickCache.isWearing(
+                                                SscAddon.BLUE_FIRE_AMULET)) {
                         return FORMS.getOrDefault(resourcePath + "_amulet", List.of());
                 }
         if (FormIdentifiers.SNOW_FOX_SP.equals(form)) {

@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Arrays;
 
 /** One connection's transactional mirror. Never publishes incomplete or older snapshots. */
 public final class ClientBalanceState {
@@ -47,7 +48,7 @@ public final class ClientBalanceState {
                     || chunk.data().length > BalanceWire.MAX_CHUNK_BYTES) return reject("Invalid chunk");
             byte[] old = chunks.get(chunk.chunkIndex());
             if (old != null) {
-                if (!java.util.Arrays.equals(old, chunk.data())) return reject("Conflicting duplicate chunk");
+                if (!Arrays.equals(old, chunk.data())) return reject("Conflicting duplicate chunk");
                 return null;
             }
             if ((long) receivedBytes + chunk.data().length > pending.totalLength()) return reject("Oversized transfer");

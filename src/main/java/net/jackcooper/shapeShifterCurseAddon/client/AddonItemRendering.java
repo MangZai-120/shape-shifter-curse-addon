@@ -9,6 +9,8 @@ import net.jackcooper.shapeShifterCurseAddon.client.tooltip.AddonTooltipFormatte
 import net.jackcooper.shapeShifterCurseAddon.client.tooltip.SpellIconTooltipComponent;
 import net.jackcooper.shapeShifterCurseAddon.item.InfiniteEnergyPotionItem;
 import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
+import net.jackcooper.shapeShifterCurseAddon.item.MoonDustReliefItem;
+import net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormationData;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
 import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
@@ -19,6 +21,7 @@ import net.minecraft.client.item.ClampedModelPredicateProvider;
 import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.item.SpawnEggItem;
+import net.minecraft.potion.PotionUtil;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -30,6 +33,16 @@ import java.util.List;
 
 final class AddonItemRendering {
 	private AddonItemRendering() {}
+
+	static void registerPotionColors() {
+		ColorProviderRegistry.ITEM.register((stack, tint) -> {
+			if (tint != 0) return -1;
+			return stack.hasNbt() && stack.getNbt().contains("CustomPotionColor")
+					? PotionUtil.getColor(stack) : MoonDustReliefItem.COLOR;
+		}, MoonDustReliefItem.VIAL, MoonDustReliefItem.BOTTLE, MoonDustReliefItem.SPLASH);
+		ColorProviderRegistry.ITEM.register((stack, tint) -> tint == 0 ? PotionUtil.getColor(stack) : -1,
+				PotionTestTubes.FILLED);
+	}
 
 	static void registerTooltips() {
 		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {

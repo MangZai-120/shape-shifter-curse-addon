@@ -8,6 +8,11 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
+import java.util.Objects;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * 月尘魔法书施法服务端核心（jackcooper）。服务端权威：验证佩戴魔法书、读书内卷轴、判冷却/法力、
@@ -46,7 +51,7 @@ public final class SpellCastManager {
 
 	/** 内部统一施法：forcedLevel>0 用指定档（临时降档），否则用卷轴档位；cdPenalty 为本次 CD 惩罚倍率。 */
 	private static void castInternal(ServerPlayerEntity player, int slot, int forcedLevel, float cdPenalty, int token) {
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return;
+		if (AbilityUseGuard.blocked(player)) return;
 		if (SpellChannelManager.isCasting(player)) return;
 		// 变羊闸门（2026-09-29 用户定稿）：变成羊后禁止施法（羊蹄子翻不动魔法书）；
 		// 不给提示音/红字——与 STUN 沉默处理一致，防变羊期间刷提示
@@ -127,12 +132,12 @@ public final class SpellCastManager {
 			cd = Math.round(cd * cdPenalty); // 三连击降档惩罚：本次 CD ×1.2（用户定稿）
 		}
 
-		net.minecraft.nbt.NbtCompound previousNbt = scroll.getNbt() == null ? null : scroll.getNbt().copy();
+		NbtCompound previousNbt = scroll.getNbt() == null ? null : scroll.getNbt().copy();
 		if (!spell.prepareScroll(player, scroll)) {
 			SpellChannelManager.playFailureSound(player);
 			return;
 		}
-		if (!java.util.Objects.equals(previousNbt, scroll.getNbt())) {
+		if (!Objects.equals(previousNbt, scroll.getNbt())) {
 			SpellbookData.setScroll(book, slot, scroll);
 		}
 		final int castLevel = level;
@@ -153,10 +158,10 @@ public final class SpellCastManager {
 	}
 
 	private static void finishCast(ServerPlayerEntity player, ItemStack book, ItemStack scroll, Spell spell,
-			float damage, int level, int manaCost, int forcedLevel, net.minecraft.util.math.Vec3d target) {
+			float damage, int level, int manaCost, int forcedLevel, Vec3d target) {
 		FormationElement spellElement = spell.getElement();
 		// 记录耗蓝时刻：自然回复 7 秒延迟从此起算（再次施法重置）
-		manaCost = net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.actualCost(manaCost);
+		manaCost = NeoLegacyCasting.actualCost(manaCost);
 		// 一次施法返还预算（阶段 B §7.4）：本次耗蓝 ×50% 为上限，多弹丸/AOE 共享
 		spell.ssc_addon$setRefundCastId(FormCastingStyle.openRefundBudget(player, manaCost));
 		// 经验机制（exp_mode，2026-09-15）——基数按「法术基础成本（基础耗蓝×等级倍率）× 有效技能等级」
@@ -168,13 +173,13 @@ public final class SpellCastManager {
 		int immediateTen = prepareExperience(spell, level, book);
 		// 统一四参入口：法术内部自行决定是否按等级缩放速度/外观/范围（无 instanceof 特判）
 		try {
-			spell.castAtTarget(player, net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.power(damage), false, level, scroll, target);
+			spell.castAtTarget(player, NeoLegacyCasting.power(damage), false, level, scroll, target);
 		} finally {
 			spell.ssc_addon$clearPendingExp();
 			spell.ssc_addon$clearRefundCastId();
 		}
 		// 风灵「风行」等施放即返类流派（不要求命中）
-		if(net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.missed())return;
+		if(NeoLegacyCasting.missed())return;
 		FormCastingStyle.onSpellCast(player, spellElement, manaCost);
 		// 降档施放告知（临时档不写卷轴，玩家需要知道本次按了几档）
 		if (forcedLevel > 0) {
@@ -190,8 +195,8 @@ public final class SpellCastManager {
 	}
 
     /** 跳杀被动：书内原加成保留；白色兜底用虚拟卷轴，不生成/消耗物品，也不清除已有CD。 */
-    public static boolean triggerSpiderCurse(ServerPlayerEntity player,int slot,Spell fallback,net.minecraft.entity.LivingEntity victim) {
-        if(net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player))return false;
+    public static boolean triggerSpiderCurse(ServerPlayerEntity player,int slot,Spell fallback,LivingEntity victim) {
+        if(AbilityUseGuard.blocked(player))return false;
         ItemStack equipped=getEquippedBook(player);
         final ItemStack book=equipped==null?ItemStack.EMPTY:equipped;
         boolean free=fallback!=null,hasBook=!book.isEmpty();
@@ -227,11 +232,11 @@ public final class SpellCastManager {
 
 	/** 独立卷轴和书内法术共用经验预算；命中经验仍由原实体桥一次性结算。 */
 	public static void castSoloEffect(ServerPlayerEntity player, Spell spell, ItemStack scroll, int level,
-			float damage, net.minecraft.util.math.Vec3d target) {
+			float damage, Vec3d target) {
 		int immediateTen=prepareExperience(spell,level,null);
-		try { spell.castAtTarget(player,net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.power(damage),true,level,scroll,target); }
+		try { spell.castAtTarget(player,NeoLegacyCasting.power(damage),true,level,scroll,target); }
 		finally { spell.ssc_addon$clearPendingExp(); }
-		if(!net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.missed())PlayerSpellMastery.grant(player,null,immediateTen);
+		if(!NeoLegacyCasting.missed())PlayerSpellMastery.grant(player,null,immediateTen);
 	}
 
 	private static int prepareExperience(Spell spell,int level,ItemStack book) {

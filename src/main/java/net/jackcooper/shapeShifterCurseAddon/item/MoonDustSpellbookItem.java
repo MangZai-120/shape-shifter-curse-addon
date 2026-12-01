@@ -19,6 +19,12 @@ import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
+import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic;
+import net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery;
 
 /**
  * 月尘魔法书。装入 Trinkets、Curios 或 Accessories 的独立法术书槽后可用快捷键释放书内魔法。
@@ -48,7 +54,7 @@ public class MoonDustSpellbookItem extends AccessoryItem {
 		}
 		// 保留寄生果蝠的播种回能，但不再吞掉潜行开书操作。
 		if (!world.isClient && user instanceof ServerPlayerEntity sp) {
-			net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.trySeedSow(sp, stack);
+			FormCastingStyle.trySeedSow(sp, stack);
 		}
 		// 潜行 + 右键：打开魔法书配置界面。
 		if (!world.isClient) {
@@ -71,7 +77,7 @@ public class MoonDustSpellbookItem extends AccessoryItem {
 					buf.writeInt(SpellbookData.getMana(stack));
 					buf.writeInt(SpellbookData.getMaxMana(stack));
 					buf.writeInt(SpellbookScreenHandler.findBookSlot(player.getInventory(), stack));
-					buf.writeNbt(net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork.hudState(player));
+					buf.writeNbt(NeoNetwork.hudState(player));
 				}
 			});
 		}
@@ -83,26 +89,26 @@ public class MoonDustSpellbookItem extends AccessoryItem {
 		int level = SpellbookData.getLevel(stack);
 		int slots = SpellbookData.getSlotCount(stack);
 		tooltip.add(Text.translatable("item.ssc_addon.moon_dust_spellbook.tip_level", level, slots).formatted(Formatting.AQUA));
-		tooltip.add(net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("book_bonus",String.format(java.util.Locale.ROOT,"%.1f",net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.safetyBonus(stack)),String.format(java.util.Locale.ROOT,"%.2f",net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.recoveryMultiplier(stack))).formatted(Formatting.BLUE));
+		tooltip.add(NeoMagic.text("book_bonus",String.format(Locale.ROOT,"%.1f",NeoLegacyCasting.safetyBonus(stack)),String.format(Locale.ROOT,"%.2f",NeoLegacyCasting.recoveryMultiplier(stack))).formatted(Formatting.BLUE));
 		int need = SpellbookData.getExpToNext(stack);
 		if (need > 0) {
 			// 未满级：显示升级进度（1 位小数）
 			tooltip.add(Text.translatable("item.ssc_addon.moon_dust_spellbook.tip_exp",
-					String.format(java.util.Locale.ROOT, "%.1f", SpellbookData.getExpFloat(stack)),
-					String.format(java.util.Locale.ROOT, "%.1f", need / 10.0f)).formatted(Formatting.GRAY));
+					String.format(Locale.ROOT, "%.1f", SpellbookData.getExpFloat(stack)),
+					String.format(Locale.ROOT, "%.1f", need / 10.0f)).formatted(Formatting.GRAY));
 		}
 		// 从服务端同步的玩家档案展示精通，查看任何一本书都显示同一玩家进度。
-		int mastery=net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.clientExpTen();
-		int tier=net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.tier(mastery);
-		int bonus=net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.bonus(mastery);
+		int mastery=PlayerSpellMastery.clientExpTen();
+		int tier=PlayerSpellMastery.tier(mastery);
+		int bonus=PlayerSpellMastery.bonus(mastery);
 		{
-			int unit=net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.thresholdTen(tier);
+			int unit=PlayerSpellMastery.thresholdTen(tier);
 			tooltip.add(Text.translatable("text.ssc_addon.player_mastery.progress",tier,
-					String.format(java.util.Locale.ROOT,"%.1f",net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.progressTen(mastery)/10.0),
-					String.format(java.util.Locale.ROOT,"%.1f",unit/10.0),bonus).formatted(Formatting.GOLD));
+					String.format(Locale.ROOT,"%.1f",PlayerSpellMastery.progressTen(mastery)/10.0),
+					String.format(Locale.ROOT,"%.1f",unit/10.0),bonus).formatted(Formatting.GOLD));
 		}
 		tooltip.add(Text.translatable("text.ssc_addon.player_mastery.tip").formatted(Formatting.DARK_GRAY));
-		tooltip.add(net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("book_help").formatted(Formatting.DARK_GRAY));
+		tooltip.add(NeoMagic.text("book_help").formatted(Formatting.DARK_GRAY));
 		super.appendTooltip(stack, world, tooltip, context);
 	}
 }

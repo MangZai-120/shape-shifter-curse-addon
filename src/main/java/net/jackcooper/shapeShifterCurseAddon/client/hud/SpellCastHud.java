@@ -13,6 +13,14 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink;
+import net.minecraft.network.PacketByteBuf;
+import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
 
 /**
  * 法术蓄力条 HUD（jackcooper，2026-09-19 重做）：替换原准星下方横条为
@@ -50,7 +58,7 @@ public final class SpellCastHud {
 	private static final float SLIDE_DIST = 40.0F;
 	private static State state;
 
-	public record State(java.util.UUID casterUuid, Spell spell, int token, int elapsed, int duration, SpellCastingRules.Mode mode,
+	public record State(UUID casterUuid, Spell spell, int token, int elapsed, int duration, SpellCastingRules.Mode mode,
 			boolean released, boolean immobilized, boolean solo, boolean continuous, int cancelTicks,
 			/** 锁定态（服务端 isLockedIn：领域壳扩张后/爆裂红白球生成后不可打断）：倒计时红显且忽略取消显示。 */
 			boolean locked, int level, int lockTick, float projectileRange) {}
@@ -74,7 +82,7 @@ public final class SpellCastHud {
 	private static boolean localCancelling;
 
 	public static void clear() {
-		net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance.stopCurrent();
+		SpellChargeSoundInstance.stopCurrent();
 		state = null;
 		slideInAt = null;
 		endAt = null;
@@ -87,10 +95,10 @@ public final class SpellCastHud {
 	}
 
 	/** 解码活动会话；校准包沿用首包的有效等级，不从当前卷轴等级重新推算。 */
-	public static State readActiveState(net.minecraft.network.PacketByteBuf buf, State old) {
+	public static State readActiveState(PacketByteBuf buf, State old) {
 		if (buf.readBoolean()) {
 			Spell spell = SpellRegistry.get(buf.readIdentifier().getPath());
-			java.util.UUID casterUuid = buf.readUuid();
+			UUID casterUuid = buf.readUuid();
 			return new State(casterUuid, spell, buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
 					buf.readEnumConstant(SpellCastingRules.Mode.class), buf.readBoolean(), buf.readBoolean(),
 					buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(),buf.readVarInt(),buf.readFloat());
@@ -102,10 +110,10 @@ public final class SpellCastHud {
 	}
 
 	public static void register() {
-        net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.clientReleaseLocked=player->
+        OcelotSpellLink.clientReleaseLocked=player->
                 state!=null&&endAt==null&&state.casterUuid().equals(player.getUuid())
                 &&(state.locked()||state.lockTick()>=0&&effectiveElapsed(state)>=state.lockTick());
-        net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.clientRangeSnapshot=player ->
+        FormSpellStyle.clientRangeSnapshot=player ->
                 state!=null&&endAt==null&&state.casterUuid().equals(player.getUuid())?state.projectileRange():Double.NaN;
 		ClientPlayNetworking.registerGlobalReceiver(SpellChannelManager.STATE, (client, handler, buf, sender) -> {
 			if (!buf.readBoolean()) {
@@ -137,11 +145,11 @@ public final class SpellCastHud {
 					// 16-64 格线性归零）已覆盖施法者本人，跳过本机循环音保证施法者与
 					// 他人听到的完全一致，避免双重音源音量叠加。
 					if (packetState.spell() == null
-							|| !java.util.Set.of("domain", "death_finale").contains(packetState.spell().getId().getPath())) {
+							|| !Set.of("domain", "death_finale").contains(packetState.spell().getId().getPath())) {
 						// 施法者定位：本人施法用本地玩家；他人施法则从玩家列表查 UUID 对应实体
 						var caster = client.player.networkHandler.getWorld().getPlayerByUuid(packetState.casterUuid());
 						if (caster == null) caster = client.player;
-						net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance
+						SpellChargeSoundInstance
 								.onChannelStart(caster, packetState.duration());
 					}
 				}
@@ -175,7 +183,7 @@ public final class SpellCastHud {
 	private static void onChannelEnd() {
 		State current = state;
 		if (current != null) {
-			net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance.stopFor(current.casterUuid());
+			SpellChargeSoundInstance.stopFor(current.casterUuid());
 			// 打断时进度必然未满（elapsed<duration）；正常结束/蓄满释放 elapsed≥duration
 			// （用本地推进的有效值判定，而非可能滞后 ≤20t 的包内值）
 			endedByInterrupt = effectiveElapsed(current) < current.duration();
@@ -216,7 +224,7 @@ public final class SpellCastHud {
 	}
 
 	private static void render(DrawContext context, float tickDelta) {
-        net.jackcooper.shapeShifterCurseAddon.client.hud.HudScaling.render(context, 4, () -> renderUnscaled(context, tickDelta));
+        HudScaling.render(context, 4, () -> renderUnscaled(context, tickDelta));
     }
 
     private static void renderUnscaled(DrawContext context, float tickDelta) {
@@ -273,7 +281,7 @@ public final class SpellCastHud {
 		SSCAddonClientConfig config = SSCAddonConfig.client();
 		config.migrateSkillHudLayout(); // 蓄力条可能在不显示 CD 条时渲染，这里兜底跑布局迁移
 		boolean onLeft = !config.chargeMirrorRight;
-		var anchor = net.onixary.shapeShifterCurseFabric.util.UIPositionUtils
+		var anchor = UIPositionUtils
 				.getCorrectPosition(config.chargeBarPosType, 0, 0);
 		int screenW = context.getScaledWindowWidth();
 		// 就位位置（与 CD 条 panelLayout 完全同式）：面板左缘贴「锚点+偏移」+ clamp 防出屏；
@@ -324,7 +332,7 @@ public final class SpellCastHud {
 			color = 0xFFFFFF66;
 		} else {
 			float remainTicks = current.duration() - (elapsed + (exiting ? 0 : tickDelta));
-			timeText = String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, remainTicks) / 20.0F);
+			timeText = String.format(Locale.ROOT, "%.1f", Math.max(0, remainTicks) / 20.0F);
 			// 锁定态红显（2026-09-23 用户定稿）：不可打断阶段倒计时红色提示必须释放
 			color = locked ? 0xFFFF5555 : 0xFFFFFFFF;
 		}

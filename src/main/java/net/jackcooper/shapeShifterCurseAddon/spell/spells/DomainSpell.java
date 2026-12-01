@@ -8,6 +8,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.text.Text;
 
 public final class DomainSpell extends Spell {
 	public DomainSpell() { super(new Identifier("ssc_addon", "domain"), SpellRarity.RED); }
@@ -18,8 +19,8 @@ public final class DomainSpell extends Spell {
 	@Override
 	public boolean canCast(ServerPlayerEntity caster) { return DomainManager.canStart(caster); }
 	@Override
-	public net.minecraft.text.Text getCastFailureMessage(ServerPlayerEntity caster) {
-		return net.minecraft.text.Text.translatable("message.ssc_addon.spellbook.domain_conflict");
+	public Text getCastFailureMessage(ServerPlayerEntity caster) {
+		return Text.translatable("message.ssc_addon.spellbook.domain_conflict");
 	}
 	@Override
 	public void onChannelStarted(ServerPlayerEntity caster) { DomainManager.begin(caster); }
@@ -45,7 +46,7 @@ public final class DomainSpell extends Spell {
 	// 2026-09-22 反馈修正：打断返还 20% CD（走统一规则，与其它法术一致），不再是 0 CD。
 	@Override
 	public int getInterruptedCooldown(int cooldown) {
-		return net.jackcooper.shapeShifterCurseAddon.spell.SpellCastingRules.interruptedCooldown(cooldown);
+		return SpellCastingRules.interruptedCooldown(cooldown);
 	}
 	@Override
 	public void cast(ServerPlayerEntity caster, float power, boolean solo) { DomainManager.activate(caster); }

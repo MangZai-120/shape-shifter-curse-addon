@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.effect.StatusEffect;
@@ -50,9 +49,7 @@ public final class UpgradeFamiliarFoxPerks {
     }
 
     public static boolean enabled(PlayerEntity player, Identifier id) {
-        if (player == null || !isSupported(FormUtils.getPlayerForm(player)) || !PowerTypeRegistry.contains(id)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(id));
-        return power != null && power.isActive();
+        return player != null && isSupported(FormUtils.getPlayerForm(player)) && PowerUtils.isActive(player, id);
     }
 
     public static boolean preservesEffectDuration(PlayerEntity player, StatusEffect effect) {

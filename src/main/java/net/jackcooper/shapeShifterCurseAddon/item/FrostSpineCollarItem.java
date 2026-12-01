@@ -17,6 +17,7 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 
 /**
  * 寒棘项圈（寒棘狐专属，jackcooper）。
@@ -70,7 +71,7 @@ public class FrostSpineCollarItem extends AccessoryItem {
 
 	/** 佩戴者是否正戴着寒棘项圈（框架无关检测：SSC 抽象层 + Curios 反射兜底，统一走 TrinketUtils.isWearingAuto）。 */
 	public static boolean isWearingBy(LivingEntity entity) {
-		return net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils.isWearingAuto(entity, SscAddon.FROST_SPINE_COLLAR);
+		return TrinketUtils.isWearingAuto(entity, SscAddon.FROST_SPINE_COLLAR);
 	}
 
 	@Override

@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.ability.PlayDeadAbsorptionManager;
 
 @Mixin(PlayerManager.class)
 public abstract class PlayerDisconnectCleanupMixin {
@@ -19,7 +20,7 @@ public abstract class PlayerDisconnectCleanupMixin {
     private void ssc_addon$forgetSavedAbsorption(ServerPlayerEntity player, CallbackInfo ci) {
         var online = player.getServer().getPlayerManager().getPlayer(player.getUuid());
         if (online == null || online.networkHandler == player.networkHandler) {
-            net.jackcooper.shapeShifterCurseAddon.ability.PlayDeadAbsorptionManager.forgetPlayer(player.getUuid());
+            PlayDeadAbsorptionManager.forgetPlayer(player.getUuid());
         }
     }
 }

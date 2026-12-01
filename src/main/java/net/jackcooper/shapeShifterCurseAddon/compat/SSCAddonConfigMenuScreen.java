@@ -10,6 +10,9 @@ import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonServerConfig;
 
 import java.util.function.Supplier;
+import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.AdvancedColorScreen;
+import net.jackcooper.shapeShifterCurseAddon.client.keybind.SscAddonKeybindFormListScreen;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.BarPositionEditorScreen;
 
 /**
  * 仿照 SSC 原版的 ConfigMenuScreen 设计 —— 在进入具体配置前先选择"客户端 / 服务端"。
@@ -45,7 +48,7 @@ public class SSCAddonConfigMenuScreen extends Screen {
 
 		addBtn(xPos, yPos, btnW, btnH,
 				Text.translatable("text.ssc_addon.bar_editor.open"),
-				() -> new net.jackcooper.shapeShifterCurseAddon.client.screen.BarPositionEditorScreen(this));
+				() -> new BarPositionEditorScreen(this));
 		yPos += btnH + gap;
 
 		// 服务端配置按钮
@@ -57,14 +60,14 @@ public class SSCAddonConfigMenuScreen extends Screen {
 		// 特殊键位设置按钮（按形态自定义主/副技能触发键）
 		addBtn(xPos, yPos, btnW, btnH,
 				Text.translatable("text.ssc_addon.config.open_keybinds"),
-				() -> new net.jackcooper.shapeShifterCurseAddon.client.keybind.SscAddonKeybindFormListScreen(this));
+				() -> new SscAddonKeybindFormListScreen(this));
 		yPos += btnH + gap;
 
 		// 颜色编辑器（仅在 enableColorEditor=true 时显示；进入后可通过界面内按钮跳转到预设管理）
 		if (showColorBtn) {
 			addBtn(xPos, yPos, btnW, btnH,
 					Text.translatable("text.ssc_addon.config.open_color_editor"),
-					() -> new net.jackcooper.shapeShifterCurseAddon.client.colorpicker.AdvancedColorScreen(this));
+					() -> new AdvancedColorScreen(this));
 			yPos += btnH + gap;
 		}
 

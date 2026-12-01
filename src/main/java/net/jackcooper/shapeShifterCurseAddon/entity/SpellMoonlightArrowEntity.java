@@ -26,6 +26,11 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
 
 /**
  * 月尘魔法·月光箭投射物（月辉系，jackcooper）。结构与 {@link SpellFireBoltEntity} 同范式：
@@ -62,9 +67,9 @@ public class SpellMoonlightArrowEntity extends ProjectileEntity {
 	}
 
 	/** 本次施法实际耗蓝（命中返还类流派用；与经验赏金同模式跨 tick 存 NBT）。 */
-	private java.util.UUID refundCastId;
+	private UUID refundCastId;
 
-	public void setRefundCastId(java.util.UUID castId) {
+	public void setRefundCastId(UUID castId) {
 		this.refundCastId = castId;
 	}
 
@@ -123,7 +128,7 @@ public class SpellMoonlightArrowEntity extends ProjectileEntity {
 
 		// 无重力匀速移动
 		Vec3d velocity = this.getVelocity();
-		boolean limited=((net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
+		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
         if(!limited)this.setPosition(this.getPos().add(velocity));
 
 		// 碰撞检测
@@ -164,15 +169,15 @@ public class SpellMoonlightArrowEntity extends ProjectileEntity {
 			// 对亡灵生物（僵尸/骷髅/幽灵等）额外增伤：每级 +10%（L1=+10% … L5=+50%）
 			float finalDamage = livingTarget.isUndead() ? damage * (1.0f + 0.1f * getSpellLevel()) : damage;
 			// 公共命中结算（白名单豁免 → 法术伤害 → 经验补发 → 流派钩子）：见 SpellHitHelper
-			net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult hit =
-					net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.projectileHit(
+			SpellHitHelper.HitResult hit =
+					SpellHitHelper.projectileHit(
 							this, livingTarget, finalDamage,
-							net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.LUNAR, refundCastId, expBountyTen);
-			if (hit == net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult.HIT) {
-				net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink.directHit(this,livingTarget);
+							FormationElement.LUNAR, refundCastId, expBountyTen);
+			if (hit == SpellHitHelper.HitResult.HIT) {
+				SpiderSpellLink.directHit(this,livingTarget);
 				expBountyTen = 0; // 经验已发放，清零防重复
 			}
-			if (hit == net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult.PROTECTED) {
+			if (hit == SpellHitHelper.HitResult.PROTECTED) {
 				return; // 白名单豁免：不播音
 			}
 			AddonSoundRange.play(this.getWorld(), null, target.getX(), target.getY(), target.getZ(),

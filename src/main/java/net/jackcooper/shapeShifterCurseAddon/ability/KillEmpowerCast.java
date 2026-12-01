@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageType;
@@ -21,6 +23,11 @@ import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.minecraft.entity.player.PlayerEntity;
 
 /**
  * 「击杀赋能」的释放侧（SP使魔 / 红堕落使魔，服务端）。
@@ -44,8 +51,8 @@ public final class KillEmpowerCast {
 	private static final int BURN_DURATION = 100;
 
 	// 阶段 5：服务端权威快照读取（快照未初始化回退默认常量）
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.kill_empower_cast");
+	private static final BalanceReader BAL =
+			new BalanceReader("abilities.kill_empower_cast");
 
 	/** 赋能火环伤害跳（KillEmpowerManager 每 16t 调用一次；与正常环 effects_loop 同节奏同半径）。 */
 	public static void tickEmpowerRing(ServerPlayerEntity player) {
@@ -61,11 +68,11 @@ public final class KillEmpowerCast {
 		world.getEntitiesByClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isSpectator()).forEach(e -> {
 			if (WhitelistUtils.isProtected(player, e)) return;
 			if (player.squaredDistanceTo(e) > ringRadius * ringRadius) return;
-			float dmg = e instanceof net.minecraft.entity.player.PlayerEntity ? base : base * 2.0f;	// 对非玩家（NPC/怪物）×2
+			float dmg = e instanceof PlayerEntity ? base : base * 2.0f;	// 对非玩家（NPC/怪物）×2
 			e.timeUntilRegen = 0;	// 命中前清：不被普攻无敌帧吞
 			if (e.damage(e.getDamageSources().create(genericKey, player, player), dmg)) {
 				e.timeUntilRegen = 0;	// 命中后清：不留无敌帧反吞普攻
-				e.addStatusEffect(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, redForm ? 80 : 60, 0), player);
+				e.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, redForm ? 80 : 60, 0)), player);
 				KillEmpowerManager.trackBurn(player, e, redForm ? 80 : 60, false);
 				e.setFireTicks(redForm ? 80 : 60);
 				((SscIgnitedEntityAccessor) e).sscAddon$setFireOwner(player.getUuid());
@@ -74,7 +81,7 @@ public final class KillEmpowerCast {
 	}
 
 	/** 判断正常火环（非赋能环）是否正在释放：正常环开时 toggle_state=1；赋能环不置 toggle。客户端可读。 */
-	public static boolean isNormalRingActive(net.minecraft.entity.player.PlayerEntity player) {
+	public static boolean isNormalRingActive(PlayerEntity player) {
 		boolean red = FormUtils.isForm(player, FormIdentifiers.FAMILIAR_FOX_RED);
 		// 4 个 Identifier 为静态常量
 		Identifier toggleId = red ? TOGGLE_RED : TOGGLE_SP;
@@ -115,7 +122,7 @@ public final class KillEmpowerCast {
 			String ringPower = ringPrefix + (amuletRingOn ? "_amulet" : "");
 			PowerUtils.setResourceValueAndSync(player, new Identifier("ssc_addon", ringPower + "_toggle_state"), 0);
 			// 关哪套环就按该火环 JSON 的 cooldown 起算
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, "ssc_addon:" + ringPower + "_key_activation");
+			SkillCooldowns.completed(player, "ssc_addon:" + ringPower + "_key_activation");
 			AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(),
 					SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.PLAYERS, 0.5f, 1.0f);
 			return true; // 本次按键只关环；赋能仍在（下次按键开赋能环）
@@ -156,7 +163,7 @@ public final class KillEmpowerCast {
 		KillEmpowerManager.writeState(player, state.consume());
 
 		if (redForm) {
-			net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions.launchFoxFireball(player, true);
+			SscAddonActions.launchFoxFireball(player, true);
 			AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(),
 					SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.PLAYERS, 1.0f, 1.0f);
 			AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(),
@@ -173,13 +180,13 @@ public final class KillEmpowerCast {
 			if (WhitelistUtils.isProtected(player, t)) return;
 			Vec3d toT = t.getPos().add(0, t.getHeight() / 2.0, 0).subtract(eye).normalize();
 			if (look.dotProduct(toT) > 0.8 && player.squaredDistanceTo(t) < breathDistSq) {
-				float dmg = t instanceof net.minecraft.entity.player.PlayerEntity ? breathDamage : breathDamage * nonPlayerMult;
+				float dmg = t instanceof PlayerEntity ? breathDamage : breathDamage * nonPlayerMult;
 				t.timeUntilRegen = 0;	// 命中前清：不被普攻无敌帧吞
 				if (t.damage(t.getDamageSources().create(magicKey, player, player), dmg)) {
 					t.timeUntilRegen = 0;	// 命中后清：不留无敌帧反吞普攻
-				t.addStatusEffect(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, burnDuration, 0), player);
+				t.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.FOX_FIRE_BURN, burnDuration, 0)), player);
 				KillEmpowerManager.trackBurn(player, t, burnDuration, false);
-					if (t instanceof net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor acc) {
+					if (t instanceof SscIgnitedEntityAccessor acc) {
 						acc.sscAddon$setIgniterUuid(player.getUuid());
 					}
 				}
@@ -188,7 +195,7 @@ public final class KillEmpowerCast {
 		// 表现复刻 power JSON：前方多层魂火粒子 + 火焰充能/狐狸叫音效
 		for (int d = 1; d <= 5; d++) {
 			double spread = 0.2 * d;
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(world, player, ParticleTypes.SOUL_FIRE_FLAME,
+			DecorationParticles.spawn(world, player, ParticleTypes.SOUL_FIRE_FLAME,
 					player.getX() + look.x * d, player.getY() + 1.2, player.getZ() + look.z * d,
 					4 + d * 3, spread, 0.4 + spread * 0.5, spread, 0.04);
 		}

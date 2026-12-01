@@ -39,6 +39,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.minecraft.nbt.NbtElement;
 
 /**
  * 月灵（Lunar Spirit）——召唤系法术的协战飞行生物（jackcooper）。
@@ -53,11 +56,11 @@ import java.util.UUID;
  * 1 蓝×0.7 伤+缓速 I 3s / 2 绿正常伤+中毒 I 3s。寿命到期粒子消散。</p>
  */
 public class LunarSpiritEntity extends PathAwareEntity implements GeoEntity,
-        net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.SummonedData {
+        SpellAnomalyHits.SummonedData {
 
-    private net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext summonAnomaly;
-    @Override public net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext ssca$summonAnomaly() { return summonAnomaly; }
-    @Override public void ssca$summonAnomaly(net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext context) { summonAnomaly = context; }
+    private SpellAnomalyContext summonAnomaly;
+    @Override public SpellAnomalyContext ssca$summonAnomaly() { return summonAnomaly; }
+    @Override public void ssca$summonAnomaly(SpellAnomalyContext context) { summonAnomaly = context; }
 
 	/** GeoEntity 动画缓存（GeckoLib 标准）。 */
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -150,7 +153,7 @@ public class LunarSpiritEntity extends PathAwareEntity implements GeoEntity,
 			return;
 		}
 		LunarSpiritBoltEntity bolt = new LunarSpiritBoltEntity(this.getWorld(), this);
-		((net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.ProjectileData)bolt).ssca$anomaly(summonAnomaly);
+		((SpellAnomalyHits.ProjectileData)bolt).ssca$anomaly(summonAnomaly);
 		bolt.setVariant(getVariant());
 		bolt.setTargetEntity(target);
 		// 发射方向：朝目标方向随机水平偏 ±45°（曲线起点，光弹飞行中自己收拢）
@@ -684,8 +687,8 @@ public class LunarSpiritEntity extends PathAwareEntity implements GeoEntity,
 	@Override
 	public void readCustomDataFromNbt(NbtCompound nbt) {
 		super.readCustomDataFromNbt(nbt);
-        summonAnomaly = nbt.contains("SscaSummonAnomaly", net.minecraft.nbt.NbtElement.COMPOUND_TYPE)
-                ? net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext.read(nbt.getCompound("SscaSummonAnomaly")) : null;
+        summonAnomaly = nbt.contains("SscaSummonAnomaly", NbtElement.COMPOUND_TYPE)
+                ? SpellAnomalyContext.read(nbt.getCompound("SscaSummonAnomaly")) : null;
 		if (nbt.containsUuid("Owner")) {
 			this.ownerUuid = nbt.getUuid("Owner");
 		}

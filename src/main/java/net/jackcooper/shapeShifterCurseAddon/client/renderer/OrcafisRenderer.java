@@ -25,10 +25,12 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.Heightmap;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.cache.object.GeoBone;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
     private final OrcafisWaterPoseBlend waterPose = new OrcafisWaterPoseBlend();
-    private final org.joml.Matrix4f renderInverse = new org.joml.Matrix4f();
+    private final Matrix4f renderInverse = new Matrix4f();
     private Vec3d upperLip, lowerLip;
     private static final Identifier WAKE = texture("ground_wake");
     private static final Identifier RING = texture("impact_ring");
@@ -122,7 +124,7 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
         if ((motion == Motion.UNDERTOW || motion == Motion.WATER_JET || motion == Motion.ROCK_TOSS)
                 && (bone.getName().equals("Head") || bone.getName().equals("shore_jaw"))) {
             // GeckoLib has already applied this frame's jaw, neck and body transforms to the stack.
-            var lip = new org.joml.Vector3f(0,100.79703f/16,3.28202f/16);
+            var lip = new Vector3f(0,100.79703f/16,3.28202f/16);
             matrices.peek().getPositionMatrix().transformPosition(lip);
             Vec3d offset = new Vec3d(renderInverse.transformPosition(lip));
             if (bone.getName().equals("Head")) upperLip = offset;

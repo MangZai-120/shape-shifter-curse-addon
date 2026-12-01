@@ -15,6 +15,12 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 /**
  * SSCA 进化加点系统的服务端校验、经验累计、存档迁移与转职结算。
@@ -48,9 +54,9 @@ public final class EvolutionManager {
         if (route == null) {
             // Missing configuration must not turn an existing evolution gate into a free upgrade.
             return !get(player).isOnSscaRoute()
-                    && !net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(nowFormId)
-                    && !net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.UPGRADE_AXOLOTL.equals(nowFormId)
-                    && !net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.UPGRADE_SNOW_FOX.equals(nowFormId);
+                    && !FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_AXOLOTL.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_SNOW_FOX.equals(nowFormId);
         }
         EvolutionComponent comp = get(player);
         if (!route.routeId.equals(comp.getRoute()) || comp.isJobChanging()) {
@@ -61,7 +67,7 @@ public final class EvolutionManager {
             return chosen != null && comp.hasGrantedLevel(route.branchChoiceLevel)
                     && (targetForm == null || chosen.spForm.equals(targetForm));
         }
-        java.util.List<String> branchNodes = route.getBranchNodeIds();
+        List<String> branchNodes = route.getBranchNodeIds();
         if (branchNodes.isEmpty()) {
             return true;
         }
@@ -120,7 +126,7 @@ public final class EvolutionManager {
             return;
         }
         IForm targetForm = RegPlayerForms.getPlayerForm(formId);
-        if (targetForm == null || !net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.isFormCanUse(player, targetForm)) {
+        if (targetForm == null || !FormUtils.isFormCanUse(player, targetForm)) {
             return;
         }
         EvolutionRoute route = EvolutionRegistry.INSTANCE.getRouteByStartForm(formId);
@@ -200,7 +206,7 @@ public final class EvolutionManager {
 
     /** 前置语义：节点无前置，或前置中【全部】已解锁才满足（AND）。 */
     private static boolean prereqsMet(EvolutionComponent comp, EvolutionNode node) {
-        return EvolutionSelection.prerequisitesMet(comp, node, java.util.Set.of());
+        return EvolutionSelection.prerequisitesMet(comp, node, Set.of());
     }
 
     /**
@@ -359,7 +365,7 @@ public final class EvolutionManager {
         return route != null && form != null && form.getFormID().equals(route.startForm) ? route : null;
     }
 
-    public static int tryUnlockBatch(ServerPlayerEntity player, java.util.Collection<String> requested) {
+    public static int tryUnlockBatch(ServerPlayerEntity player, Collection<String> requested) {
         EvolutionComponent comp = get(player);
         if (comp.isJobChanging()) return 0;
         int unlocked = 0;
@@ -409,7 +415,7 @@ public final class EvolutionManager {
             return;
         }
         IForm targetForm = RegPlayerForms.getPlayerForm(targetFormId);
-        if (targetForm == null || !net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.isFormCanUse(player, targetForm)) {
+        if (targetForm == null || !FormUtils.isFormCanUse(player, targetForm)) {
             return;
         }
         ItemStack payment = player.getAbilities().creativeMode ? ItemStack.EMPTY : takeOnePsionicOrb(player);
@@ -499,7 +505,7 @@ public final class EvolutionManager {
         if (current != null && current.getFormID().toString().equals(comp.getJobChangeForm())) {
             // Already crossed the animation midpoint: preserve the paid transaction until the route
             // returns, or an administrator explicitly resets it. Never erase the old progression.
-            net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup.cancelExpected(player,
+            TransformSessionCleanup.cancelExpected(player,
                     Identifier.tryParse(comp.getJobChangeForm()));
             if (comp.isJobAnimationActive()) {
                 comp.stopJobAnimation();
@@ -541,7 +547,7 @@ public final class EvolutionManager {
     private static void cancelJobChange(ServerPlayerEntity player) {
         EvolutionComponent comp = get(player);
         ItemStack refund = comp.getJobChangePayment();
-        net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup.cancelExpected(player,
+        TransformSessionCleanup.cancelExpected(player,
                 Identifier.tryParse(comp.getJobChangeForm()));
         comp.clearJobChange();
         sync(player);

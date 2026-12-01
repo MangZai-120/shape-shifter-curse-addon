@@ -13,6 +13,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import java.util.Set;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.network.packet.s2c.play.PositionFlag;
 
 @Mixin(Entity.class)
 public abstract class DomainEntityBoundaryMixin {
@@ -34,14 +37,14 @@ public abstract class DomainEntityBoundaryMixin {
 		Entity entity = (Entity) (Object) this;
 		if (entity.getWorld() instanceof ServerWorld world && DomainManager.hasFields(world) && world.getEntityById(entity.getId()) == entity
 				&& DomainManager.blocksTeleport(entity, world, new Vec3d(x, y, z))) {
-			if (entity instanceof net.minecraft.entity.projectile.ProjectileEntity) entity.discard();
+			if (entity instanceof ProjectileEntity) entity.discard();
 			ci.cancel();
 		}
 	}
 
 	@Inject(method = "teleport(Lnet/minecraft/server/world/ServerWorld;DDDLjava/util/Set;FF)Z", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainTeleport(ServerWorld world, double x, double y, double z,
-	                                 java.util.Set<net.minecraft.network.packet.s2c.play.PositionFlag> flags,
+	                                 Set<PositionFlag> flags,
 	                                 float yaw, float pitch, CallbackInfoReturnable<Boolean> cir) {
 		if (DomainManager.blocksTeleport((Entity) (Object) this, world, new Vec3d(x, y, z))) cir.setReturnValue(false);
 	}

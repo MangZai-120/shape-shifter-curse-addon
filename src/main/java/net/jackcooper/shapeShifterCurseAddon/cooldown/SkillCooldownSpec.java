@@ -8,6 +8,7 @@ import net.minecraft.network.PacketByteBuf;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import com.google.gson.JsonSyntaxException;
 
 /**
  * 所有技能 power 共用的冷却字段（数据包作者只需认这一套）：
@@ -29,13 +30,13 @@ public record SkillCooldownSpec(int cooldown, int failCooldown, String cooldownS
 
     static int strictTicks(JsonElement value) {
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
-            throw new com.google.gson.JsonSyntaxException("Cooldown must be an integer number");
+            throw new JsonSyntaxException("Cooldown must be an integer number");
         try {
             int ticks = value.getAsBigDecimal().intValueExact();
             if (ticks < 0) throw new ArithmeticException("negative");
             return ticks;
         } catch (ArithmeticException ex) {
-            throw new com.google.gson.JsonSyntaxException("Cooldown must be an integer in 0..2147483647", ex);
+            throw new JsonSyntaxException("Cooldown must be an integer in 0..2147483647", ex);
         }
     }
 
@@ -54,7 +55,7 @@ public record SkillCooldownSpec(int cooldown, int failCooldown, String cooldownS
                     var start = object.get("cooldown_start");
                     if (!start.isJsonPrimitive() || !start.getAsJsonPrimitive().isString()
                             || !STARTS.contains(start.getAsString()))
-                        throw new com.google.gson.JsonSyntaxException("Invalid cooldown_start: " + start);
+                        throw new JsonSyntaxException("Invalid cooldown_start: " + start);
                 }
                 if (object.has("extra_cooldowns")) parseExtras(object.get("extra_cooldowns"));
             }
@@ -81,7 +82,7 @@ public record SkillCooldownSpec(int cooldown, int failCooldown, String cooldownS
 		int cooldown = nonNegative("cooldown", data.getInt("cooldown"));
 		int fail = nonNegative("fail_cooldown", data.getInt("fail_cooldown"));
 		String start = data.getString("cooldown_start");
-        if (!STARTS.contains(start)) throw new com.google.gson.JsonSyntaxException("Invalid cooldown_start: " + start);
+        if (!STARTS.contains(start)) throw new JsonSyntaxException("Invalid cooldown_start: " + start);
 
 		Map<String, Integer> extras = new HashMap<>();
 		Map<String, Integer> raw = data.get("extra_cooldowns");
@@ -100,7 +101,7 @@ public record SkillCooldownSpec(int cooldown, int failCooldown, String cooldownS
 
 	private static int nonNegative(String field, int value) {
 		if (value >= 0) return value;
-        throw new com.google.gson.JsonSyntaxException(field + " must be non-negative: " + value);
+        throw new JsonSyntaxException(field + " must be non-negative: " + value);
 	}
 
 	private static void writeExtras(PacketByteBuf buf, Map<String, Integer> map) {

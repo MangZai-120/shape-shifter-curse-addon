@@ -11,7 +11,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.mana.ManaComponent;
@@ -25,6 +24,11 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.particle.ParticleTypes;
 
 /**
  * 月织蛛「蛛丝荡漾」次技能（sp_secondary）—— <b>服务端权威层</b>。
@@ -169,15 +173,15 @@ public final class SpiderMoonWeaverSwingManager {
 
 	/** 发射蛛丝飞弹（抛物线投射物，碰撞后回调进入摆荡 / tether）。 */
 	private static void shootBullet(ServerPlayerEntity player) {
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return;
+		if (!SkillCooldowns.ready(player, SKILL_ID)) return;
 		if (BULLET_IN_FLIGHT.containsKey(player.getUuid())) return;
 		if (mana(player).getMana() < 1.0) {
 			player.sendMessage(Text.translatable("message.ssc_addon.spider_moon_weaver.swing.no_mana"), true);
 			return;
 		}
 		// 发射即登记；CD 在断丝/miss 时才起算（cooldown_start = on_end）
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return;
-		state(player).castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+		if (!SkillCooldowns.begin(player, SKILL_ID)) return;
+		state(player).castId = SkillCooldowns.currentCastId(player, SKILL_ID);
         SpiderSwingBullet bullet = new SpiderSwingBullet(player);
 		bullet.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f,
 				(float) BAL.d("bullet_speed", BULLET_SPEED), 0.0f);
@@ -193,7 +197,7 @@ public final class SpiderMoonWeaverSwingManager {
 	/** 飞弹命中方块 → 钩住进入摆荡。 */
 	public static void onBulletHitBlock(ServerPlayerEntity player, Vec3d anchor, SpiderSwingBullet bullet) {
         if (!BULLET_IN_FLIGHT.remove(player.getUuid(), bullet)) return;
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.fullyControlled(player)) {
+		if (AbilityUseGuard.fullyControlled(player)) {
 			settleBreak(player);
 			return;
 		}
@@ -216,8 +220,8 @@ public final class SpiderMoonWeaverSwingManager {
 	/** 飞弹命中生物 → 连接进入 tether 拖拽。 */
 	public static void onBulletHitEntity(ServerPlayerEntity player, LivingEntity target, SpiderSwingBullet bullet) {
         if (!BULLET_IN_FLIGHT.remove(player.getUuid(), bullet)) return;
-		if (target.getType().isIn(net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities.PULL_IMMUNE)
-				|| net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.fullyControlled(player)) {
+		if (target.getType().isIn(RegAddonEntities.PULL_IMMUNE)
+				|| AbilityUseGuard.fullyControlled(player)) {
 			settleBreak(player);
 			return;
 		}
@@ -258,7 +262,7 @@ public final class SpiderMoonWeaverSwingManager {
 			if (giveCd) {
 				settleBreak(player);
 			} else {
-				net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, s.castId);
+				SkillCooldowns.cancelled(player, SKILL_ID, s.castId);
 			}
 		}
 		broadcastState(player, s);
@@ -266,7 +270,7 @@ public final class SpiderMoonWeaverSwingManager {
 
 	/** 断丝/miss：本次荡丝结束，按 power JSON cooldown 起算。 */
 	private static void settleBreak(ServerPlayerEntity player) {
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, state(player).castId);
+		SkillCooldowns.completed(player, SKILL_ID, state(player).castId);
 	}
 
 	// ==== 每服务端 tick ====
@@ -293,7 +297,7 @@ public final class SpiderMoonWeaverSwingManager {
 			breakWeb(player, s, true);
 			return;
 		}
-		if (computeObscuration(player, torso, s.anchor) > OBSCURE_BREAK_BLOCKS) {
+		if (SpiderSilk.isObstructed(player.getWorld(), torso, s.anchor, OBSCURE_BREAK_BLOCKS)) {
 			breakWeb(player, s, true);
 			return;
 		}
@@ -301,7 +305,7 @@ public final class SpiderMoonWeaverSwingManager {
 			s.broadcastTick = 0;
 			broadcastState(player, s);
 			// 锚点丝云（owner 打标：仅本人避让）
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn((ServerWorld) player.getWorld(), player, net.minecraft.particle.ParticleTypes.CLOUD,
+			DecorationParticles.spawn((ServerWorld) player.getWorld(), player, ParticleTypes.CLOUD,
 					s.anchor.x, s.anchor.y, s.anchor.z, 2, 0.12, 0.12, 0.12, 0.0);
 		}
 	}
@@ -312,7 +316,7 @@ public final class SpiderMoonWeaverSwingManager {
 		ServerWorld world = (ServerWorld) player.getWorld();
 		Entity target = world.getEntityById(s.tetherEntityId);
 		if (!(target instanceof LivingEntity living) || !living.isAlive()
-				|| living.getType().isIn(net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities.PULL_IMMUNE)) {
+				|| living.getType().isIn(RegAddonEntities.PULL_IMMUNE)) {
 			breakWeb(player, s, true);
 			return;
 		}
@@ -323,7 +327,7 @@ public final class SpiderMoonWeaverSwingManager {
 			breakWeb(player, s, true);
 			return;
 		}
-		if (computeObscuration(player, pPos, tPos) > OBSCURE_BREAK_BLOCKS) {
+		if (SpiderSilk.isObstructed(player.getWorld(), pPos, tPos, OBSCURE_BREAK_BLOCKS)) {
 			breakWeb(player, s, true);
 			return;
 		}
@@ -393,7 +397,7 @@ public final class SpiderMoonWeaverSwingManager {
 		SwingState s = STATES.get(player.getUuid());
 		if (s == null || (s.state != STATE_SWINGING && s.state != STATE_TETHER)) return;
 		if (player.isDead() || !isSpiderMoonWeaver(player)
-				|| net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.fullyControlled(player)) return;
+				|| AbilityUseGuard.fullyControlled(player)) return;
 		int now = player.getServer().getTicks(), elapsed = now - s.lastReelTick;
 		s.lastReelTick = now; // Multiple packets in one tick cannot buy more movement time.
 		boolean tether = s.state == STATE_TETHER;
@@ -407,25 +411,6 @@ public final class SpiderMoonWeaverSwingManager {
 		s.canExtend = result.canExtend();
 		if (result.cost() > 0) m.consumeMana(result.cost());
 		if (changedPermission) broadcastState(player, s);
-	}
-
-	private static double computeObscuration(ServerPlayerEntity player, Vec3d from, Vec3d to) {
-		double totalDist = from.distanceTo(to);
-		if (totalDist < 2.0) return 0.0;
-		int samples = MathHelper.ceil(totalDist * 2.0);
-		double obscured = 0.0;
-		Vec3d dir = to.subtract(from).normalize();
-		double skip = 0.6 / totalDist;
-		for (int i = 0; i < samples; i++) {
-			double t = (i + 0.5) / samples;
-			if (t < skip || t > 1.0 - skip) continue;
-			Vec3d p = from.add(dir.multiply(totalDist * t));
-			BlockPos bp = BlockPos.ofFloored(p);
-			if (player.getWorld().getBlockState(bp).isSolidBlock(player.getWorld(), bp)) {
-				obscured += 0.5;
-			}
-		}
-		return obscured;
 	}
 
 	public static void onDisconnect(ServerPlayerEntity player) {

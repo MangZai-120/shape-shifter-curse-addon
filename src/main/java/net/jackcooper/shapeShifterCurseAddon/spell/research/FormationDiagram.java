@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell.research;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 
 /** Coordinates are in a 512 by 512 logical canvas. Wire routes stay within their radial region. */
 public final class FormationDiagram {
@@ -15,7 +16,7 @@ public final class FormationDiagram {
     public FormationDiagram copy() {
         FormationDiagram d = new FormationDiagram(); d.rings.addAll(rings); d.nodes.addAll(nodes); d.edges.addAll(edges); return d;
     }
-    public List<Ring> sortedRings() { return rings.stream().sorted(java.util.Comparator.comparingDouble(Ring::radius).reversed()).toList(); }
+    public List<Ring> sortedRings() { return rings.stream().sorted(Comparator.comparingDouble(Ring::radius).reversed()).toList(); }
     public void removeNode(int index) {
         nodes.remove(index);
         List<Edge> updated = new ArrayList<>();

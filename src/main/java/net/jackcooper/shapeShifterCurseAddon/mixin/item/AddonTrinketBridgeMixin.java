@@ -15,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.HashMap;
+import dev.emi.trinkets.api.TrinketEnums;
+import net.minecraft.item.Item;
 
 /**
  * SSCA 饰品 Trinkets 桥接兜底（jackcooper）—— 主包 {@code TrinketImpl} 的条件等价替代。
@@ -56,7 +58,7 @@ public abstract class AddonTrinketBridgeMixin implements Trinket {
 	// require = 0：与主包 TrinketImpl 互斥由 SscAddonMixinConfigPlugin 保证；主包更新改 accessoryInit
 	// 签名时本桥接静默失效（饰品回调断）而非崩游戏。
 	@Inject(method = "accessoryInit", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-	private void ssca$registerTrinket(net.minecraft.item.Item.Settings settings, CallbackInfo ci) {
+	private void ssca$registerTrinket(Item.Settings settings, CallbackInfo ci) {
 		AccessoryItem realThis = ((AccessoryItem) (Object) this);
 		if (realThis instanceof Trinket trinket) {
 			TrinketsApi.registerTrinket(realThis, trinket);
@@ -94,13 +96,13 @@ public abstract class AddonTrinketBridgeMixin implements Trinket {
 	}
 
 	@Override
-	public dev.emi.trinkets.api.TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference slot, LivingEntity entity) {
+	public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference slot, LivingEntity entity) {
 		AccessoryItem.DropRule dropRule = ((AccessoryItem) (Object) this).getDropRule(stack, entity, ssca$getSlotData(slot));
 		return switch (dropRule) {
-			case KEEP -> dev.emi.trinkets.api.TrinketEnums.DropRule.KEEP;
-			case DROP -> dev.emi.trinkets.api.TrinketEnums.DropRule.DROP;
-			case DESTROY -> dev.emi.trinkets.api.TrinketEnums.DropRule.DESTROY;
-			default -> dev.emi.trinkets.api.TrinketEnums.DropRule.DEFAULT;
+			case KEEP -> TrinketEnums.DropRule.KEEP;
+			case DROP -> TrinketEnums.DropRule.DROP;
+			case DESTROY -> TrinketEnums.DropRule.DESTROY;
+			default -> TrinketEnums.DropRule.DEFAULT;
 		};
 	}
 }

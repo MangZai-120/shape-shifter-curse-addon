@@ -4,16 +4,22 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.mixin.TransformManagerAccessor;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** SSC 1.10 keeps finished transform entries alive until the next server start. */
 public final class TransformSessionCleanup {
     private TransformSessionCleanup() {}
 
     /** Cancel only the expected transformation; a replacement animation belongs to its new caller. */
-    public static void cancelExpected(net.minecraft.server.network.ServerPlayerEntity player,
-            net.minecraft.util.Identifier expected) {
+    public static void cancelExpected(ServerPlayerEntity player,
+            Identifier expected) {
         if (expected == null) return;
-        var form = net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent.PLAYER_FORM.get(player);
+        var form = RegPlayerFormComponent.PLAYER_FORM.get(player);
         if (form.transformTargetForm != null && !expected.equals(form.transformTargetForm.getFormID())) return;
         var entries = TransformManagerAccessor.ssca$playerData();
         var animation = entries.get(player.getUuid());
@@ -26,12 +32,12 @@ public final class TransformSessionCleanup {
             entries.remove(player.getUuid(), animation);
         }
         form.transformTargetForm = null;
-        net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils.playerInstinctLock.remove(player.getUuid());
-        player.removeStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.STUN);
-        net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer.sendTransformState(player, false,
+        InstinctUtils.playerInstinctLock.remove(player.getUuid());
+        player.removeStatusEffect(SscAddon.STUN);
+        ModPacketsS2CServer.sendTransformState(player, false,
                 form.nowForm == null ? null : form.nowForm.getFormID(), expected);
-        net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer.sendNoMoveTick(player, 0);
-        net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer.sendNoJumpTick(player, 0);
+        ModPacketsS2CServer.sendNoMoveTick(player, 0);
+        ModPacketsS2CServer.sendNoJumpTick(player, 0);
     }
 
     public static void init() {

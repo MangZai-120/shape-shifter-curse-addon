@@ -12,6 +12,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 
 /**
  * 霜碎效果（寒霜系法术·冰霜新星附加 debuff，jackcooper）：护甲 -50%。
@@ -71,7 +72,7 @@ public class FrostShatterEffect extends StatusEffect {
 	public void applyUpdateEffect(LivingEntity entity, int amplifier) {
 		// 破甲期持续飘细碎冰晶（提示目标护甲已被击碎）
 		if (entity.getWorld() instanceof ServerWorld serverWorld) {
-			net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(serverWorld,
+			ParticleUtils.spawnParticles(serverWorld,
 					ParticleTypes.SNOWFLAKE,
 					entity.getX(), entity.getBodyY(0.6), entity.getZ(),
 					2, entity.getWidth() / 3.0, 0.15, entity.getWidth() / 3.0, 0.01);

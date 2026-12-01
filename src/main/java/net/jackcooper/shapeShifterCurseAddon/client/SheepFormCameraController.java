@@ -4,7 +4,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
-import net.minecraft.entity.LivingEntity;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 
 /**
@@ -50,8 +49,4 @@ public final class SheepFormCameraController {
 			originalPerspective = null;
 		}
 	}
-
-	/** 兼容占位（防未来误删警告）：LivingEntity 参数供服务端对称调用签名使用。 */
-	@SuppressWarnings("unused")
-	private static void unusedRef(LivingEntity e) {}
 }

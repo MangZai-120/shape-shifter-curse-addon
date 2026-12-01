@@ -12,6 +12,7 @@ import net.minecraft.screen.slot.Slot;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.item.InfiniteEnergyPotionItem;
 import net.jackcooper.shapeShifterCurseAddon.item.PotionBagItem;
+import net.minecraft.world.World;
 
 public class PotionBagScreenHandler extends ScreenHandler {
 	private final Inventory inventory;
@@ -205,7 +206,7 @@ public class PotionBagScreenHandler extends ScreenHandler {
 		if (player == null || player.getWorld() == null || player.getWorld().isClient) {
 			return;
 		}
-		net.minecraft.world.World world = player.getWorld();
+		World world = player.getWorld();
 		for (int i = 0; i < inventory.size(); ++i) {
 			ItemStack s = inventory.getStack(i);
 			if (s.getItem() instanceof InfiniteEnergyPotionItem

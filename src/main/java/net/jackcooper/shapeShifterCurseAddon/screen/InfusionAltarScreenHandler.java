@@ -12,6 +12,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.FormationInkItem;
+import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
+import net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis;
 
 /**
  * 注魔台界面容器。九槽：0=中央魔法书、1=燃料、2=催化、3-8=六芒星法阵角槽。
@@ -107,7 +111,7 @@ public class InfusionAltarScreenHandler extends ScreenHandler {
 					if (!SpellbookData.isFormationSlotUnlocked(book, formationSlot)) {
 						return false;
 					}
-					return FormationData.isFormation(stack) && !net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis.isUnanalyzed(stack);
+					return FormationData.isFormation(stack) && !ArcaneAnalysis.isUnanalyzed(stack);
 				}
 
 				@Override
@@ -118,16 +122,16 @@ public class InfusionAltarScreenHandler extends ScreenHandler {
 		}
 		this.addSlot(new Slot(inventory, MAINTENANCE_INK, 117, 46) {
 			@Override public boolean isEnabled() { return maintenance; }
-			@Override public boolean canInsert(ItemStack stack) { return isEnabled() && stack.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.FormationInkItem; }
+			@Override public boolean canInsert(ItemStack stack) { return isEnabled() && stack.getItem() instanceof FormationInkItem; }
 		});
 		this.addSlot(new Slot(inventory, MAINTENANCE_SCHEME, 59, 46) {
 			@Override public boolean isEnabled() { return maintenance; }
-			@Override public boolean canInsert(ItemStack stack) { return isEnabled() && stack.isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.SPELL_FORMATION); }
+			@Override public boolean canInsert(ItemStack stack) { return isEnabled() && stack.isOf(SscAddon.SPELL_FORMATION); }
 			@Override public int getMaxItemCount() { return 1; }
 		});
 		this.addSlot(new Slot(inventory, MAINTENANCE_SCROLL, BOOK_X, BOOK_Y) {
 			@Override public boolean isEnabled() { return maintenance; }
-			@Override public boolean canInsert(ItemStack stack) { return isEnabled() && stack.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem; }
+			@Override public boolean canInsert(ItemStack stack) { return isEnabled() && stack.getItem() instanceof MagicScrollItem; }
 			@Override public int getMaxItemCount() { return 1; }
 		});
 
@@ -160,9 +164,9 @@ public class InfusionAltarScreenHandler extends ScreenHandler {
 					return ItemStack.EMPTY;
 				}
 			} else if (maintenance) {
-				int target = original.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem ? MAINTENANCE_SCROLL
-						: original.isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.SPELL_FORMATION) ? MAINTENANCE_SCHEME
-						: original.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.FormationInkItem ? MAINTENANCE_INK : 1;
+				int target = original.getItem() instanceof MagicScrollItem ? MAINTENANCE_SCROLL
+						: original.isOf(SscAddon.SPELL_FORMATION) ? MAINTENANCE_SCHEME
+						: original.getItem() instanceof FormationInkItem ? MAINTENANCE_INK : 1;
 				if (!this.insertItem(original, target, target + 1, false)) return ItemStack.EMPTY;
 			} else if (original.getItem() instanceof MoonDustSpellbookItem) {
 				// 优先书槽

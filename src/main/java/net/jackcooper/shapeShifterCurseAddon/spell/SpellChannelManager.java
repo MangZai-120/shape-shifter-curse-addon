@@ -29,6 +29,27 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.DeathFinaleSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.DomainSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.ExplosionSpell;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.TypedActionResult;
+import net.minecraft.world.World;
 
 public final class SpellChannelManager {
 	public static final Identifier STATE = new Identifier("ssc_addon", "spell_channel_state");
@@ -40,8 +61,8 @@ public final class SpellChannelManager {
 	 * 活动期每 20t 重播，客户端 45t 过期兑底。 */
 	public static final Identifier CAST_VISUAL = new Identifier("ssc_addon", "spell_cast_visual");
 	/** 短档不抬手，但仍显示脚下法阵。 */
-	private static final java.util.Set<SpellCastingRules.Tier> NO_ARM_POSE_TIERS =
-			java.util.Set.of(SpellCastingRules.Tier.INSTANT,
+	private static final Set<SpellCastingRules.Tier> NO_ARM_POSE_TIERS =
+			Set.of(SpellCastingRules.Tier.INSTANT,
 					SpellCastingRules.Tier.BASIC_1, SpellCastingRules.Tier.BASIC_2);
 	private static final UUID SLOW_ID = UUID.fromString("e178a586-4244-4fa7-a8b2-38a6a436d1d5");
 	private static final Map<UUID, Channel> ACTIVE = new HashMap<>();
@@ -64,7 +85,7 @@ public final class SpellChannelManager {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (ACTIVE.isEmpty()) return; // 常态（全服无人读条）零分配早退
-			for (Channel channel : java.util.List.copyOf(ACTIVE.values())) tick(channel);
+			for (Channel channel : List.copyOf(ACTIVE.values())) tick(channel);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(RELEASE, (server, player, handler, buf, sender) -> {
 			int token = buf.readVarInt();
@@ -86,7 +107,7 @@ public final class SpellChannelManager {
 				}
 			});
 		});
-		net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+		PlayerSessionCleanup.register((handler, server) -> {
 			stop(handler.player, true);
 			NEXT_CAST_OK.remove(handler.player.getUuid()); // GCD 表断线清理防泄漏
 		});
@@ -96,24 +117,24 @@ public final class SpellChannelManager {
 		// 交互本身照常执行（不 FAIL 不取消——打断施法 ≠ 拦截交互）。
 		// 边界：solo 卷轴起手走 item.use()，UseItemCallback 先于其触发且当时无旧会话，不会自咬尾巴；
 		// 若书内读条中右键卷轴 → 先打断旧会话再起新 solo 施法（符合「新交互打断旧读条」语义）。
-		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
 			if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) cancelSelf(serverPlayer);
-			return net.minecraft.util.ActionResult.PASS;
+			return ActionResult.PASS;
 		});
-		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+		AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
 			if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) cancelSelf(serverPlayer);
-			return net.minecraft.util.ActionResult.PASS;
+			return ActionResult.PASS;
 		});
-		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+		UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
 			if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) cancelSelf(serverPlayer);
-			return net.minecraft.util.ActionResult.PASS;
+			return ActionResult.PASS;
 		});
-		net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
+		UseItemCallback.EVENT.register((player, world, hand) -> {
 			if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) cancelSelf(serverPlayer);
-			return net.minecraft.util.TypedActionResult.pass(player.getStackInHand(hand));
+			return TypedActionResult.pass(player.getStackInHand(hand));
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			for (Channel channel : java.util.List.copyOf(ACTIVE.values())) stop(channel.player, true);
+			for (Channel channel : List.copyOf(ACTIVE.values())) stop(channel.player, true);
 		});
 	}
 
@@ -128,11 +149,11 @@ public final class SpellChannelManager {
 
 	/** Skills interrupt wind preparation; the protected release stage rejects the skill itself. */
 	public static boolean onSkillAction(ServerPlayerEntity player) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl.blocked(player)) return false;
+		if (FrozenControl.blocked(player)) return false;
 		if(OcelotSpellLink.windLocked(player))return false;
 		if(OcelotSpellLink.wind(player)) {
 			stop(player,true,"message.ssc_addon.spell.cast_interrupted_action");
-			net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.cancel(player,"interrupted");
+			NeoRuntime.cancel(player,"interrupted");
 		} else cancelSelf(player);
 		return true;
 	}
@@ -144,7 +165,7 @@ public final class SpellChannelManager {
 	/** 清掉玩家的施法 GCD 门（/ssc_addon reset_spell_cd 用；不影响正在进行的读条）。 */
 	public static void clearCastGate(ServerPlayerEntity player) {
 		NEXT_CAST_OK.remove(player.getUuid());
-		net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync.sync(player);
+		SpellbookStatusSync.sync(player);
 	}
 
 	public static void setClientImmobile(UUID player) {
@@ -191,15 +212,15 @@ public final class SpellChannelManager {
     private static boolean startInternal(ServerPlayerEntity player,Spell spell,ItemStack scroll,int level,
             boolean solo,int token,int mana,int cooldown,BooleanSupplier sourceValid,Consumer<Vec3d> effect,
             IntConsumer settleCooldown,Runnable consumeUse,RuneModifiers modifiers,SpiderSpellLink.Trigger trigger,float normalPower) {
-        if (net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.blocked(player)||net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.isCasting(player)) return false;
-        if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard.isTeleportSpell(spell)
-                && net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard.reject(player)) return false;
+        if (NeoRuntime.blocked(player)||NeoLegacyCasting.isCasting(player)) return false;
+        if (AnomalyTeleportGuard.isTeleportSpell(spell)
+                && AnomalyTeleportGuard.reject(player)) return false;
         if (!RuneScheme.validScroll(player,scroll,spell))return false;
         if (ArcaneAnalysis.isUnanalyzed(scroll)) {
 			player.sendMessage(Text.translatable("message.ssc_addon.analysis.required"), true);
 			return false;
 		}
-		if (!net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(player)) {
+		if (!BalanceIntegration.isPlayerReady(player)) {
 			player.sendMessage(Text.translatable("message.ssc_addon.spellbook.data_syncing"), true);
 			return false;
 		}
@@ -222,7 +243,7 @@ public final class SpellChannelManager {
 			player.sendMessage(Text.translatable("message.ssc_addon.spellbook.cost_unavailable"), true);
 			return false;
 		}
-		net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.refreshForm(player);
+		NeoRuntime.refreshForm(player);
 		// GCD：释放生效后 0.8s 内不能开始下一次施法（被打断的可立刻重试）
 		long gate = NEXT_CAST_OK.getOrDefault(player.getUuid(), 0L);
         if (trigger==null && player.getWorld().getTime() < gate) {
@@ -263,7 +284,7 @@ public final class SpellChannelManager {
 		    playChargeSound(channel);
         }
 		advance(channel); // Draw failure once at tick 0; a failed draw interrupts at its scheduled pre-lock tick.
-		if (solo) net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync.sync(player);
+		if (solo) SpellbookStatusSync.sync(player);
 		return true;
 	}
 
@@ -308,7 +329,7 @@ public final class SpellChannelManager {
 	/** Ice enclosure is full control even after a spell's protected release lock. */
 	public static void onFrozen(ServerPlayerEntity player) {
 		stop(player, true, Text.translatable("message.ssc_addon.spell.cast_interrupted_frozen"), true);
-		net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.cancel(player, "frozen");
+		NeoRuntime.cancel(player, "frozen");
 	}
 
 	private static boolean ensureValid(Channel channel) {
@@ -321,19 +342,19 @@ public final class SpellChannelManager {
 			if(channel.spell.isLockedIn(channel.player)){channel.player.setSprinting(false);channel.player.setSneaking(false);}
 			else if(OcelotSpellLink.rushing(channel.player)){stop(channel.player,true,"message.ssc_addon.spell.cast_interrupted_action");return false;}
 		}
-		if (channel.spell instanceof net.jackcooper.shapeShifterCurseAddon.spell.spells.ExplosionSpell
+		if (channel.spell instanceof ExplosionSpell
 				&& ExplosionManager.suppressIfDomainCovered(channel.player)) {
 			channel.domainSuppressed = true;
 			stop(channel.player, true, "message.ssc_addon.spell.explosion_domain_suppressed");
 			return false;
 		}
-		if (!channel.collapse.form.equals(net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.form(channel.player))
-				|| channel.player.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.DISORDER)
-				|| channel.player.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.DISINTEGRATION)
-				|| channel.player.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.BREAKDOWN)) {
+		if (!channel.collapse.form.equals(NeoRuntime.form(channel.player))
+				|| channel.player.hasStatusEffect(NeoMagic.DISORDER)
+				|| channel.player.hasStatusEffect(NeoMagic.DISINTEGRATION)
+				|| channel.player.hasStatusEffect(NeoMagic.BREAKDOWN)) {
 			stop(channel.player,true);return false;
 		}
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(channel.player)) {
+		if (AbilityUseGuard.blocked(channel.player)) {
 			onFullyControlled(channel.player);
 			return false;
 		}
@@ -350,7 +371,7 @@ public final class SpellChannelManager {
 
 	private static void rangeFailed(Channel channel) {
 		ServerPlayerEntity player=channel.player;
-		UUID sequence=channel.spell instanceof net.jackcooper.shapeShifterCurseAddon.spell.spells.ExplosionSpell
+		UUID sequence=channel.spell instanceof ExplosionSpell
 				?ExplosionManager.chargingSequence(player):null;
 		sendSuppression(player,channel.spell.getRarity(channel.level).color.getColorValue(),sequence);
 		if(sequence!=null)ExplosionManager.suppressCharge(player);
@@ -362,7 +383,7 @@ public final class SpellChannelManager {
 
 	/** One event at failure, shared by books, standalone scrolls and blueprint preparation. */
 	public static void sendSuppression(ServerPlayerEntity player,int color,UUID explosionSequence) {
-		var audience=new java.util.HashSet<>(net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player));audience.add(player);
+		var audience=new HashSet<>(PlayerLookup.tracking(player));audience.add(player);
 		for(ServerPlayerEntity viewer:audience)if(ServerPlayNetworking.canSend(viewer,SUPPRESSION))
 			ServerPlayNetworking.send(viewer,SUPPRESSION,suppressionPacket(player,color,explosionSequence));
 	}
@@ -426,8 +447,8 @@ public final class SpellChannelManager {
 		if (channel.spell.isLockedIn(channel.player)) channel.collapse.session.protectFromFailure();
 		if (!channel.collapse.advance(channel.collapseAge)) {
 			double excess = SpellBacklashRules.excess(NeoRuntime.data(channel.player).burden, NeoRuntime.profile(channel.player).safety());
-			stop(channel.player, true, net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("failed"), true);
-			net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.backlash(channel.player,channel.collapse.session.quote.actual());
+			stop(channel.player, true, NeoMagic.text("failed"), true);
+			NeoRuntime.backlash(channel.player,channel.collapse.session.quote.actual());
 			if (channel.collapse.session.failed) channel.backlash.apply(channel.player, excess);
 			return;
 		}
@@ -437,7 +458,7 @@ public final class SpellChannelManager {
 			NEXT_CAST_OK.put(channel.player.getUuid(), channel.player.getWorld().getTime() + BAL.i("gcd_ticks", CAST_INTERVAL_TICKS));
 			try {
 				channel.collapse.effect(()->channel.effect.accept(channel.collapse.target(channel.progress.target())));
-				if(channel.collapse.effectFailed) {stop(channel.player,true,net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("failed"),true);net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.backlash(channel.player,channel.collapse.session.quote.actual());}
+				if(channel.collapse.effectFailed) {stop(channel.player,true,NeoMagic.text("failed"),true);NeoRuntime.backlash(channel.player,channel.collapse.session.quote.actual());}
 				else channel.collapse.finish(true,"released");
 			} catch (RuntimeException exception) {
 				stop(channel.player, true);
@@ -451,7 +472,7 @@ public final class SpellChannelManager {
 			catch(RuntimeException ex){channel.collapse.finish(false,"interrupted");throw ex;}
 			if(channel.collapse.effectFailed) {
 				channel.collapse.finish(false,"failed");
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoRuntime.backlash(channel.player,channel.collapse.session.quote.actual());
+				NeoRuntime.backlash(channel.player,channel.collapse.session.quote.actual());
 			} else channel.collapse.finish(true,"released");
 		}
 	}
@@ -494,7 +515,7 @@ public final class SpellChannelManager {
 			player.sendMessage(message, true);
 		}
 		if (interrupted || channel.solo || channel.mode == SpellCastingRules.Mode.CONTINUOUS) {
-			net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync.sync(player);
+			SpellbookStatusSync.sync(player);
 		}
 	}
 
@@ -519,8 +540,8 @@ public final class SpellChannelManager {
 		AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), SoundCategory.PLAYERS, 0.75f, 1.2f);
 		if (!SpellCastingRules.playsChargeSound(channel.profile.ticks())) return;
-		if (channel.spell instanceof net.jackcooper.shapeShifterCurseAddon.spell.spells.DeathFinaleSpell) return;
-		if (channel.spell instanceof net.jackcooper.shapeShifterCurseAddon.spell.spells.DomainSpell) return;
+		if (channel.spell instanceof DeathFinaleSpell) return;
+		if (channel.spell instanceof DomainSpell) return;
 		// 蓄力嗡嗡声已迁至客户端循环音实例（SpellChargeSoundInstance，HUD STATE 沿驱动，
 		// 可截断/可淡出/可立即停）；长蓄力另外保留起手信标激活短音。
 		AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
@@ -539,8 +560,8 @@ public final class SpellChannelManager {
 
 	/** 所有施法档位均广播法阵，抬手单独按档位控制。 */
 	private static void broadcastVisual(Channel channel, boolean active) {
-		java.util.Set<ServerPlayerEntity> audience =
-				new java.util.HashSet<>(net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(channel.player));
+		Set<ServerPlayerEntity> audience =
+				new HashSet<>(PlayerLookup.tracking(channel.player));
 		audience.add(channel.player);
 		for (ServerPlayerEntity viewer : audience) {
 			if (!ServerPlayNetworking.canSend(viewer, CAST_VISUAL)) continue;
@@ -631,13 +652,13 @@ public final class SpellChannelManager {
 		final boolean solo;
 		final SpellCastingRules.Profile profile;
 		final SpellCastingRules.Mode mode;
-		final net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension;
+		final RegistryKey<World> dimension;
 		final BooleanSupplier sourceValid;
 		final Consumer<Vec3d> effect;
 		final IntConsumer settleCooldown;
 		final Runnable consumeUse;
 		final SpellCastingRules.Progress<Vec3d> progress;
-		final net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting collapse;
+		final NeoLegacyCasting collapse;
         final SpellBacklash.Pending backlash;
 		final int beganTick;
 		int collapseAge;
@@ -677,7 +698,7 @@ public final class SpellChannelManager {
 			this.progress = new SpellCastingRules.Progress<>(this.mode, this.profile.ticks(), token);
 			this.beganTick = player.getServer().getTicks();
 			int cost = solo ? modifiers.mana(Math.round(spell.getManaCost()*spell.getConfig().manaCostMultiplier(level))) : mana;
-			this.collapse = new net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting(player,spell,level,this.profile.ticks(),cost,
+			this.collapse = new NeoLegacyCasting(player,spell,level,this.profile.ticks(),cost,
                     style.timing.lockTick(),style.collapseMultiplier*growthMultiplier,modifiers.stabilityCollapseCost);
             this.collapse.record.moistureSpent=style.paidMoisture();
             style.bindAllay(this.collapse.session.quote.actual(),this.collapse.record,spell.getElement()==FormationElement.CURSE&&spell.supportsCurseChain());

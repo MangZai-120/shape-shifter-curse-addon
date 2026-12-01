@@ -33,6 +33,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 
 public class SpUpgradeItem extends Item {
 
@@ -105,7 +107,8 @@ public class SpUpgradeItem extends Item {
 			if (TideSpiritStoryManager.tryFreeRevertFromAling(player)) {
 				return stack;
 			}
-			Identifier targetFormId = getEvolutionTarget(getPlayerFormID(player));
+			Identifier currentFormId = FormUtils.getCurrentFormId(player);
+			Identifier targetFormId = getEvolutionTarget(currentFormId);
 			// 先检查目标分支，再按月相结算道具效果。
 			if (targetFormId != null && player instanceof ServerPlayerEntity spEvo
 					&& !EvolutionManager.canEvolveTo(spEvo, targetFormId)) {
@@ -115,7 +118,7 @@ public class SpUpgradeItem extends Item {
 			}
 			boolean isCursedMoon = CursedMoon.isCursedMoonDay(world) && CursedMoon.isNight(world);
 			boolean isValidForm = targetFormId != null;
-			boolean isAlreadySP = isAlreadySP(player);
+			boolean isAlreadySP = currentFormId != null && UPGRADE_MAP.containsValue(currentFormId);
 
 			if (isCursedMoon && isAlreadySP && !isValidForm) {
 				// Deadly Resonance: Already SP + Cursed Moon
@@ -134,10 +137,10 @@ public class SpUpgradeItem extends Item {
 				// Choose one final target before starting the transformation animation.
 				IForm formBase = RegPlayerForms.getPlayerForm(targetFormId);
 				boolean temporaryRed = false;
-				if (targetFormId.equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_SP)
-						&& new Identifier("shape-shifter-curse", "familiar_fox_3").equals(getPlayerFormID(player))
+				if (targetFormId.equals(FormIdentifiers.FAMILIAR_FOX_SP)
+						&& new Identifier("shape-shifter-curse", "familiar_fox_3").equals(currentFormId)
 						&& world.random.nextFloat() < 0.05f) {
-					IForm redForm = RegPlayerForms.getPlayerForm(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_RED);
+					IForm redForm = RegPlayerForms.getPlayerForm(FormIdentifiers.FAMILIAR_FOX_RED);
 					if (redForm != null) {
 						formBase = redForm;
 						temporaryRed = true;
@@ -148,7 +151,7 @@ public class SpUpgradeItem extends Item {
 					// 带黑屏淡入淡出动画变身（startTransform），STUN 在动画期间定身
 					if (!TransformManager.startTransform(player, formBase, null)) return stack;
 					if (temporaryRed) {
-						for (String tag : new java.util.HashSet<>(player.getCommandTags())) {
+						for (String tag : new HashSet<>(player.getCommandTags())) {
 							if (tag.startsWith("ssc_addon_red_expire:")) player.removeScoreboardTag(tag);
 						}
 						player.addCommandTag("ssc_addon_red_expire:" + (world.getTime() + 12000));
@@ -203,23 +206,6 @@ public class SpUpgradeItem extends Item {
 			}
 		}
 		return stack;
-	}
-
-	// Helper to check if player currently has a form that can be upgraded
-	private boolean isAlreadySP(PlayerEntity player) {
-		Identifier playerFormID = getPlayerFormID(player);
-		if (playerFormID == null) return false;
-		for (Identifier id : UPGRADE_MAP.values()) {
-			if (id.equals(playerFormID)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private Identifier getPlayerFormID(PlayerEntity player) {
-		IForm currentForm = FormUtils.getCurrentForm(player);
-		return currentForm != null ? currentForm.getFormID() : null;
 	}
 
 	public static @Nullable Identifier getEvolutionTarget(@Nullable Identifier formId) {

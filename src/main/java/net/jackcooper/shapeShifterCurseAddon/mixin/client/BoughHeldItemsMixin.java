@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughAttachments;
 
 @Mixin(value = MouthItemFeature.class, remap = false)
 abstract class BoughHeldItemsMixin {
@@ -70,7 +71,7 @@ abstract class BoughHeldItemsMixin {
             // Turn the flat blade around its long axis so its edge and hilt remain readable.
             matrices.multiply(new Quaternionf().rotationAxis((float) Math.toRadians(42), 0.7071068f, 0.7071068f, 0));
         }
-        var offsetSetting = net.jackcooper.shapeShifterCurseAddon.client.BoughAttachments.find(player,
+        var offsetSetting = BoughAttachments.find(player,
                 item == player.getMainHandStack() ? "mainhand" : "offhand", item);
         if (offsetSetting != null) offsetSetting.apply(matrices);
         heldItemRenderer.renderItem(player, item, mouth ? ModelTransformationMode.GROUND : ModelTransformationMode.FIXED,

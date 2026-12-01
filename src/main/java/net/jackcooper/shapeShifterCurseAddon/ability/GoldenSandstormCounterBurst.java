@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -17,6 +19,7 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import java.util.List;
 
 /**
  * 金沙岚SP - 反噬冲击（被动）
@@ -64,7 +67,7 @@ public class GoldenSandstormCounterBurst {
 		double burstRange = BAL.d("burst_range", BURST_RANGE);
 		double knockbackStrength = BAL.d("knockback_strength", KNOCKBACK_STRENGTH);
 		Box searchBox = player.getBoundingBox().expand(burstRange);
-		java.util.List<Entity> allEntities = serverWorld.getOtherEntities(player, searchBox);
+		List<Entity> allEntities = serverWorld.getOtherEntities(player, searchBox);
 
 		for (Entity entity : allEntities) {
 			if (!(entity instanceof LivingEntity living)) continue;
@@ -91,9 +94,9 @@ public class GoldenSandstormCounterBurst {
 			}
 
 			// 施加凋零效果（传入 player 作为 source，使金沙岚回血系统可注册凋零来源）
-			living.addStatusEffect(new StatusEffectInstance(
+			living.addStatusEffect(fromAbility(new StatusEffectInstance(
 					StatusEffects.WITHER, BAL.i("wither_duration", WITHER_DURATION), BAL.i("wither_amplifier", WITHER_AMPLIFIER), false, true, true
-			), player);
+			)), player);
 		}
 
 		// 即使没有命中也进入CD（防止频繁触发检测）

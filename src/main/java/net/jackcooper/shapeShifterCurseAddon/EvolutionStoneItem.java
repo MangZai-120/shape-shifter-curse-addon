@@ -20,6 +20,9 @@ import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
 import net.jackcooper.shapeShifterCurseAddon.util.AdvancementUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import java.util.List;
+import net.minecraft.client.item.TooltipContext;
+import org.jetbrains.annotations.Nullable;
 
 public class EvolutionStoneItem extends Item {
 
@@ -46,7 +49,7 @@ public class EvolutionStoneItem extends Item {
 	@Override
 	public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
 		if (!world.isClient && user instanceof PlayerEntity player) {
-			Identifier playerFormID = getPlayerFormID(player);
+			Identifier playerFormID = FormUtils.getCurrentFormId(player);
 
 			Identifier targetFormId = null;
 			boolean canEvolve = false;
@@ -144,7 +147,7 @@ public class EvolutionStoneItem extends Item {
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @org.jetbrains.annotations.Nullable World world, java.util.List<Text> tooltip, net.minecraft.client.item.TooltipContext context) {
+	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
 		super.appendTooltip(stack, world, tooltip, context);
 		String key = "item.ssc_addon.evolution_stone.tooltip";
 		if (I18n.hasTranslation(key)) {
@@ -155,10 +158,5 @@ public class EvolutionStoneItem extends Item {
 		} else {
 			tooltip.add(Text.translatable(key).formatted(Formatting.GRAY));
 		}
-	}
-
-	private Identifier getPlayerFormID(PlayerEntity player) {
-		IForm currentForm = FormUtils.getCurrentForm(player);
-		return currentForm != null ? currentForm.getFormID() : null;
 	}
 }

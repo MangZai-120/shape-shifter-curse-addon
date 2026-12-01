@@ -27,6 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
+import net.minecraft.loot.condition.RandomChanceLootCondition;
 
 public class StoryBookLoot implements ConfigChangeListener {
 
@@ -136,16 +138,16 @@ public class StoryBookLoot implements ConfigChangeListener {
 	/**
 	 * 通过数字章节获取书籍（向后兼容）
 	 */
-	public static net.minecraft.item.ItemStack getStoryBook(int chapter) {
+	public static ItemStack getStoryBook(int chapter) {
 		return getStoryBookById(String.valueOf(chapter), null);
 	}
 
 	/**
 	 * 获取所有书籍的ItemStack列表
 	 */
-	public static List<net.minecraft.item.ItemStack> getAllStoryBooks() {
+	public static List<ItemStack> getAllStoryBooks() {
 		loadBooks();
-		List<net.minecraft.item.ItemStack> stacks = new ArrayList<>();
+		List<ItemStack> stacks = new ArrayList<>();
 		for (BookData book : loadedBooks) {
 			stacks.add(createBookStack(book));
 		}
@@ -155,7 +157,7 @@ public class StoryBookLoot implements ConfigChangeListener {
 	/**
 	 * 通过数字章节和语言获取书籍（向后兼容）
 	 */
-	public static net.minecraft.item.ItemStack getStoryBook(int chapter, String language) {
+	public static ItemStack getStoryBook(int chapter, String language) {
 		return getStoryBookById(String.valueOf(chapter), language);
 	}
 
@@ -166,7 +168,7 @@ public class StoryBookLoot implements ConfigChangeListener {
 	 * @param language 语言（null使用配置，"en_us"或"zh_cn"指定）
 	 * @return 书籍ItemStack，如果未找到返回EMPTY
 	 */
-	public static net.minecraft.item.ItemStack getStoryBookById(String bookId, String language) {
+	public static ItemStack getStoryBookById(String bookId, String language) {
 		List<BookData> sourceBooks;
 
 		if (language != null && !language.isEmpty()) {
@@ -183,7 +185,7 @@ public class StoryBookLoot implements ConfigChangeListener {
 			}
 		}
 
-		return net.minecraft.item.ItemStack.EMPTY;
+		return ItemStack.EMPTY;
 	}
 
 	/**
@@ -209,8 +211,8 @@ public class StoryBookLoot implements ConfigChangeListener {
 		return null;
 	}
 
-	private static net.minecraft.item.ItemStack createBookStack(BookData book) {
-		net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(Items.WRITTEN_BOOK);
+	private static ItemStack createBookStack(BookData book) {
+		ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
 		stack.setNbt(createBookNbt(book));
 		return stack;
 	}
@@ -239,7 +241,7 @@ public class StoryBookLoot implements ConfigChangeListener {
 				loadBooks();
 				LootPool.Builder poolBuilder = LootPool.builder()
 						.rolls(ConstantLootNumberProvider.create(1.0f))
-						.conditionally(net.minecraft.loot.condition.RandomChanceLootCondition.builder(chance));
+						.conditionally(RandomChanceLootCondition.builder(chance));
 
 				for (BookData book : loadedBooks) {
 					addBookToPool(poolBuilder, book);

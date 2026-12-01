@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
+
 /**
  * 风灵「疾风连爪」客户端状态镜像。
  *
@@ -12,7 +15,7 @@ public final class ClawClientState {
     private static volatile float crosshairProgress = 1.0f;
     private static float recoveryStep;
     private static long anchor;
-    private static net.minecraft.client.world.ClientWorld world;
+    private static ClientWorld world;
 
     private ClawClientState() {
     }
@@ -22,7 +25,7 @@ public final class ClawClientState {
         crosshairProgress = progress;
         recoveryStep = step;
         anchor = serverTime;
-        world = net.minecraft.client.MinecraftClient.getInstance().world;
+        world = MinecraftClient.getInstance().world;
     }
 
     public static void reset() {
@@ -34,7 +37,7 @@ public final class ClawClientState {
 
     /** 是否处于爪击/过热（此时准星攻击冷却条由风灵接管显示）。 */
     public static boolean isActive() {
-        if (net.minecraft.client.MinecraftClient.getInstance().world != world) reset();
+        if (MinecraftClient.getInstance().world != world) reset();
         return phase != 0;
     }
 

@@ -10,6 +10,7 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Pair;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 
 /** Form names may change; the existing Origins, powers and their saved state must not. */
 public final class FormIdMigration {
@@ -116,7 +117,7 @@ public final class FormIdMigration {
                 : source.getBoolean("no_form_id") ? "" : source.getString("nowFormID");
         if ("ssc_addon:bough_feral".equals(current)) {
             result = source.copy();
-            result.putBoolean(net.jackcooper.shapeShifterCurseAddon.forms.BoughForm.PRONE_TAG, true);
+            result.putBoolean(BoughForm.PRONE_TAG, true);
         }
         for (String key : COMPONENT_FIELDS) {
             if (!source.contains(key, NbtElement.STRING_TYPE)) continue;

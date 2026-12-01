@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.effect.SpellPoison;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -21,6 +23,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.onixary.shapeShifterCurseFabric.minion.IMinion;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
 
 /** Server-only PvE additions. Every offensive addition rechecks the caster's whitelist. */
 public final class NpcCombatEnhancements {
@@ -51,8 +54,8 @@ public final class NpcCombatEnhancements {
     public static void applyPurification(Entity caster, LivingEntity target) {
         if (!isEnemyNpc(caster, target) || !FormUtils.isAllaySP((LivingEntity) caster)) return;
         int ticks = BAL.i("allay_purify_duration", 300);
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, ticks, 1), caster);
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, 0), caster);
+        target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, ticks, 1)), caster);
+        target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, 0)), caster);
     }
     public static void applyFallenScream(ServerPlayerEntity caster, LivingEntity target, int ticks) {
         if (WhitelistUtils.isProtected(caster, target)) return;
@@ -68,7 +71,7 @@ public final class NpcCombatEnhancements {
         boolean enhanced = isEnemyNpc(caster, target) && FormUtils.isWildCatSP((LivingEntity) caster);
         int actualTicks = enhanced ? duration(caster, target, ticks, "wild_cat_stun_duration_mul", 2.0) : ticks;
         StatusEffectInstance stun = new StatusEffectInstance(SscAddon.STUN, actualTicks, 0, false, false, true);
-        boolean applied = target.addStatusEffect(stun, caster);
+        boolean applied = target.addStatusEffect(fromAbility(stun), caster);
         if (enhanced && markApplies(caster, target, stun, applied)) {
             state(target).markWildCat(caster.getUuid(), target.getWorld().getTime(), actualTicks);
         }
@@ -81,10 +84,10 @@ public final class NpcCombatEnhancements {
     }
     public static StatusEffectInstance enhanceFruitDebuff(LivingEntity target, StatusEffectInstance effect, Entity source) {
         // The transmitted payload already includes the original cast's NPC enhancement.
-        if (net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.transmitting()) return effect;
+        if (BatSpellLink.transmitting()) return effect;
         if (!isEnemyNpc(source, target) || !FormUtils.isForm((LivingEntity) source, FormIdentifiers.BAT_PARASITIC_FRUIT)
                 || effect.getEffectType().getCategory() != StatusEffectCategory.HARMFUL) return effect;
-        var cast=net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink.current();
+        var cast=BatSpellLink.current();
         return SpellPoison.copyOwner(effect, new StatusEffectInstance(effect.getEffectType(), effect.getDuration(),
                 effect.getAmplifier() + (cast==null?fruitDebuffLevelBonus():cast.npcBonus), effect.isAmbient(),
                 effect.shouldShowParticles(), effect.shouldShowIcon(), null, effect.getFactorCalculationData()));

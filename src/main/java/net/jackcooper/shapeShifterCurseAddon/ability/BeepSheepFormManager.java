@@ -28,6 +28,11 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import io.github.apace100.apoli.component.PowerHolderComponent;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.effect.StatusEffects;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 
 /**
  * 变羊形态切换管理器（羊了个羊配套，服务端权威，jackcooper，2026-09-29 用户三轮定稿）。
@@ -76,9 +81,9 @@ public final class BeepSheepFormManager {
 		//（即问题2「变回后 CD 被重置」的真因，日志 20:12:54 skill disabled 警告与此吻合）。
 		if (player.hasStatusEffect(SscAddon.PLAYING_DEAD)) {
 			player.removeStatusEffect(SscAddon.PLAYING_DEAD);
-			player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS);
-			player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
-			player.setPose(net.minecraft.entity.EntityPose.STANDING);
+			player.removeStatusEffect(StatusEffects.BLINDNESS);
+			player.removeStatusEffect(StatusEffects.SLOWNESS);
+			player.setPose(EntityPose.STANDING);
 		}
 		if (SNAPSHOTS.containsKey(player.getUuid())) return; // 重复施法只刷新效果时长
 		IForm original = FormUtils.getPlayerForm(player);
@@ -89,7 +94,7 @@ public final class BeepSheepFormManager {
 		}
 		// Apoli 原生 CD 快照（CooldownPower.lastUseTime 随切形态重建清零；切回后回写续走）
 		Map<String, Integer> cds = new HashMap<>();
-		for (Power power : io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(player).getPowers()) {
+		for (Power power : PowerHolderComponent.KEY.get(player).getPowers()) {
 			if (power instanceof CooldownPower cooldown && cooldown.getRemainingTicks() > 0) {
 				cds.put(power.getType().getIdentifier().toString(), cooldown.getRemainingTicks());
 			}
@@ -107,7 +112,7 @@ public final class BeepSheepFormManager {
 			// 变羊后立刻把 fallback 修回「变羊前的原形态」，保证任何 fallback 都回到原形态。
 			IForm originalForm = RegPlayerForms.getPlayerForm(Identifier.tryParse(originalId));
 			if (originalForm != null) {
-				net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT
+				PlayerFormComponent.COMPONENT
 						.get(player).setFallbackForm(originalForm.getFormID());
 			}
 		}
@@ -125,14 +130,14 @@ public final class BeepSheepFormManager {
 		// fallback 修复（同 onSheepStart）：切回的 _setForm 尾部 setFallbackForm(null) 又会把
 		// fallbackFormID 污染成 InitialForm——切回后立刻修回原形态，防后续任何 applyFallback
 		// 把玩家错误变成开书前人形（2026-09-29 实测「退出羊形态后变人类」真因）。
-		net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT
+		PlayerFormComponent.COMPONENT
 				.get(player).setFallbackForm(original.getFormID());
 		// CD 回写：切形态已重建 power 实例（CD 清零），按「快照剩余 - 变羊经过」续写，
 		// 使 CD 表现与「从未变羊」完全一致（正常计算，用户定稿「别全重新计算」）。
 		// 遍历玩家当前 power 按 type id 匹配快照（PowerTypeRegistry 无 get(Identifier) API，不依赖它）
 		if (snapshot != null && !snapshot.cooldowns().isEmpty()) {
 			long elapsed = Math.max(0, player.getWorld().getTime() - snapshot.sheepStartTime());
-			var holder = io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(player);
+			var holder = PowerHolderComponent.KEY.get(player);
 			for (Power power : holder.getPowers()) {
 				if (!(power instanceof CooldownPower cooldown)) continue;
 				Integer snap = snapshot.cooldowns().get(power.getType().getIdentifier().toString());
@@ -140,7 +145,7 @@ public final class BeepSheepFormManager {
 				int remaining = (int) Math.max(0, snap - elapsed);
 				if (remaining > 0) {
 					cooldown.setCooldown(remaining);
-					io.github.apace100.apoli.component.PowerHolderComponent.syncPower(player, power.getType());
+					PowerHolderComponent.syncPower(player, power.getType());
 				}
 			}
 		}
@@ -184,7 +189,7 @@ public final class BeepSheepFormManager {
 		NbtCompound cdTag = tag.getCompound("Cooldowns");
 		for (String key : cdTag.getKeys()) cds.merge(NamespaceMigration.powerId(key), cdTag.getInt(key), Math::max);
 		SNAPSHOTS.put(player.getUuid(), new SheepSnapshot(
-				net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonical(tag.getString("OriginalForm")),
+				FormIdMigration.canonical(tag.getString("OriginalForm")),
 				cds, tag.getLong("SheepStart")));
 		float savedHealth = nbt.contains("Health", NbtElement.NUMBER_TYPE) ? nbt.getFloat("Health") : player.getHealth();
 		SheepFormRestoreHandler.resumePlayerModifiers(player, tag, savedHealth);
@@ -232,7 +237,7 @@ public final class BeepSheepFormManager {
 						IForm original = snap != null
 								? RegPlayerForms.getPlayerForm(Identifier.tryParse(snap.originalFormId())) : null;
 						if (original != null) {
-							net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT
+							PlayerFormComponent.COMPONENT
 									.get(player).setFallbackForm(original.getFormID());
 						}
 						if (!player.hasStatusEffect(SscAddon.SHEEP_FORM)) {

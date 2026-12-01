@@ -23,6 +23,7 @@ import net.onixary.shapeShifterCurseFabric.util.TrinketUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.onixary.shapeShifterCurseFabric.items.trinkets.CustomTrinket;
 
 /** One effective equipment view, with physical inventory addresses retained for writes. */
 public final class DualAccessoryEquipment {
@@ -298,7 +299,7 @@ public final class DualAccessoryEquipment {
         return effectId(first).equals(effectId(second));
     }
     private static String effectId(ItemStack stack) {
-        return stack.getItem() instanceof net.onixary.shapeShifterCurseFabric.items.trinkets.CustomTrinket && stack.hasNbt()
+        return stack.getItem() instanceof CustomTrinket && stack.hasNbt()
                 ? stack.getNbt().getString("custom_accessory_id") : "";
     }
     public static List<Pair<AccessoryItem.SlotData,ItemStack>> all(PlayerEntity player) {

@@ -9,6 +9,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.item.ItemStack;
 
 /**
  * 爆裂魔法（烈焰系红色单级，jackcooper，2026-09-22 用户定稿）：
@@ -37,7 +38,7 @@ public class ExplosionSpell extends Spell {
 	/** 位移打断（2026-09-22 用户定稿，同领域）：离蓄力锦点超 3 格 → 统一读条打断路径
 	 * （stop(true)：返还 20% CD、清演出、取消禁动），而非仅静默移除序列。 */
 	@Override
-	public boolean canContinueCasting(ServerPlayerEntity caster, net.minecraft.item.ItemStack scroll) {
+	public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
 		return ExplosionManager.isWithinChargeAnchor(caster);
 	}
 	/** 锁定点（2026-09-24 用户定稿二次调整）：主题音频起播（蓄力 540t / 第 27 秒 T-8s）后
@@ -57,8 +58,8 @@ public class ExplosionSpell extends Spell {
 
     @Override
     public SpellBacklash.Effects backlashEffects(ServerPlayerEntity caster, float power, boolean solo, int level) {
-        return SpellBacklash.Effects.burning(power, Math.max(net.jackcooper.shapeShifterCurseAddon.spell.ExplosionRules.fireTicksNear(),
-                net.jackcooper.shapeShifterCurseAddon.spell.ExplosionRules.fireTicksFar()));
+        return SpellBacklash.Effects.burning(power, Math.max(ExplosionRules.fireTicksNear(),
+                ExplosionRules.fireTicksFar()));
     }
 
 	public ExplosionSpell() {

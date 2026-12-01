@@ -16,13 +16,17 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.PersistentState;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.BooleanSupplier;
+import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
 
 /** Per-cast blood payment and bounded, server-owned spell-debuff transmission. */
 public final class BatSpellLink {
     private static final BalanceReader BAL=new BalanceReader("systems.form_casting");
     private static final ThreadLocal<Boolean> PROPAGATING=new ThreadLocal<>();
     private static final ThreadLocal<Optional<Cast>> EFFECT=new ThreadLocal<>();
-    public static boolean with(Cast cast,java.util.function.BooleanSupplier action){var previous=EFFECT.get();EFFECT.set(Optional.ofNullable(cast));try{return action.getAsBoolean();}finally{if(previous==null)EFFECT.remove();else EFFECT.set(previous);}}
+    public static boolean with(Cast cast,BooleanSupplier action){var previous=EFFECT.get();EFFECT.set(Optional.ofNullable(cast));try{return action.getAsBoolean();}finally{if(previous==null)EFFECT.remove();else EFFECT.set(previous);}}
     public static boolean transmitting(){return Boolean.TRUE.equals(PROPAGATING.get());}
     private static boolean copy(LivingEntity target,StatusEffectInstance effect,ServerPlayerEntity owner){
         Boolean previous=PROPAGATING.get();PROPAGATING.set(true);
@@ -35,12 +39,12 @@ public final class BatSpellLink {
     public interface ProjectileData { Cast ssca$bat(); void ssca$bat(Cast cast); }
     public static Cast current(){var value=EFFECT.get();return value==null?FormSpellStyle.currentBat():value.orElse(null);}
     public static Cast of(Entity source){return source instanceof ProjectileData data?data.ssca$bat():current();}
-    public static double bloodMultiplier(net.minecraft.entity.player.PlayerEntity p) {
+    public static double bloodMultiplier(PlayerEntity p) {
         return FormUtils.isForm(p,FormIdentifiers.BAT_DESMODUS)&&ResourceBars.get(p,BarKeys.BAT_BLOOD)>=BAL.i("bat_blood_cost",15)
                 ?1-BAL.d("bat_blood_reduction",.35):1;
     }
-    public static boolean spreading(net.minecraft.entity.player.PlayerEntity p,boolean eligible){return eligible&&FormUtils.isForm(p,FormIdentifiers.BAT_PARASITIC_FRUIT);}
-    public static double spreadMultiplier(net.minecraft.entity.player.PlayerEntity p,boolean eligible){return spreading(p,eligible)?1+BAL.d("fruit_debuff_extra_collapse",.25):1;}
+    public static boolean spreading(PlayerEntity p,boolean eligible){return eligible&&FormUtils.isForm(p,FormIdentifiers.BAT_PARASITIC_FRUIT);}
+    public static double spreadMultiplier(PlayerEntity p,boolean eligible){return spreading(p,eligible)?1+BAL.d("fruit_debuff_extra_collapse",.25):1;}
     public static Blood planBlood(ServerPlayerEntity p){return new Blood(p,bloodMultiplier(p)<1?BAL.i("bat_blood_cost",15):0);}
     public static final class Blood {
         private final ServerPlayerEntity player;private final int price;private boolean paid;
@@ -54,7 +58,7 @@ public final class BatSpellLink {
         public double radius;
         public int dwell,children,generations,npcBonus;
         public Cast() {}
-        public Cast(ServerPlayerEntity p,NeoState.Experiment record){id=UUID.fromString(record.id);owner=p.getUuid();radius=BAL.d("fruit_debuff_radius",3);dwell=BAL.i("fruit_debuff_dwell_ticks",50);children=BAL.i("fruit_debuff_children",2);generations=BAL.i("fruit_debuff_generations",3);npcBonus=net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.fruitDebuffLevelBonus();}
+        public Cast(ServerPlayerEntity p,NeoState.Experiment record){id=UUID.fromString(record.id);owner=p.getUuid();radius=BAL.d("fruit_debuff_radius",3);dwell=BAL.i("fruit_debuff_dwell_ticks",50);children=BAL.i("fruit_debuff_children",2);generations=BAL.i("fruit_debuff_generations",3);npcBonus=NpcCombatEnhancements.fruitDebuffLevelBonus();}
         public NbtCompound write(){NbtCompound n=new NbtCompound();n.putUuid("Id",id);n.putUuid("Owner",owner);n.putDouble("Radius",radius);n.putInt("Dwell",dwell);n.putInt("Children",children);n.putInt("Generations",generations);n.putInt("NpcBonus",npcBonus);return n;}
         private boolean valid(){return id!=null&&owner!=null&&Double.isFinite(radius)&&radius>0&&radius<=16&&dwell>=1&&dwell<=1200&&children>=1&&children<=2&&generations>=1&&generations<=3&&npcBonus>=0&&npcBonus<=255;}
         public static Cast read(NbtCompound n){if(!n.containsUuid("Id")||!n.containsUuid("Owner"))return null;Cast c=new Cast();c.id=n.getUuid("Id");c.owner=n.getUuid("Owner");c.radius=n.getDouble("Radius");c.dwell=n.getInt("Dwell");c.children=n.getInt("Children");c.generations=n.getInt("Generations");c.npcBonus=n.getInt("NpcBonus");return c.valid()?c:null;}
@@ -72,7 +76,7 @@ public final class BatSpellLink {
     }
     private static final class Group {
         Cast cast;String world;long expires;
-        transient RegistryKey<net.minecraft.world.World> worldKey;
+        transient RegistryKey<World> worldKey;
         Map<UUID,Node> nodes=new LinkedHashMap<>();
     }
     private static final class Saved {Map<UUID,Group> groups=new LinkedHashMap<>();}
@@ -106,7 +110,7 @@ public final class BatSpellLink {
         if(!g.world.equals(world.getRegistryKey().getValue().toString()))return;
         Node node=g.nodes.computeIfAbsent(target.getUuid(),id->{Node v=new Node();v.target=id;s.index(v);return v;});
         Debuff d=new Debuff(applied,world.getTime());d.amplifier=Math.min(d.amplifier,active.getAmplifier());
-        boolean enhanced=net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.isEnemyNpc(source,target)
+        boolean enhanced=NpcCombatEnhancements.isEnemyNpc(source,target)
                 &&source instanceof LivingEntity living&&FormUtils.isForm(living,FormIdentifiers.BAT_PARASITIC_FRUIT);
         d.npcBonus=enhanced?Math.min(d.amplifier,cast.npcBonus):0;d.until=Math.min(d.until,world.getTime()+active.getDuration());
         node.effects.put(d.type,d);g.expires=Math.max(g.expires,d.until+200);s.markDirty();
@@ -151,7 +155,7 @@ public final class BatSpellLink {
                 for(LivingEntity target:nearby){
                     long since=n.near.computeIfAbsent(target.getUuid(),id->now);if(now-since<=g.cast.dwell)continue;
                     attempts++;Node child=new Node();child.target=target.getUuid();child.generation=n.generation+1;
-                    for(Debuff d:effects){int duration=(int)Math.min(Integer.MAX_VALUE,d.until-now);int base=Math.max(0,d.amplifier-d.npcBonus),bonus=target instanceof net.minecraft.entity.player.PlayerEntity?0:g.cast.npcBonus;int amplifier=base+bonus;
+                    for(Debuff d:effects){int duration=(int)Math.min(Integer.MAX_VALUE,d.until-now);int base=Math.max(0,d.amplifier-d.npcBonus),bonus=target instanceof PlayerEntity?0:g.cast.npcBonus;int amplifier=base+bonus;
                         if(duration>0&&copy(target,new StatusEffectInstance(d.effect(),duration,amplifier,d.ambient,d.particles,d.icon),owner)){
                         StatusEffectInstance received=target.getStatusEffect(d.effect());
                         if(received!=null){Debuff actual=new Debuff(received,now);actual.amplifier=Math.min(amplifier,received.getAmplifier());actual.npcBonus=Math.min(bonus,Math.max(0,actual.amplifier-base));actual.until=Math.min(d.until,actual.until);child.effects.put(actual.type,actual);}

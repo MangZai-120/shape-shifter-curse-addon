@@ -23,6 +23,13 @@ import net.jackcooper.shapeShifterCurseAddon.effect.UniversalEnergyEffect;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.minecraft.item.ItemUsage;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Formatting;
+import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 
 /**
  * 通用能量药水（jackcooper）：饮用回复 25 点魔力，判定逻辑与 SSC 压缩能量药水（feed_potion）同源。
@@ -82,13 +89,13 @@ public class UniversalEnergyPotionItem extends Item {
 			}
 		}
 		// 朔望（ocelot_nova）：无能量体系；ManaComponent 若残留旧形态 mana_type 会误判，显式排除
-		if (net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(
-				entity, net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.OCELOT_NOVA)) {
+		if (FormUtils.isForm(
+				entity, FormIdentifiers.OCELOT_NOVA)) {
 			return false;
 		}
 		// 原版 mana 体系兜底：有任何 mana_type 即可（仅玩家有 ManaComponent；契灵走此分支）
 		try {
-			return net.onixary.shapeShifterCurseFabric.mana.ManaUtils.getPlayerManaTypeID(player) != null;
+			return ManaUtils.getPlayerManaTypeID(player) != null;
 		} catch (Exception e) {
 			return false;
 		}
@@ -100,7 +107,7 @@ public class UniversalEnergyPotionItem extends Item {
  * 全部经统一门面 {@link ResourceBars}（SSCA-ResourceKit）。
  * 回复量按 scale 缩放（饮用=1.0；喷溅 / 滞留按距离衰减 ≥0.5）。
  */
-	public static void restoreManaScaled(net.minecraft.server.network.ServerPlayerEntity player, double scale) {
+	public static void restoreManaScaled(ServerPlayerEntity player, double scale) {
 		double amount = MANA_RESTORE * scale;
 		// 寄生果蝠：种子条上限仅 10，固定回 2 点（喝一瓶约 1/5 条，与其它形态 25 点的体感比例相当）
 		if (ResourceBars.has(player, BarKeys.SEED)) {
@@ -114,16 +121,16 @@ public class UniversalEnergyPotionItem extends Item {
 			}
 		}
 		// 标准型：原版 ManaComponent（gainMana 内部 clamp 到 max；含契灵的 familiar_fox_mana）
-		net.onixary.shapeShifterCurseFabric.mana.ManaUtils.gainPlayerMana(player, amount);
+		ManaUtils.gainPlayerMana(player, amount);
 	}
 
-	private static void restoreMana(net.minecraft.server.network.ServerPlayerEntity player) {
+	private static void restoreMana(ServerPlayerEntity player) {
 		restoreManaScaled(player, 1.0);
 	}
 
 	@Override
 	public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-		if (!world.isClient && user instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
+		if (!world.isClient && user instanceof ServerPlayerEntity serverPlayer) {
 			if (canRestore(user)) {
 				// 与压缩能量药水一致：仅回复，无额外完成音效（饮用音由 UseAction.DRINK 原生提供）
 				restoreMana(serverPlayer);
@@ -161,7 +168,7 @@ public class UniversalEnergyPotionItem extends Item {
 	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
 		if (type == Type.DRINK) {
 			// 饮用型：起手读条，效果在 finishUsing 服务端结算
-			return net.minecraft.item.ItemUsage.consumeHeldItem(world, user, hand);
+			return ItemUsage.consumeHeldItem(world, user, hand);
 		}
 		// 喷溅 / 滞留型：投掷携带通用能量效果的原版药水弹射物，复用原版 AOE / 滞留云机制（仅服务端生成）
 		if (!world.isClient) {
@@ -181,7 +188,7 @@ public class UniversalEnergyPotionItem extends Item {
 	private void spawnThrownPotion(World world, PlayerEntity user) {
 		ItemStack thrown = PotionUtil.setPotion(
 				new ItemStack(type == Type.LINGERING ? Items.LINGERING_POTION : Items.SPLASH_POTION),
-				net.jackcooper.shapeShifterCurseAddon.SscAddon.UNIVERSAL_ENERGY_POTION_TYPE);
+				SscAddon.UNIVERSAL_ENERGY_POTION_TYPE);
 		thrown.getOrCreateNbt().putInt("CustomPotionColor", UniversalEnergyEffect.POTION_COLOR);
 		PotionEntity entity = new PotionEntity(world, user);
 		entity.setItem(thrown);
@@ -192,6 +199,6 @@ public class UniversalEnergyPotionItem extends Item {
 	@Override
 	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
 		super.appendTooltip(stack, world, tooltip, context);
-		tooltip.add(Text.translatable("tooltip.ssc_addon.universal_potion").formatted(net.minecraft.util.Formatting.AQUA));
+		tooltip.add(Text.translatable("tooltip.ssc_addon.universal_potion").formatted(Formatting.AQUA));
 	}
 }

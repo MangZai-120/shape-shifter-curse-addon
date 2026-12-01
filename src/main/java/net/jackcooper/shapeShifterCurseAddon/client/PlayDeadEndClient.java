@@ -1,13 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
-import io.netty.buffer.Unpooled;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.PacketByteBuf;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 
@@ -65,8 +62,7 @@ public final class PlayDeadEndClient {
 		// 仅在装死已持续超过宽限期后，才允许“再按副技能键提前结束”，避免触发那一下被误判
 		if (isPlayingDead && pressed && !wasKeyPressed
 				&& (client.world.getTime() - playDeadStartTime) >= END_GRACE_TICKS) {
-			PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-			ClientPlayNetworking.send(SscAddonNetworking.PACKET_PLAY_DEAD_END, buf);
+			SscAddonNetworking.sendEmpty(SscAddonNetworking.PACKET_PLAY_DEAD_END);
 		}
 		wasKeyPressed = pressed;
 		wasPlayingDead = isPlayingDead;

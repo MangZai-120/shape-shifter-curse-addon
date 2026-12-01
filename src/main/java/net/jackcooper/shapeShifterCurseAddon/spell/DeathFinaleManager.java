@@ -19,6 +19,9 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.*;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 
 /** Server owns both targeting and danger flags. Only successful channel completion deals damage. */
 public final class DeathFinaleManager {
@@ -36,7 +39,7 @@ public final class DeathFinaleManager {
         final double radius = DeathFinaleRules.RADIUS;
         int elapsed;
         long releasedAt = -1;
-        net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext anomaly;
+        SpellAnomalyContext anomaly;
         Sequence(ServerPlayerEntity player, int duration) {
             owner = player.getUuid(); world = player.getServerWorld();
             position = new DeathFinaleRules.ChargePosition(player.getPos());
@@ -48,7 +51,7 @@ public final class DeathFinaleManager {
     private DeathFinaleManager() {}
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(DeathFinaleManager::tick);
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+        PlayerSessionCleanup.register((handler, server) -> {
             ACTIVE.remove(handler.player.getUuid());
             VIEWERS.remove(handler.player.getUuid()); DANGER.remove(handler.player.getUuid());
             sync(server, true);
@@ -105,7 +108,7 @@ public final class DeathFinaleManager {
         if (s == null || s.releasedAt >= 0 || s.elapsed < s.duration || caster.getWorld() != s.world
                 || !s.position.follow(caster.getPos(),OcelotSpellLink.wind(caster))) return;
         s.releasedAt = s.world.getTime();
-        s.anomaly=net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.current();
+        s.anomaly=SpellAnomalyHits.current();
         // No falloff and no block explosion. Re-evaluate targets at completion, not at the start.
         for (LivingEntity target : s.world.getEntitiesByClass(LivingEntity.class,
                 Box.of(s.center(), s.radius * 2, s.radius * 2, s.radius * 2), e -> eligible(s, caster, e))) {

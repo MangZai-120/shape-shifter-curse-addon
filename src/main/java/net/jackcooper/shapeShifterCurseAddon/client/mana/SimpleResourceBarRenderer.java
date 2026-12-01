@@ -18,6 +18,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.ClientResourceCache;
 import net.jackcooper.shapeShifterCurseAddon.util.ManaBarPos;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 
 /**
  * 简单资源条 HUD 渲染基类（参数化模板）。
@@ -34,7 +35,7 @@ import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
  * {@link #requirePower()}（默认 false = 资源为空时隐藏，与旧实现一致）。</p>
  */
 @Environment(EnvType.CLIENT)
-public abstract class SimpleResourceBarRenderer implements net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback {
+public abstract class SimpleResourceBarRenderer implements HudRenderCallback {
 	private static final MinecraftClient MC = MinecraftClient.getInstance();
 
 	/** 资源 power id。 */

@@ -11,6 +11,7 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Language;
+import java.util.Locale;
 
 /**
  * 月尘魔法书配置界面（jackcooper）。书页与玩家信息侧栏使用独立背景贴图，
@@ -137,9 +138,9 @@ public class SpellbookScreen extends HandledScreen<SpellbookScreenHandler> {
 		}
 	}
 	private static String number(double value){
-		if(value>=1e6)return String.format(java.util.Locale.ROOT,"%.1fm",value/1e6);
-		if(value>=1e3)return String.format(java.util.Locale.ROOT,"%.1fk",value/1e3);
-		return value==Math.rint(value)?Long.toString((long)value):String.format(java.util.Locale.ROOT,"%.1f",value);
+		if(value>=1e6)return String.format(Locale.ROOT,"%.1fm",value/1e6);
+		if(value>=1e3)return String.format(Locale.ROOT,"%.1fk",value/1e3);
+		return value==Math.rint(value)?Long.toString((long)value):String.format(Locale.ROOT,"%.1f",value);
 	}
 	private final class InfoRow {
 		private final String translationKey;

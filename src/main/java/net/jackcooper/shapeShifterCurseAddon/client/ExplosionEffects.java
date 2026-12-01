@@ -13,6 +13,12 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import org.joml.Vector3f;
+import java.util.List;
+import java.util.stream.Stream;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.sound.SoundEvents;
 
 /** Bounded local particles and the 21-second theme audio for one server-authorized sequence.
  * 2026-09-22 rework: the theme track (3s fade-in, blast at its 8th second) is the sole audio —
@@ -192,15 +198,15 @@ public final class ExplosionEffects {
 		for(var sound:suppressionCues(Math.sqrt(client.player.squaredDistanceTo(center))))client.getSoundManager().play(sound);
 	}
 
-	private static java.util.List<net.minecraft.client.sound.SoundInstance> suppressionCues(double distance) {
+	private static List<SoundInstance> suppressionCues(double distance) {
 		float volume = ExplosionRules.soundVolume(distance);
-		if (volume <= 0) return java.util.List.of();
+		if (volume <= 0) return List.of();
 		// Listener-relative feedback retains the explosion audience curve and PLAYERS volume,
 		// while the domain's world-sound barrier cannot swallow the cancellation notification.
-		return java.util.stream.Stream.of(net.minecraft.sound.SoundEvents.BLOCK_GLASS_BREAK, net.minecraft.sound.SoundEvents.BLOCK_FIRE_EXTINGUISH)
-				.<net.minecraft.client.sound.SoundInstance>map(sound -> new net.minecraft.client.sound.PositionedSoundInstance(
+		return Stream.of(SoundEvents.BLOCK_GLASS_BREAK, SoundEvents.BLOCK_FIRE_EXTINGUISH)
+				.<SoundInstance>map(sound -> new PositionedSoundInstance(
 						sound.getId(), SoundCategory.PLAYERS, volume, 1f, Random.create(), false, 0,
-						net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true)).toList();
+						SoundInstance.AttenuationType.NONE, 0, 0, 0, true)).toList();
 	}
 
 	/** 主题音频实例：AttenuationType.NONE 绕开原版二次衰减，音量逐 tick 按渐入×距离曲线重算。 */
@@ -210,7 +216,7 @@ public final class ExplosionEffects {
 		private final long startedAt;
 
 		ThemeSound(ClientWorld world, Vec3d center) {
-			super(net.jackcooper.shapeShifterCurseAddon.SscAddon.EXPLOSION_THEME_EVENT,
+			super(SscAddon.EXPLOSION_THEME_EVENT,
 					SoundCategory.PLAYERS, Random.create());
 			this.world = world;
 			this.center = center;

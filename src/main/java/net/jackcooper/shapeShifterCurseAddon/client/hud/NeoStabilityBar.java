@@ -13,6 +13,12 @@ import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic;
+import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
+import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Locale;
 import org.joml.Matrix4f;
 import java.util.ArrayList;
 
@@ -32,7 +38,7 @@ public final class NeoStabilityBar {
     private static final Glyph UNKNOWN_GLYPH = bakeGlyph(glyph('?'));
     private static final Glyph[] GLYPHS = new Glyph['m' + 1];
     static {
-        java.util.Arrays.fill(GLYPHS, UNKNOWN_GLYPH);
+        Arrays.fill(GLYPHS, UNKNOWN_GLYPH);
         for (int i = 0; i < GLYPH_CHARACTERS.length(); i++) {
             char ch = GLYPH_CHARACTERS.charAt(i);
             GLYPHS[ch] = bakeGlyph(glyph(ch));
@@ -46,6 +52,19 @@ public final class NeoStabilityBar {
             CASTING={"000","000","101","000","000"},LOCKED={"01110","01010","11111","11011","11111"},
             FAILED={"101","101","010","101","101"},BLOCKED={"010","010","010","000","010"},RESET={"01110","10001","10000","10011","01101"};
     private NeoStabilityBar(){}
+
+    public static void renderBeforeChat(DrawContext context, float tickDelta) {
+        HudScaling.render(context, 6, () -> {
+            var client = MinecraftClient.getInstance();
+            if (client.player == null || client.world == null || client.options.hudHidden
+                    || !NeoClient.hud.getBoolean("Visible")) return;
+            var config = SSCAddonConfig.client();
+            if (!config.showNeoStabilityBar) return;
+            int[] pos = position(config.neoStabilityBarPosType, config.neoStabilityBarPosOffsetX,
+                    config.neoStabilityBarPosOffsetY, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
+            draw(context, NeoClient.hud, pos[0], pos[1]);
+        });
+    }
     private static Identifier texture(String name){return NeoMagic.id("textures/gui/stability/"+name+".png");}
     public static double positive(double v){return Double.isFinite(v)?Math.max(0,v):0;}
     public record View(double current,double safety,double quote,double remaining,double projected,double bodySafety,boolean selected,String phase) {
@@ -88,8 +107,8 @@ public final class NeoStabilityBar {
             try(var input=manager.getResource(MASK).orElseThrow().getInputStream();var image=NativeImage.read(input);
                 var fillInput=manager.getResource(FILL).orElseThrow().getInputStream();var fill=NativeImage.read(fillInput);
                 var forecastInput=manager.getResource(FORECAST).orElseThrow().getInputStream();var forecast=NativeImage.read(forecastInput)){
-                if(image.getWidth()!=WIDTH||image.getHeight()!=FRAME_HEIGHT)throw new java.io.IOException("Expected 97x16 stability mask");
-                if(fill.getWidth()!=WIDTH||fill.getHeight()!=FRAME_HEIGHT||forecast.getWidth()!=WIDTH||forecast.getHeight()!=FRAME_HEIGHT)throw new java.io.IOException("Expected 97x16 stability fills");
+                if(image.getWidth()!=WIDTH||image.getHeight()!=FRAME_HEIGHT)throw new IOException("Expected 97x16 stability mask");
+                if(fill.getWidth()!=WIDTH||fill.getHeight()!=FRAME_HEIGHT||forecast.getWidth()!=WIDTH||forecast.getHeight()!=FRAME_HEIGHT)throw new IOException("Expected 97x16 stability fills");
                 for(int x=0;x<WIDTH;x++)for(int y=0;y<FRAME_HEIGHT;y++)if((image.getColor(x,y)>>>24)!=0)next[x]|=1<<y;
                 int[] fillPixels=new int[WIDTH*FRAME_HEIGHT],forecastPixels=new int[WIDTH*FRAME_HEIGHT];
                 for(int y=0;y<FRAME_HEIGHT;y++)for(int x=0;x<WIDTH;x++){
@@ -180,17 +199,17 @@ public final class NeoStabilityBar {
         }
         return x + text.length() * 4;
     }
-    private static String number(double n){n=positive(n);if(n>=1e9)return String.format(java.util.Locale.ROOT,"%.0e",n).replace("e+0","e").replace("e+","e");if(n>=1e6)return shortNumber(n/1e6)+"m";if(n>=1000)return shortNumber(n/1000)+"k";return shortNumber(n);}
-    private static String shortNumber(double n){String value=String.format(java.util.Locale.ROOT,"%.1f",n);return value.endsWith(".0")?value.substring(0,value.length()-2):value;}
+    private static String number(double n){n=positive(n);if(n>=1e9)return String.format(Locale.ROOT,"%.0e",n).replace("e+0","e").replace("e+","e");if(n>=1e6)return shortNumber(n/1e6)+"m";if(n>=1000)return shortNumber(n/1000)+"k";return shortNumber(n);}
+    private static String shortNumber(double n){String value=String.format(Locale.ROOT,"%.1f",n);return value.endsWith(".0")?value.substring(0,value.length()-2):value;}
     private static String number(int field,double value){
         value=positive(value);
         if(numberLabels[field]==null||numberValues[field]!=value){numberValues[field]=value;numberLabels[field]=number(value);}
         return numberLabels[field];
     }
     public static void draw(DrawContext c,NbtCompound state,int x,int y){
-        c.draw();float[] color=com.mojang.blaze3d.systems.RenderSystem.getShaderColor().clone();
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1,1,1,1);
-        try{paint(c,state,x,y);}finally{c.draw();com.mojang.blaze3d.systems.RenderSystem.setShaderColor(color[0],color[1],color[2],color[3]);}
+        c.draw();float[] color=RenderSystem.getShaderColor().clone();
+        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.setShaderColor(1,1,1,1);
+        try{paint(c,state,x,y);}finally{c.draw();RenderSystem.setShaderColor(color[0],color[1],color[2],color[3]);}
     }
     private static void paint(DrawContext c,NbtCompound state,int x,int y){
         View v=view(state);Identifier frame=!v.selected()?NEUTRAL:v.safe()?SAFE:OVER;

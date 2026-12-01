@@ -39,6 +39,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
+import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
+import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe;
+import net.minecraft.entity.Entity;
 
 /**
  * 朔望「九命灵猫」主/次主动技能 + 闪避 管理器（服务端权威）。
@@ -110,7 +117,7 @@ public final class NovaSkillManager {
         if (leap == null) return;
         int total = BAL.i("leap_window", LEAP_WINDOW);
         long remaining = total - Math.max(0, player.getWorld().getTime() - leap.firstTick());
-        net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncNovaLeapWindow(player, (int) Math.max(0, remaining), total);
+        SscAddonNetworking.syncNovaLeapWindow(player, (int) Math.max(0, remaining), total);
     }
 
     public static void init() {
@@ -130,7 +137,7 @@ public final class NovaSkillManager {
             }
         });
         // 断线清理状态表，避免重连后残留旧窗口和蓄力起点。
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+        PlayerSessionCleanup.register((handler, server) -> {
             interruptControl(handler.player);
             UUID id = handler.player.getUuid();
             TRACKED_PLAYERS.remove(id);
@@ -182,7 +189,7 @@ public final class NovaSkillManager {
             return;
         }
         LeapSession leap = LEAPS.get(player.getUuid());
-        if (leap != null && net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, LEAP_SKILL_ID) != leap.castId()) {
+        if (leap != null && SkillCooldowns.currentCastId(player, LEAP_SKILL_ID) != leap.castId()) {
             LEAPS.remove(player.getUuid());
             leap = null;
         }
@@ -198,7 +205,7 @@ public final class NovaSkillManager {
         }
         if (count == 1) {
             // 第 1 段灵跃成功：推送窗口时长给客户端（次技能辅助栏自满格倒数「第 2 段过期时间」）
-            net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncNovaLeapWindow(player,
+            SscAddonNetworking.syncNovaLeapWindow(player,
                     BAL.i("leap_window", LEAP_WINDOW));
         }
         // 向准星方向跳冲（空中可用）
@@ -216,13 +223,13 @@ public final class NovaSkillManager {
             // 沿跳冲方向的破空拖尾（锐气流线，敏捷灵动；owner 打标：本人第一人称避让）
             for (int i = 1; i <= 6; i++) {
                 double t = i / 6.0;
-                net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
+                DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
                         player.getX() + look.x * t * 1.6,
                         player.getY() + 0.5 + look.y * t * 1.6,
                         player.getZ() + look.z * t * 1.6,
                         1, 0.05, 0.05, 0.05, 0.02);
             }
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getY() + 0.6, player.getZ(),
+            DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getY() + 0.6, player.getZ(),
                     10, 0.3, 0.3, 0.3, 0.35);
         }
         // 灵跃：幻影闪现（幻术师镜像瞬移）+ 轻盈破空，敏捷灵动
@@ -231,10 +238,10 @@ public final class NovaSkillManager {
         AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.5F, 1.8F);
         if (count >= 2) {
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, LEAP_SKILL_ID, leap.castId());
+            SkillCooldowns.ended(player, LEAP_SKILL_ID, leap.castId());
             LEAPS.remove(player.getUuid());
             // 第 2 段用掉：窗口关闭（辅助栏消失）
-            net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncNovaLeapWindow(player, 0);
+            SscAddonNetworking.syncNovaLeapWindow(player, 0);
         }
     }
 
@@ -245,9 +252,9 @@ public final class NovaSkillManager {
         long now = player.getWorld().getTime();
         if (CHARGE_START.containsKey(player.getUuid())) return; // 已在蓄力
         if (PowerUtils.getResourceValue(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES) <= 0) return; // 无命不能自爆
-        if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, EXPLODE_SKILL_ID)) return;
+        if (!SkillCooldowns.begin(player, EXPLODE_SKILL_ID)) return;
         // 起手快照：本次释放全程（进度判定/视觉/爆炸结算）读会话字段，不随 reload 换参
-        ChargeSession session = new ChargeSession(net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, EXPLODE_SKILL_ID), now,
+        ChargeSession session = new ChargeSession(SkillCooldowns.currentCastId(player, EXPLODE_SKILL_ID), now,
                 BAL.i("charge_time", CHARGE_TIME),
                 BAL.i("lethal_radius", LETHAL_RADIUS),
                 BAL.i("max_radius", MAX_RADIUS),
@@ -284,7 +291,7 @@ public final class NovaSkillManager {
         LeapSession leap = LEAPS.remove(player.getUuid());
         if (leap != null) {
             finishSingleLeap(player, leap);
-            net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncNovaLeapWindow(player, 0);
+            SscAddonNetworking.syncNovaLeapWindow(player, 0);
         }
         LEAP_LAST_INPUT.remove(player.getUuid());
     }
@@ -297,9 +304,9 @@ public final class NovaSkillManager {
         PowerUtils.setResourceValueAndSync(player, FormIdentifiers.OCELOT_NOVA_CHARGING, 0);
         ChargeSession removed = CHARGE_START.remove(player.getUuid());
         // 自爆路径已先 completed，此处为空操作；变形/自愈路径则无惩罚中止
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, EXPLODE_SKILL_ID, removed == null ? -1 : removed.castId());
-        net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals.stop(player,
-                net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.NOVA_CHARGE);
+        SkillCooldowns.cancelled(player, EXPLODE_SKILL_ID, removed == null ? -1 : removed.castId());
+        SustainedVisuals.stop(player,
+                VisualRecipe.Kind.NOVA_CHARGE);
     }
 
     private static void explode(ServerPlayerEntity player, ChargeSession session) {
@@ -336,8 +343,8 @@ public final class NovaSkillManager {
         spawnRing(sw, null, midDust, player.getX(), ringY, player.getZ(), midRadius, (int) (midRadius * 7), 0.35);
         spawnRing(sw, null, ParticleTypes.SMOKE, player.getX(), ringY, player.getZ(), maxRadius, maxRadius * 5, 0.45);
         // 中心爆炸主体 + 烟云（owner 打标：仅本人第一人称避让；爆炸圈是范围预警保留原样）
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.EXPLOSION_EMITTER, player.getX(), player.getY() + 0.5, player.getZ(), 1, 0, 0, 0, 0);
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 0.5, player.getZ(), 30, 1.5, 1.0, 1.5, 0.1);
+        DecorationParticles.spawn(sw, player, ParticleTypes.EXPLOSION_EMITTER, player.getX(), player.getY() + 0.5, player.getZ(), 1, 0, 0, 0, 0);
+        DecorationParticles.spawn(sw, player, ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 0.5, player.getZ(), 30, 1.5, 1.0, 1.5, 0.1);
         // 自爆引爆：音爆冲击 + 厚重爆炸 + 末影龙余威，三层叠出毁灭感
         AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.0F, 0.9F);
@@ -352,31 +359,31 @@ public final class NovaSkillManager {
     // ==== 粒子辅助 ====
 
     /** 沿半径 radius 的水平圆周均匀撒 count 个粒子（起始角随机 + 角度/径向抖动，避免呆板固定点）。owner 非空时打标避让。 */
-    private static void spawnRing(ServerWorld sw, net.minecraft.entity.Entity owner, ParticleEffect particle, double cx, double cy, double cz,
+    private static void spawnRing(ServerWorld sw, Entity owner, ParticleEffect particle, double cx, double cy, double cz,
                                   double radius, int count, double yJitter) {
         double start = sw.random.nextDouble() * Math.PI * 2;
         double step = Math.PI * 2 / count;
         for (int i = 0; i < count; i++) {
             double angle = start + step * i + (sw.random.nextDouble() - 0.5) * step * 0.7;
             double r = radius + (sw.random.nextDouble() - 0.5) * 0.5;
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, owner, particle, cx + Math.cos(angle) * r, cy + (sw.random.nextDouble() - 0.5) * yJitter,
+            DecorationParticles.spawn(sw, owner, particle, cx + Math.cos(angle) * r, cy + (sw.random.nextDouble() - 0.5) * yJitter,
                     cz + Math.sin(angle) * r, 1, 0, 0, 0, 0);
         }
     }
 
     private static LeapSession beginLeap(ServerPlayerEntity player, long now) {
-        var spec = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.spec(player, LEAP_SKILL_ID);
-        if (spec == null || !net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, LEAP_SKILL_ID)) return null;
+        var spec = SkillCooldowns.spec(player, LEAP_SKILL_ID);
+        if (spec == null || !SkillCooldowns.begin(player, LEAP_SKILL_ID)) return null;
         boolean enhanced = NovaPerks.hasLongPounce(player);
-        long castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, LEAP_SKILL_ID);
-        if (enhanced) net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.retune(player, LEAP_SKILL_ID, castId,
+        long castId = SkillCooldowns.currentCastId(player, LEAP_SKILL_ID);
+        if (enhanced) SkillCooldowns.retune(player, LEAP_SKILL_ID, castId,
                 NovaPerks.fullCooldown(spec.cooldown(), true));
         return new LeapSession(castId, now, NovaPerks.singleCooldown(spec.extra("single_use"), enhanced), enhanced);
     }
 
     private static void finishSingleLeap(ServerPlayerEntity player, LeapSession leap) {
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.retune(player, LEAP_SKILL_ID, leap.castId(), leap.singleUseCooldown());
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, LEAP_SKILL_ID, leap.castId());
+        SkillCooldowns.retune(player, LEAP_SKILL_ID, leap.castId(), leap.singleUseCooldown());
+        SkillCooldowns.ended(player, LEAP_SKILL_ID, leap.castId());
     }
 
     // ==== tick ====
@@ -387,8 +394,8 @@ public final class NovaSkillManager {
             if (!nova) TRACKED_PLAYERS.remove(player.getUuid());
             LeapSession leap = LEAPS.remove(player.getUuid());
             if (leap != null) {
-                net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, LEAP_SKILL_ID, leap.castId());
-                net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncNovaLeapWindow(player, 0);
+                SkillCooldowns.cancelled(player, LEAP_SKILL_ID, leap.castId());
+                SscAddonNetworking.syncNovaLeapWindow(player, 0);
             }
             LEAP_LAST_INPUT.remove(player.getUuid());
             // 蓄力中途切换形态：属性修改器不随 apoli power 消失，须手动解除减速与禁疾跑标记
@@ -410,7 +417,7 @@ public final class NovaSkillManager {
             LEAPS.remove(player.getUuid());
             finishSingleLeap(player, leap);
             // 窗口过期未用第 2 段：窗口关闭（辅助栏消失）
-            net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.syncNovaLeapWindow(player, 0);
+            SscAddonNetworking.syncNovaLeapWindow(player, 0);
         }
         // 舍身爆炸蓄力：黑烟粒子 + 蓄满自爆（进度与半径全部读会话快照，reload 不换参）
         ChargeSession session = CHARGE_START.get(player.getUuid());
@@ -421,8 +428,8 @@ public final class NovaSkillManager {
             int maxRadius = session.maxRadius();
             if (player.getWorld() instanceof ServerWorld) {
                 double chargeProgress = (now - cs) / (double) chargeTime; // 0→1 蓄力进度
-                net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals.touch(player,
-                        net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.NOVA_CHARGE,
+                SustainedVisuals.touch(player,
+                        VisualRecipe.Kind.NOVA_CHARGE,
                         (int) (now - cs), chargeTime, lethalRadius, maxRadius);
                 // 蓄力充能音：导管低鸣底噪，每 0.5s 一次、随进度升调（音量压低让位 TNT 引信声）
                 if ((now - cs) % 10 == 0) {
@@ -445,7 +452,7 @@ public final class NovaSkillManager {
             }
             if (now - cs >= chargeTime) {
                 explode(player, session);
-                net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, EXPLODE_SKILL_ID, session.castId());
+                SkillCooldowns.completed(player, EXPLODE_SKILL_ID, session.castId());
                 endCharge(player); // 自爆完毕：解除减速 + 禁疾跑标记 + 清蓄力计时
             }
         } else if (PowerUtils.getResourceValue(player, FormIdentifiers.OCELOT_NOVA_CHARGING) > 0) {

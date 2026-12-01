@@ -2,6 +2,9 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.nbt.NbtCompound;
+import java.util.function.Consumer;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughFoodAccess;
+import net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionAccess;
 
 /** 霜甲在共享吸收池中尚未消耗的份额。减量先消耗霜甲，其他来源新增的吸收量不归霜甲。 */
 public final class FrostArmorState {
@@ -16,7 +19,7 @@ public final class FrostArmorState {
     }
 
     /** 原版吸收效果到期时只能扣它的份额，不能吞掉独立计时的霜甲。 */
-    public void removeOther(float target, java.util.function.Consumer<Float> update) {
+    public void removeOther(float target, Consumer<Float> update) {
         boolean previous = removingOther;
         removingOther = true;
         try { update.accept(Math.max(remaining, target)); }
@@ -28,11 +31,11 @@ public final class FrostArmorState {
         removeOtherTo(entity, Math.max(0, entity.getAbsorptionAmount() - amount), entity::setAbsorptionAmount);
     }
 
-    public static void removeOtherTo(LivingEntity entity, float requested, java.util.function.Consumer<Float> setter) {
-        var parasitic = entity instanceof net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionAccess access
+    public static void removeOtherTo(LivingEntity entity, float requested, Consumer<Float> setter) {
+        var parasitic = entity instanceof ParasiticAbsorptionAccess access
                 ? access.ssca$parasiticAbsorption() : null;
         float frost = entity instanceof FrostArmorAccess access ? access.ssca$frostArmor().remaining() : 0;
-        float wood = entity instanceof net.jackcooper.shapeShifterCurseAddon.ability.BoughFoodAccess access ? access.ssca$woodHearts() : 0;
+        float wood = entity instanceof BoughFoodAccess access ? access.ssca$woodHearts() : 0;
         float protectedAmount = frost + wood + (parasitic == null ? 0 : parasitic.remaining());
         float target = Math.max(protectedAmount, Math.max(0, requested));
         Runnable update = () -> {

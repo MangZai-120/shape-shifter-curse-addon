@@ -2,6 +2,8 @@ package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellBacklash;
@@ -12,6 +14,14 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper;
+import net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * 虚空吞噬（虚无系，蓝色基底，jackcooper）：按住施法键在准星落点显示瞄准圈（最远 16 格，
@@ -36,7 +46,7 @@ public class VoidDevourSpell extends Spell {
 
     @Override
     public SpellBacklash.Effects backlashEffects(ServerPlayerEntity caster, float power, boolean solo, int level) {
-        return SpellBacklash.Effects.debuffs(power, new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.BLINDNESS, negativeDuration(level), 0));
+        return SpellBacklash.Effects.debuffs(power, new StatusEffectInstance(StatusEffects.BLINDNESS, negativeDuration(level), 0));
     }
 
     private static int negativeDuration(int level) { return RuneCastContext.current().duration(BAL.i("base_blindness_ticks", BASE_BLINDNESS_TICKS) + ((level - 1) / 2) * 20,RuneModifiers.Stat.NEGATIVE); }
@@ -85,7 +95,7 @@ public class VoidDevourSpell extends Spell {
 	}
 
 	@Override
-	public net.minecraft.util.math.Vec3d captureCastTarget(ServerPlayerEntity caster, int level) {
+	public Vec3d captureCastTarget(ServerPlayerEntity caster, int level) {
 		return Spell.computeAimImpact(caster, effectiveRange(level));
 	}
 
@@ -95,14 +105,14 @@ public class VoidDevourSpell extends Spell {
 			return;
 		}
 		// 落点求取（与客户端按住预览同一几何）：必须命中方块；null → 中止施放
-		net.minecraft.util.math.Vec3d impact = getCastTarget(caster, level);
+		Vec3d impact = getCastTarget(caster, level);
 		if (impact == null) {
 			return;
 		}
 		// 落点 AOE：半径 effectiveRadius(level) 内敌人受伤害 + 失明（白名单免伤）
 		double radius = effectiveRadius(level);
-		var entities = serverWorld.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,
-				new net.minecraft.util.math.Box(impact, impact).expand(radius + 2),
+		var entities = serverWorld.getEntitiesByClass(LivingEntity.class,
+				new Box(impact, impact).expand(radius + 2),
 				e -> e != caster && e.isAlive());
 		int hitCount = 0;
 		int hitExpTen = ssc_addon$takePendingExp();
@@ -111,25 +121,25 @@ public class VoidDevourSpell extends Spell {
 				continue;
 			}
 			// 公共命中结算（白名单豁免 → 法术伤害 → 经验补发 → 流派钩子逐目标；VOID 系无击杀分支）：见 SpellHitHelper
-			var hit = net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.projectileHit(
-					caster, target, power, net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.VOID,
+			var hit = SpellHitHelper.projectileHit(
+					caster, target, power, FormationElement.VOID,
 					solo ? null : ssc_addon$getRefundCastId(), hitExpTen);
-			if (hit != net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper.HitResult.HIT) {
+			if (hit != SpellHitHelper.HitResult.HIT) {
 				continue;
 			}
 			hitExpTen = 0; // Only the first successful hit consumes the cast budget.
-			target.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-					net.minecraft.entity.effect.StatusEffects.BLINDNESS,
-					negativeDuration(level), 0));
+			target.addStatusEffect(fromAbility(new StatusEffectInstance(
+					StatusEffects.BLINDNESS,
+					negativeDuration(level), 0)));
 			hitCount++;
 			// 命中演出：虚空爆裂
 			serverWorld.spawnParticles(ParticleTypes.SMOKE,
 					target.getX(), target.getBodyY(0.5), target.getZ(), 12, 0.3, 0.3, 0.3, 0.05);
 		}
 		// 落点演出：暗紫灄灭圈（双圈 + 中心聚集，随等级缩放）
-		net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
+		SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
 				impact.x, impact.y + 0.2, impact.z, radius * 0.6, 16);
-		net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
+		SpellFxUtils.ring(serverWorld, caster, ParticleTypes.PORTAL,
 				impact.x, impact.y + 0.4, impact.z, radius, 24);
 		serverWorld.spawnParticles(ParticleTypes.PORTAL,
 				impact.x, impact.y + 0.5, impact.z, 20, 0.3, 0.5, 0.3, 0.15);

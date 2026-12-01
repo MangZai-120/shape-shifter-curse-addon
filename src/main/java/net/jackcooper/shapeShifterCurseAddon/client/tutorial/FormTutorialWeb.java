@@ -17,6 +17,7 @@ import net.minecraft.text.ClickEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.slf4j.LoggerFactory;
+import java.io.IOException;
 
 /** The tutorial opens in the system browser; its page mirrors the native book UI. */
 public final class FormTutorialWeb {
@@ -60,7 +61,7 @@ public final class FormTutorialWeb {
             if (Files.isRegularFile(localRoot.resolve(PAGES.get(form)).resolve("index.html"))) {
                 try {
                     page = FormTutorialLocalServer.page(localRoot, PAGES.get(form)).toString();
-                } catch (java.io.IOException | LinkageError | RuntimeException failure) {
+                } catch (IOException | LinkageError | RuntimeException failure) {
                     LoggerFactory.getLogger("SSCA-Tutorial").warn("Cannot serve the synchronized tutorial; using the online page", failure);
                 }
             }

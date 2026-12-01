@@ -14,13 +14,16 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Map;
 
 /** Change-driven transport for a future bar; countdowns are interpolated by the client. */
 public final class AnomalyNetwork {
     public static final Identifier STATE = new Identifier("ssc_addon", "anomaly_snapshot");
     public static final Identifier CONFIG = new Identifier("ssc_addon", "anomaly_rules");
     public static final int MAX_CONFIG_CHARS = 262144;
-    private static final AnomalySnapshot EMPTY = new AnomalySnapshot(500, java.util.Map.of(), 0, "", 0, List.of());
+    private static final AnomalySnapshot EMPTY = new AnomalySnapshot(500, Map.of(), 0, "", 0, List.of());
     private static MinecraftServer server;
     private static boolean initialized;
 
@@ -146,7 +149,7 @@ public final class AnomalyNetwork {
         String last = buffer.readString(128);
         int link = bounded(buffer.readVarInt(), 0, AnomalyLedger.LINK_TICKS);
         int effectCount = bounded(buffer.readVarInt(), 0, 64);
-        var effects = new java.util.ArrayList<AnomalyEffects.EffectView>(effectCount);
+        var effects = new ArrayList<AnomalyEffects.EffectView>(effectCount);
         for (int i = 0; i < effectCount; i++) {
             String id = buffer.readString(128);
             int ticks = bounded(buffer.readVarInt(), 0, 72000);
@@ -156,7 +159,7 @@ public final class AnomalyNetwork {
             effects.add(new AnomalyEffects.EffectView(id, ticks, strength));
         }
         int fullRemaining = 0;
-        var fullElements = new java.util.LinkedHashSet<String>();
+        var fullElements = new LinkedHashSet<String>();
         // 旧服务端快照没有末尾满格字段，仍可按原协议读取。
         if (buffer.isReadable()) {
             fullRemaining = bounded(buffer.readVarInt(), 0, AnomalyLedger.FULL_TICKS);

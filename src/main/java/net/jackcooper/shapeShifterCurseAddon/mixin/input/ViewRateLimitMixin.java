@@ -15,6 +15,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
 
 /** 荧光幼灵镜头使用法阵瞄准锥，寒棘狐凝棘仍使用惯性限速。 */
 @Mixin(Entity.class)
@@ -46,7 +47,7 @@ public abstract class ViewRateLimitMixin {
 			return;
 		}
 		ClientPlayerEntity player = mc.player;
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl.blocked(player)) {
+		if (FrozenControl.blocked(player)) {
 			ssca$resetVelocity();
 			return;
 		}

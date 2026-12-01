@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import java.util.Objects;
 
 /** Only selection persists. Charging is a server-owned, transient connection/world state. */
 public final class ParasiticFruitStateComponent implements AutoSyncedComponent {
@@ -31,7 +32,7 @@ public final class ParasiticFruitStateComponent implements AutoSyncedComponent {
         return Math.min(1, (chargeTicks + elapsed) / 30.0);
     }
     public boolean observeForm(Identifier current) {
-        boolean changed = formObserved && !java.util.Objects.equals(observedForm, current);
+        boolean changed = formObserved && !Objects.equals(observedForm, current);
         observedForm = current; formObserved = true; return changed;
     }
     @Override public void readFromNbt(NbtCompound nbt) {

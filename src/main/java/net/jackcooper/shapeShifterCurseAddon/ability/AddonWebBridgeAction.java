@@ -3,14 +3,13 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
 import net.jackcooper.shapeShifterCurseAddon.block.WebMembraneOwners;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
+import net.onixary.shapeShifterCurseFabric.additional_power.WebBridgeAction;
 import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
-import net.onixary.shapeShifterCurseFabric.blocks.TempWebBridgeBlock;
 
 /**
  * 蛛丝搭路工具（jackcooper）：从原版 SSC {@code WebBridgeAction} 移植的搭路逻辑，
@@ -27,19 +26,11 @@ public final class AddonWebBridgeAction {
 
 	/** 搭路放置门槛：空气 / 既有桥块 / 附属网膜（替代） → 可放。 */
 	public static boolean SetWebBlock(World world, BlockPos pos, Block webBlock, Direction facing) {
-		BlockState blockState = world.getBlockState(pos);
-		if (blockState.isOf(RegAddonBlocks.WEB_MEMBRANE)) {
-			// 网膜让位：拆掉后视作空气继续放置（removeBlock 不触发邻居连锁，后续 setBlockState 全量同步）
+		if (world.getBlockState(pos).isOf(RegAddonBlocks.WEB_MEMBRANE)) {
 			world.removeBlock(pos, false);
 			WebMembraneOwners.remove(world, pos);
-			blockState = world.getBlockState(pos);
 		}
-		if (blockState.isAir() || blockState.isOf(webBlock)) {
-			BlockState state = webBlock.getDefaultState().with(TempWebBridgeBlock.HORIZONTAL_FACING, facing);
-			world.setBlockState(pos, state);
-			return true;
-		}
-		return false;
+		return WebBridgeAction.SetWebBlock(world, pos, webBlock, facing);
 	}
 
 	/**

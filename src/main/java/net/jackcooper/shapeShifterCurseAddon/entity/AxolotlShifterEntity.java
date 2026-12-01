@@ -79,6 +79,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.entity.MovementType;
+import net.minecraft.util.math.random.Random;
 
 /**
  * 美西螈幻形者 - 仿女巫使魔架构的中立水陆两栖生物
@@ -195,7 +197,7 @@ public class AxolotlShifterEntity extends PathAwareEntity implements GeoEntity {
 
 	/** 繁茂洞穴水体生成条件：出生点是水且下方为固体（仿原版美西螈 canSpawn） */
 	public static boolean canSpawnInWater(EntityType<? extends AxolotlShifterEntity> type, ServerWorldAccess world,
-	                                      SpawnReason reason, BlockPos pos, net.minecraft.util.math.random.Random random) {
+	                                      SpawnReason reason, BlockPos pos, Random random) {
 		return world.getFluidState(pos).isIn(FluidTags.WATER)
 				&& world.getBlockState(pos.down()).isSolidBlock(world, pos.down());
 	}
@@ -570,7 +572,7 @@ public class AxolotlShifterEntity extends PathAwareEntity implements GeoEntity {
 	public void travel(Vec3d movementInput) {
 		if (this.isLogicalSideForUpdatingMovement() && this.isTouchingWater()) {
 			this.updateVelocity(this.getMovementSpeed(), movementInput);
-			this.move(net.minecraft.entity.MovementType.SELF, this.getVelocity());
+			this.move(MovementType.SELF, this.getVelocity());
 			// water_flex 0.93：水平保留 93% 速度（原版水中阻力为 ×0.8）
 			this.setVelocity(this.getVelocity().multiply(0.93, 0.85, 0.93));
 			// 上下游动与上岸由移动控制器按路径处理，撞墙本身不再触发无条件顶跳。

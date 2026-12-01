@@ -6,6 +6,8 @@ import net.minecraft.client.particle.SpriteBillboardParticle;
 import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.particle.DefaultParticleType;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumer;
 
 /**
  * 「汇聚冰晶」粒子客户端实现：匀速直线飞向中心，抵达（寿命尽）即移除，末段淡出。
@@ -66,7 +68,7 @@ public class InwardIceParticle extends SpriteBillboardParticle {
 	}
 
 	@Override
-	public void buildGeometry(net.minecraft.client.render.VertexConsumer vertexConsumer, net.minecraft.client.render.Camera camera, float tickDelta) {
+	public void buildGeometry(VertexConsumer vertexConsumer, Camera camera, float tickDelta) {
 		// 末段淡出：按剩余寿命压 alpha（alpha 为实例字段，安全）
 		int remain = this.maxAge - this.age;
 		if (remain <= FADE_TICKS) {

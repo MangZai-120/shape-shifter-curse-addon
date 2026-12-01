@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.enchantment;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentTarget;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.enchantment.Enchantments;
 
 /**
  * 法术抗性附魔（jackcooper）：最高 5 级，每级 −13% 法术伤害（合计最高 −65%）。
@@ -54,9 +55,9 @@ public class SpellResistanceEnchantment extends Enchantment {
 	@Override
 	public boolean canAccept(Enchantment other) {
 		return super.canAccept(other)
-				&& other != net.minecraft.enchantment.Enchantments.PROTECTION
-				&& other != net.minecraft.enchantment.Enchantments.FIRE_PROTECTION
-				&& other != net.minecraft.enchantment.Enchantments.BLAST_PROTECTION
-				&& other != net.minecraft.enchantment.Enchantments.PROJECTILE_PROTECTION;
+				&& other != Enchantments.PROTECTION
+				&& other != Enchantments.FIRE_PROTECTION
+				&& other != Enchantments.BLAST_PROTECTION
+				&& other != Enchantments.PROJECTILE_PROTECTION;
 	}
 }

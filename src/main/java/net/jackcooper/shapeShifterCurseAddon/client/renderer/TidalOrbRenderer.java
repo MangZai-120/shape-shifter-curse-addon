@@ -14,6 +14,14 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.entity.TidalOrbEntity;
+import java.util.Random;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.util.math.BlockPos;
+import org.joml.Vector3f;
 
 /**
  * 荧光幼灵潮汐球渲染器。
@@ -86,9 +94,9 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
     }
 
     // ===== 悬停粒子配色（与服务端 CYAN/BLUE/LIGHT_BLUE_DUST 常量逐项一致） =====
-    private static final org.joml.Vector3f C_CYAN = new org.joml.Vector3f(0.20f, 0.78f, 0.92f);
-    private static final org.joml.Vector3f C_BLUE = new org.joml.Vector3f(0.25f, 0.45f, 0.95f);
-    private static final org.joml.Vector3f C_LIGHT = new org.joml.Vector3f(0.55f, 0.80f, 1.0f);
+    private static final Vector3f C_CYAN = new Vector3f(0.20f, 0.78f, 0.92f);
+    private static final Vector3f C_BLUE = new Vector3f(0.25f, 0.45f, 0.95f);
+    private static final Vector3f C_LIGHT = new Vector3f(0.55f, 0.80f, 1.0f);
 
     /**
      * 悬停粒子客户端自绘：<b>逐行照抄服务端 spawnHoverParticles + spawnBoundaryOrbs</b>（网络包归零）。
@@ -108,21 +116,21 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
         entity.clientParticleGate = entity.age;
         if (!entity.isTetherActive()) return;
 
-        net.minecraft.client.particle.ParticleManager pm = net.minecraft.client.MinecraftClient.getInstance().particleManager;
-        java.util.Random rnd = new java.util.Random();
+        ParticleManager pm = MinecraftClient.getInstance().particleManager;
+        Random rnd = new Random();
         int t = entity.age; // 客户端实体年龄，每 tick +1，与服务端 ticksAlive 同速率
         double x = entity.getX(), y = entity.getY(), z = entity.getZ();
 
         // Splash and falling-water particles vanish underwater. Use actual submerged current
         // particles there so the active tether keeps a visible vortex in water as well.
-        if (entity.getWorld().getFluidState(entity.getBlockPos()).isIn(net.minecraft.registry.tag.FluidTags.WATER)) {
+        if (entity.getWorld().getFluidState(entity.getBlockPos()).isIn(FluidTags.WATER)) {
             for (int arm = 0; arm < 3; arm++) {
                 double angle = t * 0.16 + arm * Math.PI * 2 / 3;
                 double vx = x + Math.cos(angle) * 0.9;
                 double vz = z + Math.sin(angle) * 0.9;
-                var pos = net.minecraft.util.math.BlockPos.ofFloored(vx, y, vz);
-                if (entity.getWorld().getFluidState(pos).isIn(net.minecraft.registry.tag.FluidTags.WATER)) {
-                    pm.addParticle(net.minecraft.particle.ParticleTypes.CURRENT_DOWN, vx, y, vz, 0, -0.02, 0);
+                var pos = BlockPos.ofFloored(vx, y, vz);
+                if (entity.getWorld().getFluidState(pos).isIn(FluidTags.WATER)) {
+                    pm.addParticle(ParticleTypes.CURRENT_DOWN, vx, y, vz, 0, -0.02, 0);
                 }
             }
         }
@@ -136,10 +144,10 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
             double ox = x + Math.cos(a) * orbitR;
             double oz = z + Math.sin(a) * orbitR;
             double oy = y + Math.sin(t * 0.15 + k * 2.0) * 0.25; // 上下轻微起伏
-            org.joml.Vector3f col = (k == 0) ? C_CYAN : (k == 1) ? C_BLUE : C_LIGHT;
+            Vector3f col = (k == 0) ? C_CYAN : (k == 1) ? C_BLUE : C_LIGHT;
             for (int i = 0; i < 4; i++) {  // 服务端原值 4（上次误改 2，已纠正）
                 Vec3d p = randomInSphere(0.22, rnd);
-                pm.addParticle(new net.minecraft.particle.DustParticleEffect(col, 1.5f), ox + p.x, oy + p.y, oz + p.z, 0, 0, 0);
+                pm.addParticle(new DustParticleEffect(col, 1.5f), ox + p.x, oy + p.y, oz + p.z, 0, 0, 0);
             }
             // 服务端原有 40% 概率 BUBBLE——已删：白色小点上浮观感差（用户主诉），保留环绕 dust 即可
         }
@@ -150,7 +158,7 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
         if (t % 2 == 0) {
             double dx = (rnd.nextDouble() - 0.5) * 0.5;
             double dz = (rnd.nextDouble() - 0.5) * 0.5;
-            pm.addParticle(net.minecraft.particle.ParticleTypes.FALLING_WATER, x + dx, y + 0.15, z + dz, 0, 0, 0);
+            pm.addParticle(ParticleTypes.FALLING_WATER, x + dx, y + 0.15, z + dz, 0, 0, 0);
         }
         // —— 以下逐行照抄服务端 spawnBoundaryOrbs ——
         // 6 格范围提示：公转粒子球（与中央三球同一套视觉语言）
@@ -162,16 +170,16 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
             double ox = x + Math.cos(a) * softR;
             double oz = z + Math.sin(a) * softR;
             double oy = y + Math.sin(t * 0.12 + k) * 0.3; // 上下起伏
-            org.joml.Vector3f col = (k % 3 == 0) ? C_CYAN : (k % 3 == 1) ? C_BLUE : C_LIGHT;
+            Vector3f col = (k % 3 == 0) ? C_CYAN : (k % 3 == 1) ? C_BLUE : C_LIGHT;
             for (int i = 0; i < 3; i++) {  // 服务端原值 3（上次误改 2，已纠正）
                 Vec3d p = randomInSphere(0.2, rnd);
-                pm.addParticle(new net.minecraft.particle.DustParticleEffect(col, 1.5f), ox + p.x, oy + p.y, oz + p.z, 0, 0, 0);
+                pm.addParticle(new DustParticleEffect(col, 1.5f), ox + p.x, oy + p.y, oz + p.z, 0, 0, 0);
             }
         }
     }
 
     /** 与服务端 TidalOrbEntity.randomInSphere 同公式（球内均匀分布）。 */
-    private static Vec3d randomInSphere(double r, java.util.Random rnd) {
+    private static Vec3d randomInSphere(double r, Random rnd) {
         double rr = r * Math.cbrt(rnd.nextDouble());
         double theta = rnd.nextDouble() * 2 * Math.PI;
         double phi = Math.acos(2 * rnd.nextDouble() - 1);

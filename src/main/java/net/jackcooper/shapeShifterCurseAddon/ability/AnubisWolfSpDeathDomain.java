@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.block.*;
 import net.minecraft.entity.LivingEntity;
@@ -32,6 +34,10 @@ import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
+import net.minecraft.block.enums.SlabType;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * SP阿努比斯之狼主要技能 - 死亡领域
@@ -128,14 +134,14 @@ public class AnubisWolfSpDeathDomain {
 		if (ACTIVE_DOMAINS.containsKey(player.getUuid())) {
 			return false;
 		}
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return false;
+		if (!SkillCooldowns.begin(player, SKILL_ID)) return false;
 
 		// 直接开始蓄力，不做前置检查
 		// 创建领域数据
 		BlockPos center = player.getBlockPos();
 		ServerWorld serverWorld = (ServerWorld) player.getWorld();
 		DomainData data = new DomainData(serverWorld, center, (int) player.getY());
-        data.castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+        data.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 
 // 检查灵魂能量是否满：满则进入增强模式并消耗能量
 		if (AnubisWolfSpSoulEnergy.isFullEnergy(player)) {
@@ -170,15 +176,15 @@ public class AnubisWolfSpDeathDomain {
 		DomainData data = ACTIVE_DOMAINS.get(player.getUuid());
 		if (data == null) return;
 		if ((data.phase == Phase.CHARGING || data.phase == Phase.OPENING) && (!player.isAlive()
-				|| net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID) != data.castId
-				|| net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.spec(player, SKILL_ID) == null)) {
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
+				|| SkillCooldowns.currentCastId(player, SKILL_ID) != data.castId
+				|| SkillCooldowns.spec(player, SKILL_ID) == null)) {
+			SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
 			clearPlayer(player);
 			return;
 		}
 
         if (player.getWorld() != data.world || !player.isAlive()) {
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
+            SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
             clearPlayer(player);
             return;
         }
@@ -221,7 +227,7 @@ public class AnubisWolfSpDeathDomain {
 		if (data != null) {
             stopDomainVisuals(data);
             updateOutlines(player, data, Set.of());
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
+            SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
 			// 只清理玩家特有状态，不移除ACTIVE_DOMAINS中的数据
 			if (data.phase == Phase.CHARGING) {
 				removeChargeSlow(player);
@@ -240,7 +246,7 @@ public class AnubisWolfSpDeathDomain {
 	 * 仅清 COOLDOWN_PLAYERS 不清 Apoli 资源，reload/停服后玩家会看到残留 CD 条却可立即重放
 	 * （表现不一致）。此处与写入处（tickCharging 设 CD）用同款资源 ID 与工具方法；
 	 * 离线玩家无法同步，资源条由 Apoli 自身过期机制自然归零，无需处理。 */
-	private static void clearCooldowns(net.minecraft.server.MinecraftServer server) {
+	private static void clearCooldowns(MinecraftServer server) {
 		// 有服务器引用才逐个同步（server==null 时无在线玩家可查，只清表）
 		if (server != null) {
 			for (UUID uuid : COOLDOWN_PLAYERS.keySet()) {
@@ -355,7 +361,7 @@ public class AnubisWolfSpDeathDomain {
 			LOGGER.info("[DeathDomain] forceRestoreAll: uuid={}, phase={}, world={}, totalBlocks={}",
 					entry.getKey(), data.phase, data.world != null ? data.world.getRegistryKey().getValue() : "NULL", totalBlocks);
 			if (data.world != null) {
-                var manager = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.get(data.world);
+                var manager = SkillCastManager.get(data.world);
                 var cast = manager.control(entry.getKey(), SKILL_ID);
                 if (cast != null && cast.castId == data.castId) {
                     manager.interrupt(data.castId, data.world.getServer().getOverworld().getTime());
@@ -364,7 +370,7 @@ public class AnubisWolfSpDeathDomain {
 				cleanupDebuffs(data.world, data, data.world.getServer().getPlayerManager().getPlayer(entry.getKey()));
 				// 修复：移除在线玩家的 CHARGE_SLOW 修饰符，避免 reload 后 70% 减速永久挂着
 				if (data.phase == Phase.CHARGING) {
-					net.minecraft.entity.player.PlayerEntity playerEntity = data.world.getServer().getPlayerManager().getPlayer(entry.getKey());
+					PlayerEntity playerEntity = data.world.getServer().getPlayerManager().getPlayer(entry.getKey());
 					if (playerEntity instanceof ServerPlayerEntity sp) {
 						removeChargeSlow(sp);
 					}
@@ -372,7 +378,7 @@ public class AnubisWolfSpDeathDomain {
 			}
 		}
 		// 先取服务器引用（ACTIVE_DOMAINS 清空后无从获取），再还原/清空
-		net.minecraft.server.MinecraftServer server = findServer();
+		MinecraftServer server = findServer();
 		ACTIVE_DOMAINS.clear();
 		// 修复：同步清理 CD 表，否则 reload 后旧 CD 仍生效；同步在线玩家 CD 资源条为 0
 		if (!preserveCooldowns) clearCooldowns(server);
@@ -380,7 +386,7 @@ public class AnubisWolfSpDeathDomain {
 	}
 
 	/** 从任一活跃领域的世界取服务器引用（领域均无世界引用时返回 null，CD 只能清表）。 */
-	private static net.minecraft.server.MinecraftServer findServer() {
+	private static MinecraftServer findServer() {
 		for (DomainData data : ACTIVE_DOMAINS.values()) {
 			if (data.world != null) return data.world.getServer();
 		}
@@ -446,7 +452,7 @@ public class AnubisWolfSpDeathDomain {
 				// 释放失败：播放失败音效，按 fail_cooldown 结算（统一服务，不再写 COOLDOWN_PLAYERS）
 				AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
 					SoundEvents.BLOCK_SOUL_SAND_BREAK, SoundCategory.PLAYERS, 1.0f, 1.5f);
-				net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.failed(player, SKILL_ID, data.castId);
+				SkillCooldowns.failed(player, SKILL_ID, data.castId);
 				ACTIVE_DOMAINS.remove(player.getUuid());
 				return;
 			}
@@ -479,14 +485,14 @@ public class AnubisWolfSpDeathDomain {
 	}
 
 	private static Integer captureSummonCooldown(ServerPlayerEntity player) {
-		var spec = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.spec(player, AnubisWolfSpSummonWolves.SKILL_ID);
+		var spec = SkillCooldowns.spec(player, AnubisWolfSpSummonWolves.SKILL_ID);
 		return spec == null ? null : spec.cooldown();
 	}
 
 	private static void applySummonCooldown(ServerPlayerEntity player, DomainData data) {
 		// 使用起手配置；缺配置时保留已有 CD，显式配置 0 仍按 0 结算。
 		if (data.summonCooldownTicks != null) {
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.force(player, AnubisWolfSpSummonWolves.SKILL_ID,
+			SkillCooldowns.force(player, AnubisWolfSpSummonWolves.SKILL_ID,
 					data.summonCooldownTicks);
 		}
 	}
@@ -611,7 +617,7 @@ public class AnubisWolfSpDeathDomain {
 			cleanupDebuffs(world, data, player);
 			ACTIVE_DOMAINS.remove(player.getUuid());
 
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID, data.castId);
+			SkillCooldowns.ended(player, SKILL_ID, data.castId);
 
 			// 结束音效
 			AddonSoundRange.play(player.getWorld(), null, data.center.getX() + 0.5, data.centerY, data.center.getZ() + 0.5,
@@ -834,7 +840,7 @@ public class AnubisWolfSpDeathDomain {
 		Block block = state.getBlock();
 		return block instanceof FarmlandBlock ||     // 农田 (15/16高)
 				block instanceof DirtPathBlock ||    // 草径 (15/16高)
-				block instanceof SlabBlock && state.get(Properties.SLAB_TYPE) == net.minecraft.block.enums.SlabType.DOUBLE || // 双台阶
+				block instanceof SlabBlock && state.get(Properties.SLAB_TYPE) == SlabType.DOUBLE || // 双台阶
 				block instanceof SnowBlock && state.get(Properties.LAYERS) == 8; // 8层雪
 	}
 
@@ -879,13 +885,13 @@ public class AnubisWolfSpDeathDomain {
 					2, 0.2, 0.3, 0.2, 0.02);
 
 			// 施加/刷新短时debuff（带领域主 source，供食梦魔「入梦」debuff 拦截归因）
-			entity.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 0, false, true, true), player);
+			entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 0, false, true, true)), player);
 			// 凋零仅在实体没有该效果且未达到伤害上限时施加；每次42tick周期造成1HP，上限10HP
 			// 增强模式使用凋零II（amplifier=1）
 			int witherAmplifier = data.enhanced ? BAL.i("enhanced_wither_amplifier", ENHANCED_WITHER_AMPLIFIER) : 0;
 			int witherCount = data.witherHitCount.getOrDefault(entity.getUuid(), 0);
 			if (witherCount < 10 && !entity.hasStatusEffect(StatusEffects.WITHER)) {
-				entity.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 42, witherAmplifier, false, true, true), player);
+				entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WITHER, 42, witherAmplifier, false, true, true)), player);
 				data.witherHitCount.put(entity.getUuid(), witherCount + 1);
 			}
 

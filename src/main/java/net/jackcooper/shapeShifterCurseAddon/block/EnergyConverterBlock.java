@@ -92,7 +92,7 @@ public class EnergyConverterBlock extends BlockWithEntity {
 		return ActionResult.success(world.isClient);
 	}
 
-	/** 邻居方块更新：激活态下网络/邻接变化时唤醒（转换 tick 自轮询，这里无需额外处理）。 */
+	/** 激活时相邻方块变化，下次取能前重新查找网络。 */
 	@Override
 	public void neighborUpdate(BlockState state, World world, BlockPos pos, Block block, BlockPos fromPos, boolean notify) {
 		super.neighborUpdate(state, world, pos, block, fromPos, notify);
@@ -102,11 +102,5 @@ public class EnergyConverterBlock extends BlockWithEntity {
 				conv.markNetworkDirty();
 			}
 		}
-	}
-
-	/** 破坏：无缓冲实时结算架构下无残留能量可退，直接移除。 */
-	@Override
-	public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
-		super.onStateReplaced(state, world, pos, newState, moved);
 	}
 }

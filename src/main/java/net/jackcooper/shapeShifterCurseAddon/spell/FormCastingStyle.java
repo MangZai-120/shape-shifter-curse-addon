@@ -18,6 +18,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkManager;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.effect.StatusEffectCategory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 /**
  * 形态施法流派系统（jackcooper，2026-09-17）：把「形态能量条 ↔ 书法术值」从割裂的两套资源
@@ -45,8 +57,8 @@ public final class FormCastingStyle {
 	private FormCastingStyle() {}
 
 	// 阶段 5：两参数运行时从 balance 快照读取（systems.casting_style；快照未初始化回退默认常量）
-	private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-			new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("systems.casting_style");
+	private static final BalanceReader BAL =
+			new BalanceReader("systems.casting_style");
 
 	/** 书基础自然回复（每秒，2026-09-19 用户定稿：基础 3，每升一级 +1，即 Lv1=3/Lv2=4/Lv3=5；
 	 * 回息法阵每级 +20% 可叠加）。默认值；运行时从 balance 快照读取。 */
@@ -62,7 +74,7 @@ public final class FormCastingStyle {
 	public static void markManaSpend(ServerPlayerEntity player) {
 		if (player != null) {
 			LAST_SPEND_TICK.put(player.getUuid(), player.getWorld().getTime());
-			net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync.sync(player);
+			SpellbookStatusSync.sync(player);
 		}
 	}
 
@@ -93,12 +105,12 @@ public final class FormCastingStyle {
 	private static boolean canRegenerate(ServerPlayerEntity player) {
 		int delay = naturalRegenDelayTicks();
 		Long last = LAST_SPEND_TICK.get(player.getUuid());
-		return SpellCastingRules.naturalRegenAllowed(net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.isCasting(player),
+		return SpellCastingRules.naturalRegenAllowed(NeoLegacyCasting.isCasting(player),
 				last == null ? delay : player.getWorld().getTime() - last, delay);
 	}
 
 	/** 美西螈「潮汐」：在水中/雨中施法耗蓝 ×0.85（SP 与进化美西螈同享，用户定稿）。 */
-	public static int applyTidalDiscount(net.minecraft.entity.player.PlayerEntity player, FormationElement element, int manaCost) {
+	public static int applyTidalDiscount(PlayerEntity player, FormationElement element, int manaCost) {
 		if (manaCost <= 0) {
 			return manaCost;
 		}
@@ -107,7 +119,7 @@ public final class FormCastingStyle {
 	}
 
 	/** Shared by named-spell integer costs and blueprint fractional C quotes; previews never pay. */
-	public static float tidalCostMultiplier(net.minecraft.entity.player.PlayerEntity player) {
+	public static float tidalCostMultiplier(PlayerEntity player) {
 		if (player != null && (FormUtils.isForm(player, FormIdentifiers.AXOLOTL_SP)
 				|| FormUtils.isForm(player, FormIdentifiers.UPGRADE_AXOLOTL))
 			&& (player.isSubmergedInWater() || player.getWorld().hasRain(player.getBlockPos()))) {
@@ -163,7 +175,7 @@ public final class FormCastingStyle {
 	public static void onSpellHit(ServerPlayerEntity caster, LivingEntity target,
 	                              FormationElement element, UUID castId, boolean conditionBeforeHit) {
 		if (caster == null || target == null || !caster.isAlive()
-				|| target instanceof net.minecraft.entity.decoration.ArmorStandEntity) {
+				|| target instanceof ArmorStandEntity) {
 			return;
 		}
 		SpellCastingRules.RefundBudget budget = REFUND_BUDGET.find(caster.getUuid(), castId,
@@ -201,11 +213,11 @@ public final class FormCastingStyle {
 		if (element == FormationElement.FIRE && FormUtils.isForm(caster, FormIdentifiers.GOLDEN_SANDSTORM_SP)) {
 			if (killed) {
 				if (enterWindow(caster)) {
-					net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(caster, budget.grant(0.5f));
+					NeoLegacyCasting.restore(caster, budget.grant(0.5f));
 				}
 			} else if (conditionBeforeHit) {
 				if (enterWindow(caster)) {
-					net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(caster, budget.grant(0.2f));
+					NeoLegacyCasting.restore(caster, budget.grant(0.2f));
 				}
 			}
 			return;
@@ -213,14 +225,14 @@ public final class FormCastingStyle {
 		// 堕灵「噬咒」：诅咒系命中已带负面效果的目标返 25% 耗蓝（配合诅咒标记连招；受单次预算封顶）
 		if (element == FormationElement.CURSE && FormUtils.isForm(caster, FormIdentifiers.FALLEN_ALLAY_SP)) {
 			if (conditionBeforeHit && enterWindow(caster)) {
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(caster, budget.grant(0.25f));
+				NeoLegacyCasting.restore(caster, budget.grant(0.25f));
 			}
 			return;
 		}
 		// 食梦魔「噬梦」：虚无系命中返 50% 本次耗蓝（用户定稿；受单次预算 ≤50% 封顶，防 AOE 多目标膨胀）
 		if (element == FormationElement.VOID && FormUtils.isForm(caster, FormIdentifiers.WILD_CAT_NIGHTMARE)) {
 			if (enterWindow(caster)) {
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(caster, budget.grant(0.5f));
+				NeoLegacyCasting.restore(caster, budget.grant(0.5f));
 			}
 		}
 	}
@@ -229,7 +241,7 @@ public final class FormCastingStyle {
 	public static boolean hasHarmfulEffect(LivingEntity target) {
 		if (WrathMark.isActive(target)) return true;
 		for (var instance : target.getStatusEffects()) {
-			if (instance.getEffectType().getCategory() == net.minecraft.entity.effect.StatusEffectCategory.HARMFUL) {
+			if (instance.getEffectType().getCategory() == StatusEffectCategory.HARMFUL) {
 				return true;
 			}
 		}
@@ -262,16 +274,16 @@ public final class FormCastingStyle {
 		if (!ResourceBars.consume(player, BarKeys.SEED, 1)) {
 			return false;
 		}
-		int added = net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(player, 10);
+		int added = NeoLegacyCasting.restore(player, 10);
 		if (added <= 0) {
 			// 书已满：退回种子（不白耗）
 			ResourceBars.gain(player, BarKeys.SEED, 1);
 			return false;
 		}
 		// 个人操作反馈音：仅自己可闻（复用包内工具方法）
-		net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkManager.playSoundToPlayer(
-				player, net.minecraft.sound.SoundEvents.BLOCK_AZALEA_LEAVES_PLACE, 0.8f, 1.4f);
-		player.sendMessage(net.minecraft.text.Text.translatable("message.ssc_addon.spellbook.seed_sow",
+		MancianimaMarkManager.playSoundToPlayer(
+				player, SoundEvents.BLOCK_AZALEA_LEAVES_PLACE, 0.8f, 1.4f);
+		player.sendMessage(Text.translatable("message.ssc_addon.spellbook.seed_sow",
 				added), true);
 		return true;
 	}
@@ -295,7 +307,7 @@ public final class FormCastingStyle {
 				&& FormUtils.isForm(caster, FormIdentifiers.OCELOT_SP)) {
 			ItemStack book = SpellCastManager.getEquippedBook(caster);
 			if (book != null && !book.isEmpty()) {
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(caster, Math.round(manaCost * 0.15f));
+				NeoLegacyCasting.restore(caster, Math.round(manaCost * 0.15f));
 			}
 		}
 	}
@@ -310,7 +322,7 @@ public final class FormCastingStyle {
 	/** 每玩家：受击时刻（世界时间；hurtTime 每轮询刷新）。 */
 	private static final Map<UUID, Long> LAST_HURT_TICK = new ConcurrentHashMap<>();
 	/** 每玩家：上次佩戴的书 UUID（换书检测）。 */
-	private static final Map<UUID, java.util.UUID> LAST_BOOK_ID = new ConcurrentHashMap<>();
+	private static final Map<UUID, UUID> LAST_BOOK_ID = new ConcurrentHashMap<>();
 	/** 每玩家：施法封禁截止（世界时间；0 = 无封禁）。 */
 	private static final Map<UUID, Long> CAST_BAN_UNTIL = new ConcurrentHashMap<>();
 
@@ -325,24 +337,24 @@ public final class FormCastingStyle {
 			LAST_HURT_TICK.put(player.getUuid(), now);
 		}
 		ItemStack book = SpellCastManager.getEquippedBook(player);
-		java.util.UUID bookId = null;
+		UUID bookId = null;
 		if (book != null && !book.isEmpty()) {
 			// 书实例 UUID：首检测时生成并持久化到书 NBT（此后稳定；书挪槽不变，换书才变）
-			net.minecraft.nbt.NbtCompound nbt = book.getOrCreateNbt();
+			NbtCompound nbt = book.getOrCreateNbt();
 			if (!nbt.containsUuid("ID")) {
-				nbt.putUuid("ID", java.util.UUID.randomUUID());
+				nbt.putUuid("ID", UUID.randomUUID());
 			}
 			bookId = nbt.getUuid("ID");
 		}
-		java.util.UUID prev = LAST_BOOK_ID.get(player.getUuid());
+		UUID prev = LAST_BOOK_ID.get(player.getUuid());
 		if (prev != null && bookId != null && !prev.equals(bookId)) {
 			// 换书发生：在战斗窗口内 → 封施法
 			Long lastHurt = LAST_HURT_TICK.get(player.getUuid());
 			boolean inCombat = lastHurt != null && now - lastHurt <= COMBAT_SWAP_WINDOW_TICKS;
 			if (inCombat) {
 				CAST_BAN_UNTIL.put(player.getUuid(), now + SWAP_STABILIZE_TICKS);
-			player.sendMessage(net.minecraft.text.Text.translatable(
-					"message.ssc_addon.spellbook.swap_stabilizing").formatted(net.minecraft.util.Formatting.YELLOW), true);
+			player.sendMessage(Text.translatable(
+					"message.ssc_addon.spellbook.swap_stabilizing").formatted(Formatting.YELLOW), true);
 			}
 		}
 		if (bookId != null) {
@@ -377,16 +389,16 @@ public final class FormCastingStyle {
 		});
 		// 血契：血值每 +1 → 书法术值 +1（BarTrigger 挂蝙蝠血条；下降不触发；施法期间暂停）
 		BarKeys.BAT_BLOOD.addTrigger((player, oldV, newV, max) -> {
-			if (newV > oldV && !net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.isCasting(player)) {
+			if (newV > oldV && !NeoLegacyCasting.isCasting(player)) {
 				ItemStack book = SpellCastManager.getEquippedBook(player);
 				if (book != null && !book.isEmpty()) {
-					net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(player, newV - oldV);
+					NeoLegacyCasting.restore(player, newV - oldV);
 				}
 			}
 		});
 		// 玩家退出：清防重窗残留
-		net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> clearPlayer(handler.player));
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED
+		PlayerSessionCleanup.register((handler, server) -> clearPlayer(handler.player));
+		ServerLifecycleEvents.SERVER_STOPPED
 				.register(server -> REFUND_BUDGET.clear());
 	}
 
@@ -406,13 +418,13 @@ public final class FormCastingStyle {
 		// 活动施法及耗蓝后 7 秒内不回复；月相、共生等流派回复不受此限。
 		// Natural recovery is settled once by NeoRuntime with this book multiplier.
 		// 施法期间书能量不回复（2026-09-23 用户定稿，同回能法阵）：保证整次施法净消耗与报价一致
-		boolean casting = net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.isCasting(player);
+		boolean casting = NeoLegacyCasting.isCasting(player);
 		// 月相（朔望）：书自然回复，无能量体系的纯书流派
 		if (!casting && FormUtils.isForm(player, FormIdentifiers.OCELOT_NOVA)) {
 			if (player.getWorld().isNight()) {
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(player, 1);                       // 夜间 1/s
+				NeoLegacyCasting.restore(player, 1);                       // 夜间 1/s
 			} else if (serverTicks % 100 == 0) {
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(player, 1);                       // 白天 0.2/s
+				NeoLegacyCasting.restore(player, 1);                       // 白天 0.2/s
 			}
 			return;
 		}
@@ -433,7 +445,7 @@ public final class FormCastingStyle {
 			}
 			count = Math.min(count, 3); // 回蓝计数上限 3 只（实体上限另计：契约容量 6）
 			if (count > 0) {
-				net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.restore(player, count);
+				NeoLegacyCasting.restore(player, count);
 			}
 		}
 	}

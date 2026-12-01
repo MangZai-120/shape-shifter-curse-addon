@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import java.util.HashSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -24,6 +26,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.RaycastContext;
+import net.minecraft.entity.MovementType;
+import net.minecraft.util.hit.HitResult;
 import static net.jackcooper.shapeShifterCurseAddon.entity.OrcafisLandAttacks.groundY;
 
 import static net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
@@ -375,7 +379,7 @@ final class OrcafisHuntingAttack {
         boss.face(forward,24);
         if (tick >= 4 && tick <= BITE_IMPACT && boss.getPos().subtract(focus).horizontalLengthSquared() > 2) {
             double speed = aquatic ? .18 : .11;
-            boss.move(net.minecraft.entity.MovementType.SELF,forward.multiply(speed));
+            boss.move(MovementType.SELF,forward.multiply(speed));
         }
         if (tick != BITE_IMPACT || strikeStarted) return;
         strikeStarted = true;
@@ -397,7 +401,7 @@ final class OrcafisHuntingAttack {
             Vec3d contact = body.contains(start) ? start : body.raycast(start,end).orElse(null);
             if (contact == null) continue;
             if (world.raycast(new RaycastContext(start,player.getBoundingBox().getCenter(),RaycastContext.ShapeType.COLLIDER,
-                    RaycastContext.FluidHandling.NONE,boss)).getType() != net.minecraft.util.hit.HitResult.Type.MISS) continue;
+                    RaycastContext.FluidHandling.NONE,boss)).getType() != HitResult.Type.MISS) continue;
             double distance = contact.squaredDistanceTo(start);
             if (distance < nearest) {
                 victim = player;
@@ -430,7 +434,7 @@ final class OrcafisHuntingAttack {
             if (!OrcafisWallProfile.touches(age,delta.dotProduct(right),delta.dotProduct(forward),radius,origin.y,player.getBoundingBox())) continue;
             wallHits.put(player.getUuid(),tick+20);
             player.damage(world.getDamageSources().mobAttack(boss),13);
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,40,0));
+            player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,40,0)));
         }
     }
 

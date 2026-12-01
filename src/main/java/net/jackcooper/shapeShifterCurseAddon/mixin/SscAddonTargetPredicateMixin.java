@@ -10,12 +10,14 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.minecraft.entity.player.PlayerEntity;
 
 @Mixin(TargetPredicate.class)
 public class SscAddonTargetPredicateMixin {
 
 	// 缓存 Identifier，避免 AI 索敌高频路径每次 new Identifier 分配。
-	private static final Identifier SSCA_FOX_SP_VISIBILITY = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_VISIBILITY;
+	private static final Identifier SSCA_FOX_SP_VISIBILITY = FormIdentifiers.FAMILIAR_FOX_VISIBILITY;
 
 	@ModifyVariable(method = "test", at = @At("STORE"), ordinal = 0)
 	private double modifyMaxDistance(double d, @Nullable LivingEntity baseEntity, LivingEntity targetEntity) {
@@ -26,7 +28,7 @@ public class SscAddonTargetPredicateMixin {
 		// form_familiar_fox_sp_visibility 仅授予两个玩家形态（origins 已核），
 		// 先 instanceof PlayerEntity 粗筛——绝大多数 targetEntity 是怪物，直接返回原值，
 		// 免去热路径上的注册表查询与 O(power数) 扫描。
-		if (!(targetEntity instanceof net.minecraft.entity.player.PlayerEntity)
+		if (!(targetEntity instanceof PlayerEntity)
 				|| !PowerTypeRegistry.contains(SSCA_FOX_SP_VISIBILITY)) {
 			return d;
 		}

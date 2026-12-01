@@ -11,12 +11,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 
 @Mixin(ThrowablePotionItem.class)
 public class RedFoxThrowDistanceMixin {
 
 	@Unique
-	private static final Identifier RED_FOX_MANA_POWER = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_MANA;
+	private static final Identifier RED_FOX_MANA_POWER = FormIdentifiers.FAMILIAR_FOX_MANA;
 
 	@WrapOperation(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/projectile/thrown/PotionEntity;setVelocity(Lnet/minecraft/entity/Entity;FFFFF)V"), require = 0)
 	private void modifyThrowVelocity(PotionEntity instance, Entity entity, float pitch, float yaw, float roll, float speed, float divergence, Operation<Void> original) {

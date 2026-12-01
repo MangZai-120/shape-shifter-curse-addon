@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.UuidStringList;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.*;
 import net.minecraft.entity.projectile.ProjectileEntity;
@@ -18,6 +19,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.world.PersistentState;
 import java.util.*;
 import java.util.function.Predicate;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 
 /** Accepted cast snapshot; extra collapse is charged once, only after a real benefit. */
 public final class AllaySpellLink {
@@ -37,7 +39,7 @@ public final class AllaySpellLink {
         return source instanceof ProjectileData projectile?projectile.ssca$allay():FormSpellStyle.currentAllay();
     }
     public static boolean hostile(ServerPlayerEntity p,LivingEntity target) {
-        return target!=p&&target.getWorld()==p.getWorld()&&!target.isSpectator()&&!(target instanceof net.minecraft.entity.decoration.ArmorStandEntity)
+        return target!=p&&target.getWorld()==p.getWorld()&&!target.isSpectator()&&!(target instanceof ArmorStandEntity)
                 &&!WhitelistUtils.isProtected(p,target)&&!p.isTeammate(target)
                 &&(!(target instanceof ServerPlayerEntity other)||p.shouldDamagePlayer(other))&&!DomainManager.blocksTargeting(p,target);
     }
@@ -120,13 +122,17 @@ public final class AllaySpellLink {
         static Store read(NbtCompound n) {
             Store store=new Store();for(String key:n.getKeys()){
                 NbtCompound entry=n.getCompound(key);Cast cast=Cast.read(entry);if(cast==null)continue;
-                NbtList members=entry.getList("Members",NbtElement.STRING_TYPE);
-                for(int i=0;i<members.size();i++)try{cast.members.add(UUID.fromString(members.getString(i)));}catch(IllegalArgumentException ignored){}
+                UuidStringList.read(entry, "Members", cast.members);
                 if(!cast.members.isEmpty())store.casts.put(cast.id,cast);
             }return store;
         }
         @Override public NbtCompound writeNbt(NbtCompound n) {
-            casts.forEach((id,cast)->{NbtCompound entry=cast.write();NbtList list=new NbtList();cast.members.forEach(p->list.add(NbtString.of(p.toString())));entry.put("Members",list);n.put(id.toString(),entry);});return n;
+            casts.forEach((id, cast) -> {
+                NbtCompound entry = cast.write();
+                UuidStringList.write(entry, "Members", cast.members);
+                n.put(id.toString(), entry);
+            });
+            return n;
         }
         Cast join(Cast proposed,UUID projectile) {
             Cast cast=casts.computeIfAbsent(proposed.id,id->proposed);

@@ -2,6 +2,8 @@ package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellBacklash;
@@ -19,6 +21,15 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormAffinity;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
 
 /**
  * 恐惧低语（诅咒系，绿色基底，jackcooper）：向准星方向发出锥形恐惧波，
@@ -44,13 +55,13 @@ public class DreadWhisperSpell extends Spell {
     public SpellBacklash.Effects backlashEffects(ServerPlayerEntity caster, float power, boolean solo, int level) {
         int ticks = negativeDuration(caster, solo, level);
         return SpellBacklash.Effects.debuffs(0,
-                new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WEAKNESS, ticks, level >= 3 ? 1 : 0),
-                new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SLOWNESS, ticks, level >= 3 ? 2 : 1));
+                new StatusEffectInstance(StatusEffects.WEAKNESS, ticks, level >= 3 ? 1 : 0),
+                new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, level >= 3 ? 2 : 1));
     }
 
     private static int negativeDuration(ServerPlayerEntity caster, boolean solo, int level) {
         int duration = BAL.i("duration_ticks", DURATION_TICKS) + (level - 1) * 20;
-        if (!solo) duration = net.jackcooper.shapeShifterCurseAddon.spell.FormAffinity.curseDurationTicks(caster, duration);
+        if (!solo) duration = FormAffinity.curseDurationTicks(caster, duration);
         duration=RuneCastContext.current().duration(duration,RuneModifiers.Stat.NEGATIVE);
         return duration;
     }
@@ -81,12 +92,12 @@ public class DreadWhisperSpell extends Spell {
 		Vec3d origin = caster.getEyePos();
 		List<LivingEntity> targets = serverWorld.getEntitiesByClass(LivingEntity.class,
 				caster.getBoundingBox().expand(range), e -> e != caster && e.isAlive());
-        var link=net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.currentAllay();
-        java.util.Set<java.util.UUID> originals=new java.util.HashSet<>();
+        var link=FormSpellStyle.currentAllay();
+        Set<UUID> originals=new HashSet<>();
         if(link!=null&&link.kind==2)for(var candidate:targets){
             Vec3d to=candidate.getBoundingBox().getCenter().subtract(origin);
             if(to.length()<=range&&look.dotProduct(to.normalize())>=Math.cos(Math.toRadians(halfAngleDeg))
-                    &&!WhitelistUtils.isProtected(caster,candidate)&&!net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(caster,candidate))originals.add(candidate.getUuid());
+                    &&!WhitelistUtils.isProtected(caster,candidate)&&!DomainManager.blocksTargeting(caster,candidate))originals.add(candidate.getUuid());
         }
         final int chainDuration=duration;
 		for (LivingEntity target : targets) {
@@ -100,36 +111,36 @@ public class DreadWhisperSpell extends Spell {
 				continue;
 			}
 			// 领域隔离：目标被任一领域壳隔开（与施法者分属内外）→ 不变减益
-			if (net.jackcooper.shapeShifterCurseAddon.spell.DomainManager.blocksTargeting(caster, target)) {
+			if (DomainManager.blocksTargeting(caster, target)) {
 				continue;
 			}
 			// 默认白名单：受保护目标免受控场
 			if (WhitelistUtils.isProtected(caster, target)) {
 				continue;
 			}
-			boolean hadHarmfulEffect = net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.hasHarmfulEffect(target);
-			boolean applied = target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, duration, weaknessAmp));
-			applied |= target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, duration, slownessAmp));
-            if (applied || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(target,StatusEffects.WEAKNESS,duration,weaknessAmp,false)
-                    || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(target,StatusEffects.SLOWNESS,duration,slownessAmp,false))
-                net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(caster,target);
+			boolean hadHarmfulEffect = FormCastingStyle.hasHarmfulEffect(target);
+			boolean applied = target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, duration, weaknessAmp)));
+			applied |= target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, duration, slownessAmp)));
+            if (applied || SpellAnomalyHits.acceptedStatus(target,StatusEffects.WEAKNESS,duration,weaknessAmp,false)
+                    || SpellAnomalyHits.acceptedStatus(target,StatusEffects.SLOWNESS,duration,slownessAmp,false))
+                SpellAnomalyHits.hit(caster,target);
 			if (applied) {
-				net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(caster, target,
-						net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.CURSE,
+				FormCastingStyle.onSpellHit(caster, target,
+						FormationElement.CURSE,
 						solo ? null : ssc_addon$getRefundCastId(), hadHarmfulEffect);
 			}
             if(link!=null)link.chain(caster,target,originals,other->{
-                boolean before=net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.hasHarmfulEffect(other);
-                boolean changed=other.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,chainDuration,weaknessAmp),caster);
-                changed|=other.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,chainDuration,slownessAmp),caster);
-                if(changed || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(other,StatusEffects.WEAKNESS,chainDuration,weaknessAmp,false)
-                        || net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(other,StatusEffects.SLOWNESS,chainDuration,slownessAmp,false))
-                    net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(caster,other);
+                boolean before=FormCastingStyle.hasHarmfulEffect(other);
+                boolean changed=other.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS,chainDuration,weaknessAmp)),caster);
+                changed|=other.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,chainDuration,slownessAmp)),caster);
+                if(changed || SpellAnomalyHits.acceptedStatus(other,StatusEffects.WEAKNESS,chainDuration,weaknessAmp,false)
+                        || SpellAnomalyHits.acceptedStatus(other,StatusEffects.SLOWNESS,chainDuration,slownessAmp,false))
+                    SpellAnomalyHits.hit(caster,other);
                 if(changed){
                     Vec3d push=new Vec3d(other.getX()-caster.getX(),.1,other.getZ()-caster.getZ()).normalize().multiply(.6);
                     other.addVelocity(push.x,push.y,push.z);other.velocityModified=true;
-                    net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(caster,other,
-                            net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.CURSE,solo?null:ssc_addon$getRefundCastId(),before);
+                    FormCastingStyle.onSpellHit(caster,other,
+                            FormationElement.CURSE,solo?null:ssc_addon$getRefundCastId(),before);
                 }
                 return changed;
             });

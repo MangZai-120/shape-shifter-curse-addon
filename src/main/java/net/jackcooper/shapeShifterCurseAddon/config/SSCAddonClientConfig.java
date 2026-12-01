@@ -3,6 +3,14 @@ package net.jackcooper.shapeShifterCurseAddon.config;
 import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SpellbookHudRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.particle.ParticleAvoidance;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 
 /**
  * 客户端配置 - 仅影响本地显示效果，与服务器隔离。
@@ -19,12 +27,12 @@ public class SSCAddonClientConfig implements ConfigData {
 
 	/** Stable HUD IDs -> local percentage; missing old-config entries keep the current 100% design. */
 	@ConfigEntry.Gui.Excluded
-	public java.util.Map<String, Integer> hudScalePercent = new java.util.HashMap<>();
+	public Map<String, Integer> hudScalePercent = new HashMap<>();
 
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-	public net.jackcooper.shapeShifterCurseAddon.client.particle.ParticleAvoidance.Strength firstPersonParticleAvoidance =
-			net.jackcooper.shapeShifterCurseAddon.client.particle.ParticleAvoidance.Strength.OFF;
+	public ParticleAvoidance.Strength firstPersonParticleAvoidance =
+			ParticleAvoidance.Strength.OFF;
 
 	@ConfigEntry.Gui.Excluded
 	public static final int DEFAULT_CD_TYPE = 4;
@@ -160,10 +168,10 @@ public class SSCAddonClientConfig implements ConfigData {
 	public int spellbookHudPosType = 7;
 	/** 月尘魔法书 HUD X 偏移：相对锚点的额外平移。 */
 	@ConfigEntry.Gui.Excluded
-	public int spellbookHudPosOffsetX = net.jackcooper.shapeShifterCurseAddon.client.hud.SpellbookHudRenderer.DEFAULT_X;
+	public int spellbookHudPosOffsetX = SpellbookHudRenderer.DEFAULT_X;
 	/** 月尘魔法书 HUD Y 偏移：相对锚点的额外平移。 */
 	@ConfigEntry.Gui.Excluded
-	public int spellbookHudPosOffsetY = net.jackcooper.shapeShifterCurseAddon.client.hud.SpellbookHudRenderer.DEFAULT_Y;
+	public int spellbookHudPosOffsetY = SpellbookHudRenderer.DEFAULT_Y;
 
 	/**
 	 * 契灵 - 次要技能瞬移模式
@@ -187,7 +195,7 @@ public class SSCAddonClientConfig implements ConfigData {
 	 * 不在 GUI 中展示，由教程逻辑自动维护。
 	 */
 	@ConfigEntry.Gui.Excluded
-	public java.util.List<String> colorTutorialSeenSaves = new java.util.ArrayList<>();
+	public List<String> colorTutorialSeenSaves = new ArrayList<>();
 
 	/**
 	 * 按形态的「特殊键位」配置（key = 形态 ID 的 path，如 "snow_fox_frost_spirit"）。
@@ -195,9 +203,9 @@ public class SSCAddonClientConfig implements ConfigData {
 	 * 某形态启用后，其主/副技能触发键从「同步 SSC 的 G 键」改为自定义按键。
 	 */
 	@ConfigEntry.Gui.Excluded
-	public java.util.Map<String, FormKeybind> formKeybinds = new java.util.HashMap<>();
+	public Map<String, FormKeybind> formKeybinds = new HashMap<>();
 
-	private transient java.util.Map<String, FormKeybind> migratedFormKeybinds;
+	private transient Map<String, FormKeybind> migratedFormKeybinds;
 
 	@Override
 	public void validatePostLoad() {
@@ -207,11 +215,11 @@ public class SSCAddonClientConfig implements ConfigData {
 	/** 旧版形态键位沿用到新 ID；已有新键位优先，第三方配置原样保留。 */
 	public void migrateFormKeybinds() {
 		if (formKeybinds == null) {
-			formKeybinds = new java.util.HashMap<>();
+			formKeybinds = new HashMap<>();
 		}
-		for (String oldPath : new java.util.ArrayList<>(formKeybinds.keySet())) {
-			String newPath = net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonicalPath(oldPath);
-			if (!java.util.Objects.equals(oldPath, newPath)) {
+		for (String oldPath : new ArrayList<>(formKeybinds.keySet())) {
+			String newPath = FormIdMigration.canonicalPath(oldPath);
+			if (!Objects.equals(oldPath, newPath)) {
 				formKeybinds.putIfAbsent(newPath, formKeybinds.get(oldPath));
 				formKeybinds.remove(oldPath);
 			}
@@ -221,13 +229,13 @@ public class SSCAddonClientConfig implements ConfigData {
 
 	public FormKeybind getFormKeybind(String formPath) {
 		if (migratedFormKeybinds != formKeybinds || formKeybinds == null) migrateFormKeybinds();
-		return formKeybinds.get(net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonicalPath(formPath));
+		return formKeybinds.get(FormIdMigration.canonicalPath(formPath));
 	}
 
 	public FormKeybind getOrCreateFormKeybind(String formPath) {
 		if (migratedFormKeybinds != formKeybinds || formKeybinds == null) migrateFormKeybinds();
 		return formKeybinds.computeIfAbsent(
-				net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.canonicalPath(formPath),
+				FormIdMigration.canonicalPath(formPath),
 				k -> new FormKeybind());
 	}
 

@@ -17,6 +17,7 @@ import net.minecraft.nbt.NbtInt;
 
 import java.util.HashMap;
 import java.util.Map;
+import io.github.apace100.apoli.power.PowerType;
 
 @Environment(EnvType.CLIENT)
 public final class CountdownClient {
@@ -104,7 +105,7 @@ public final class CountdownClient {
             var entity = world.getEntityById(state.entityId());
             if (!(entity instanceof LivingEntity living) || !entity.getUuid().equals(state.key().owner())) continue;
             if (!PowerTypeRegistry.contains(state.key().power())) continue;
-            io.github.apace100.apoli.power.PowerType<?> type = PowerTypeRegistry.get(state.key().power());
+            PowerType<?> type = PowerTypeRegistry.get(state.key().power());
             var power = PowerHolderComponent.KEY.get(living).getPower(type);
             if (!(power instanceof VariableIntPower resource)) continue;
             Prediction prediction = new Prediction(living, resource, state.clock());

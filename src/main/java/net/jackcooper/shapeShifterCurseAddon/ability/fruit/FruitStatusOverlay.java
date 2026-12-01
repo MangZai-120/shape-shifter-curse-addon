@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.ability.fruit;
 
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughPotions;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -55,10 +57,11 @@ public final class FruitStatusOverlay {
         if (!forced && !target.canHaveStatusEffect(effect)) return;
         long now = target.getWorld().getTime();
         if (capture != null && capture.target() == target) {
+            BoughEffectLayers.fromAbility(effect);
             State state = STATES.computeIfAbsent(target, ignored -> new State());
             Slot slot = state.slots.computeIfAbsent(effect.getEffectType(), ignored -> {
                 var value = new Slot();
-                StatusEffectInstance existing = target.getStatusEffect(effect.getEffectType());
+                StatusEffectInstance existing = target.getActiveStatusEffects().get(effect.getEffectType());
                 if (existing != null) value.external = new Stamp(copy(existing), now, 0, false);
                 return value;
             });
@@ -73,7 +76,7 @@ public final class FruitStatusOverlay {
             Slot slot = state == null ? null : state.slots.get(effect.getEffectType());
             if (slot == null) return;
             StatusEffectInstance baseline = forced ? null : aged(slot.external, now);
-            if (baseline == null) baseline = copy(effect); else baseline.upgrade(copy(effect));
+            if (baseline == null) baseline = copy(effect); else merge(target, baseline, copy(effect));
             slot.external = new Stamp(baseline, now, 0, false); state.dirty = true;
         }
     }
@@ -99,9 +102,9 @@ public final class FruitStatusOverlay {
                 StatusEffectInstance remaining = aged(value, now);
                 if (count <= 0 || remaining == null) { iterator.remove(); state.dirty = true; }
                 else if (count != value.layers()) {
-                    if (value.scales()) remaining = new StatusEffectInstance(remaining.getEffectType(),
+                    if (value.scales()) remaining = BoughEffectLayers.fromAbility(new StatusEffectInstance(remaining.getEffectType(),
                             remaining.getDuration(), Math.max(0, remaining.getAmplifier() + count - value.layers()),
-                            remaining.isAmbient(), remaining.shouldShowParticles(), remaining.shouldShowIcon());
+                            remaining.isAmbient(), remaining.shouldShowParticles(), remaining.shouldShowIcon()));
                     entry.setValue(new Stamp(remaining, now, count, value.scales())); state.dirty = true;
                 }
             }
@@ -125,10 +128,10 @@ public final class FruitStatusOverlay {
             for (Stamp stamp : slot.fruit.values()) {
                 StatusEffectInstance effect = aged(stamp, now);
                 if (effect != null) {
-                    if (combined == null) combined = effect; else combined.upgrade(effect);
+                    if (combined == null) combined = effect; else merge(target, combined, effect);
                 }
             }
-            StatusEffectInstance current = target.getStatusEffect(entry.getKey());
+            StatusEffectInstance current = target.getActiveStatusEffects().get(entry.getKey());
             if (!same(current, combined)) {
                 boolean previous = MUTATING.get(); MUTATING.set(true);
                 try {
@@ -140,6 +143,11 @@ public final class FruitStatusOverlay {
         }
         state.dirty = false;
         if (state.slots.isEmpty()) STATES.remove(target);
+    }
+
+    private static void merge(LivingEntity target, StatusEffectInstance current, StatusEffectInstance incoming) {
+        if (BoughPotions.canStore(target, incoming.getEffectType())) BoughEffectLayers.upgrade(current, incoming);
+        else current.upgrade(incoming);
     }
 
     private static boolean same(StatusEffectInstance a, StatusEffectInstance b) {

@@ -13,6 +13,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.minecraft.entity.Entity;
+import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.Vec3d;
+import net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon;
+import org.joml.Vector3f;
 
 /**
  * 食梦魔（Nightmare）「入梦」核心状态机 —— 服务端权威。
@@ -45,7 +56,7 @@ public final class NightmareDreamManager {
 
 	/** 当前生效的入梦阈值：诅咒之月当夜（天黑 + 诅咒之月日）降为 6，否则 10。仅服务端调用。 */
 	public static float currentDreamThreshold(ServerPlayerEntity player) {
-		if (net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon.isInCursedMoon(player.getWorld())) {
+		if (CursedMoon.isInCursedMoon(player.getWorld())) {
 			return (float) BAL.d("threshold_cursed_moon", DREAM_THRESHOLD_CURSED_MOON);
 		}
 		return (float) BAL.d("threshold", DREAM_THRESHOLD);
@@ -74,7 +85,7 @@ public final class NightmareDreamManager {
 
 	/** 该玩家是否为食梦魔形态（服务端）。 */
 	public static boolean isNightmare(ServerPlayerEntity player) {
-		return FormUtils.isForm(player, net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.WILD_CAT_NIGHTMARE);
+		return FormUtils.isForm(player, FormIdentifiers.WILD_CAT_NIGHTMARE);
 	}
 
 	/**
@@ -122,13 +133,13 @@ public final class NightmareDreamManager {
 			SscAddonNetworking.sendWebHighlight(player, target.getId(), fixedTicks, DREAM_OUTLINE_COLOR);
 			sendVeilToTarget(player, target, fixedTicks);
 			// 入梦音效：低沉梦境钟声（全员可闻 null）+ 梦魇低语
-			net.minecraft.server.world.ServerWorld sw = (net.minecraft.server.world.ServerWorld) player.getWorld();
+			ServerWorld sw = (ServerWorld) player.getWorld();
 			AddonSoundRange.play(sw, null, target.getX(), target.getY(), target.getZ(),
-					net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, net.minecraft.sound.SoundCategory.PLAYERS, 1.2f, 0.6f);
+					SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.PLAYERS, 1.2f, 0.6f);
 			AddonSoundRange.play(sw, null, target.getX(), target.getY(), target.getZ(),
-					net.minecraft.sound.SoundEvents.ENTITY_WARDEN_HEARTBEAT, net.minecraft.sound.SoundCategory.PLAYERS, 0.8f, 1.6f);
+					SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 0.8f, 1.6f);
 			// 粒子：紫色梦境迷雾环绕目标
-			sw.spawnParticles(net.minecraft.particle.ParticleTypes.WITCH,
+			sw.spawnParticles(ParticleTypes.WITCH,
 					target.getX(), target.getY() + target.getHeight() * 0.75, target.getZ(), 16, 0.4, 0.4, 0.4, 0.02);
 		}
 	}
@@ -154,7 +165,7 @@ public final class NightmareDreamManager {
 			clearAllFor(player);
 			return;
 		}
-		net.minecraft.server.world.ServerWorld sw = (net.minecraft.server.world.ServerWorld) player.getWorld();
+		ServerWorld sw = (ServerWorld) player.getWorld();
 		long now = sw.getTime();
 		dreams.values().removeIf(until -> until <= now);
 		// 梦境粒子：入梦目标身上偶尔冒粉色尘粒（与描边同色 0xFF6EC7）；目标本人不收包 → 第一人称不可见
@@ -179,16 +190,16 @@ public final class NightmareDreamManager {
 	}
 
 	/** 入梦目标周围的粉色梦境粒子：逐观察者发包（排除目标本人 + 32 格距离剔除）。 */
-	private static void spawnDreamParticles(net.minecraft.server.world.ServerWorld world, LivingEntity target) {
-		net.minecraft.util.math.Vec3d pos = target.getPos();
+	private static void spawnDreamParticles(ServerWorld world, LivingEntity target) {
+		Vec3d pos = target.getPos();
 		// 粉 0xFF6EC7 → (1.0, 0.4314, 0.7804)；偶发 1~2 粒、缓慢上飘
-		net.minecraft.network.packet.s2c.play.ParticleS2CPacket pkt = new net.minecraft.network.packet.s2c.play.ParticleS2CPacket(
-				new net.minecraft.particle.DustParticleEffect(new org.joml.Vector3f(1.0f, 0.4314f, 0.7804f), 1.0f),
+		ParticleS2CPacket pkt = new ParticleS2CPacket(
+				new DustParticleEffect(new Vector3f(1.0f, 0.4314f, 0.7804f), 1.0f),
 				false,
 				pos.x, pos.y + target.getHeight() * 0.6, pos.z,
 				0.35f, 0.4f, 0.35f, 0.01f, 1);
 		UUID targetUuid = target.getUuid();
-		for (net.minecraft.server.network.ServerPlayerEntity viewer : world.getPlayers()) {
+		for (ServerPlayerEntity viewer : world.getPlayers()) {
 			if (viewer.getUuid().equals(targetUuid)) continue; // 目标本人不可见（第一人称不冒粒子挡视线）
 			if (viewer.squaredDistanceTo(target) > 32 * 32) continue;
 			viewer.networkHandler.sendPacket(pkt);
@@ -203,7 +214,7 @@ public final class NightmareDreamManager {
 		if (dreams != null && player.getServer() != null) {
 			for (UUID tid : dreams.keySet()) {
 				if (player.getUuid().equals(tid)) continue;
-				net.minecraft.server.network.ServerPlayerEntity target =
+				ServerPlayerEntity target =
 						player.getServer().getPlayerManager().getPlayer(tid);
 				if (target != null) {
 					SscAddonNetworking.sendDreamVeil(target, 0, player.getUuid());
@@ -276,9 +287,9 @@ public final class NightmareDreamManager {
 		for (Map.Entry<UUID, Long> e : dreams.entrySet()) {
 			if (e.getValue() <= now) continue;
 			if (nightmare.getServer() == null) continue;
-			net.minecraft.entity.Entity ent = null;
-			for (net.minecraft.server.world.ServerWorld w : nightmare.getServer().getWorlds()) {
-				net.minecraft.entity.Entity found = w.getEntity(e.getKey());
+			Entity ent = null;
+			for (ServerWorld w : nightmare.getServer().getWorlds()) {
+				Entity found = w.getEntity(e.getKey());
 				if (found != null) { ent = found; break; }
 			}
 			if (ent instanceof LivingEntity le && le.isAlive() && !DomainManager.blocksTargeting(nightmare, le)) out.add(le);
@@ -298,7 +309,7 @@ public final class NightmareDreamManager {
 	}
 
 	/** 强制唤醒目标：从<b>所有</b>食梦魔的入梦表中移除该目标，并熄灭其客户端晕影/入梦镜像（恐惧结束用）。 */
-	public static void forceWakeAll(UUID targetUuid, long now, net.minecraft.server.world.ServerWorld contextWorld) {
+	public static void forceWakeAll(UUID targetUuid, long now, ServerWorld contextWorld) {
 		List<UUID> wokeBy = new ArrayList<>();
 		for (Map.Entry<UUID, Map<UUID, Long>> e : DREAMING.entrySet()) {
 			if (e.getValue().remove(targetUuid) != null) wokeBy.add(e.getKey());
@@ -314,7 +325,7 @@ public final class NightmareDreamManager {
 			// 向每个曾入梦它的食梦魔发描边熄灭包（真实 entityId + duration=0）：服务端已强制出梦，
 			// 但描边客户端表只认到期时间——不发包食梦魔视角粉边会残留最多 20s，
 			// 看起来像「入梦没被强制退出」（多梦魔各自熄灭自己那条）。
-			net.minecraft.entity.Entity targetEntity = contextWorld.getEntity(targetUuid);
+			Entity targetEntity = contextWorld.getEntity(targetUuid);
 			if (targetEntity != null) {
 				int targetEntityId = targetEntity.getId();
 				for (UUID nightmareUuid : wokeBy) {

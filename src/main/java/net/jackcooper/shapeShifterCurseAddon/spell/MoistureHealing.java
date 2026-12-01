@@ -9,6 +9,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.*;
 import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
 
 /** 一次施法拥有一份湿润催化账本；只在实际治疗结算时工作，不增加常驻tick或网络轮询。 */
 public final class MoistureHealing {
@@ -21,7 +22,7 @@ public final class MoistureHealing {
     private int depth;
     private boolean paidBase,unavailable;
     public int spent;
-    private java.util.function.IntConsumer payment=amount->{};
+    private IntConsumer payment=amount->{};
     private record Pending(LivingEntity target,double amount,DoubleConsumer apply) {}
 
     private MoistureHealing(ServerPlayerEntity caster) {
@@ -31,7 +32,7 @@ public final class MoistureHealing {
     public static MoistureHealing create(ServerPlayerEntity caster) {
         return FormUtils.isForm(caster,FormIdentifiers.AXOLOTL_SP)?new MoistureHealing(caster):null;
     }
-    public void onPayment(java.util.function.IntConsumer listener) {payment=listener;}
+    public void onPayment(IntConsumer listener) {payment=listener;}
     public void begin() {depth++;}
     public void end() {
         if(depth<=0)throw new IllegalStateException("湿润催化批次未开始");

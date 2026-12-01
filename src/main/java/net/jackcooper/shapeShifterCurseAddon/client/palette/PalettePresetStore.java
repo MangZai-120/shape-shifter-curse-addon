@@ -21,6 +21,8 @@ import java.util.Locale;
 import net.minecraft.util.WorldSavePath;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.function.Supplier;
+import net.minecraft.client.network.ServerAddress;
 
 /**
  * 客户端配色预设存储。
@@ -67,16 +69,16 @@ public final class PalettePresetStore {
     private String activeScopeKey = "global"; // 实际生效的 scope（globalSync=true 时强制 global）
     private boolean pendingChanges;
     private final Path directory;
-    private final java.util.function.Supplier<String> scopeDetector;
-    private final java.util.function.Supplier<String> legacyScopeDetector;
+    private final Supplier<String> scopeDetector;
+    private final Supplier<String> legacyScopeDetector;
 
     private PalettePresetStore() {
         this(FabricLoader.getInstance().getConfigDir().resolve(DIR), PalettePresetStore::detectCurrentScopeKey,
                 PalettePresetStore::detectLegacyScopeKey);
     }
 
-    PalettePresetStore(Path directory, java.util.function.Supplier<String> scopeDetector,
-                       java.util.function.Supplier<String> legacyScopeDetector) {
+    PalettePresetStore(Path directory, Supplier<String> scopeDetector,
+                       Supplier<String> legacyScopeDetector) {
         this.directory = directory;
         this.scopeDetector = scopeDetector;
         this.legacyScopeDetector = legacyScopeDetector;
@@ -143,7 +145,7 @@ public final class PalettePresetStore {
         data.globalSync = globalSync; // 仅 global.json 中会被回读
         data.scope = activeScopeKey;
         // 浅拷贝：避免 GSON 序列化期间 UI 回调变动 list 结构导致 ConcurrentModification
-        data.slots = new java.util.ArrayList<>(slots);
+        data.slots = new ArrayList<>(slots);
         boolean saved = writeAtomically(file, GSON.toJson(data));
         if (saved) pendingChanges = false;
         return saved;
@@ -160,7 +162,7 @@ public final class PalettePresetStore {
         Path file = directory.resolve("palette_presets_export.json");
         PersistedData data = new PersistedData();
         data.globalSync = globalSync;
-        data.slots = new java.util.ArrayList<>(slots);
+        data.slots = new ArrayList<>(slots);
         return writeAtomically(file, GSON.toJson(data)) ? file.toAbsolutePath() : null;
     }
 
@@ -213,7 +215,7 @@ public final class PalettePresetStore {
         MinecraftClient mc = MinecraftClient.getInstance();
         ServerInfo si = mc.getCurrentServerEntry();
         if (si != null && si.address != null && !si.address.isEmpty()) {
-            var address = net.minecraft.client.network.ServerAddress.parse(si.address.trim());
+            var address = ServerAddress.parse(si.address.trim());
             return scopeKey("server", address.getAddress().toLowerCase(Locale.ROOT) + ":" + address.getPort());
         }
         if (mc.isInSingleplayer() && mc.getServer() != null) {

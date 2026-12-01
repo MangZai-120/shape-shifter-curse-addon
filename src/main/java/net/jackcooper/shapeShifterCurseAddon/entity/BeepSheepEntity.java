@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
@@ -20,6 +22,14 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.effect.SheepFormAiController;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.mob.WardenEntity;
 
 /**
  * 月尘魔法·咩弹（召唤系「羊了个羊 Beep Sheep」，jackcooper，2026-09-29 用户定稿）。
@@ -46,9 +56,9 @@ public class BeepSheepEntity extends ThrownItemEntity {
 	/** 魔法等级（1-5）。 */
 	private int spellLevel = 1;
 	/** 书内施法编号（solo 为 null；流派命中返还用）。 */
-	private java.util.UUID refundCastId;
+	private UUID refundCastId;
 
-	public void setRefundCastId(java.util.UUID castId) {
+	public void setRefundCastId(UUID castId) {
 		refundCastId = castId;
 	}
 
@@ -105,21 +115,21 @@ public class BeepSheepEntity extends ThrownItemEntity {
 			return;
 		}
 		// 施加变羊：amplifier = 等级-1（L1=0 … L5=4，供 lang/扩展显示）
-		boolean hadHarmfulEffect = net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.hasHarmfulEffect(livingTarget);
-		boolean applied = livingTarget.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-				SscAddon.SHEEP_FORM, sheepDuration, spellLevel - 1, false, true, true), this.getOwner());
-        if (net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.acceptedStatus(
+		boolean hadHarmfulEffect = FormCastingStyle.hasHarmfulEffect(livingTarget);
+		boolean applied = livingTarget.addStatusEffect(fromAbility(new StatusEffectInstance(
+				SscAddon.SHEEP_FORM, sheepDuration, spellLevel - 1, false, true, true)), this.getOwner());
+        if (SpellAnomalyHits.acceptedStatus(
                 livingTarget,SscAddon.SHEEP_FORM,sheepDuration,spellLevel-1,applied))
-            net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(this,livingTarget);
+            SpellAnomalyHits.hit(this,livingTarget);
 		if (applied) {
 			// 登记「受惊逃离源」（2026-09-29 用户定稿：变羊 NPC 的羊 AI 默认受惊远离施法者）
-			net.jackcooper.shapeShifterCurseAddon.effect.SheepFormAiController.setFleeFrom(
+			SheepFormAiController.setFleeFrom(
 					livingTarget.getUuid(), this.getOwner() != null ? this.getOwner().getUuid() : null);
 		}
 		if (applied && this.getOwner() instanceof ServerPlayerEntity caster) {
-			net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink.directHit(this,livingTarget);
-			net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle.onSpellHit(caster, livingTarget,
-					net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.SUMMON, refundCastId, hadHarmfulEffect);
+			SpiderSpellLink.directHit(this,livingTarget);
+			FormCastingStyle.onSpellHit(caster, livingTarget,
+					FormationElement.SUMMON, refundCastId, hadHarmfulEffect);
 		}
 		// 变身演出：咩！+ 羊毛爆散
 		AddonSoundRange.play(this.getWorld(), null, target.getX(), target.getY(), target.getZ(),
@@ -154,7 +164,7 @@ public class BeepSheepEntity extends ThrownItemEntity {
 	 *  最大生命值 > 50 点。体型门已移除（mod NPC 身高普遍 >2.0 被误挡，村民/低血 NPC 现在可变羊）。 */
 	public static boolean isImmuneTarget(LivingEntity target) {
 		if (target instanceof WitherEntity
-				|| target instanceof net.minecraft.entity.mob.WardenEntity) {
+				|| target instanceof WardenEntity) {
 			return true;
 		}
 		return target.getMaxHealth() > MAX_TARGET_HEALTH;

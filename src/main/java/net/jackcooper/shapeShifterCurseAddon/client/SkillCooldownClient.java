@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSync;
 import net.minecraft.client.MinecraftClient;
 import java.util.*;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownPacket;
 
 public final class SkillCooldownClient {
     public record State(int phase, int remaining, int total, long anchor) {
@@ -19,14 +21,14 @@ public final class SkillCooldownClient {
         AbilityVisualLifecycle.ensureWorld(client.world);
         // A missing managed skill in a full owner snapshot is ready. Before the first snapshot, use local data.
         return states == null ? null : states.getOrDefault(
-                net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.domain(skill), managedCooldown ? READY : null);
+                SkillCastManager.domain(skill), managedCooldown ? READY : null);
     }
     static void clear() { states = null; }
     public static long now() { return MinecraftClient.getInstance().world == null ? 0 : MinecraftClient.getInstance().world.getTime(); }
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(SkillCooldownSync.ID, (client, handler, buf, response) -> {
             Map<String, State> received = new HashMap<>();
-            for (var view : net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownPacket.read(buf)) {
+            for (var view : SkillCooldownPacket.read(buf)) {
                 received.put(view.skill(), new State(view.phase(), view.remaining(), view.total(), 0));
             }
             boolean scoped = buf.isReadable();

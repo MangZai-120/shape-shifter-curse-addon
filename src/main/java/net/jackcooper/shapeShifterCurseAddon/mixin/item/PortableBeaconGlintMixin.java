@@ -5,6 +5,7 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem;
 
 @Mixin(ItemStack.class)
 public abstract class PortableBeaconGlintMixin {
@@ -12,6 +13,6 @@ public abstract class PortableBeaconGlintMixin {
     private boolean ssca$activeBeaconGlint(boolean original) {
         ItemStack stack = (ItemStack) (Object) this;
         return original || AllaySPPortableBeacon.isActiveStack(stack)
-                || net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem.isMarkedActiveTotem(stack);
+                || AllaySPTotem.isMarkedActiveTotem(stack);
     }
 }

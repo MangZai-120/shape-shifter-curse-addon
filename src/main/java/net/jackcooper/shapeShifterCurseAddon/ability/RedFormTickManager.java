@@ -26,6 +26,10 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 
 import java.util.HashSet;
 import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /**
  * 红使魔 / SP 形态周期逻辑管理器（jackcooper）。
@@ -50,10 +54,10 @@ public final class RedFormTickManager {
 	private static final BalanceReader BAL = new BalanceReader("abilities.red_form");
 
 	public static void init() {
-		net.onixary.shapeShifterCurseFabric.event.SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
+		SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
 			if (!player.getWorld().isClient && previous != null && current != null
-					&& previous.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_RED)
-					&& !current.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_RED)) {
+					&& previous.getFormID().equals(FormIdentifiers.FAMILIAR_FOX_RED)
+					&& !current.getFormID().equals(FormIdentifiers.FAMILIAR_FOX_RED)) {
 				player.getCommandTags().removeIf(tag -> tag.startsWith("ssc_addon_red_expire:"));
 			}
 		});
@@ -74,13 +78,13 @@ public final class RedFormTickManager {
 
 		// 药水袋逻辑标记
 		IForm currentForm = FormUtils.getCurrentForm(player);
-		boolean isRedForm = currentForm != null && currentForm.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_RED);
+		boolean isRedForm = currentForm != null && currentForm.getFormID().equals(FormIdentifiers.FAMILIAR_FOX_RED);
 
 		// SP 形态 + 诅咒之月变身红使魔（5%）
-		if (currentForm != null && currentForm.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_SP) && isCursedMoon && !player.getCommandTags().contains("ssc_addon_red_attempted")) {
+		if (currentForm != null && currentForm.getFormID().equals(FormIdentifiers.FAMILIAR_FOX_SP) && isCursedMoon && !player.getCommandTags().contains("ssc_addon_red_attempted")) {
 			player.addCommandTag("ssc_addon_red_attempted");
 			if (player.getRandom().nextFloat() < BAL.d("transform_chance", 0.05)) {
-				Identifier redFormId = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_RED;
+				Identifier redFormId = FormIdentifiers.FAMILIAR_FOX_RED;
 				IForm redForm = RegPlayerForms.getPlayerForm(redFormId);
 				if (redForm != null) {
 					TransformManager.immediatelyTransform(player, redForm);
@@ -96,7 +100,7 @@ public final class RedFormTickManager {
 			}
 		}
 
-		boolean isAllaySp = currentForm != null && currentForm.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.ALLAY_SP);
+		boolean isAllaySp = currentForm != null && currentForm.getFormID().equals(FormIdentifiers.ALLAY_SP);
 		if (isAllaySp) {
 			placeFormItemSafe(player, 0, SscAddon.ALLAY_HEAL_WAND);
 			placeFormItemSafe(player, 1, SscAddon.ALLAY_JUKEBOX);
@@ -125,9 +129,9 @@ public final class RedFormTickManager {
 
 		for (String tag : player.getCommandTags()) {
 			if (tag.startsWith("ssc_addon_red_expire:")) {
-				var formState = net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent.PLAYER_FORM.get(player);
+				var formState = RegPlayerFormComponent.PLAYER_FORM.get(player);
 				boolean pendingRed = formState.transformTargetForm != null
-						&& formState.transformTargetForm.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_RED);
+						&& formState.transformTargetForm.getFormID().equals(FormIdentifiers.FAMILIAR_FOX_RED);
 				if (!isRedForm) {
 					if (!pendingRed) tagsToRemove.add(tag);
 					continue;
@@ -151,7 +155,7 @@ public final class RedFormTickManager {
 		}
 
 		if (shouldRevert) {
-			Identifier spFormId = net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FAMILIAR_FOX_SP;
+			Identifier spFormId = FormIdentifiers.FAMILIAR_FOX_SP;
 			IForm spForm = RegPlayerForms.getPlayerForm(spFormId);
 			if (spForm != null) {
 				// 用 immediatelyTransform 避免动画
@@ -159,8 +163,8 @@ public final class RedFormTickManager {
 
 				// 白色粒子大量覆盖玩家（owner 打标：仅本人第一人称避让，变身演出他人视角原样）
 				if (player.getWorld() instanceof ServerWorld serverWorld) {
-					net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(serverWorld, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(), 100, 0.5, 1.0, 0.5, 0.1, 512);
-					net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.forced(serverWorld, player, ParticleTypes.POOF, player.getX(), player.getY() + 1.0, player.getZ(), 50, 0.5, 1.0, 0.5, 0.1, 512);
+					DecorationParticles.forced(serverWorld, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(), 100, 0.5, 1.0, 0.5, 0.1, 512);
+					DecorationParticles.forced(serverWorld, player, ParticleTypes.POOF, player.getX(), player.getY() + 1.0, player.getZ(), 50, 0.5, 1.0, 0.5, 0.1, 512);
 				}
 
 				player.removeStatusEffect(StatusEffects.SLOWNESS);

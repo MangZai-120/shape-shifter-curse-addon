@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Optional;
+import net.jackcooper.shapeShifterCurseAddon.client.FearShaderPatch;
 
 /**
  * 食梦魔「恐惧」光影兼容补丁 —— 仅 SSCA 内实现，磁盘光影文件分毫不动。
@@ -34,7 +35,7 @@ public class IrisShaderPackMixin {
 		Optional<String> src = cir.getReturnValue();
 		if (src == null || src.isEmpty()) return;
 		String original = src.get();
-		String patched = net.jackcooper.shapeShifterCurseAddon.client.FearShaderPatch.patch(original);
+		String patched = FearShaderPatch.patch(original);
 		if (patched != original) {
 			cir.setReturnValue(Optional.of(patched));
 		}

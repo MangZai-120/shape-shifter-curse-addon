@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.model;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.minecraft.util.Identifier;
 import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.core.animation.AnimationState;
 
 public final class OrcafisModel extends GeoModel<OrcafisEntity> {
     private static final Identifier GEO = new Identifier("ssc_addon", "geo/orcafis.geo.json");
@@ -21,7 +22,7 @@ public final class OrcafisModel extends GeoModel<OrcafisEntity> {
     @Override public Identifier getAnimationResource(OrcafisEntity entity) { return MOTION; }
 
     @Override public void setCustomAnimations(OrcafisEntity entity, long id,
-            software.bernie.geckolib.core.animation.AnimationState<OrcafisEntity> state) {
+            AnimationState<OrcafisEntity> state) {
         super.setCustomAnimations(entity,id,state);
         // These two unanimated helper bones are common to the render and collision rigs.
         var neck = getAnimationProcessor().getBone("shore_neck_aim");

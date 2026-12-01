@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
@@ -42,11 +41,7 @@ public final class AxolotlSpPerks {
     }
 
     public static boolean hasWaterMagicEfficiency(PlayerEntity player) {
-        if (player == null || !isSp(FormUtils.getPlayerForm(player)) || !PowerTypeRegistry.contains(WATER_MAGIC_ATTACK)) return false;
-        var type = PowerTypeRegistry.get(WATER_MAGIC_ATTACK);
-        var holder = PowerHolderComponent.KEY.get(player);
-        var power = holder.getPower(type);
-        return power != null && power.isActive();
+        return player != null && isSp(FormUtils.getPlayerForm(player)) && PowerUtils.isActive(player, WATER_MAGIC_ATTACK);
     }
 
     /** Charge air is integral: round the cumulative 60% bill up once, never each pulse. */

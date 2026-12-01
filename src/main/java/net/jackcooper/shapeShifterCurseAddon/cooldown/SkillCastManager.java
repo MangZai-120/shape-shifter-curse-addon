@@ -9,6 +9,16 @@ import net.minecraft.world.PersistentState;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 
 /**
  * 形态技能统一施放与冷却权威服务（计划书 §4.2 拟议接口的落地实现）。
@@ -104,7 +114,7 @@ public class SkillCastManager extends PersistentState {
     // ===== 存储 =====
     private final Map<UUID, Map<String, CooldownState>> cooldowns = new ConcurrentHashMap<>();
     private final Map<String, Cast> activeCasts = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> snapshotRevisions = new java.util.HashMap<>();
+    private final Map<UUID, Long> snapshotRevisions = new HashMap<>();
     private long nextSnapshotRevision;
 
     long snapshotRevision(UUID player) {
@@ -121,7 +131,7 @@ public class SkillCastManager extends PersistentState {
     private static long castIdSeq = 0;
     private long lastWorldTick;
     private boolean needsClockRestore;
-    private final java.util.Set<UUID> offline = new java.util.HashSet<>();
+    private final Set<UUID> offline = new HashSet<>();
 
     /** 获取服务端实例（overworld PersistentState 挂载；每个逻辑服一份）。 */
     public static SkillCastManager get(ServerWorld world) {
@@ -193,9 +203,9 @@ public class SkillCastManager extends PersistentState {
      * 冷却未完 / 已在施放中 → 返回 -1（rejected）。
      */
     public long begin(ServerPlayerEntity player, String skillId, ResolvedConfig config) {
-        if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return -1;
-        if(net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.wind(player)
-                &&!net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.onSkillAction(player))return -1;
+        if (AbilityUseGuard.blocked(player)) return -1;
+        if(OcelotSpellLink.wind(player)
+                &&!SpellChannelManager.onSkillAction(player))return -1;
         long now = now(player);
         restoreOnlineClock(player, skillId, now);
         return begin(player.getUuid(), skillId, config, now);
@@ -336,8 +346,8 @@ public class SkillCastManager extends PersistentState {
         markSkillsChanged(player);
     }
 
-    public java.util.List<Cast> activeCasts() {
-        return java.util.List.copyOf(activeCasts.values());
+    public List<Cast> activeCasts() {
+        return List.copyOf(activeCasts.values());
     }
 
     /** 二次操作（关环/引爆/断丝等）：不新建施放，返回进行中 cast 供控制（§4.1）。 */
@@ -383,23 +393,23 @@ public class SkillCastManager extends PersistentState {
 
     public record View(String skill, int phase, int remaining, int total) {}
 
-    public java.util.List<View> snapshot(UUID player, long now) {
+    public List<View> snapshot(UUID player, long now) {
         var skills = cooldowns.get(player);
-        if (skills == null) return java.util.List.of();
-        java.util.List<View> result = new java.util.ArrayList<>(skills.size());
+        if (skills == null) return List.of();
+        List<View> result = new ArrayList<>(skills.size());
         String prefix = activeCasts.isEmpty() ? null : player + "\u0000";
         skills.forEach((skill, cd) -> {
             Cast cast = prefix == null ? null : activeCasts.get(prefix + skill);
             result.add(new View(skill, cast == null ? PHASE_IDLE : cast.phase,
                     cd.remaining(now), cd.totalTicks));
         });
-        result.sort(java.util.Comparator.comparing(View::skill));
+        result.sort(Comparator.comparing(View::skill));
         return result;
     }
 
     /** 是否允许开始新施放（门禁统一入口）。 */
     public boolean canBegin(ServerPlayerEntity player, String skillId) {
-        if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return false;
+        if (AbilityUseGuard.blocked(player)) return false;
         long now = now(player);
         restoreOnlineClock(player, skillId, now);
         CooldownState cd = cooldown(player.getUuid(), skillId);
@@ -421,7 +431,7 @@ public class SkillCastManager extends PersistentState {
      *  - on_cast 已起算 / on_release 已结算的：冷却已在 cooldowns 表，持久化自然保留；
      *  - on_end 尚未起算的效果（断线即视为效果结束）：立即按 cooldown 结算正常 CD；
      *  - CHARGING 蓄力中未释放的：视为失败，按 fail_cooldown 结算（fail=0 免费）。 */
-    public void onPlayerRemoved(UUID player, long now, java.util.function.Function<UUID, net.minecraft.server.network.ServerPlayerEntity> playerLookup) {
+    public void onPlayerRemoved(UUID player, long now, Function<UUID, ServerPlayerEntity> playerLookup) {
         for (Cast cast : activeCasts()) {
             if (cast.playerId.equals(player) && !persistentEffect(cast)) interrupt(cast.castId, now);
         }

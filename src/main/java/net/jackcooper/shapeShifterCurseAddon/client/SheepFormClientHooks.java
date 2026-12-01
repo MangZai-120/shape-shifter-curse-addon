@@ -14,6 +14,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import com.google.gson.JsonParser;
 
 /**
  * 变羊渲染的客户端主体（羊了个羊，jackcooper，2026-09-29 成年羊 geo 双层模型定稿）。
@@ -65,7 +66,7 @@ public final class SheepFormClientHooks {
 		json.addProperty("model", geo.toString());
 		json.addProperty("texture", texture.toString());
 		// 隐藏玩家原模型全部部件（geo 形态渲染在玩家模型坐标系内，原皮必须全隐）
-		json.add("hidden", com.google.gson.JsonParser.parseString(
+		json.add("hidden", JsonParser.parseString(
 				"[\"leftArm\",\"rightArm\",\"leftLeg\",\"rightLeg\",\"leftSleeve\",\"rightSleeve\","
 						+ "\"rightPants\",\"leftPants\",\"body\",\"jacket\",\"head\",\"hat\"]").getAsJsonArray());
 		return new FormRenderer(json);

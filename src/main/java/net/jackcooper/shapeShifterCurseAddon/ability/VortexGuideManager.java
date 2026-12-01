@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -16,6 +18,8 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 
 /**
  * 进化美西螈「涡流引导」次技能（sp_secondary）—— 服务端引导状态机。
@@ -50,9 +54,9 @@ public final class VortexGuideManager {
 		if (!FormUtils.isUpgradeAxolotl(player)) return;
 		// 节点门控：未解锁「涡流引导」不触发
 		if (!EvolutionTalents.isActive(player, AxolotlTree.NODE_VORTEX_GUIDE)) return;
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return; // CD 中
+		if (!SkillCooldowns.begin(player, SKILL_ID)) return; // CD 中
 
-		CHANNELING.put(player.getUuid(), new ChannelState(net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID)));
+		CHANNELING.put(player.getUuid(), new ChannelState(SkillCooldowns.currentCastId(player, SKILL_ID)));
 		ServerWorld sw = (ServerWorld) player.getWorld();
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.PLAYERS, 0.7f, 1.4f);
@@ -75,7 +79,7 @@ public final class VortexGuideManager {
 		int healInterval = BAL.i("heal_interval", HEAL_INTERVAL);
 
 		// 引导期间减速约 50%（缓慢 III，短时长滚动续期，引导结束即消散）
-		player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 8, 2, false, false, false));
+		player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 8, 2, false, false, false)));
 
 		// 周期回血（共 6 心）
 		if (tick % healInterval == 0) {
@@ -87,10 +91,10 @@ public final class VortexGuideManager {
 		// 环绕水/心形引导粒子
 		double ang = tick * 0.4;
 		double r = 0.8;
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.FALLING_WATER,
+		DecorationParticles.spawn(sw, player, ParticleTypes.FALLING_WATER,
 				player.getX() + Math.cos(ang) * r, player.getY() + 1.0, player.getZ() + Math.sin(ang) * r,
 				2, 0.05, 0.2, 0.05, 0.0);
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.HEART,
+		DecorationParticles.spawn(sw, player, ParticleTypes.HEART,
 				player.getX(), player.getY() + 1.4, player.getZ(), 1, 0.3, 0.3, 0.3, 0.0);
 
 		if (tick >= channelTicks) {
@@ -103,12 +107,12 @@ public final class VortexGuideManager {
 		ChannelState state = CHANNELING.remove(player.getUuid());
         if (state == null) return;
 		player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, BAL.i("absorption_duration", ABSORPTION_DURATION), 0, false, false, true));
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, state.castId);
+		SkillCooldowns.completed(player, SKILL_ID, state.castId);
 		ServerWorld sw = (ServerWorld) player.getWorld();
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 0.7f, 1.6f);
 		// owner 打标：仅本人第一人称避让
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.SPLASH, player.getX(), player.getY() + 1.0, player.getZ(),
+		DecorationParticles.spawn(sw, player, ParticleTypes.SPLASH, player.getX(), player.getY() + 1.0, player.getZ(),
 				40, 0.6, 0.6, 0.6, 0.5);
 	}
 
@@ -116,7 +120,7 @@ public final class VortexGuideManager {
 	public static void cancel(ServerPlayerEntity player) {
 		ChannelState state = CHANNELING.remove(player.getUuid());
         if (state == null) return;
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, state.castId);
+		SkillCooldowns.cancelled(player, SKILL_ID, state.castId);
 	}
 
 	public static void onPlayerDisconnect(UUID uuid) {

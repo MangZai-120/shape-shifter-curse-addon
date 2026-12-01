@@ -19,16 +19,22 @@ import net.minecraft.screen.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import java.util.List;
+import java.util.ArrayList;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan;
+import net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem;
+import net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes;
+import net.minecraft.item.Items;
 
 public final class SSCA_EMIPlugin implements EmiPlugin {
-    public static final EmiRecipeCategory SPECIAL_CRAFTING = new EmiRecipeCategory(new Identifier("ssc_addon", "special_crafting"), EmiStack.of(net.minecraft.item.Items.CRAFTING_TABLE));
+    public static final EmiRecipeCategory SPECIAL_CRAFTING = new EmiRecipeCategory(new Identifier("ssc_addon", "special_crafting"), EmiStack.of(Items.CRAFTING_TABLE));
     public static final EmiRecipeCategory PROCESSING = new EmiRecipeCategory(new Identifier("ssc_addon", "processing"), EmiStack.of(RegAddonBlocks.ENERGY_BOTTLER));
     @Override public void register(EmiRegistry registry) {
-        registry.setDefaultComparison(net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes.FILLED,
-            Comparison.compareData(s -> net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes.subtypeData(s.getItemStack())));
-        for (var stack : net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes.viewerStacks()) registry.addEmiStack(EmiStack.of(stack));
+        registry.setDefaultComparison(PotionTestTubes.FILLED,
+            Comparison.compareData(s -> PotionTestTubes.subtypeData(s.getItemStack())));
+        for (var stack : PotionTestTubes.viewerStacks()) registry.addEmiStack(EmiStack.of(stack));
         registry.addCategory(SPECIAL_CRAFTING);
-        registry.addWorkstation(SPECIAL_CRAFTING, EmiStack.of(net.minecraft.item.Items.CRAFTING_TABLE));
+        registry.addWorkstation(SPECIAL_CRAFTING, EmiStack.of(Items.CRAFTING_TABLE));
         registry.addCategory(PROCESSING);
         registry.addWorkstation(PROCESSING, EmiStack.of(RegAddonBlocks.ENERGY_BOTTLER));
         for (var recipe : SscViewerRecipes.crafting(registry.getRecipeManager())) registry.addRecipe(new CraftingRecipe(recipe));
@@ -41,8 +47,8 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         registry.addRecipeHandler(ScreenHandlerType.CRAFTING, new CraftingHandler<>(false));
         // EMI 1.1 uses the null type key for vanilla's player menu (verified against the bundled API).
         registry.addRecipeHandler(null, new CraftingHandler<PlayerScreenHandler>(true));
-        registry.setDefaultComparison(net.jackcooper.shapeShifterCurseAddon.SscAddon.PORTABLE_MOISTURIZER,
-            Comparison.compareData(s -> net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem.getLevel(s.getItemStack())));
+        registry.setDefaultComparison(SscAddon.PORTABLE_MOISTURIZER,
+            Comparison.compareData(s -> PortableMoisturizerItem.getLevel(s.getItemStack())));
         for (var stack : SscViewerRecipes.upgradedMoisturizers()) registry.addEmiStack(EmiStack.of(stack));
         registry.addExclusionArea(SlottedFormationScreen.class, (screen, consumer) -> consumer.accept(new Bounds(0, 0, screen.width, screen.height)));
     }
@@ -56,8 +62,8 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
             // Compare only the level for upgrades, retaining arbitrary charge/name/custom NBT.
             for (var ingredient : input) for (var stack : ingredient.getEmiStacks()) {
                 var item = stack.getItemStack();
-                if (item.isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.PORTABLE_MOISTURIZER))
-                    stack.comparison(Comparison.compareData(s -> net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem.getLevel(s.getItemStack())));
+                if (item.isOf(SscAddon.PORTABLE_MOISTURIZER))
+                    stack.comparison(Comparison.compareData(s -> PortableMoisturizerItem.getLevel(s.getItemStack())));
             }
         }
         private static EmiIngredient ingredient(List<ItemStack> alternatives) {
@@ -90,7 +96,7 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         @Override public EmiPlayerInventory getInventory(HandledScreen<T> screen) {
             // Include the existing grid just as the shared planner does.
             int size = playerMenu ? 4 : 9;
-            var stacks = new java.util.ArrayList<EmiStack>();
+            var stacks = new ArrayList<EmiStack>();
             for (int i = 1; i <= size; i++) stacks.add(EmiStack.of(screen.getScreenHandler().getSlot(i).getStack()));
             var player = MinecraftClient.getInstance().player;
             if (player != null) for (int i = 0; i < 36; i++) stacks.add(EmiStack.of(player.getInventory().getStack(i)));
@@ -101,11 +107,11 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         }
         @Override public boolean canCraft(EmiRecipe recipe, EmiCraftContext<T> context) {
             return recipe instanceof CraftingRecipe crafting && SscGridClickTransfer.transfer(MinecraftClient.getInstance(), crafting.recipe(), true)
-                == net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan.Outcome.SUCCESS;
+                == SscTransferPlan.Outcome.SUCCESS;
         }
         @Override public boolean craft(EmiRecipe recipe, EmiCraftContext<T> context) {
             return recipe instanceof CraftingRecipe crafting && SscGridClickTransfer.transfer(MinecraftClient.getInstance(), crafting.recipe(), false)
-                == net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan.Outcome.SUCCESS;
+                == SscTransferPlan.Outcome.SUCCESS;
         }
     }
 

@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer;
 
 /**
  * 食梦魔「入梦」透视屏蔽（客户端）：入梦者本地的 entity_glow 透视 power 不再对把它打入梦的
@@ -31,12 +33,12 @@ public class EntityGlowPowerMixin {
 		if (entityToCheck == null) return;
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client == null || client.world == null) return;
-		if (net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer.blocksTargetingClient(entityToCheck)) {
+		if (DomainRenderer.blocksTargetingClient(entityToCheck)) {
 			cir.setReturnValue(false);
 			return;
 		}
 		// 被观察实体 = 把本地玩家（入梦者）打入梦的食梦魔 → 入梦者的透视对它不描边
-		if (net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager
+		if (NightmareDreamManager
 				.clientIsDreamingMe(entityToCheck.getUuid(), client.world.getTime())) {
 			cir.setReturnValue(false);
 		}

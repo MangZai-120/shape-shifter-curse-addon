@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.sound.SoundRangeRules;
+
 /**
  * 爆裂魔法（explosion）数值规则（jackcooper，2026-09-22 用户定稿）：
  * 烈焰系红色单级法术——128 格瞄准、35 秒禁动读条、300 蓝 / 3 分钟 CD（同领域规格）。
@@ -18,6 +21,8 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
  * 128-328 格线性递减至 0。</p>
  */
 public final class ExplosionRules {
+	private static final BalanceReader BALANCE = new BalanceReader("systems.explosion");
+
 	private ExplosionRules() {}
 
 	// ---- 施法规格（与 explosion.json 保持一致，平衡测试强制校验） ----
@@ -44,56 +49,22 @@ public final class ExplosionRules {
 	/** 42-50 格点燃时长（t）。默认值；运行时从 balance 快照读取。 */
 	public static final int FIRE_TICKS_FAR = 100;
 
-	// 平衡迁移（systems.explosion）：双端从 balance 快照读取，物理客户端优先 clientSnapshot 镜像
-	// （客户端特效/警示圈与服务端结算同源）；服务端/快照未就绪回退默认常量。
-	// 测试环境（纯 JavaExec）无 Fabric loader → 走服务端分支且快照为 null → 回退默认，与原行为一致。
-	private static double balE(String param, double def) {
-		boolean physicalClient = false;
-		try {
-			physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread();
-		} catch (Throwable ignored) {
-			// 无 Fabric 环境 → 按非客户端处理
-		}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return cs.getDouble("systems.explosion", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : s.getDouble("systems.explosion", param);
-	}
-
-	/** int 参数读取（快照中为 long）。 */
-	private static int balEInt(String param, int def) {
-		boolean physicalClient = false;
-		try {
-			physicalClient = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isClientThread();
-		} catch (Throwable ignored) {
-			// 无 Fabric 环境 → 按非客户端处理
-		}
-		if (physicalClient) {
-			var cs = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (cs != null) return (int) cs.getInt("systems.explosion", param);
-		}
-		var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.currentSnapshot();
-		return s == null ? def : (int) s.getInt("systems.explosion", param);
-	}
-
 	/** 当前生效的核心杀伤半径（balance 可调）。 */
-	public static double coreRadius() { return balE("core_radius", CORE_RADIUS); }
+	public static double coreRadius() { return BALANCE.d("core_radius", CORE_RADIUS); }
 	/** 当前生效的直伤外沿（balance 可调）。 */
-	public static double outerRadius() { return balE("outer_radius", OUTER_RADIUS); }
+	public static double outerRadius() { return BALANCE.d("outer_radius", OUTER_RADIUS); }
 	/** 当前生效的点燃内界（balance 可调）。 */
-	public static double igniteNear() { return balE("ignite_near", IGNITE_NEAR); }
+	public static double igniteNear() { return BALANCE.d("ignite_near", IGNITE_NEAR); }
 	/** 当前生效的点燃外界（balance 可调）。 */
-	public static double igniteFar() { return balE("ignite_far", IGNITE_FAR); }
+	public static double igniteFar() { return BALANCE.d("ignite_far", IGNITE_FAR); }
 	/** 当前生效的内圈点燃时长（balance 可调）。 */
-	public static int fireTicksNear() { return balEInt("fire_ticks_near", FIRE_TICKS_NEAR); }
+	public static int fireTicksNear() { return BALANCE.i("fire_ticks_near", FIRE_TICKS_NEAR); }
 	/** 当前生效的外圈点燃时长（balance 可调）。 */
-	public static int fireTicksFar() { return balEInt("fire_ticks_far", FIRE_TICKS_FAR); }
+	public static int fireTicksFar() { return BALANCE.i("fire_ticks_far", FIRE_TICKS_FAR); }
 	/** 当前生效的满音量半径（balance 可调）。 */
-	public static double soundFull() { return net.jackcooper.shapeShifterCurseAddon.sound.SoundRangeRules.distance(balE("sound_full", SOUND_FULL)); }
+	public static double soundFull() { return SoundRangeRules.distance(BALANCE.d("sound_full", SOUND_FULL)); }
 	/** 当前生效的音效外沿（balance 可调）。 */
-	public static double soundRange() { return net.jackcooper.shapeShifterCurseAddon.sound.SoundRangeRules.distance(balE("sound_range", SOUND_RANGE)); }
+	public static double soundRange() { return SoundRangeRules.distance(BALANCE.d("sound_range", SOUND_RANGE)); }
 
 	/** Sound listeners beyond the original visual range must receive the sequence as well. */
 	public static double audienceRange() { return Math.max(VIEW_RANGE, soundRange()); }

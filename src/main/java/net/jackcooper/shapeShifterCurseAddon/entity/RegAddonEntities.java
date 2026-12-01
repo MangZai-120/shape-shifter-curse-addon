@@ -9,6 +9,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 
 /**
  * SSCA 附属实体注册（jackcooper 署名）。主类 onInitialize 调用 {@link #init()} 触发类加载完成注册。
@@ -74,6 +75,6 @@ public final class RegAddonEntities {
 
 	public static void init() {
 		OrcafisSounds.init();
-		net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(ORCAFIS, OrcafisEntity.attributes());
+		FabricDefaultAttributeRegistry.register(ORCAFIS, OrcafisEntity.attributes());
 	}
 }

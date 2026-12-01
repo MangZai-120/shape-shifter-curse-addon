@@ -14,6 +14,9 @@ import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * 寒棘狐主技能蓄力粒子客户端自算（零网络粒子包）。
@@ -56,12 +59,12 @@ public final class FrostSpikeChargeClientState {
 			if (p == null) continue;
 			if (!FormUtils.isForm(p, FormIdentifiers.SNOW_FOX_FROSTSPINE)) continue;
 			// 环绕冰锥都在玩家 2 格内：以玩家为中心扫 4 格盒足够（不能全图扫，性能）
-			net.minecraft.util.math.Box scan = p.getBoundingBox().expand(4.0);
+			Box scan = p.getBoundingBox().expand(4.0);
 			// 复算服务端同款选位：firstEmptySlot → oldestSlot（满 5 根时汇聚到将被替换的最旧锥位）
 			int nextIdx = firstEmptySlot(world, scan, id);
 			if (nextIdx < 0) nextIdx = oldestSlot(world, scan, id);
 			if (nextIdx < 0) continue;
-			net.minecraft.util.math.Vec3d center = FrostThornEntity.hoverTarget(p, nextIdx);
+			Vec3d center = FrostThornEntity.hoverTarget(p, nextIdx);
 			// 球面均匀 + 初速 1格/20t 向心（与服务端原几何逐参数一致）
 			for (int i = 0; i < 18; i++) {
 				double u = world.random.nextDouble() * 2 - 1;
@@ -69,7 +72,7 @@ public final class FrostSpikeChargeClientState {
 				double r = Math.sqrt(1 - u * u);
 				double dx = r * Math.cos(theta), dy = u, dz = r * Math.sin(theta);
 				double speed = 1.0 / 20.0;
-				net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles.emit(id,
+				FirstPersonParticles.emit(id,
 						() -> world.addParticle(SscAddon.INWARD_ICE_PARTICLE,
 						center.x + dx, center.y + dy, center.z + dz,
 						-dx * speed, -dy * speed, -dz * speed));
@@ -78,7 +81,7 @@ public final class FrostSpikeChargeClientState {
 	}
 
 	/** 客户端版 firstEmptySlot：扫描玩家身边的环绕冰锥（SLOT DataTracker 同步），找最小空槽位。 */
-	private static int firstEmptySlot(ClientWorld world, net.minecraft.util.math.Box scan, UUID ownerId) {
+	private static int firstEmptySlot(ClientWorld world, Box scan, UUID ownerId) {
 		boolean[] used = new boolean[5];
 		for (FrostThornEntity t : world.getEntitiesByClass(FrostThornEntity.class,
 				scan, e -> e.isHover() && ownerId.equals(e.getOwnerUuid().orElse(null)))) {
@@ -90,7 +93,7 @@ public final class FrostSpikeChargeClientState {
 	}
 
 	/** 客户端版 oldestSlot：实体 age 最大（=生成最早=剩余最短；客户端实体同样自增，与服务端同源）的槽位。 */
-	private static int oldestSlot(ClientWorld world, net.minecraft.util.math.Box scan, UUID ownerId) {
+	private static int oldestSlot(ClientWorld world, Box scan, UUID ownerId) {
 		int idx = -1;
 		int max = -1;
 		for (FrostThornEntity t : world.getEntitiesByClass(FrostThornEntity.class,

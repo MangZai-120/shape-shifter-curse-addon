@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell.research;
 
 import net.minecraft.text.Text;
 import java.util.*;
+import net.minecraft.text.MutableText;
 
 /**
  * 阶段B：试运行分级诊断（2026-10-01 获批方案，服务端权威）。
@@ -98,7 +99,7 @@ public final class FormationDiagnosis {
         }
         if (inconsistent) parts.add(Text.translatable("research.ssc_addon.slotted.diag.inconsistent"));
         if (parts.isEmpty()) return Text.translatable("research.ssc_addon.slotted.invalid");
-        net.minecraft.text.MutableText result = Text.literal("");
+        MutableText result = Text.literal("");
         for (int index = 0; index < parts.size(); index++) {
             if (index > 0) result.append(Text.literal("；"));
             result.append(parts.get(index));

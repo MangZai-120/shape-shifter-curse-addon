@@ -4,6 +4,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,18 +21,14 @@ public class IronsSpellbooksAnimationMixin {
 
     @Inject(method = "animatePlayerStart", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
 	private static void onAnimatePlayerStart(PlayerEntity player, Identifier resourceLocation, CallbackInfo ci) {
-		try {
-			IForm currentForm = FormUtils.getCurrentForm(player);
-			if (currentForm != null && currentForm.getFormID() != null
-					&& currentForm.getFormID().getNamespace().equals("ssc_addon")) {
-				// Keep the original animation exclusions when a form receives its new registry ID.
-				String path = net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration.legacy(currentForm.getFormID()).getPath();
-				if ((path.contains("_sp") || path.contains("red")) && !path.contains("axolotl_sp")) {
-					ci.cancel();
-				}
-			}
-		} catch (Exception e) {
-			// Ignore if FormAbilityManager is unavailable or other errors occur
+		IForm form = FormUtils.getCurrentForm(player);
+		if (form == null) return;
+		Identifier id = form.getFormID();
+		if (id == null || !id.getNamespace().equals("ssc_addon")) return;
+		// Keep the original animation exclusions when a form receives its new registry ID.
+		String path = FormIdMigration.legacy(id).getPath();
+		if ((path.contains("_sp") || path.contains("red")) && !path.contains("axolotl_sp")) {
+			ci.cancel();
 		}
 	}
 }

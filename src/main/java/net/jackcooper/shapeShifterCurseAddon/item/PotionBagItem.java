@@ -30,6 +30,7 @@ import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.stat.Stats;
 
 public class PotionBagItem extends Item {
 
@@ -211,7 +212,7 @@ public class PotionBagItem extends Item {
 			if (!MoonDustReliefItem.SPLASH.spawnThrownPotion(world, user, potion)) return false;
 			if (!user.getAbilities().creativeMode) potion.decrement(1);
 			PotionBagScreenHandler.setStoredStack(bagStack, QUICK_SLOT, potion);
-			user.incrementStat(net.minecraft.stat.Stats.USED.getOrCreateStat(MoonDustReliefItem.SPLASH));
+			user.incrementStat(Stats.USED.getOrCreateStat(MoonDustReliefItem.SPLASH));
 			return true;
 		}
 		// 无限压缩能量药水（喷溅/滞留型）：复用其自身投掷逻辑，标记空瓶充能而非消耗数量

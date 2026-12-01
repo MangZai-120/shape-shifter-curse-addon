@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.List;
+import net.minecraft.block.ShapeContext;
 
 /**
  * 能量汲取器方块（jackcooper）：单格空心舱，一面开口。
@@ -71,12 +72,12 @@ public class EnergyExtractorBlock extends BlockWithEntity {
 	}
 
 	@Override
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, net.minecraft.block.ShapeContext context) {
+	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		return SHAPES.getOrDefault(state.get(FACING), SHAPE_NORTH);
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, net.minecraft.block.ShapeContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		return SHAPES.getOrDefault(state.get(FACING), SHAPE_NORTH);
 	}
 

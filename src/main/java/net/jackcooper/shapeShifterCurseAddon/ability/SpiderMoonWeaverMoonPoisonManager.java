@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -13,6 +15,7 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects;
 
 import java.util.List;
+import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 
 /**
  * 月织蛛被动·月毒侵蚀（B2）：月织蛛玩家周围 8 格内、被「蜘网缠身」或「裹茧」状态困住的生物，
@@ -64,11 +67,11 @@ public final class SpiderMoonWeaverMoonPoisonManager {
             // 仅对带有「蜘网缠身」或「裹茧」状态的生物生效
             boolean webBound = target.getStatusEffect(RegAddonEffects.SPIDER_WEB_BOUND) != null;
             boolean cocooned = target.getStatusEffect(
-                    net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects.ENTANGLED_FULL_EFFECT) != null;
+                    RegOtherStatusEffects.ENTANGLED_FULL_EFFECT) != null;
             if (!webBound && !cocooned) continue;
             // 施加中毒 I（不显示粒子环境效果，显示粒子以让玩家可见）；带施法者 source 供入梦拦截归因
-            target.addStatusEffect(new StatusEffectInstance(
-                    StatusEffects.POISON, BAL.i("poison_duration", POISON_DURATION), 0, false, true, true), player);
+            target.addStatusEffect(fromAbility(new StatusEffectInstance(
+                    StatusEffects.POISON, BAL.i("poison_duration", POISON_DURATION), 0, false, true, true)), player);
         }
     }
 }

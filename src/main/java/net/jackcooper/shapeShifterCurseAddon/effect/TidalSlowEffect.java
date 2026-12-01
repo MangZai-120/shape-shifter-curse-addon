@@ -11,6 +11,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 
 /**
  * 潮汐波动吸附减速效果 - 移动速度 -15%（代码减速，非药水缓慢）。
@@ -60,7 +61,7 @@ public class TidalSlowEffect extends StatusEffect {
     public void applyUpdateEffect(LivingEntity entity, int amplifier) {
         // 偶发水滴粒子提示（与脚底青蓝粒子互补）
         if (entity.getWorld() instanceof ServerWorld sw) {
-            net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(sw,
+            ParticleUtils.spawnParticles(sw,
                     ParticleTypes.DRIPPING_WATER,
                     entity.getX(), entity.getY() + entity.getHeight() / 2.0, entity.getZ(),
                     1, entity.getWidth() / 2.0, entity.getHeight() / 4.0, entity.getWidth() / 2.0, 0.0);

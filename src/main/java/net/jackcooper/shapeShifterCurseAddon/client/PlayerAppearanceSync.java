@@ -18,6 +18,14 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.integration.origins.integration.OriginDataLoadedCallback;
+import net.onixary.shapeShifterCurseFabric.integration.origins.component.OriginComponent;
+import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginLayers;
+import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry;
+import net.onixary.shapeShifterCurseFabric.integration.origins.registry.ModComponents;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 
 /** Repairs remote rendering; preserves existing powers when an Origin registry is replaced. */
 public final class PlayerAppearanceSync {
@@ -106,21 +114,21 @@ public final class PlayerAppearanceSync {
         if (player == client.player) return;
         Identifier fid = a.form.isEmpty() ? null : Identifier.tryParse(a.form);
         if (fid != null) {
-            var comp = net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(player);
+            var comp = PlayerFormComponent.COMPONENT.get(player);
             // The appearance packet only carries the form ID. CCA also carries Bough's posture.
             var form = BoughForm.ID.equals(fid) && comp.nowForm instanceof BoughForm
-                    ? comp.nowForm : net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.getPlayerForm(fid);
+                    ? comp.nowForm : RegPlayerForms.getPlayerForm(fid);
             if (form != null) {
                 comp.nowForm = form;
                 comp.nowFormID = fid;
                 try {
                     var layerData = form.getFormLayer();
-                    var layer = net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginLayers.getLayer(layerData.getLeft());
+                    var layer = OriginLayers.getLayer(layerData.getLeft());
                     if (layer != null && layerData.getRight() != null) {
-                        var origin = net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry.get(layerData.getRight());
+                        var origin = OriginRegistry.get(layerData.getRight());
                         if (origin != null) {
-                            var oc = (net.onixary.shapeShifterCurseFabric.integration.origins.component.OriginComponent)
-                                    net.onixary.shapeShifterCurseFabric.integration.origins.registry.ModComponents.ORIGIN.get(player);
+                            var oc = (OriginComponent)
+                                    ModComponents.ORIGIN.get(player);
                             // Registry sync replaces Origin objects without changing their IDs.
                             // SSC's setter compares references, then removes the old source after
                             // granting the new one. Reapplying the same ID would erase both.
@@ -135,10 +143,10 @@ public final class PlayerAppearanceSync {
                 try { form.applyScale(player); } catch (Throwable ignored) { }
             }
         }
-        var skin = net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
+        var skin = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
         skin.setKeepOriginalSkin(a.keepOriginal);
         skin.setEnableFormColor(a.color);
-        skin.setFormColor(new net.onixary.shapeShifterCurseFabric.util.FormTextureUtils.ColorSetting(
+        skin.setFormColor(new FormTextureUtils.ColorSetting(
                 a.primary, a.accent1, a.accent2, a.eyeA, a.eyeB, a.primaryReverse, a.accent1Reverse, a.accent2Reverse));
         skin.setEnableFormRandomSound(a.sound);
     }

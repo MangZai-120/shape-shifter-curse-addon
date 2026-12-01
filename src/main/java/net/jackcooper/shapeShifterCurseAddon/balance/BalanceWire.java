@@ -7,6 +7,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.io.ByteArrayInputStream;
+import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * balance 快照同步协议（制作流程 §6.2，阶段 3）。
@@ -48,12 +51,12 @@ public final class BalanceWire {
         @Override
         public boolean equals(Object o) {
             if (!(o instanceof Chunk c)) return false;
-            return sessionId == c.sessionId && chunkIndex == c.chunkIndex && java.util.Arrays.equals(data, c.data);
+            return sessionId == c.sessionId && chunkIndex == c.chunkIndex && Arrays.equals(data, c.data);
         }
 
         @Override
         public int hashCode() {
-            return java.util.Objects.hash(sessionId, chunkIndex, java.util.Arrays.hashCode(data));
+            return Objects.hash(sessionId, chunkIndex, Arrays.hashCode(data));
         }
     }
     /** 服务端 → 客户端：整批结束，客户端校验完整性 + hash 后切换并回 ACK。 */
@@ -134,7 +137,7 @@ public final class BalanceWire {
 
     public static Message decode(byte[] bytes) {
         try {
-            var in = new DataInputStream(new java.io.ByteArrayInputStream(bytes));
+            var in = new DataInputStream(new ByteArrayInputStream(bytes));
             if (bytes.length > MAX_CHUNK_BYTES + 1024 || in.readInt() != PROTOCOL_VERSION)
                 throw new IllegalArgumentException("Incompatible balance protocol or oversized packet");
             byte type = in.readByte();

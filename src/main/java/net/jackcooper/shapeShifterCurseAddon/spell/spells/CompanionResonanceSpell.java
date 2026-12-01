@@ -19,6 +19,8 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
 import java.util.List;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 /**
  * 伙伴共鸣（召唤系，白色基底，jackcooper）：强化自己的宠物（狼/猫/鹦鹉等驯服生物）
@@ -98,11 +100,11 @@ public class CompanionResonanceSpell extends Spell {
 		}
 		// 施法者反馈（无目标时也提示，避免「无反应」困惑）
 		if (buffed == 0) {
-			caster.sendMessage(net.minecraft.text.Text.translatable("message.ssc_addon.spell.companion_none")
-					.formatted(net.minecraft.util.Formatting.YELLOW), true);
+			caster.sendMessage(Text.translatable("message.ssc_addon.spell.companion_none")
+					.formatted(Formatting.YELLOW), true);
 		} else {
-			caster.sendMessage(net.minecraft.text.Text.translatable("message.ssc_addon.spell.companion_buffed", buffed)
-					.formatted(net.minecraft.util.Formatting.GREEN), true);
+			caster.sendMessage(Text.translatable("message.ssc_addon.spell.companion_buffed", buffed)
+					.formatted(Formatting.GREEN), true);
 		}
 		AddonSoundRange.play(serverWorld, null, caster.getX(), caster.getY(), caster.getZ(),
 				SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 0.5f, 1.8f);

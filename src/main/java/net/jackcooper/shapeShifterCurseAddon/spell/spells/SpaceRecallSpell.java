@@ -10,6 +10,13 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpaceRecallManager;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 /**
  * 空间归途（空间系，蓝色基底，jackcooper）：特殊一级，统一读条 8 秒后传送回绑定床（重生点）。
@@ -30,14 +37,14 @@ public class SpaceRecallSpell extends Spell {
 	public boolean canCast(ServerPlayerEntity caster) {
 		// 必须有绑定重生点（床/重生锚）
 		BlockPos spawnPos = caster.getSpawnPointPosition();
-		return spawnPos != null && !net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.teleportBlocked(caster);
+		return spawnPos != null && !AnomalyEffects.teleportBlocked(caster);
 	}
 
 	@Override
-	public net.minecraft.text.Text getCastFailureMessage(ServerPlayerEntity caster) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects.teleportBlocked(caster))
-            return net.minecraft.text.Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
-		return net.minecraft.text.Text.translatable("message.ssc_addon.spellbook.no_spawn");
+	public Text getCastFailureMessage(ServerPlayerEntity caster) {
+		if (AnomalyEffects.teleportBlocked(caster))
+            return Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
+		return Text.translatable("message.ssc_addon.spellbook.no_spawn");
 	}
 
 	@Override
@@ -47,8 +54,8 @@ public class SpaceRecallSpell extends Spell {
 
 	@Override
 	public void cast(ServerPlayerEntity caster, float power, boolean solo, int level) {
-		if (net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard.reject(caster)) {
-            net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.miss(); return;
+		if (AnomalyTeleportGuard.reject(caster)) {
+            NeoLegacyCasting.miss(); return;
         }
 		if (!(caster.getWorld() instanceof ServerWorld serverWorld)) {
 			return;
@@ -57,15 +64,15 @@ public class SpaceRecallSpell extends Spell {
 		if (spawnPos == null) {
 			return; // 双保险
 		}
-		net.jackcooper.shapeShifterCurseAddon.ability.SpaceRecallManager.completeNow(caster);
+		SpaceRecallManager.completeNow(caster);
 		// 起手演出：星门环绕
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, caster, ParticleTypes.PORTAL,
+		DecorationParticles.spawn(serverWorld, caster, ParticleTypes.PORTAL,
 				caster.getX(), caster.getBodyY(0.8), caster.getZ(), 30, 0.5, 0.8, 0.5, 0.2);
 		AddonSoundRange.play(serverWorld, null, caster.getX(), caster.getY(), caster.getZ(),
 				SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 0.6f, 1.6f);
 	}
 
-    @Override public boolean canContinueCasting(ServerPlayerEntity caster, net.minecraft.item.ItemStack scroll) {
+    @Override public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
         return canCast(caster);
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.screen.*;
 import net.minecraft.text.Text;
 import java.util.Optional;
+import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan;
 
 public final class SscClickTransferHandler<T extends ScreenHandler> implements IRecipeTransferHandler<T, Crafting> {
     private final Class<T> container;
@@ -24,7 +25,7 @@ public final class SscClickTransferHandler<T extends ScreenHandler> implements I
                                                         PlayerEntity player, boolean maxTransfer, boolean doTransfer) {
         if (!SscGridClickTransfer.supports(menu, recipe)) return helper.createInternalError();
         var outcome = SscGridClickTransfer.transfer(MinecraftClient.getInstance(), recipe, !doTransfer);
-        if (outcome == net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscTransferPlan.Outcome.SUCCESS) return null;
+        if (outcome == SscTransferPlan.Outcome.SUCCESS) return null;
         String key = switch (outcome) {
             case NOT_ENOUGH -> "not_enough_materials";
             case NO_ROOM -> "no_room";

@@ -102,7 +102,7 @@ public final class SscViewerRecipes {
                 SnowballLauncherItem.setAmmo(input, 0);
                 ItemStack output = input.copy();
                 SnowballLauncherItem.setAmmo(output, ammo == Items.SNOW_BLOCK ? 8 : 1);
-                result.add(example(recipe, net.minecraft.registry.Registries.ITEM.getId(ammo).getPath(), pair(input, new ItemStack(ammo)), output, true, true, "reload"));
+                result.add(example(recipe, Registries.ITEM.getId(ammo).getPath(), pair(input, new ItemStack(ammo)), output, true, true, "reload"));
             }
         } else if (recipe instanceof BlizzardTankRechargeRecipe) {
             ItemStack input = new ItemStack(SscAddon.PORTABLE_FRIDGE);

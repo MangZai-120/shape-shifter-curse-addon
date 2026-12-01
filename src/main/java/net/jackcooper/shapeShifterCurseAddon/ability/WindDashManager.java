@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -28,6 +30,9 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
+import net.minecraft.particle.BlockStateParticleEffect;
 
 /**
  * 风灵「风之冲刺」主技能（sp_primary）—— 四阶段状态机。
@@ -170,11 +175,11 @@ public final class WindDashManager {
 
         // 起点反方向白粒子（向冲刺反方向喷出）
         Vec3d back = s.dashDir.multiply(-1);
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
+        DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
                 25, 0.2, 0.3, 0.2, 0.02);
         // 给反方向粒子一个速度（用 spawnParticles 的速度分量近似）
         for (int i = 0; i < 15; i++) {
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
+            DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
                     player.getX() + back.x * 0.5, player.getY() + 1.0, player.getZ() + back.z * 0.5,
                     1, 0.1, 0.1, 0.1, 0.0);
         }
@@ -261,7 +266,7 @@ public final class WindDashManager {
         player.setVelocity(0, 0, 0);
         player.velocityModified = true;
         // 脚下持续灰烟
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CAMPFIRE_COSY_SMOKE,
+        DecorationParticles.spawn(sw, player, ParticleTypes.CAMPFIRE_COSY_SMOKE,
                 player.getX(), player.getY() - 0.1, player.getZ(),
                 3, 0.25, 0.0, 0.25, 0.005);
 
@@ -292,10 +297,10 @@ public final class WindDashManager {
         player.setPosition(next.x, next.y, next.z);
 
         // 路径白粒子拖尾（冲刺中无灰烟）
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
+        DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
                 player.getX(), player.getY() + 0.5, player.getZ(),
                 4, 0.15, 0.15, 0.15, 0.0);
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
+        DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD,
                 player.getX(), player.getY() + 1.2, player.getZ(),
                 3, 0.1, 0.1, 0.1, 0.0);
 
@@ -315,7 +320,7 @@ public final class WindDashManager {
             // 落地（超时落下：无伤害但有 CD）
             settlePosition(player, player.getX(), groundY, player.getZ());
             // 落地小粒子
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY(), player.getZ(),
+            DecorationParticles.spawn(sw, player, ParticleTypes.CLOUD, player.getX(), player.getY(), player.getZ(),
                     10, 0.3, 0.0, 0.3, 0.02);
             AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.BLOCK_SAND_PLACE, SoundCategory.PLAYERS, 0.5f, 1.2f);
@@ -327,7 +332,7 @@ public final class WindDashManager {
         player.velocityModified = true;
         player.setPosition(player.getX(), curY - stepY, player.getZ());
         // 下落时脚下灰烟
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CAMPFIRE_COSY_SMOKE,
+        DecorationParticles.spawn(sw, player, ParticleTypes.CAMPFIRE_COSY_SMOKE,
                 player.getX(), player.getY() - 0.1, player.getZ(),
                 2, 0.2, 0.0, 0.2, 0.005);
     }
@@ -353,10 +358,10 @@ public final class WindDashManager {
                 if (!(e instanceof LivingEntity living)) continue;
                 if (WhitelistUtils.isProtected(player, living)) continue; // 默认白名单
                 // 视线检查：墙后目标不命中（仿原版 PR #523 豹猫冲刺穿墙修复）
-                if (!net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils.hasLineOfSight(sw, player, living)) continue;
+                if (!LineOfSightUtils.hasLineOfSight(sw, player, living)) continue;
                 boolean hit = living.damage(player.getDamageSources().playerAttack(player),
                         NpcCombatEnhancements.scale(player, living, s.landingDamage, "wind_primary_mul", 1.5));
-                if (hit && s.enhanced) living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 0), player);
+                if (hit && s.enhanced) living.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 0)), player);
                 Vec3d push = living.getPos().subtract(land);
                 if (push.lengthSquared() < 1.0e-4) push = new Vec3d(0, 1, 0);
                 push = push.normalize();
@@ -394,11 +399,11 @@ public final class WindDashManager {
     /** 起飞阶段脚下粒子：灰烟 + 烟花上升。 */
     private static void spawnRiseParticles(ServerWorld sw, ServerPlayerEntity player) {
         // 灰烟（脚下）
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CAMPFIRE_COSY_SMOKE,
+        DecorationParticles.spawn(sw, player, ParticleTypes.CAMPFIRE_COSY_SMOKE,
                 player.getX(), player.getY() - 0.1, player.getZ(),
                 4, 0.3, 0.0, 0.3, 0.01);
         // 烟花同款上升粒子（FIREWORK，带向上速度）
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.FIREWORK,
+        DecorationParticles.spawn(sw, player, ParticleTypes.FIREWORK,
                 player.getX(), player.getY() - 0.2, player.getZ(),
                 3, 0.25, 0.0, 0.25, 0.05);
     }
@@ -422,8 +427,8 @@ public final class WindDashManager {
                     // 近处粒子多、远处少
                     float intensity = (float) (1.0 - dist / radius);
                     int count = Math.max(1, (int) (4 * intensity));
-                    sw.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(
-                            net.minecraft.particle.ParticleTypes.BLOCK, st),
+                    sw.spawnParticles(new BlockStateParticleEffect(
+                            ParticleTypes.BLOCK, st),
                             pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
                             count, 0.3, 0.05, 0.3, 0.1);
                     break;

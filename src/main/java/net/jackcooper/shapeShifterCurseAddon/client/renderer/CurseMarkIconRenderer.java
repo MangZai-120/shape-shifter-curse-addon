@@ -19,6 +19,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.joml.Vector3f;
 
 /**
  * 诅咒标记头顶 2D 图标渲染器（纯客户端，jackcooper，2026-09-17 用户定稿）。
@@ -71,8 +72,8 @@ public final class CurseMarkIconRenderer {
 		// 无剔除层（双面可见）：图标不会因背面剔除从任何视角消失
 		VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucent(ICON_TEXTURE));
 		// 相机基向量（世界空间）：右/上——图标四角用它们张成，永远正对观察者
-		org.joml.Vector3f camRight = new org.joml.Vector3f(1, 0, 0).rotate(cam.getRotation());
-		org.joml.Vector3f camUp = new org.joml.Vector3f(0, 1, 0).rotate(cam.getRotation());
+		Vector3f camRight = new Vector3f(1, 0, 0).rotate(cam.getRotation());
+		Vector3f camUp = new Vector3f(0, 1, 0).rotate(cam.getRotation());
 
 		for (int id : CACHED_IDS) {
 			var entity = client.world.getEntityById(id);
@@ -107,7 +108,7 @@ public final class CurseMarkIconRenderer {
 	 * 零临时对象分配。满亮度不受环境光影响。
 	 */
 	private static void drawCameraFacingQuad(MatrixStack ms, VertexConsumer vc, float size,
-			org.joml.Vector3f right, org.joml.Vector3f up) {
+			Vector3f right, Vector3f up) {
 		float h = size * 0.5f;
 		float rx = right.x * h, ry = right.y * h, rz = right.z * h;
 		float ux = up.x * h, uy = up.y * h, uz = up.z * h;

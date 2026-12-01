@@ -5,6 +5,8 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -27,6 +29,10 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink;
 
 /**
  * 朔望「九命」核心管理器（服务端权威）。
@@ -68,7 +74,7 @@ public final class NineLivesManager {
             }
         });
         // 断线清理状态表：防止离线玩家条目残留（缓慢泄漏），也避免重连后残留旧 CD/蓄力起点
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+        PlayerSessionCleanup.register((handler, server) -> {
             UUID id = handler.player.getUuid();
             LAST_COMBAT.remove(id);
             REVIVE_TICK.remove(id);
@@ -132,7 +138,7 @@ public final class NineLivesManager {
      * 戴朔望专属项链「轮回猫瞳」时：回血 6→8、无敌 1s→1.8s，并在复活瞬间震退+减速周围敌人。
      */
     private static void doRevive(ServerPlayerEntity player) {
-        boolean hasNecklace = TrinketUtils.isWearing(player, net.jackcooper.shapeShifterCurseAddon.SscAddon.NOVA_REVIVE_NECKLACE);
+        boolean hasNecklace = TrinketUtils.isWearing(player, SscAddon.NOVA_REVIVE_NECKLACE);
         float heal = hasNecklace
                 ? (float) BAL.d("revive_heal_necklace", REVIVE_HEAL_NECKLACE)
                 : (float) BAL.d("revive_heal", REVIVE_HEAL);
@@ -146,13 +152,13 @@ public final class NineLivesManager {
                 BAL.i("absorb_duration", ABSORB_DURATION), BAL.i("absorb_amplifier", ABSORB_AMPLIFIER), false, false, true));
         REVIVE_TICK.put(player.getUuid(), now);
         INVULN_END.put(player.getUuid(), now + invuln);
-        net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.onNineLivesRevive(player);
+        OcelotSpellLink.onNineLivesRevive(player);
         markCombat(player);
         // 复活音效：全员可闻（第一参 null），音量适中（0.6）避免过响
         AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 0.6F, 1.2F);
         if (player.getWorld() instanceof ServerWorld sw) {
-            net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.TOTEM_OF_UNDYING,
+            DecorationParticles.spawn(sw, player, ParticleTypes.TOTEM_OF_UNDYING,
                     player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.6, 0.4, 0.2);
             if (hasNecklace) {
                 reviveBurst(player, sw);
@@ -175,10 +181,10 @@ public final class NineLivesManager {
             }
             e.takeKnockback(0.8, -dx, -dz);
             e.velocityModified = true;
-            e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 1, false, true, true), player);
+            e.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 1, false, true, true)), player);
         }
         // owner 打标：仅本人第一人称避让，他人视角原样
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.SWEEP_ATTACK, player.getX(), player.getY() + 0.5, player.getZ(), 8, 1.5, 0.3, 1.5, 0.0);
+        DecorationParticles.spawn(sw, player, ParticleTypes.SWEEP_ATTACK, player.getX(), player.getY() + 0.5, player.getZ(), 8, 1.5, 0.3, 1.5, 0.0);
         AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.0F, 0.8F);
     }

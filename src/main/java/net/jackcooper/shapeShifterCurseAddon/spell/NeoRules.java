@@ -8,6 +8,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import net.fabricmc.loader.api.FabricLoader;
 import static net.jackcooper.shapeShifterCurseAddon.spell.NeoModel.*;
 
 /** A reload is atomic; active sessions finish with their locked quote and version. */
@@ -19,7 +20,7 @@ public final class NeoRules implements SimpleSynchronousResourceReloadListener {
     private static String version = "v2-default";
     public static int recoveryDelay = 120;
     public static double recoveryRate = .25;
-    private static final String ENGINE=net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("ssc_addon").map(mod->mod.getMetadata().getVersion().getFriendlyString()).orElse("test");
+    private static final String ENGINE=FabricLoader.getInstance().getModContainer("ssc_addon").map(mod->mod.getMetadata().getVersion().getFriendlyString()).orElse("test");
     public static String version() { return ENGINE+":"+version; }
     public static Profile profile(String id) { return forms.getOrDefault(FormIdMigration.canonical(id),DEFAULT_PROFILE); }
     public static Coefficients cost(Core c) {

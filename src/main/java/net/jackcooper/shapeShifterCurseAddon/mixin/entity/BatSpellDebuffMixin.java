@@ -6,6 +6,7 @@ import net.minecraft.entity.effect.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
 
 /** Only the accepted spell-effect context may seed a contagion. */
 @Mixin(LivingEntity.class)
@@ -14,7 +15,7 @@ public class BatSpellDebuffMixin {
     private void ssca$spellDebuff(StatusEffectInstance effect,Entity source,CallbackInfoReturnable<Boolean> cir){
         if(cir.getReturnValueZ()){
             BatSpellLink.applied(BatSpellLink.current(),(LivingEntity)(Object)this,effect,source);
-            net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.status(net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink.current(),(LivingEntity)(Object)this,effect);
+            CourtSpellLink.status(CourtSpellLink.current(),(LivingEntity)(Object)this,effect);
         }
     }
     @Inject(method="removeStatusEffectInternal",at=@At("RETURN"))

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.block.WebMembraneBlock;
 import net.minecraft.entity.Entity;
@@ -18,6 +20,17 @@ import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.entity.projectile.WebBullet;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.SpiderEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.util.math.Box;
+import net.onixary.shapeShifterCurseFabric.additional_power.TrinketsConditionAction;
+import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
+import net.onixary.shapeShifterCurseFabric.status_effects.EntangledEffectUtils;
 
 /**
  * 月织蛛「攻击模式」蛛丝弹：复用原版 {@link WebBullet} 的飞行 / 粒子 / 发射音效，
@@ -79,7 +92,7 @@ public class WebMembraneBullet extends WebBullet {
 			// 直接命中：结茧走原版逻辑——确定性叠加缠身时长（200/400/600t），累积满 500t 转茧（与原版 SSC 一致）
 			if (entity instanceof LivingEntity living && !isProtected(living)) {
 				int buffTime = this.Tier >= 3 ? 600 : (this.Tier >= 2 ? 400 : 200);
-				net.onixary.shapeShifterCurseFabric.status_effects.EntangledEffectUtils.applyEntangledEffect(this.getOwner(), living, buffTime);
+				EntangledEffectUtils.applyEntangledEffect(this.getOwner(), living, buffTime);
 				// 箭毒纺锤检测（与原版 WebBullet 一致）：副手槽装纺锤时，命中追加投掷伤害+虚弱+中毒Ⅲ；
 				// plus 版额外施加缠身（Tier1/2/3BuffTime = 200/400/600t）
 				applyVenomSpindleBonus(living);
@@ -91,26 +104,26 @@ public class WebMembraneBullet extends WebBullet {
 
 	/** 箭毒纺锤命中加成（数值照抄原版 WebBullet#onEntityHit 三档）。 */
 	private void applyVenomSpindleBonus(LivingEntity target) {
-		if (!(this.getOwner() instanceof net.minecraft.entity.player.PlayerEntity player)) return;
+		if (!(this.getOwner() instanceof PlayerEntity player)) return;
 		if (!this.EnableVenomSpindle) return;
 		boolean upgraded = isExtraHandVenomSpindleEquipped(player,
-				net.onixary.shapeShifterCurseFabric.items.RegCustomItem.VENOM_SPINDLE_PLUS);
+				RegCustomItem.VENOM_SPINDLE_PLUS);
 		if (!upgraded && !isExtraHandVenomSpindleEquipped(player,
-				net.onixary.shapeShifterCurseFabric.items.RegCustomItem.VENOM_SPINDLE)) return;
+				RegCustomItem.VENOM_SPINDLE)) return;
 		switch (this.Tier) {
 			case 2 -> {
-				target.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WEAKNESS, 120, 2));
-				target.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON, 60, 2));
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 2)));
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.POISON, 60, 2)));
 				target.damage(this.getDamageSources().thrown(this, this.getOwner()), 6.0F);
 			}
 			case 3 -> {
-				target.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WEAKNESS, 160, 3));
-				target.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON, 100, 2));
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, 160, 3)));
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.POISON, 100, 2)));
 				target.damage(this.getDamageSources().thrown(this, this.getOwner()), 8.0F);
 			}
 			default -> {
-				target.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WEAKNESS, 80, 1));
-				target.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON, 20, 2));
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS, 80, 1)));
+				target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.POISON, 20, 2)));
 				target.damage(this.getDamageSources().thrown(this, this.getOwner()), 5.0F);
 			}
 		}
@@ -120,14 +133,14 @@ public class WebMembraneBullet extends WebBullet {
 				case 3 -> Tier3BuffTime;
 				default -> Tier1BuffTime;
 			};
-			net.onixary.shapeShifterCurseFabric.status_effects.EntangledEffectUtils.applyEntangledEffect(this.getOwner(), target, duration);
+			EntangledEffectUtils.applyEntangledEffect(this.getOwner(), target, duration);
 		}
 	}
 
 	/** 复刻原版 WebBullet 的副手纺锤检测（原方法 private，子类不可见）。 */
-	private boolean isExtraHandVenomSpindleEquipped(net.minecraft.entity.player.PlayerEntity player,
-													net.minecraft.item.Item item) {
-		return net.onixary.shapeShifterCurseFabric.additional_power.TrinketsConditionAction.CheckEquipped(
+	private boolean isExtraHandVenomSpindleEquipped(PlayerEntity player,
+													Item item) {
+		return TrinketsConditionAction.CheckEquipped(
 				player, "auto", "hand", "extra_hand", 0,
 				stack -> stack.isOf(item),
 				false
@@ -152,35 +165,35 @@ public class WebMembraneBullet extends WebBullet {
 		double base = this.Tier >= 3 ? 0.60 : (this.Tier >= 2 ? 0.35 : 0.10);
 		double edge = this.Tier >= 3 ? 0.10 : (this.Tier >= 2 ? 0.05 : 0.00);
 		for (LivingEntity living : world.getEntitiesByClass(LivingEntity.class,
-				new net.minecraft.util.math.Box(center).expand(auraRadius), e -> !isBoundImmune((LivingEntity) e))) {
+				new Box(center).expand(auraRadius), e -> !isBoundImmune((LivingEntity) e))) {
 			double distSq = living.squaredDistanceTo(cx, cy, cz);
 			if (distSq > r2) continue;
 			// 距离线性衰减 + 踩网加成（用 sqrt 还原线性距离参与衰减比例计算）
 			double dist = Math.sqrt(distSq);
 			double prob = base + (edge - base) * (dist / auraRadius);
-			StatusEffectInstance bound = living.getStatusEffect(net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects.SPIDER_WEB_BOUND);
+			StatusEffectInstance bound = living.getStatusEffect(RegAddonEffects.SPIDER_WEB_BOUND);
 			int boundLeft = bound != null ? bound.getDuration() : 0;
 			prob += Math.min(0.30, (boundLeft / 20.0) * 0.05);
 			if (world.getRandom().nextDouble() < prob) {
 				// 走原版缠身一次叠满转茧逻辑（500t = 5×100，达 ENTANGLED_DURATION_PER_LEVEL×(MAX_LEVEL+1) 阈值）
-				net.onixary.shapeShifterCurseFabric.status_effects.EntangledEffectUtils.applyEntangledEffect(this.getOwner(), living, 500);
+				EntangledEffectUtils.applyEntangledEffect(this.getOwner(), living, 500);
 			} else {
 			// 未裹茧：施加蜘网缠身（减速+挖掘疲劳+虚弱），为后续踩网/再次命中累积裹茧概率
 				// 带施法者 source，供食梦魔「入梦」debuff 拦截归因
-				living.addStatusEffect(new StatusEffectInstance(
-						net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects.SPIDER_WEB_BOUND,
-						BAL.i("aura_duration", AURA_DURATION), 0, false, false, true), this.getOwner());
+				living.addStatusEffect(fromAbility(new StatusEffectInstance(
+						RegAddonEffects.SPIDER_WEB_BOUND,
+						BAL.i("aura_duration", AURA_DURATION), 0, false, false, true)), this.getOwner());
 			}
 		}
 	}
 
 	/** 蛛网缠身范围免疫：蜘蛛类 / 悦灵系 / 施法者白名单个体豁免。 */
 	private boolean isBoundImmune(LivingEntity target) {
-		if (target instanceof net.minecraft.entity.mob.SpiderEntity) return true;
-		if (target instanceof net.minecraft.entity.player.PlayerEntity p
-				&& (net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(p, net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.SPIDER_MOON_WEAVER)
-				|| net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(p, net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.ALLAY_SP)
-				|| net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(p, net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.FALLEN_ALLAY_SP))) {
+		if (target instanceof SpiderEntity) return true;
+		if (target instanceof PlayerEntity p
+				&& (FormUtils.isForm(p, FormIdentifiers.SPIDER_MOON_WEAVER)
+				|| FormUtils.isForm(p, FormIdentifiers.ALLAY_SP)
+				|| FormUtils.isForm(p, FormIdentifiers.FALLEN_ALLAY_SP))) {
 			return true;
 		}
 		return isProtected(target);

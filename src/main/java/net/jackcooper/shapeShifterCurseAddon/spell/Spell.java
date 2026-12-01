@@ -7,6 +7,11 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 /**
  * 魔法（法术）抽象基类（jackcooper）。仿 Iron's Spellbooks 的「行为类 + 外置数值」分离：
@@ -112,7 +117,7 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	/** Called once in the accepted rune/formation context, before optional resources are spent. */
 	public double getCastingLockRange(ServerPlayerEntity caster,int level){return getAimMaxRange(caster,level);}
 	/** Native entity-target spells expose their already accepted lock without another search. */
-	public net.minecraft.entity.LivingEntity getCastingLockEntity(ServerPlayerEntity caster){return null;}
+	public LivingEntity getCastingLockEntity(ServerPlayerEntity caster){return null;}
 
 	private Vec3d lockedCastTarget;
 
@@ -121,14 +126,14 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	}
 
 	public void castAtTarget(ServerPlayerEntity caster, float power, boolean solo, int level,
-				net.minecraft.item.ItemStack scroll, Vec3d target) {
+				ItemStack scroll, Vec3d target) {
 		if (target != null && DomainManager.blocksPath(caster.getWorld(), caster.getPos(), target, 0)) return;
 		Vec3d previousTarget = this.lockedCastTarget;
 		var previousSource = DomainManager.setEffectSource(caster);
 		this.lockedCastTarget = target;
 		try {
-			net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.with(
-					net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.create(caster, this, level),
+			SpellAnomalyHits.with(
+					SpellAnomalyHits.create(caster, this, level),
 					() -> cast(caster, power, solo, level, scroll));
 		} finally {
 			this.lockedCastTarget = previousTarget;
@@ -136,11 +141,11 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 		}
 	}
 
-	public boolean readyToRelease(ServerPlayerEntity caster, net.minecraft.item.ItemStack scroll) {
+	public boolean readyToRelease(ServerPlayerEntity caster, ItemStack scroll) {
 		return true;
 	}
 
-	public boolean canContinueCasting(ServerPlayerEntity caster, net.minecraft.item.ItemStack scroll) {
+	public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
 		return true;
 	}
 
@@ -153,7 +158,7 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	public void onChannelEnded(ServerPlayerEntity caster,boolean interrupted,boolean suppressed){onChannelEnded(caster,interrupted);}
 
 	/** Called during preparation, before the effect starts (including release-mode spells). */
-	public void tickChannel(ServerPlayerEntity caster, int level, net.minecraft.item.ItemStack scroll, int ticks) {}
+	public void tickChannel(ServerPlayerEntity caster, int level, ItemStack scroll, int ticks) {}
 
 	public int getInterruptedCooldown(int cooldown) {
 		return SpellCastingRules.interruptedCooldown(cooldown);
@@ -178,7 +183,7 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	/** 投射体实际最大射程；各投射法术复用其原有权威范围来源。 */
 	public double getProjectileRange(int level) { return getAimMaxRange(level); }
 
-	public boolean tickContinuousCast(ServerPlayerEntity caster, int level, net.minecraft.item.ItemStack scroll, int ticks) {
+	public boolean tickContinuousCast(ServerPlayerEntity caster, int level, ItemStack scroll, int ticks) {
 		return false;
 	}
 
@@ -238,7 +243,7 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 		return getAimMaxRange();
 	}
 	/** 形态投射射程与符文射程相乘，预览和服务端目标捕获共用。 */
-	public double getAimMaxRange(net.minecraft.entity.player.PlayerEntity caster,int level) {
+	public double getAimMaxRange(PlayerEntity caster,int level) {
 		return getAimMaxRange(level)*(getConfig().projectile?FormSpellStyle.projectileRangeMultiplier(caster):1);
 	}
 
@@ -287,22 +292,22 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	}
 
 	/** 领域内禁放本红色法术的提示 key（覆写 isForbiddenInsideDomain 时配套使用）。 */
-	public net.minecraft.text.Text getDomainForbiddenMessage() {
-		return net.minecraft.text.Text.translatable("message.ssc_addon.spellbook.domain_forbidden_red");
+	public Text getDomainForbiddenMessage() {
+		return Text.translatable("message.ssc_addon.spellbook.domain_forbidden_red");
 	}
 
 	/** Explains the same condition checked by canCast/captureCastTarget without changing casting rules. */
-	public net.minecraft.text.Text getCastFailureMessage(ServerPlayerEntity caster) {
-		return net.minecraft.text.Text.translatable("message.ssc_addon.spellbook.no_target");
+	public Text getCastFailureMessage(ServerPlayerEntity caster) {
+		return Text.translatable("message.ssc_addon.spellbook.no_target");
 	}
 
-	public boolean prepareScroll(ServerPlayerEntity caster, net.minecraft.item.ItemStack scroll) {
+	public boolean prepareScroll(ServerPlayerEntity caster, ItemStack scroll) {
 		return true;
 	}
 
 	public void onCooldownStarted(ServerPlayerEntity caster, Runnable cancelRefund) {}
 
-	public void cast(ServerPlayerEntity caster, float power, boolean solo, int level, net.minecraft.item.ItemStack scroll) {
+	public void cast(ServerPlayerEntity caster, float power, boolean solo, int level, ItemStack scroll) {
 		cast(caster, power, solo, level);
 	}
 
@@ -392,15 +397,15 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	// ---- 施法编号桥：同次弹丸、范围和持续效果共用服务端返还额度 ----
 
 	/** 施法管理器在同步 cast 调用前装入、返回后清除；异步效果保存编号，solo 为 null。 */
-	private java.util.UUID refundCastId;
+	private UUID refundCastId;
 
 	/** 施法管理器专用：设置本次书内施法编号。 */
-	public void ssc_addon$setRefundCastId(java.util.UUID castId) {
+	public void ssc_addon$setRefundCastId(UUID castId) {
 		this.refundCastId = castId;
 	}
 
 	/** 读取但不清除编号，确保同次施法的所有效果共享额度。 */
-	public java.util.UUID ssc_addon$getRefundCastId() {
+	public UUID ssc_addon$getRefundCastId() {
 		return refundCastId;
 	}
 

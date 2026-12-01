@@ -23,6 +23,9 @@ import org.joml.Matrix4f;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpiderSwingBullet;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 
 /**
  * 月织蛛「蛛丝荡漾」绳索渲染器（纯客户端）。
@@ -63,7 +66,7 @@ public final class SpiderMoonWeaverSwingRenderer {
 			Vec3d hand = entity.getLerpedPos(tickDelta).add(0, entity.getHeight() * 0.5, 0);
 			Vec3d anchor;
 			if (sw.state == SpiderMoonWeaverSwingClient.STATE_TETHER) {
-				net.minecraft.entity.Entity target = world.getEntityById(sw.tetherEntityId);
+				Entity target = world.getEntityById(sw.tetherEntityId);
 				if (target == null) continue;
 				anchor = target.getLerpedPos(tickDelta).add(0, target.getHeight() * 0.5, 0);
 			} else {
@@ -79,11 +82,11 @@ public final class SpiderMoonWeaverSwingRenderer {
 		// 飞弹飞行期：从 owner 手部到飞行中的蛛丝弹画蛛丝（未断开才连玩家；miss 断开后弹自由飞不连）
 		// 性能：仅当最近 3t 内有蛛丝弹存活（tick 标记）时才扫实体，替代原「每帧无条件 instanceof
 		// 全实体扫描」；飞行期 ≤2s，扫全实体成本可接受。扫描方式用原版已验证的 getEntities 迭代。
-		if (net.jackcooper.shapeShifterCurseAddon.entity.SpiderSwingBullet.isBulletRecentlySeen(world.getTime())) {
-			if (world instanceof net.minecraft.client.world.ClientWorld cw) {
-				for (net.minecraft.entity.Entity e : cw.getEntities()) {
-					if (!(e instanceof net.jackcooper.shapeShifterCurseAddon.entity.SpiderSwingBullet bullet)) continue;
-					net.minecraft.entity.Entity ownerE = bullet.getOwner();
+		if (SpiderSwingBullet.isBulletRecentlySeen(world.getTime())) {
+			if (world instanceof ClientWorld cw) {
+				for (Entity e : cw.getEntities()) {
+					if (!(e instanceof SpiderSwingBullet bullet)) continue;
+					Entity ownerE = bullet.getOwner();
 					if (ownerE == null) continue;
 					Vec3d bp = bullet.getLerpedPos(tickDelta);
 					Vec3d hand = ownerE.getLerpedPos(tickDelta).add(0, ownerE.getHeight() * 0.5, 0);

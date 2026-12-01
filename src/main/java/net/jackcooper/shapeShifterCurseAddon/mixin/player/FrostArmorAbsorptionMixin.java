@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionAccess;
 
 @Mixin(PlayerEntity.class)
 public abstract class FrostArmorAbsorptionMixin implements FrostArmorAccess {
@@ -24,7 +25,7 @@ public abstract class FrostArmorAbsorptionMixin implements FrostArmorAccess {
     @Inject(method = "setAbsorptionAmount", at = @At("HEAD"))
     private void ssca$consumeFrostArmor(float amount, CallbackInfo ci) {
         PlayerEntity self = (PlayerEntity) (Object) this;
-        if (self instanceof net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionAccess access)
+        if (self instanceof ParasiticAbsorptionAccess access)
             access.ssca$parasiticAbsorption().onChanged(self, self.getAbsorptionAmount(), Math.max(0, amount));
         if (ssca$frostArmorState != null) ssca$frostArmorState.onAbsorptionChanged(
                 ((PlayerEntity) (Object) this).getAbsorptionAmount(), Math.max(0, amount));
@@ -39,7 +40,7 @@ public abstract class FrostArmorAbsorptionMixin implements FrostArmorAccess {
     private void ssca$loadFrostArmor(NbtCompound nbt, CallbackInfo ci) {
         PlayerEntity self = (PlayerEntity) (Object) this;
         ssca$frostArmor().read(nbt, self, self.hasStatusEffect(SscAddon.FROST_ARMOR));
-        if (self instanceof net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionAccess access)
+        if (self instanceof ParasiticAbsorptionAccess access)
             access.ssca$parasiticAbsorption().read(nbt, self);
     }
 }

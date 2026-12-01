@@ -21,6 +21,10 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.power.ParasiticFruitSeedPower;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Kind;
+import net.jackcooper.shapeShifterCurseAddon.ability.ParasiticSeedFieldManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.nbt.NbtCompound;
 
 /**
  * 寄生果蝠主技能「灵果寄生」的投掷物（抛物线，速度同孢子炸弹）。
@@ -36,15 +40,15 @@ public class ParasiticSeedProjectile extends ThrownItemEntity {
     private static final BalanceReader BAL = new BalanceReader("abilities.parasitic_seed_projectile");
     /** 是否装备双生种荷（命中/落地时启用扩散：额外寄生 1 人，无人则叠 2 层）。 */
     private boolean twinPod = false;
-    private net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection selection = net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection.AUTO;
-    public void setSelection(net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection value) { selection = value; }
-    public net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection getSelection() { return selection; }
-    @Override public void writeCustomDataToNbt(net.minecraft.nbt.NbtCompound nbt) {
+    private FruitSelection selection = FruitSelection.AUTO;
+    public void setSelection(FruitSelection value) { selection = value; }
+    public FruitSelection getSelection() { return selection; }
+    @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt); nbt.putInt("FruitSelection", selection.ordinal()); nbt.putBoolean("TwinPod", twinPod);
     }
-    @Override public void readCustomDataFromNbt(net.minecraft.nbt.NbtCompound nbt) {
+    @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        selection = net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection.fromId(nbt.getInt("FruitSelection"));
+        selection = FruitSelection.fromId(nbt.getInt("FruitSelection"));
         twinPod = nbt.getBoolean("TwinPod");
     }
 
@@ -93,7 +97,7 @@ public class ParasiticSeedProjectile extends ThrownItemEntity {
         } else if (hitResult.getType() == HitResult.Type.BLOCK
                 && this.getWorld() instanceof ServerWorld sw && caster != null) {
             // 落地：生成灵果种子圈（绿色治疗环 + 核心图标，进圈生物触发；双生种荷时核心为双生种荷）
-            net.jackcooper.shapeShifterCurseAddon.ability.ParasiticSeedFieldManager
+            ParasiticSeedFieldManager
                     .spawnField(caster, sw, hitResult.getPos().add(0, 0.05, 0), BAL.i("default_field_life", DEFAULT_FIELD_LIFE), twinPod, selection);
         }
         this.discard();
@@ -103,6 +107,6 @@ public class ParasiticSeedProjectile extends ThrownItemEntity {
     @Override
     protected boolean canHit(Entity entity) {
         return super.canHit(entity) && entity != this.getOwner()
-                && !entity.isSpectator() && !(entity instanceof net.minecraft.entity.decoration.ArmorStandEntity);
+                && !entity.isSpectator() && !(entity instanceof ArmorStandEntity);
     }
 }

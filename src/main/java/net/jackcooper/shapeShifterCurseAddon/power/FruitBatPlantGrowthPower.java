@@ -15,13 +15,14 @@ import net.minecraft.world.World;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.WeakHashMap;
 
 // 寄生果蝠被动：周期性给身周农作物随机一次催生 randomTick
 // 跨玩家不叠加：同一坐标在一个 tickInterval 周期内只会被任一玩家判定一次
 public class FruitBatPlantGrowthPower extends Power {
 
     // <维度Key, <packedBlockPos, 上次判定时的 server tick>>
-    private static final Map<ServerWorld, Map<Long, Long>> RECENT_PROCESSED = new java.util.WeakHashMap<>();
+    private static final Map<ServerWorld, Map<Long, Long>> RECENT_PROCESSED = new WeakHashMap<>();
 
     private final int tickInterval;
     private final int radius;

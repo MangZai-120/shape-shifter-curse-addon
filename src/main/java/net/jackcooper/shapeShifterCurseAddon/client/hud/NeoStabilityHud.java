@@ -1,7 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
 import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
+import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.nbt.NbtCompound;
@@ -15,6 +17,15 @@ public final class NeoStabilityHud {
     private static final int GOLD=0xFFD1B778, PALE=0xFFEDE2C8, MUTED=0xFF9AAEB9;
     private static final int JADE=0xFF8CD6C0, AMBER=0xFFF0BE80, ROSE=0xFFED8D9C;
     private NeoStabilityHud(){}
+
+    public static void render(DrawContext context, float tickDelta) {
+        var client = MinecraftClient.getInstance();
+        if (client.player == null || client.options.hudHidden || !NeoClient.hud.getBoolean("Visible")) return;
+        if (SSCAddonConfig.client().showDisintegrationDebugBar) {
+            int width = Math.min(WIDTH, client.getWindow().getScaledWidth() - 16);
+            draw(context, client.textRenderer, NeoClient.hud, 8, 8, width, System.nanoTime() / 50_000_000.0);
+        }
+    }
     public static int height(NbtCompound state){return BASE_HEIGHT+(state.getInt("Age")>=0||state.getInt("Blocked")>0||state.getBoolean("Stored")?STRIP_HEIGHT:0);}
     private static Text t(String key,Object... args){return NeoMagic.text("stability."+key,args);}
     private static double positive(double value){return Double.isFinite(value)?Math.max(0,value):0;}
@@ -67,10 +78,10 @@ public final class NeoStabilityHud {
     }
     private static void gauge(DrawContext c,int x,int y,int w,int h,double value,double safety,double forecast,boolean preview,double time,double bodySafety) {
         value=positive(value);safety=Math.max(1,positive(safety));double extent=safety*2;
-        int inner=w-2,threshold=net.jackcooper.shapeShifterCurseAddon.client.hud.NeoStabilityBar.markerOffset(inner,bodySafety);
+        int inner=w-2,threshold=NeoStabilityBar.markerOffset(inner,bodySafety);
         double fraction=threshold/(double)inner;
-        int filled=(int)Math.round(inner*net.jackcooper.shapeShifterCurseAddon.client.hud.NeoStabilityBar.coordinate(value,safety,fraction));
-        int future=(int)Math.round(inner*net.jackcooper.shapeShifterCurseAddon.client.hud.NeoStabilityBar.coordinate(Math.max(value,forecast),safety,fraction));
+        int filled=(int)Math.round(inner*NeoStabilityBar.coordinate(value,safety,fraction));
+        int future=(int)Math.round(inner*NeoStabilityBar.coordinate(Math.max(value,forecast),safety,fraction));
         c.fill(x+1,y,x+w-1,y+h,0xFF6D674F);c.fill(x,y+1,x+w,y+h-1,0xFF6D674F);
         c.fill(x+1,y+1,x+w-1,y+h-1,0xFF152A32);
         c.fill(x+1+threshold,y+1,x+w-1,y+h-1,0xFF382933);

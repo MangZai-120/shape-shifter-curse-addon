@@ -18,6 +18,13 @@ import net.minecraft.util.math.Vec3d;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.network.SnapshotAudience;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.network.PacketByteBuf;
 
 /** Target-bound charge visuals. Casting/payment stays in SpellChannelManager.
  * Each cast has its own ID; interruption removes all pending visual state.
@@ -26,8 +33,8 @@ import java.util.UUID;
 public final class ExplosionManager {
 	public static final Identifier START = new Identifier("ssc_addon", "explosion_start");
 	private static final Map<UUID, Sequence> SEQUENCES = new LinkedHashMap<>();
-    private static final net.jackcooper.shapeShifterCurseAddon.network.SnapshotAudience AUDIENCE =
-            new net.jackcooper.shapeShifterCurseAddon.network.SnapshotAudience();
+    private static final SnapshotAudience AUDIENCE =
+            new SnapshotAudience();
 
 	private static final class Sequence {
         final FormSpellStyle.Timing timing;
@@ -40,7 +47,7 @@ public final class ExplosionManager {
 		UUID refundCastId;
         AllaySpellLink.Cast allay;
         CourtSpellLink.Cast court;
-        net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext anomaly;
+        SpellAnomalyContext anomaly;
 		final long startTime;
 		float power;
 		// 起手快照（2026-09-27 审计修复）：700t 蓄力可能跨数据包 reload，结算期若即时读
@@ -57,7 +64,7 @@ public final class ExplosionManager {
 		int suppressedAt = -1;
 		/** 待结算目标队列（2026-09-24 伤害分批）：引爆时快照全部目标，每 tick 只结一批，
 		 * 避免密集场景百余实体同帧过 damage/死亡掉落造成服务端尖峰（「造成伤害后卡一下」）。 */
-		java.util.List<LivingEntity> pendingTargets = java.util.List.of();
+		List<LivingEntity> pendingTargets = List.of();
 
 		Sequence(ServerPlayerEntity owner, Vec3d center, float power, UUID refundCastId) {
 			this.world = owner.getServerWorld();
@@ -99,7 +106,7 @@ public final class ExplosionManager {
 
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(ExplosionManager::tick);
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) ->
+        PlayerSessionCleanup.register((handler, server) ->
                 AUDIENCE.disconnect(handler.player.getUuid(), handler));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> { SEQUENCES.clear(); AUDIENCE.clear(); });
 	}
@@ -112,7 +119,7 @@ public final class ExplosionManager {
 		sequence.power = power;
         sequence.allay=FormSpellStyle.currentAllay();
         sequence.court=FormSpellStyle.currentCourt();
-        sequence.anomaly=net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.current();
+        sequence.anomaly=SpellAnomalyHits.current();
 		sequence.refundCastId = refundCastId;
 		sequence.exploded = true;
 		// 伤害分批（2026-09-24 修卡顿）：引爆时只快照目标列表 + 标记已爆（视觉/音频立即生效），
@@ -152,7 +159,7 @@ public final class ExplosionManager {
 			if (sequence.exploded || sequence.suppressedAt >= 0 || !sequence.owner.equals(owner.getUuid())
 					|| sequence.world != owner.getWorld() || requireDomain&&!DomainManager.enclosedTrapping(sequence.world, sequence.center)) continue;
 			sequence.suppressedAt = sequence.realElapsed();
-			sequence.pendingTargets = java.util.List.of();
+			sequence.pendingTargets = List.of();
 			suppressed = true;
 		}
 		if (suppressed) syncNow(owner.getServer());
@@ -179,7 +186,7 @@ public final class ExplosionManager {
 		if (SEQUENCES.isEmpty()) return;
 		boolean removed = false;
 		// Damage callbacks can cancel another player's charge while this batch is running.
-		for (Sequence sequence : java.util.List.copyOf(SEQUENCES.values())) {
+		for (Sequence sequence : List.copyOf(SEQUENCES.values())) {
 			if (!SEQUENCES.containsKey(sequence.id)) continue;
 			if (sequence.suppressedAt >= 0) {
 				if (sequence.realElapsed() - sequence.suppressedAt > ExplosionRules.AFTER_GLOW_TICKS) {
@@ -237,8 +244,8 @@ public final class ExplosionManager {
 			float damage = TaotieSovereignSpell.outgoingFire(owner, target, (float) (sequence.power * factor));
 			if (!CourtSpellLink.damage(sequence.court,owner,target,()->target.damage(source, damage))) continue;
             if(owner!=null&&sequence.allay!=null)sequence.allay.damage(owner,target,Math.max(0,healthBefore-target.getHealth()));
-            net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(sequence.anomaly,target);
-			if (target != owner && !(target instanceof net.minecraft.entity.decoration.ArmorStandEntity)) {
+            SpellAnomalyHits.hit(sequence.anomaly,target);
+			if (target != owner && !(target instanceof ArmorStandEntity)) {
 				lastHit = target;
 				hitBurning |= burning;
 				if (!target.isAlive()) killed = target;
@@ -300,7 +307,7 @@ public final class ExplosionManager {
 		}
 	}
 
-	private static void writeSequence(net.minecraft.network.PacketByteBuf buf, Sequence sequence, int elapsed) {
+	private static void writeSequence(PacketByteBuf buf, Sequence sequence, int elapsed) {
 		buf.writeUuid(sequence.id);
 		buf.writeDouble(sequence.center.x);
 		buf.writeDouble(sequence.center.y);

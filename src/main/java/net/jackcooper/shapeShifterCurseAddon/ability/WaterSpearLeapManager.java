@@ -19,6 +19,9 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 
 /**
  * 进化美西螈「投掷水矛」主技能（sp_primary）—— 服务端状态机。
@@ -64,19 +67,19 @@ public final class WaterSpearLeapManager {
 
 	/** 客户端按主技能键（无 payload）。服务端校验、换水矛并起跃悬浮。 */
 	public static void onKeyPress(ServerPlayerEntity player) {
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return;
+		if (AbilityUseGuard.blocked(player)) return;
 		if (STATES.containsKey(player.getUuid())) return; // 施法中不可重入
 		if (!FormUtils.isUpgradeAxolotl(player)) return;
 		if (!EvolutionTalents.isActive(player, AxolotlTree.NODE_WATER_SPEAR)) return;
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
+		if (!SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
 		int airCost = airCostForHud(player);
 		if (player.getAir() < airCost) return; // 湿润度不足
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return;
+		if (!SkillCooldowns.begin(player, SKILL_ID)) return;
 
 		player.setAir(player.getAir() - airCost);
 
 		LeapState s = new LeapState();
-        s.castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+        s.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 		STATES.put(player.getUuid(), s);
 
 		// 同步「蓄力中」→ 客户端纯渲染：手上渲染 3D 水矛模型（不往背包放任何物品）+ 举矛过肩姿势
@@ -102,7 +105,7 @@ public final class WaterSpearLeapManager {
 				SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.PLAYERS, 1.0f, 1.1f);
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.ENTITY_AXOLOTL_SPLASH, SoundCategory.PLAYERS, 1.2f, 0.8f);
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.SPLASH, player.getX(), player.getY() + 0.2, player.getZ(),
+		DecorationParticles.spawn(sw, player, ParticleTypes.SPLASH, player.getX(), player.getY() + 0.2, player.getZ(),
 				30, 0.4, 0.2, 0.4, 0.3);
 	}
 
@@ -127,7 +130,7 @@ public final class WaterSpearLeapManager {
 			player.velocityModified = true;
 			player.fallDistance = 0.0f;
 			if (s.tick % 4 == 0) {
-				net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.FALLING_WATER, player.getX(), player.getY() + 1.0, player.getZ(),
+				DecorationParticles.spawn(sw, player, ParticleTypes.FALLING_WATER, player.getX(), player.getY() + 1.0, player.getZ(),
 						6, 0.4, 0.4, 0.4, 0.0);
 			}
 			// 蓄力音效：每 5 tick 一声上升气泡（音调随蓄力进度 0.8→1.7，营造能量聚集感）
@@ -173,13 +176,13 @@ public final class WaterSpearLeapManager {
         if (s == null) return;
 		PlayerGravityLease.release(player, SKILL_ID);
 		SscAddonNetworking.syncSpearChargeState(player, false);
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, s.castId);
+		SkillCooldowns.completed(player, SKILL_ID, s.castId);
 	}
 
 	/** 取消（不进 CD、不投矛）：恢复重力、结束蓄力渲染。 */
 	public static void cancel(ServerPlayerEntity player) {
 		LeapState s = STATES.remove(player.getUuid());
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, s == null ? -1 : s.castId);
+		SkillCooldowns.cancelled(player, SKILL_ID, s == null ? -1 : s.castId);
 		if (s != null) {
 			PlayerGravityLease.release(player, SKILL_ID);
 			SscAddonNetworking.syncSpearChargeState(player, false);
@@ -187,7 +190,7 @@ public final class WaterSpearLeapManager {
 	}
 
 	/** 该玩家（按 UUID）是否处于投掷水矛蓄力中（服务端权威，用于蓄力期禁用右键交互）。 */
-	public static boolean isCharging(java.util.UUID id) {
+	public static boolean isCharging(UUID id) {
 		return STATES.containsKey(id);
 	}
 

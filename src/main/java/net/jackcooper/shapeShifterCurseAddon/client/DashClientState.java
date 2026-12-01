@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
+
 /**
  * 风灵「风之冲刺」客户端阶段镜像（由 S2C {@code PACKET_DASH_STATE} 同步）。
  *
@@ -34,8 +37,8 @@ public final class DashClientState {
     }
 
     public static void update(int p, double y, double range, double radius, int hoverElapsed) {
-        net.minecraft.client.world.ClientWorld world =
-                net.minecraft.client.MinecraftClient.getInstance().world;
+        ClientWorld world =
+                MinecraftClient.getInstance().world;
         // 刚进入 HOVER：记录客户端 tick 锚（辅助栏自此倒数 hover_ticks）
         if (p == PHASE_HOVER && (phase != PHASE_HOVER || hoverElapsed >= 0)) {
             hoverStartTick = world == null ? Long.MIN_VALUE : world.getTime() - Math.max(0, hoverElapsed);
@@ -61,8 +64,8 @@ public final class DashClientState {
     public static double hoverRemainingFraction(int hoverTicks) {
         if (phase == PHASE_RISE) return 1.0;
         if (phase != PHASE_HOVER || hoverStartTick == Long.MIN_VALUE) return -1;
-        net.minecraft.client.world.ClientWorld world =
-                net.minecraft.client.MinecraftClient.getInstance().world;
+        ClientWorld world =
+                MinecraftClient.getInstance().world;
         if (world == null) return -1;
         double remain = Math.max(0, hoverStartTick + hoverTicks - world.getTime());
         return Math.min(1.0, remain / Math.max(1, hoverTicks));

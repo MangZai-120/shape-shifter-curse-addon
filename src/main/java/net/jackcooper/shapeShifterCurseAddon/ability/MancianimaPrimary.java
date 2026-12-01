@@ -4,7 +4,6 @@ import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -19,13 +18,15 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.onixary.shapeShifterCurseFabric.mana.ManaComponent;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.minecraft.util.Identifier;
 
 /**
  * 契灵 - 主要技能：三段标记。
@@ -62,13 +63,13 @@ public final class MancianimaPrimary {
 	public static final float DAMAGE_MIN = 2.0f;
 	public static final float DAMAGE_CAP = 37.0f;
 	public static final int MANA_REGEN_PAUSE_TICKS = 100;    // 5s
-	private static final net.minecraft.util.Identifier MANA_REGEN_PAUSE_RES =
-			new net.minecraft.util.Identifier("ssc_addon", "form_familiar_fox_sp_mana_regen_regen_pause_timer");
+	private static final Identifier MANA_REGEN_PAUSE_RES =
+			new Identifier("ssc_addon", "form_familiar_fox_sp_mana_regen_regen_pause_timer");
 	// 阶段 5：运行时快照读取（abilities.mancianima_primary；快照未初始化回退默认常量）
 	private static final BalanceReader BAL = new BalanceReader("abilities.mancianima_primary");
 	/** 客户端按键调用的入口。 */
 	public static void execute(ServerPlayerEntity player) {
-		if (!isMancianima(player)) return;
+		if (!FormUtils.isForm(player, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA)) return;
 		ServerWorld world = (ServerWorld) player.getWorld();
 		long now = world.getTime();
 
@@ -142,7 +143,7 @@ public final class MancianimaPrimary {
 
 		// 段 1：标记新目标（或当前没有任何标记）
 		// 检查 CD（如果当前在 CD 中，第一段直接拒绝）
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) {
+		if (!SkillCooldowns.ready(player, SKILL_ID)) {
 			playMarkFailSound(player);
 			return;
 		}
@@ -159,7 +160,7 @@ public final class MancianimaPrimary {
 			mana.setMana(mana.getMana() - fizzleCost);
 			pauseManaRegen(player);
 			playMarkFailSound(player);
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.instant(player, SKILL_ID);
+			SkillCooldowns.instant(player, SKILL_ID);
 			return;
 		}
 
@@ -182,7 +183,7 @@ public final class MancianimaPrimary {
 		pauseManaRegen(player);
 
 		MancianimaMarkManager.setMark(player, target, MancianimaMarkManager.MarkColor.YELLOW);
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.instant(player, SKILL_ID);
+		SkillCooldowns.instant(player, SKILL_ID);
 
 		// 标记成功 - 仅 marker 自己能听到的反馈音（多层叠加，增强可辨识度）
 		MancianimaMarkManager.playSoundToPlayer(player, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1.6f);
@@ -246,9 +247,9 @@ public final class MancianimaPrimary {
 		AddonSoundRange.play(world, null, marker.getX(), marker.getY(), marker.getZ(),
 				SoundEvents.ENTITY_ENDER_DRAGON_FLAP, SoundCategory.PLAYERS, 1.2f, 0.8f);
 		// 成功 CD +15s
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.force(marker, SKILL_ID,
-				net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.remaining(marker, SKILL_ID)
-						+ net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.extra(marker, SKILL_ID, "channel_success"));
+		SkillCooldowns.force(marker, SKILL_ID,
+				SkillCooldowns.remaining(marker, SKILL_ID)
+						+ SkillCooldowns.extra(marker, SKILL_ID, "channel_success"));
 		// 斩杀完成：补满 mana 能量
 		ManaUtils.setPlayerMana(marker, ManaUtils.getPlayerMaxMana(marker));
 		// 红标使命达成 → 清除（已造成伤害，进入下一轮）
@@ -256,11 +257,6 @@ public final class MancianimaPrimary {
 	}
 
 	// ============== Helpers ==============
-
-	private static boolean isMancianima(PlayerEntity player) {
-		IForm form = FormUtils.getCurrentForm((ServerPlayerEntity) player);
-		return form != null && FormIdentifiers.FAMILIAR_FOX_MANCIANIMA.equals(form.getFormID());
-	}
 
 	private static void pauseManaRegen(ServerPlayerEntity player) {
 		PowerUtils.setResourceValueAndSync(player, MANA_REGEN_PAUSE_RES, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
@@ -327,7 +323,7 @@ public final class MancianimaPrimary {
 		return best;
 	}
 
-	private static LivingEntity findLivingByUuid(ServerWorld world, java.util.UUID uuid) {
+	private static LivingEntity findLivingByUuid(ServerWorld world, UUID uuid) {
 		Entity e = world.getEntity(uuid);
 		if (e instanceof LivingEntity le) return le;
 		// 遍历所有维度

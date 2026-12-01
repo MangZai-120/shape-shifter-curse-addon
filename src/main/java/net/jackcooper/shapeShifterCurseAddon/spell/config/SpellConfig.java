@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastingRules;
 import net.minecraft.util.JsonHelper;
+import java.util.Arrays;
 
 /**
  * 单个法术的数值配置（jackcooper）。仿 Iron's Spellbooks 的「Java 行为类 + 外置数值」分离：
@@ -170,10 +171,10 @@ public final class SpellConfig {
 			cd = new float[n];
 			speed = new float[n];
 			manaMul = new float[n];
-			java.util.Arrays.fill(dmg, 1.0f);
-			java.util.Arrays.fill(cd, 1.0f);
-			java.util.Arrays.fill(speed, 1.0f);
-			java.util.Arrays.fill(manaMul, 1.0f);
+			Arrays.fill(dmg, 1.0f);
+			Arrays.fill(cd, 1.0f);
+			Arrays.fill(speed, 1.0f);
+			Arrays.fill(manaMul, 1.0f);
 			rarity = new String[n];
 			for (int i = 0; i < n; i++) {
 				JsonElement el = levels.get(i);

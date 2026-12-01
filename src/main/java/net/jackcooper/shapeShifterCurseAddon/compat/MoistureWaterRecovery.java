@@ -53,7 +53,7 @@ public final class MoistureWaterRecovery {
         epoch++;
     }
 
-    private static boolean hasActiveWaterBreathing(PlayerEntity player) {
+    static boolean hasActiveWaterBreathing(PlayerEntity player) {
         return PowerHolderComponent.getPowers(player, CustomWaterBreathingPower.class).stream()
                 .anyMatch(Power::isActive);
     }

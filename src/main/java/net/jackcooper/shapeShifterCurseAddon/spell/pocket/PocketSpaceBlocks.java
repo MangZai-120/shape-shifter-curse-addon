@@ -22,6 +22,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.BlockEntityType;
 
 /**
  * 口袋空间功能方块（jackcooper）。三类方块均不注册 BlockItem（无物品形态：
@@ -46,11 +49,11 @@ public final class PocketSpaceBlocks {
 		Registry.register(Registries.BLOCK, new Identifier("ssc_addon", "pocket_space_portal"), PORTAL);
 		VoidWallBlockEntity.TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
 				new Identifier("ssc_addon", "pocket_space_bedrock_wall"),
-				net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
+				FabricBlockEntityTypeBuilder
 						.create(VoidWallBlockEntity::new, BEDROCK_WALL).build());
 		PortalBlockEntity.TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
 				new Identifier("ssc_addon", "pocket_space_portal"),
-				net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
+				FabricBlockEntityTypeBuilder
 						.create(PortalBlockEntity::new, PORTAL).build());
 	}
 
@@ -76,7 +79,7 @@ public final class PocketSpaceBlocks {
 	 * 完全透明的隐形墙：不绘制模型或方块实体表面，光照衰减为零。
 	 * 保留完整碰撞与轮廓箱（可瞄准、可右键）。
 	 */
-	public static final class InvisibleBedrockBlock extends net.minecraft.block.BlockWithEntity implements OperatorBlock {
+	public static final class InvisibleBedrockBlock extends BlockWithEntity implements OperatorBlock {
 		private InvisibleBedrockBlock() {
 			super(AbstractBlock.Settings.copy(Blocks.BEDROCK)
 					.strength(-1.0f, 3_600_000.0f).dropsNothing().pistonBehavior(PistonBehavior.BLOCK)
@@ -94,22 +97,22 @@ public final class PocketSpaceBlocks {
 		}
 
 		@Override
-		public net.minecraft.block.entity.BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+		public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
 			return new VoidWallBlockEntity(pos, state);
 		}
 	}
 
 	/** 保留已注册的空方块实体以兼容旧存档；客户端不再为它注册渲染器。 */
-	public static final class VoidWallBlockEntity extends net.minecraft.block.entity.BlockEntity {
-		public static net.minecraft.block.entity.BlockEntityType<VoidWallBlockEntity> TYPE;
+	public static final class VoidWallBlockEntity extends BlockEntity {
+		public static BlockEntityType<VoidWallBlockEntity> TYPE;
 
 		public VoidWallBlockEntity(BlockPos pos, BlockState state) {
 			super(TYPE, pos, state);
 		}
 	}
 
-	public static final class PortalBlockEntity extends net.minecraft.block.entity.BlockEntity {
-		public static net.minecraft.block.entity.BlockEntityType<PortalBlockEntity> TYPE;
+	public static final class PortalBlockEntity extends BlockEntity {
+		public static BlockEntityType<PortalBlockEntity> TYPE;
 
 		public PortalBlockEntity(BlockPos pos, BlockState state) {
 			super(TYPE, pos, state);
@@ -146,7 +149,7 @@ public final class PocketSpaceBlocks {
 		}
 
 		@Override
-		public net.minecraft.block.entity.BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+		public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
 			return new PortalBlockEntity(pos, state);
 		}
 

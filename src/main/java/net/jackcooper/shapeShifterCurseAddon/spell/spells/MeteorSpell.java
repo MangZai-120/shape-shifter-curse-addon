@@ -2,7 +2,6 @@ package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
-import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellMeteorEntity;
@@ -38,19 +37,11 @@ public class MeteorSpell extends Spell {
 
 	/** 最大施法距离（双端一致）：客户端读客户端镜像，服务端读权威快照。 */
 	private static double maxRange() {
-		if (BalanceIntegration.isClientThread()) {
-			var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (s != null) return s.getDouble("spells.meteor", "max_range");
-		}
 		return BAL.d("max_range", MAX_RANGE);
 	}
 
 	/** 基础 AOE 半径（双端一致，同 maxRange）。 */
 	private static double baseRadius() {
-		if (BalanceIntegration.isClientThread()) {
-			var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
-			if (s != null) return s.getDouble("spells.meteor", "base_radius");
-		}
 		return BAL.d("base_radius", BASE_RADIUS);
 	}
 

@@ -19,6 +19,8 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
 
 /**
  * 风灵被动「落地风涌」。
@@ -141,7 +143,7 @@ public final class WindSpiritLandingSurgeManager {
             if (living == player) continue;
             if (WhitelistUtils.isProtected(player, living)) continue; // 默认白名单
             // 视线检查：墙后目标不命中（仿原版 PR #523 豹猫冲刺穿墙修复）
-            if (!net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils.hasLineOfSight(world, player, living)) continue;
+            if (!LineOfSightUtils.hasLineOfSight(world, player, living)) continue;
             living.damage(player.getDamageSources().playerAttack(player), damage);
             Vec3d push = living.getPos().subtract(center);
             if (push.lengthSquared() < 1.0e-4) push = new Vec3d(0, 1, 0);
@@ -150,11 +152,11 @@ public final class WindSpiritLandingSurgeManager {
         }
 
         // 粒子：环形冲击波 + 向上扬尘
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(world, player, ParticleTypes.POOF, center.x, center.y + 0.1, center.z,
+        DecorationParticles.spawn(world, player, ParticleTypes.POOF, center.x, center.y + 0.1, center.z,
                 20, radius * 0.5, 0.1, radius * 0.5, 0.08);
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(world, player, ParticleTypes.CLOUD, center.x, center.y + 0.2, center.z,
+        DecorationParticles.spawn(world, player, ParticleTypes.CLOUD, center.x, center.y + 0.2, center.z,
                 16, radius * 0.6, 0.15, radius * 0.6, 0.06);
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(world, player, ParticleTypes.SWEEP_ATTACK, center.x, center.y + 0.5, center.z,
+        DecorationParticles.spawn(world, player, ParticleTypes.SWEEP_ATTACK, center.x, center.y + 0.5, center.z,
                 4, radius * 0.3, 0.2, radius * 0.3, 0.0);
 
         // 音效（全员可听）

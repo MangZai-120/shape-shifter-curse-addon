@@ -25,6 +25,7 @@ import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2C;
 
 import java.util.Map;
+import net.jackcooper.shapeShifterCurseAddon.util.ClientResourceCache;
 
 /** Configuration completion is the authenticated point at which local appearance can be uploaded. */
 @Environment(EnvType.CLIENT)
@@ -40,7 +41,7 @@ public final class ClientConfigurationSync {
             ack.writeLong(completion.session()); ack.writeLong(completion.revision());
             ClientPlayNetworking.send(BalanceIntegration.PACKET_BALANCE_ACK, ack);
             if (completion.refreshAppearance()) { appearancePending = true; appearanceDelay = 0; }
-            net.jackcooper.shapeShifterCurseAddon.util.ClientResourceCache.invalidate();
+            ClientResourceCache.invalidate();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) clear();

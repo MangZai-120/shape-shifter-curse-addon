@@ -11,6 +11,7 @@ import net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetwork;
 import net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetworkMember;
 
 import java.util.List;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 
 /**
  * 能量储罐方块实体（jackcooper）：被动存储节点，作为 {@link EnergyNetworkMember} 加入能量网络。
@@ -33,7 +34,6 @@ public class EnergyStorageTankBlockEntity extends BlockEntity implements EnergyN
 	private static final float RATIO_SYNC_EPSILON = 0.004f;
 
 	private EnergyNetwork.Cache networkCache;
-	private boolean networkDirty = true;
 
 	public EnergyStorageTankBlockEntity(BlockPos pos, BlockState state) {
 		super(RegAddonBlockEntities.ENERGY_STORAGE_TANK_BE, pos, state);
@@ -81,16 +81,15 @@ public class EnergyStorageTankBlockEntity extends BlockEntity implements EnergyN
 
 	@Override
 	public void markNetworkDirty() {
-		networkDirty = true;
+		networkCache = null;
 	}
 
 	/** 获取所在网络成员（缓存，脏时重建）。 */
 	public List<EnergyNetworkMember> getNetwork() {
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
-        if (networkDirty || members == null) {
+        if (members == null) {
             members = EnergyNetwork.collect(this.world, this.pos);
             networkCache = new EnergyNetwork.Cache(world, members);
-            networkDirty = false;
         }
         return members;
     }
@@ -114,7 +113,7 @@ public class EnergyStorageTankBlockEntity extends BlockEntity implements EnergyN
 	/** BE 更新包：客户端收到后走 readNbt 刷新液面。 */
 	@Override
 	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket.create(this);
+		return BlockEntityUpdateS2CPacket.create(this);
 	}
 
 	/** 区块数据包：进存档/重进世界时客户端也能拿到液面比例。

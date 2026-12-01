@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import java.util.Set;
+import net.minecraft.network.packet.s2c.play.PositionFlag;
 
 @Mixin(ServerPlayerEntity.class)
 public abstract class DomainPlayerBoundaryMixin {
@@ -24,7 +26,7 @@ public abstract class DomainPlayerBoundaryMixin {
 
 	@Inject(method = "teleport(Lnet/minecraft/server/world/ServerWorld;DDDLjava/util/Set;FF)Z", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainTeleportFlags(ServerWorld world, double x, double y, double z,
-	                                      java.util.Set<net.minecraft.network.packet.s2c.play.PositionFlag> flags,
+	                                      Set<PositionFlag> flags,
 	                                      float yaw, float pitch, CallbackInfoReturnable<Boolean> cir) {
 		if (DomainManager.blocksTeleport((Entity) (Object) this, world, new Vec3d(x, y, z))) cir.setReturnValue(false);
 	}

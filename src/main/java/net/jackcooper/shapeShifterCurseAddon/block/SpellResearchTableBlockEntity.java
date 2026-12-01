@@ -24,6 +24,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import org.jetbrains.annotations.Nullable;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.minecraft.inventory.Inventory;
 
 /**
  * 法术研究台方块实体（jackcooper）。五槽：0=空白法阵纸、1=油墨、2=月尘（学习耗材）、3=产出、4=月尘纯晶。
@@ -72,7 +74,7 @@ public class SpellResearchTableBlockEntity extends BlockEntity implements NamedS
 		items.clear();
 		Inventories.readNbt(nbt, items);
 		// Keep the old slot indices; only move pending research products into the appended output.
-		if (items.get(SLOT_OUTPUT).isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.SPELL_FORMATION)
+		if (items.get(SLOT_OUTPUT).isOf(SscAddon.SPELL_FORMATION)
 				&& items.get(SLOT_RESEARCH_OUTPUT).isEmpty()) {
 			items.set(SLOT_RESEARCH_OUTPUT, items.get(SLOT_OUTPUT));
 			items.set(SLOT_OUTPUT, ItemStack.EMPTY);
@@ -95,10 +97,10 @@ public class SpellResearchTableBlockEntity extends BlockEntity implements NamedS
 		return stack.getItem() instanceof MagicScrollItem && ScrollData.getSpell(stack) != null
 				|| stack.getItem() instanceof FormationItem && FormationData.getElement(stack) != null && ArcaneAnalysis.isUnanalyzed(stack);
 	}
-	public static AnalysisStatus analysisStatus(net.minecraft.inventory.Inventory inventory) {
+	public static AnalysisStatus analysisStatus(Inventory inventory) {
 		return analysisStatus(inventory, inventory instanceof SpellResearchTableBlockEntity table ? table.getAnalysisTicks() : 0);
 	}
-	public static AnalysisStatus analysisStatus(net.minecraft.inventory.Inventory inventory, int ticks) {
+	public static AnalysisStatus analysisStatus(Inventory inventory, int ticks) {
 		ItemStack input = inventory.getStack(SLOT_ANALYSIS);
 		Spell spell = ScrollData.getSpell(input);
 		if (!acceptsAnalysisInput(input)) return AnalysisStatus.EMPTY;

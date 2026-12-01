@@ -8,6 +8,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import org.spongepowered.asm.mixin.Mixin;
+import net.jackcooper.shapeShifterCurseAddon.event.LoginResourceRestoreHandler;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 @Mixin(value = FormUtils.class, remap = false)
 public abstract class OriginFormReloadMixin {
@@ -18,7 +20,7 @@ public abstract class OriginFormReloadMixin {
         IForm target = form instanceof BoughForm && FormUtils.getPlayerForm(player) instanceof BoughForm current
                 ? current : form;
         OriginPowerReloadGuard.duringReload(player, target, forced, () -> original.call(player, target, forced));
-        if (player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer)
-            net.jackcooper.shapeShifterCurseAddon.event.LoginResourceRestoreHandler.restore(serverPlayer);
+        if (player instanceof ServerPlayerEntity serverPlayer)
+            LoginResourceRestoreHandler.restore(serverPlayer);
     }
 }

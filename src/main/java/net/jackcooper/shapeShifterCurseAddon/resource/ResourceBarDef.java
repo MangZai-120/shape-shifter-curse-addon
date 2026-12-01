@@ -1,6 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.resource;
 
 import net.minecraft.util.Identifier;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 资源条定义（jackcooper）：SSCA 统一资源条框架的声明核心。
@@ -41,15 +44,15 @@ public final class ResourceBarDef {
 
 	// ==================== 可插拔规则（运行时增删） ====================
 
-	private final java.util.List<RegenRule> regen = new java.util.concurrent.CopyOnWriteArrayList<>();
-	private final java.util.List<BarTrigger> triggers = new java.util.concurrent.CopyOnWriteArrayList<>();
-	private final java.util.List<ThresholdEffect> thresholds = new java.util.concurrent.CopyOnWriteArrayList<>();
+	private final List<RegenRule> regen = new CopyOnWriteArrayList<>();
+	private final List<BarTrigger> triggers = new CopyOnWriteArrayList<>();
+	private final List<ThresholdEffect> thresholds = new CopyOnWriteArrayList<>();
 	// 只读视图缓存：原每次调用都新建 unmodifiableList 包装，
 	// serverTick 每 tick 每玩家各调一次造成持续 GC churn；CopyOnWriteArrayList 修改军罕，
 	// 首次访问时构建后复用即可（列表变更后重新构建）。
-	private volatile java.util.List<RegenRule> regenView;
-	private volatile java.util.List<BarTrigger> triggersView;
-	private volatile java.util.List<ThresholdEffect> thresholdsView;
+	private volatile List<RegenRule> regenView;
+	private volatile List<BarTrigger> triggersView;
+	private volatile List<ThresholdEffect> thresholdsView;
 
 	/** 挂一条回复规则（可插拔：删规则 = 从列表移除）。 */
 	public ResourceBarDef addRegen(RegenRule rule) {
@@ -70,26 +73,26 @@ public final class ResourceBarDef {
 	}
 
 	/** 只读视图（调度器遍历用）：懒加载缓存，列表变更后重建。 */
-	public java.util.List<RegenRule> regenRules() {
-		java.util.List<RegenRule> view = regenView;
+	public List<RegenRule> regenRules() {
+		List<RegenRule> view = regenView;
 		if (view == null) {
-			regenView = view = java.util.Collections.unmodifiableList(regen);
+			regenView = view = Collections.unmodifiableList(regen);
 		}
 		return view;
 	}
 
-	public java.util.List<BarTrigger> triggers() {
-		java.util.List<BarTrigger> view = triggersView;
+	public List<BarTrigger> triggers() {
+		List<BarTrigger> view = triggersView;
 		if (view == null) {
-			triggersView = view = java.util.Collections.unmodifiableList(triggers);
+			triggersView = view = Collections.unmodifiableList(triggers);
 		}
 		return view;
 	}
 
-	public java.util.List<ThresholdEffect> thresholds() {
-		java.util.List<ThresholdEffect> view = thresholdsView;
+	public List<ThresholdEffect> thresholds() {
+		List<ThresholdEffect> view = thresholdsView;
 		if (view == null) {
-			thresholdsView = view = java.util.Collections.unmodifiableList(thresholds);
+			thresholdsView = view = Collections.unmodifiableList(thresholds);
 		}
 		return view;
 	}

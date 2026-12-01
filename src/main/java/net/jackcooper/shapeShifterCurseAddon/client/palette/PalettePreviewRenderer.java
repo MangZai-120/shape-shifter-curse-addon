@@ -9,6 +9,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinCompone
 import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.joml.Quaternionf;
+import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorPreviewTextures;
 
 /**
  * 在附属自定义 Screen 内渲染玩家当前形态的小预览（附属内部副本）。
@@ -63,7 +64,7 @@ public final class PalettePreviewRenderer {
         }
 
         try {
-            net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorPreviewTextures.drawPreset(swapped,
+            ColorPreviewTextures.drawPreset(swapped,
                     () -> drawEntityFollowMouse(context, x, y, size, mouseX, mouseY, player));
         } finally {
             if (swapped) {

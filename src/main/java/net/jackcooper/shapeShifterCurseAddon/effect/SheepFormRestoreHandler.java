@@ -15,6 +15,9 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * 变羊属性换血与恢复状态机（羊了个羊配套，服务端权威，jackcooper，2026-09-29 用户定稿）。
@@ -291,13 +294,13 @@ public final class SheepFormRestoreHandler {
 	 * 实体不在线（断线/区块卸载）：只清记录——修饰符 addTemporary 不进 NBT，
 	 * 重进存档原版 clamp 回原属性，无残留。
 	 */
-	public static void tickSweep(net.minecraft.server.MinecraftServer server) {
+	public static void tickSweep(MinecraftServer server) {
 		if (ORIGINAL_MAX_HEALTH.isEmpty()) return;
 		long now = server.getOverworld() != null ? server.getOverworld().getTime() : 0;
 		if (now == lastSweep || Math.floorMod(now, 5) != 0) return;
 		lastSweep = now;
 		// restore 会删除恢复记录；快照遍历保证多个目标同时异常结束时仍能全部恢复。
-		for (UUID id : java.util.List.copyOf(ORIGINAL_MAX_HEALTH.keySet())) {
+		for (UUID id : List.copyOf(ORIGINAL_MAX_HEALTH.keySet())) {
 			LivingEntity found = null;
 			for (ServerWorld world : server.getWorlds()) {
 				var e = world.getEntity(id);
@@ -317,7 +320,7 @@ public final class SheepFormRestoreHandler {
 			if (!found.hasStatusEffect(SscAddon.SHEEP_FORM)) {
 				// 效果已无但记录还在（非正常路径清除）→ 立即恢复
 				restore(found);
-			} else if (found instanceof net.minecraft.entity.mob.MobEntity
+			} else if (found instanceof MobEntity
 					&& SheepFormAiController.hasStaleBackupFor(found)) {
 				// 效果还在但备份实例已换（实体重载后 Goal 重建、效果残留的中间态）：
 				// 重新执行 swap 到羊 Goal 集（用重载后的原生 Goal 重新备份）。

@@ -7,7 +7,6 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PhantomEntity;
 import net.minecraft.entity.mob.VexEntity;
 import net.minecraft.entity.mob.WardenEntity;
-import net.minecraft.entity.mob.WitchEntity;
 import net.minecraft.entity.passive.IronGolemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.raid.RaiderEntity;
@@ -22,6 +21,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
 
 @Mixin(MobEntity.class)
 public abstract class MobEntityMixin {
@@ -99,20 +99,19 @@ public abstract class MobEntityMixin {
 			}
 			// 食梦魔「恐惧」非玩家目标：恐惧期间 mob 无法主动获得对该目标的仇恨；
 			// 被梦魔攻击后仅 2 秒反击窗口（isMobAggroAllowed 判 lastAttackedTime），窗口外拦截
-			if (target != null
-					&& !net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager.isMobAggroAllowed(self, target)) {
+			if (!NightmareFearManager.isMobAggroAllowed(self, target)) {
 				ci.cancel();
 				return;
 			}
 			// 劫掠阵营不攻击女巫使魔
-			if ((self instanceof RaiderEntity || self instanceof VexEntity || self instanceof WitchEntity)
+			if ((self instanceof RaiderEntity || self instanceof VexEntity)
 					&& target instanceof WitchFamiliarEntity) {
 				ci.cancel();
 				return;
 			}
 			// 女巫使魔不攻击劫掠阵营
 			if (self instanceof WitchFamiliarEntity
-					&& (target instanceof RaiderEntity || target instanceof VexEntity || target instanceof WitchEntity || target instanceof WitchFamiliarEntity)) {
+					&& (target instanceof RaiderEntity || target instanceof VexEntity || target instanceof WitchFamiliarEntity)) {
 				ci.cancel();
 				return;
 			}
@@ -146,7 +145,7 @@ public abstract class MobEntityMixin {
 		MobEntity mob = (MobEntity) (Object) this;
 		// 食梦魔「恐惧」：恐惧中的 mob 每 tick 检查仇恨是否过期（被击 2 秒后清目标）
 		if (!mob.getWorld().isClient()) {
-			net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager.tickFearedMobAggro(mob);
+			NightmareFearManager.tickFearedMobAggro(mob);
 		}
 
 		// 1. 眩晕逻辑

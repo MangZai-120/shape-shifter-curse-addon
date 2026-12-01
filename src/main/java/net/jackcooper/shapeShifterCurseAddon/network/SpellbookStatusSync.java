@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 
 /** Sends deadline changes immediately and a sparse recovery snapshot; never predicts or changes mana. */
 public final class SpellbookStatusSync {
@@ -63,7 +64,7 @@ public final class SpellbookStatusSync {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> sync(player));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> sync(player));
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> AUDIENCES.remove(handler.player.getUuid()));
+        PlayerSessionCleanup.register((handler, server) -> AUDIENCES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> AUDIENCES.clear());
     }
 

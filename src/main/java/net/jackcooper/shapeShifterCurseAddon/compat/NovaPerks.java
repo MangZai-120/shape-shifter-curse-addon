@@ -1,15 +1,11 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
-import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** Nova effects over the shared original ocelot purchase records. */
 public final class NovaPerks {
@@ -18,6 +14,8 @@ public final class NovaPerks {
     public static final Identifier OVERLOAD = addon("perk_ocelot_nova_metabolic_overload");
     public static final Identifier LONG_POUNCE = addon("perk_ocelot_nova_long_pounce");
 
+    private static final OcelotPerkPowers POWERS = new OcelotPerkPowers(METABOLISM_1, METABOLISM_2, OVERLOAD, LONG_POUNCE);
+
     private NovaPerks() { }
 
     public static boolean isNova(IForm form) {
@@ -25,38 +23,15 @@ public final class NovaPerks {
     }
 
     public static Identifier effectivePower(Identifier power) {
-        if (original("perks/ocelot_metabolism_1").equals(power)) return METABOLISM_1;
-        if (original("perks/ocelot_metabolism_2").equals(power)) return METABOLISM_2;
-        if (original("perks/ocelot_metabolic_overload").equals(power)) return OVERLOAD;
-        if (original("perks/ocelot_long_pounce").equals(power)) return LONG_POUNCE;
-        return power;
+        return POWERS.effectivePower(power);
     }
 
     public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isNova(form)) return false;
-        Identifier id = perk.getID();
-        if (SscPerkIds.OCELOT_LONG_POUNCE.equals(id)) {
-            FormUtils.removePower(player, LONG_POUNCE, form.getFormLayer().getRight());
-            return true;
-        }
-        if (!(RegPerks.P_OcelotArmor_1.equals(id) || RegPerks.P_OcelotArmor_2.equals(id)
-                || RegPerks.P_OcelotMetabolism_1.equals(id) || RegPerks.P_OcelotMetabolism_2.equals(id)
-                || RegPerks.P_OcelotMetabolicOverload.equals(id) || SscPerkIds.OCELOT_LONG_POUNCE.equals(id))) return false;
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_Ocelot3PerkTree);
-        if (purchased != null && (RegPerks.P_OcelotArmor_1.equals(id) && purchased.contains(RegPerks.P_OcelotArmor_2)
-                || RegPerks.P_OcelotMetabolism_1.equals(id) && purchased.contains(RegPerks.P_OcelotMetabolism_2))) return true;
-        Identifier source = form.getFormLayer().getRight();
-        for (Identifier power : perk.powerRemove) FormUtils.removePower(player, effectivePower(power), source);
-        if (RegPerks.P_OcelotMetabolism_2.equals(id)) FormUtils.removePower(player, METABOLISM_1, source);
-        for (Identifier power : perk.powerAdd) FormUtils.applyPower(player, effectivePower(power), source);
-        ((WindSpiritHungerState) player.getHungerManager()).ssca$setOwner(player);
-        return true;
+        return isNova(form) && POWERS.loadMapped(perk, player, form);
     }
 
     public static int hungerDiscount(PlayerEntity player) {
-        if (player == null || !isNova(FormUtils.getPlayerForm(player))) return 0;
-        if (has(player, METABOLISM_2)) return 25;
-        return has(player, METABOLISM_1) ? 15 : 0;
+        return player != null && isNova(FormUtils.getPlayerForm(player)) ? POWERS.hungerDiscount(player) : 0;
     }
 
     public static boolean hasLongPounce(PlayerEntity player) {
@@ -64,16 +39,9 @@ public final class NovaPerks {
         return false;
     }
 
-    private static boolean has(PlayerEntity player, Identifier id) {
-        if (!PowerTypeRegistry.contains(id)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(id));
-        return power != null && power.isActive();
-    }
-
     public static double horizontalSpeed(double base, boolean enhanced) { return enhanced ? base * 1.25 : base; }
     public static int fullCooldown(int base, boolean enhanced) { return enhanced ? (int) Math.round(base * 0.8) : base; }
     public static int singleCooldown(int base, boolean enhanced) { return enhanced ? (int) Math.round(base * 5.0 / 6.0) : base; }
 
     private static Identifier addon(String path) { return new Identifier("ssc_addon", path); }
-    private static Identifier original(String path) { return new Identifier("shape-shifter-curse", path); }
 }

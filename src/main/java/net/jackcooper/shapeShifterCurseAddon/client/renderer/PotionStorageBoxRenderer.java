@@ -57,12 +57,7 @@ public class PotionStorageBoxRenderer implements BlockEntityRenderer<PotionStora
 	@Override
 	public void render(PotionStorageBoxBlockEntity box, float tickDelta, MatrixStack matrices,
 	                   VertexConsumerProvider vcp, int light, int overlay) {
-		// 展示档位：0~4 个瓶子（用客户端镜像的槽位数据按同一公式计算，与服务端判定一致）
-		int tier = PotionStorageBoxBlockEntity.displayTier(
-				PotionStorageBoxBlockEntity.totalBottles(
-						java.util.stream.IntStream.range(0, PotionStorageBoxBlockEntity.SLOT_COUNT)
-								.mapToObj(box::getClientStack)
-								.toList()));
+		int tier = box.getClientDisplayTier();
 		if (tier <= 0) {
 			return; // 空柜
 		}
@@ -70,8 +65,9 @@ public class PotionStorageBoxRenderer implements BlockEntityRenderer<PotionStora
 		// 用第一瓶非空的镜像作展示模型（能量药水瓶）
 		ItemStack displayStack = ItemStack.EMPTY;
 		for (int i = 0; i < PotionStorageBoxBlockEntity.SLOT_COUNT; i++) {
-			if (!box.getClientStack(i).isEmpty()) {
-				displayStack = box.getClientStack(i);
+			ItemStack stack = box.getClientStack(i);
+			if (!stack.isEmpty()) {
+				displayStack = stack;
 				break;
 			}
 		}

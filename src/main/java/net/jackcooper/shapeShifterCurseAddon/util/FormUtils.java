@@ -7,6 +7,7 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
+import org.jetbrains.annotations.Nullable;
 
 public class FormUtils {
 	// 通过实体类型ID判断，避免在Mixin类中直接引用原版模组类导致类加载级联
@@ -17,27 +18,29 @@ public class FormUtils {
 
 	public static IForm getCurrentForm(LivingEntity entity) {
 		if (entity instanceof PlayerEntity player) {
-			PlayerFormComponent component = RegPlayerFormComponent.PLAYER_FORM.get(player);
-			if (component != null) {
-				return component.nowForm;
-			}
+			PlayerFormComponent component = RegPlayerFormComponent.PLAYER_FORM.getNullable(player);
+			return component == null ? null : component.nowForm;
 		}
 		return null;
 	}
 
-	public static boolean isForm(LivingEntity entity, Identifier formId) {
+	public static @Nullable Identifier getCurrentFormId(LivingEntity entity) {
 		IForm currentForm = getCurrentForm(entity);
-		return currentForm != null && currentForm.getFormID() != null
-				&& currentForm.getFormID().equals(FormIdMigration.canonical(formId));
+		return currentForm == null ? null : currentForm.getFormID();
+	}
+
+	public static boolean isForm(LivingEntity entity, Identifier formId) {
+		Identifier currentId = getCurrentFormId(entity);
+		return currentId != null && currentId.equals(FormIdMigration.canonical(formId));
 	}
 
 	public static boolean isAnyForm(LivingEntity entity, Identifier... formIds) {
-		IForm currentForm = getCurrentForm(entity);
-		if (currentForm == null || currentForm.getFormID() == null) {
+		Identifier currentId = getCurrentFormId(entity);
+		if (currentId == null) {
 			return false;
 		}
 		for (Identifier formId : formIds) {
-			if (currentForm.getFormID().equals(FormIdMigration.canonical(formId))) {
+			if (currentId.equals(FormIdMigration.canonical(formId))) {
 				return true;
 			}
 		}

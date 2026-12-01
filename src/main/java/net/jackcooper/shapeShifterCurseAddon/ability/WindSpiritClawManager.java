@@ -25,6 +25,12 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.CountdownSync;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
 
 /**
  * 风灵（月髓环豹猫） - 「疾风连爪」左键连击技能（服务端状态机）。
@@ -136,8 +142,8 @@ public final class WindSpiritClawManager {
             float progress = crosshairProgress(s);
             float step = s.phase == PHASE_OVERHEAT ? recoveryStep(player) : 0;
             long now = player.getWorld().getTime();
-            boolean legacy = !net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player,
-                    net.jackcooper.shapeShifterCurseAddon.network.CountdownSync.STATE);
+            boolean legacy = !ServerPlayNetworking.canSend(player,
+                    CountdownSync.STATE);
             if (legacy || s.sentPhase != s.phase || s.sentStep != step
                     || s.phase == PHASE_CLAW && s.sentProgress != progress || now - s.sentAt >= 20) {
                 SscAddonNetworking.syncClawState(player, s.phase, progress, step);
@@ -199,7 +205,7 @@ public final class WindSpiritClawManager {
 
     private static float recoveryStep(ServerPlayerEntity player) {
         int recoverTicks = TrinketUtils.isWearing(player,
-                net.jackcooper.shapeShifterCurseAddon.SscAddon.WIND_SPIRIT_STAMINA_NECKLACE)
+                SscAddon.WIND_SPIRIT_STAMINA_NECKLACE)
                 ? BAL.i("recover_ticks_necklace", RECOVER_TICKS_NECKLACE)
                 : BAL.i("recover_ticks", RECOVER_TICKS);
         return 1.0f / recoverTicks;
@@ -231,7 +237,7 @@ public final class WindSpiritClawManager {
             if (!(e instanceof LivingEntity living)) continue;
             if (WhitelistUtils.isProtected(player, living)) continue; // 默认白名单
             // 视线检查：墙后目标不命中（仿原版 PR #523 豹猫冲刺穿墙修复）
-            if (!net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils.hasLineOfSight(sw, player, living)) continue;
+            if (!LineOfSightUtils.hasLineOfSight(sw, player, living)) continue;
             living.damage(player.getDamageSources().playerAttack(player), dmg);
             Vec3d push = living.getPos().subtract(player.getPos());
             if (push.lengthSquared() < 1.0e-4) push = look;
@@ -331,14 +337,14 @@ public final class WindSpiritClawManager {
     /** 副技能（sp_secondary）：0.5 秒内徒手/形态伤害 +50%，cd 2 秒。 */
     public static void activateSecondaryBuff(ServerPlayerEntity player) {
         if (!FormUtils.isOcelotSP(player)) return;
-        if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.instant(player, SKILL_ID);
+        if (!SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
+        SkillCooldowns.instant(player, SKILL_ID);
         BUFF_TICKS.put(player.getUuid(), BAL.i("buff_duration", BUFF_DURATION));
         ServerWorld sw = (ServerWorld) player.getWorld();
         AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 0.8f, 1.6f);
         // owner 打标：仅本人第一人称避让
-        net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.4, 0.5, 0.4, 0.2);
+        DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.4, 0.5, 0.4, 0.2);
     }
 
     /** 彻底清理：移除状态 + 移速修饰符，并通知客户端准星条消失。 */

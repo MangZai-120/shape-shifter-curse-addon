@@ -24,6 +24,55 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.google.common.collect.Lists;
+import java.util.ArrayList;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.loader.api.FabricLoader;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.AxolotlWaterSpurtHandler;
+import net.jackcooper.shapeShifterCurseAddon.ability.ControlledAbilityInterruption;
+import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NovaSkillManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverDoubleJumpManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.VenomSkillManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.VortexGuideManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.WaterSpearLeapManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.WindDashManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.WindSpiritClawManager;
+import net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
+import net.jackcooper.shapeShifterCurseAddon.evolution.RegEvolutionComponent;
+import net.jackcooper.shapeShifterCurseAddon.spell.ResearchTableManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
+import net.jackcooper.shapeShifterCurseAddon.state.RegSpiderMoonWeaverStateComponent;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.server.world.ServerWorld;
+import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 
 public class SscAddonNetworking {
@@ -211,17 +260,17 @@ public class SscAddonNetworking {
 	 * 仅包技能触发类包；施法系统自身的 cast/select/release 包不走此处（防自咬尾巴）。
 	 */
 	private static void runSkillAction(ServerPlayerEntity player, Runnable action) {
-        if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return;
-        if (!net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(player)) return;
+        if (AbilityUseGuard.blocked(player)) return;
+        if (!BalanceIntegration.isPlayerReady(player)) return;
         runSkillCleanup(player, action);
     }
 
     private static void runSkillCleanup(ServerPlayerEntity player, Runnable action) {
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) {
-			net.jackcooper.shapeShifterCurseAddon.ability.ControlledAbilityInterruption.interrupt(player);
+		if (AbilityUseGuard.blocked(player)) {
+			ControlledAbilityInterruption.interrupt(player);
 			return;
 		}
-		if(!net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.onSkillAction(player))return;
+		if(!SpellChannelManager.onSkillAction(player))return;
 		action.run();
 	}
 
@@ -231,19 +280,19 @@ public class SscAddonNetworking {
 	}
 
 	/** 客户端：发送无 payload 的空包（统一收拢各按键检测器的 send 样板）。 */
-	@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public static void sendEmpty(Identifier packet) {
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(packet,
-				net.fabricmc.fabric.api.networking.v1.PacketByteBufs.empty());
+		ClientPlayNetworking.send(packet,
+				PacketByteBufs.empty());
 	}
 
 	/** 风灵「疾风连爪」：同步爪击阶段(phase)与准星条进度给客户端。 */
-	public static void syncClawState(net.minecraft.server.network.ServerPlayerEntity player, int phase, float crosshairProgress) {
+	public static void syncClawState(ServerPlayerEntity player, int phase, float crosshairProgress) {
 		syncClawState(player, phase, crosshairProgress, 0);
 	}
 
-	public static void syncClawState(net.minecraft.server.network.ServerPlayerEntity player, int phase, float crosshairProgress, float recoveryStep) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+	public static void syncClawState(ServerPlayerEntity player, int phase, float crosshairProgress, float recoveryStep) {
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeInt(phase);
 		buf.writeFloat(crosshairProgress);
 		buf.writeFloat(recoveryStep);
@@ -254,16 +303,16 @@ public class SscAddonNetworking {
 	}
 
 	/** 风灵「风之冲刺」：同步阶段(phase)与目标悬浮 Y 给客户端（驱动落点预览）。 */
-	public static void syncDashState(net.minecraft.server.network.ServerPlayerEntity player, int phase, double targetY) {
+	public static void syncDashState(ServerPlayerEntity player, int phase, double targetY) {
 		syncDashState(player, phase, targetY, 16.0, 3.0);
 	}
 
-	public static void syncDashState(net.minecraft.server.network.ServerPlayerEntity player, int phase, double targetY, double range, double radius) {
+	public static void syncDashState(ServerPlayerEntity player, int phase, double targetY, double range, double radius) {
 		syncDashState(player, phase, targetY, range, radius, 0);
 	}
 
 	public static void syncDashState(ServerPlayerEntity player, int phase, double targetY, double range, double radius, int hoverElapsed) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeInt(phase);
 		buf.writeDouble(targetY);
 		buf.writeDouble(range);
@@ -275,12 +324,12 @@ public class SscAddonNetworking {
 	}
 
 	/** 朔望「灵跃闪身」：同步第 2 段灵跃窗口给施法者（>0 = 窗口时长开启倒数，0 = 窗口关闭）。 */
-	public static void syncNovaLeapWindow(net.minecraft.server.network.ServerPlayerEntity player, int windowTicks) {
+	public static void syncNovaLeapWindow(ServerPlayerEntity player, int windowTicks) {
 		syncNovaLeapWindow(player, windowTicks, windowTicks);
 	}
 
 	public static void syncNovaLeapWindow(ServerPlayerEntity player, int windowTicks, int totalTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(windowTicks);
 		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
 		buf.writeVarInt(player.getId());
@@ -289,8 +338,8 @@ public class SscAddonNetworking {
 	}
 
 	/** 堕落悦灵「召唤恼鬼」：同步召唤物存活窗口给施法者（>0 = 存活时长开启倒数，0 = 召唤物全灭/关闭）。 */
-	public static void syncFallenAllayVexWindow(net.minecraft.server.network.ServerPlayerEntity player, int windowTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+	public static void syncFallenAllayVexWindow(ServerPlayerEntity player, int windowTicks) {
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(windowTicks);
 		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
 		buf.writeVarInt(player.getId());
@@ -298,34 +347,34 @@ public class SscAddonNetworking {
 	}
 
 	/** 进化美西螈「投掷水矛」：向追踪该玩家的客户端 + 玩家自身广播蓄力手持水矛渲染状态。 */
-	public static void syncSpearChargeState(net.minecraft.server.network.ServerPlayerEntity player, boolean charging) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+	public static void syncSpearChargeState(ServerPlayerEntity player, boolean charging) {
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(player.getUuid());
 		buf.writeBoolean(charging);
 		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
-		for (net.minecraft.server.network.ServerPlayerEntity viewer :
-				net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
-			ServerPlayNetworking.send(viewer, PACKET_SPEAR_CHARGE_STATE, net.fabricmc.fabric.api.networking.v1.PacketByteBufs.copy(buf));
+		for (ServerPlayerEntity viewer :
+				PlayerLookup.tracking(player)) {
+			ServerPlayNetworking.send(viewer, PACKET_SPEAR_CHARGE_STATE, PacketByteBufs.copy(buf));
 		}
 		ServerPlayNetworking.send(player, PACKET_SPEAR_CHARGE_STATE, buf);
 	}
 
 	/** 寒棘狐主技能蓄力状态广播（蓄力开始/结束各 1 包）：客户端本地自算下个冰锥位汇聚流。 */
-	public static void syncFrostSpikeChargeState(net.minecraft.server.network.ServerPlayerEntity player, boolean charging) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+	public static void syncFrostSpikeChargeState(ServerPlayerEntity player, boolean charging) {
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(player.getUuid());
 		buf.writeBoolean(charging);
 		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
-		for (net.minecraft.server.network.ServerPlayerEntity viewer :
-				net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
-			ServerPlayNetworking.send(viewer, PACKET_FROST_SPIKE_CHARGE_STATE, net.fabricmc.fabric.api.networking.v1.PacketByteBufs.copy(buf));
+		for (ServerPlayerEntity viewer :
+				PlayerLookup.tracking(player)) {
+			ServerPlayNetworking.send(viewer, PACKET_FROST_SPIKE_CHARGE_STATE, PacketByteBufs.copy(buf));
 		}
 		ServerPlayNetworking.send(player, PACKET_FROST_SPIKE_CHARGE_STATE, buf);
 	}
 
 	private static void sendChargeState(ServerPlayerEntity observer, ServerPlayerEntity owner, Identifier channel, boolean charging) {
 		if (!ServerPlayNetworking.canSend(observer, channel)) return;
-		var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		var buf = PacketByteBufs.create();
 		buf.writeUuid(owner.getUuid());
 		buf.writeBoolean(charging);
 		buf.writeIdentifier(owner.getWorld().getRegistryKey().getValue());
@@ -339,7 +388,7 @@ public class SscAddonNetworking {
 	}
 
 	private static void sendDeathDomainOutlines(ServerPlayerEntity owner, boolean add, List<UUID> targets) {
-		for (List<UUID> batch : com.google.common.collect.Lists.partition(targets, 256)) {
+		for (List<UUID> batch : Lists.partition(targets, 256)) {
 			PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
 			buf.writeIdentifier(owner.getWorld().getRegistryKey().getValue());
 			buf.writeVarInt(owner.getId());
@@ -357,14 +406,14 @@ public class SscAddonNetworking {
 	/** S2C：向施法者发「高亮」并指定描边颜色（RGB），仅施法者可见。
 	 * 食梦魔「入梦」过滤：接收者（施法者）被目标入梦 → 高光不发送（入梦者看不到食梦魔的描边）。 */
 	public static void sendWebHighlight(ServerPlayerEntity owner, int entityId, int durationTicks, int color) {
-		if (owner.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
-			net.minecraft.entity.Entity e = sw.getEntityById(entityId);
-			if (e instanceof net.minecraft.entity.LivingEntity living
-					&& net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager.isBlocked(owner, living)) {
+		if (owner.getWorld() instanceof ServerWorld sw) {
+			Entity e = sw.getEntityById(entityId);
+			if (e instanceof LivingEntity living
+					&& NightmareDreamManager.isBlocked(owner, living)) {
 				return;
 			}
 		}
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(entityId);
 		buf.writeVarInt(durationTicks);
 		buf.writeInt(color);
@@ -373,7 +422,7 @@ public class SscAddonNetworking {
 
 	/** S2C：向入梦目标本人发「粉色晕影 + 入梦你的食梦魔 UUID」（duration<=0 = 该食梦魔的入梦关系结束，客户端移除关系），仅目标可见。 */
 	public static void sendDreamVeil(ServerPlayerEntity target, int durationTicks, UUID nightmareUuid) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(durationTicks);
 		buf.writeUuid(nightmareUuid);
 		ServerPlayNetworking.send(target, PACKET_DREAM_VEIL, buf);
@@ -381,14 +430,14 @@ public class SscAddonNetworking {
 
 	/** S2C：向恐惧目标本人发「恐惧」状态（duration<=0 = 结束），仅目标可见。 */
 	public static void sendFearState(ServerPlayerEntity target, int durationTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(durationTicks);
 		ServerPlayNetworking.send(target, PACKET_FEAR_STATE, buf);
 	}
 
 	/** S2C：向恐惧目标本人发「1 秒看不见该梦魔」窗口，仅目标可见。 */
 	public static void sendFearHide(ServerPlayerEntity target, UUID nightmareUuid, int hideTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(nightmareUuid);
 		buf.writeVarInt(hideTicks);
 		ServerPlayNetworking.send(target, PACKET_FEAR_HIDE, buf);
@@ -396,7 +445,7 @@ public class SscAddonNetworking {
 
 	/** S2C：向恐惧目标本人发「梦魇显形 N tick」（清除该梦魔的隐匿窗口 + 显形期内不触发新隐匿），仅目标可见。 */
 	public static void sendFearReveal(ServerPlayerEntity target, UUID nightmareUuid, int revealTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(nightmareUuid);
 		buf.writeVarInt(revealTicks);
 		ServerPlayNetworking.send(target, PACKET_FEAR_REVEAL, buf);
@@ -404,7 +453,7 @@ public class SscAddonNetworking {
 
 	/** S2C：向目标本人发「幽灵实体」标记（客户端对该真实体局部取消隐身，仅目标可见）。 */
 	public static void sendSpookGhost(ServerPlayerEntity target, UUID ghostUuid, int lifeTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(ghostUuid);
 		buf.writeVarInt(lifeTicks);
 		ServerPlayNetworking.send(target, PACKET_SPOOK_GHOST, buf);
@@ -413,7 +462,7 @@ public class SscAddonNetworking {
 	/** S2C：月织蛛蛛丝荡漾 - 向追踪该玩家的客户端 + 玩家自身广播摆荡状态（销点/绳长/状态/canExtend）。 */
 	public static void syncSwingState(ServerPlayerEntity player, boolean active,
 	                                  double ax, double ay, double az, double ropeLen, int state, boolean canExtend, int tetherEntityId) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(player.getUuid());
 		buf.writeBoolean(active);
 		buf.writeDouble(ax);
@@ -425,9 +474,9 @@ public class SscAddonNetworking {
 		buf.writeInt(tetherEntityId);
 		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
 		for (ServerPlayerEntity viewer :
-				net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
+				PlayerLookup.tracking(player)) {
 			ServerPlayNetworking.send(viewer, PACKET_SPIDER_MOON_WEAVER_SWING_STATE,
-					net.fabricmc.fabric.api.networking.v1.PacketByteBufs.copy(buf));
+					PacketByteBufs.copy(buf));
 		}
 		ServerPlayNetworking.send(player, PACKET_SPIDER_MOON_WEAVER_SWING_STATE, buf);
 	}
@@ -435,7 +484,7 @@ public class SscAddonNetworking {
 	/** S2C：向执行者发「动画调试记录开关切换」，客户端收到后切换本地日志记录。 */
 	public static void sendAnimDebugToggle(ServerPlayerEntity player) {
 		ServerPlayNetworking.send(player, PACKET_ANIM_DEBUG_TOGGLE,
-				net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create());
+				PacketByteBufs.create());
 	}
 
 	/** S2C：跳蛛安全丝锦点状态广播给追踪者 + 本人（active=false = 断丝/结束，锦点坐标忽略）。
@@ -445,7 +494,7 @@ public class SscAddonNetworking {
 	}
 
 	public static void syncJumpKillSilk(ServerPlayerEntity player, boolean active, double ax, double ay, double az, int windowTicks) {
-		net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeUuid(player.getUuid());
 		buf.writeBoolean(active);
 		buf.writeDouble(ax);
@@ -453,9 +502,9 @@ public class SscAddonNetworking {
 		buf.writeDouble(az);
 		buf.writeVarInt(windowTicks);
 		buf.writeLong(player.getWorld().getTime()); // 服务端世界 tick（客户端锚点到期 = 此值 + window）
-		for (ServerPlayerEntity viewer : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
+		for (ServerPlayerEntity viewer : PlayerLookup.tracking(player)) {
 			ServerPlayNetworking.send(viewer, PACKET_JUMP_KILL_SILK_STATE,
-					net.fabricmc.fabric.api.networking.v1.PacketByteBufs.copy(buf));
+					PacketByteBufs.copy(buf));
 		}
 		ServerPlayNetworking.send(player, PACKET_JUMP_KILL_SILK_STATE, buf);
 	}
@@ -463,12 +512,12 @@ public class SscAddonNetworking {
 	public static void registerServerReceivers() {
 		AbyssalExtinguish.registerServerReceiver();
         registerEvolutionRouteSync();
-        net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup.register((handler, server) -> {
+        PlayerSessionCleanup.register((handler, server) -> {
             FORM_REPAIR_BUDGET.remove(handler);
             SELF_FORM_SYNCED.remove(handler);
             LAST_WHITELIST_PACKET_TICK.remove(handler.player.getUuid());
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             FORM_REPAIR_BUDGET.clear();
             SELF_FORM_SYNCED.clear();
             LAST_WHITELIST_PACKET_TICK.clear();
@@ -537,19 +586,19 @@ public class SscAddonNetworking {
 		// SSCA 美西螈装死 - 提前结束（装死期间按 sp_secondary）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_PLAY_DEAD_END, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> {
-				if (!player.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.PLAYING_DEAD)) return;
-				player.removeStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.PLAYING_DEAD);
-				player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS);
-				player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
-				player.setPose(net.minecraft.entity.EntityPose.STANDING);
+				if (!player.hasStatusEffect(SscAddon.PLAYING_DEAD)) return;
+				player.removeStatusEffect(SscAddon.PLAYING_DEAD);
+				player.removeStatusEffect(StatusEffects.BLINDNESS);
+				player.removeStatusEffect(StatusEffects.SLOWNESS);
+				player.setPose(EntityPose.STANDING);
 				// 提前结束：CD 从此刻起按 power JSON extra_cooldowns.early_end 重新起算。
 				// 防 0 覆写守卫（2026-09-29 问题2 真因）：羊形态期间（无美西螈 power）或任何
 				// spec 查不到的时刻，extra() 会返回 0，force(0) 会把正在走的装死 CD 直接清空
 				//——必须先确认身上真有该技能 power 才结算 early_end。
-				String playDead = net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions.PLAY_DEAD_SKILL_ID;
-				int earlyEnd = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.extra(player, playDead, "early_end");
+				String playDead = SscAddonActions.PLAY_DEAD_SKILL_ID;
+				int earlyEnd = SkillCooldowns.extra(player, playDead, "early_end");
 				if (earlyEnd > 0) {
-					net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.force(player, playDead, earlyEnd);
+					SkillCooldowns.force(player, playDead, earlyEnd);
 				}
 			});
 		});
@@ -557,21 +606,21 @@ public class SscAddonNetworking {
 
 		// SSCA 美西螈漩涡蓄力 - 开始 / 释放
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_VORTEX_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager.start(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> VortexChargeManager.start(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_VORTEX_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager.release(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> VortexChargeManager.release(player)));
 		});
 
 		// SSCA 月尘魔法书 - 施法 / 切换选中槽
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPELL_CAST, (server, player, handler, buf, responseSender) -> {
 			int slot = buf.readVarInt();
 			int token = buf.readVarInt();
-			ServerPacketExecutor.execute(server, player, handler, () -> net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.cast(player, slot, token));
+			ServerPacketExecutor.execute(server, player, handler, () -> SpellCastManager.cast(player, slot, token));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPELL_SELECT, (server, player, handler, buf, responseSender) -> {
 			int slot = buf.readVarInt();
-			ServerPacketExecutor.execute(server, player, handler, () -> net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.setSelected(player, slot));
+			ServerPacketExecutor.execute(server, player, handler, () -> SpellCastManager.setSelected(player, slot));
 		});
 		// 月尘魔法书 - 设置卷轴施放档位（低阶选档，阶段 C §6.4）：服务端权威校验并写卷轴 NBT（经饰品同步）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPELL_SET_CAST_LEVEL, (server, player, handler, buf, responseSender) -> {
@@ -579,7 +628,7 @@ public class SscAddonNetworking {
 			int castLevel = buf.readVarInt();
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.setCastLevel(player, slot, castLevel);
+				SpellCastManager.setCastLevel(player, slot, castLevel);
 			});
 		});
 		// 月尘魔法书 - 临时降档施放（法力不足三连击触发）：服务端自动选付得起的最高档，本次 CD ×1.2
@@ -588,7 +637,7 @@ public class SscAddonNetworking {
 			int token = buf.readVarInt();
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.castDowngraded(player, slot, token);
+				SpellCastManager.castDowngraded(player, slot, token);
 			});
 		});
 
@@ -604,11 +653,11 @@ public class SscAddonNetworking {
 
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FORMATION_SCRIBE, (server, player, handler, buf, responseSender) -> {
 			String element=buf.readString(64),variant=buf.readString(64);int level=buf.readVarInt();
-			ServerPacketExecutor.execute(server, player, handler, ()->{if(!isRateLimited(player))net.jackcooper.shapeShifterCurseAddon.spell.ResearchTableManager.scribe(player,element,variant,level);});
+			ServerPacketExecutor.execute(server, player, handler, ()->{if(!isRateLimited(player))ResearchTableManager.scribe(player,element,variant,level);});
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FORMATION_LEARN, (server, player, handler, buf, responseSender) -> {
 			String element=buf.readString(64),variant=buf.readString(64);int level=buf.readVarInt();
-			ServerPacketExecutor.execute(server, player, handler, ()->{if(!isRateLimited(player))net.jackcooper.shapeShifterCurseAddon.spell.ResearchTableManager.learn(player,element,variant,level,0);});
+			ServerPacketExecutor.execute(server, player, handler, ()->{if(!isRateLimited(player))ResearchTableManager.learn(player,element,variant,level,0);});
 		});
 		// SSCA 卷轴工坊四包（阶段 C，服务端权威重验 ScrollWorkshopManager）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SCROLL_CRAFT, (server, player, handler, buf, responseSender) -> {
@@ -616,7 +665,7 @@ public class SscAddonNetworking {
 			int level = buf.readVarInt();
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager.craft(player, spellPath, level);
+				ScrollWorkshopManager.craft(player, spellPath, level);
 			});
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SCROLL_UPGRADE, (server, player, handler, buf, responseSender) -> {
@@ -624,82 +673,82 @@ public class SscAddonNetworking {
 			int targetLevel = buf.readVarInt();
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager.upgrade(player, spellPath, targetLevel);
+				ScrollWorkshopManager.upgrade(player, spellPath, targetLevel);
 			});
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SCROLL_REPAIR, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager.repair(player);
+				ScrollWorkshopManager.repair(player);
 			});
 		});
-		ServerPlayNetworking.registerGlobalReceiver(PACKET_SCROLL_IMPRINT,(server,player,handler,buf,sender)->ServerPacketExecutor.execute(server, player, handler, ()->{if(!isRateLimited(player))net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager.imprint(player);}));
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_SCROLL_IMPRINT,(server,player,handler,buf,sender)->ServerPacketExecutor.execute(server, player, handler, ()->{if(!isRateLimited(player))ScrollWorkshopManager.imprint(player);}));
         ServerPlayNetworking.registerGlobalReceiver(PACKET_SCROLL_SALVAGE, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager.salvage(player);
+				ScrollWorkshopManager.salvage(player);
 			});
 		});
 
 		// SSCA 月织蛛「织网术」- 切换模式 / 开始蓄力 / 释放
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_TOGGLE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.toggleMode(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SpiderMoonWeaverWebManager.toggleMode(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_CHARGE_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.start(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SpiderMoonWeaverWebManager.start(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_CHARGE_START_FLAT, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.startFlat(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SpiderMoonWeaverWebManager.startFlat(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_CHARGE_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverWebManager.release(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> SpiderMoonWeaverWebManager.release(player)));
 		});
 		// SSCA 月织蛛二段跳 - 空中按跳跃键触发（跳跃由客户端原版 jump() 完成，此处仅广播音效粒子）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_DOUBLE_JUMP, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverDoubleJumpManager.onDoubleJump(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SpiderMoonWeaverDoubleJumpManager.onDoubleJump(player)));
 		});
 		// SSCA 月织蛛蛛丝荡漾 - 次键按下（发射 / 断丝切换）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_SWING_PRESS, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager.onSecondaryPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SpiderMoonWeaverSwingManager.onSecondaryPress(player)));
 		});		// SSCA 寒棘狐冰刺 - 蕠力开始 / 停止 / 发射
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_CHARGE_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.startCharge(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.startCharge(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_CHARGE_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, false, () -> runSkillCleanup(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.stopCharge(player)));
+			ServerPacketExecutor.execute(server, player, handler, false, () -> runSkillCleanup(player, () -> FrostSpikeManager.stopCharge(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_FIRE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.fire(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.fire(player)));
 		});
 		// SSCA 寒棘狐凝棘（次技能） - 蓄力开始 / 发射
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_SECONDARY_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.startSecondaryCharge(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.startSecondaryCharge(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_SECONDARY_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.releaseSecondary(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.releaseSecondary(player)));
 		});
 		// SSCA 跳蛛跳杀 - 蓄力开始 / 松开跳杀
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_JUMP_KILL_CHARGE_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager.startCharge(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> JumpKillManager.startCharge(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_JUMP_KILL_CHARGE_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager.release(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> JumpKillManager.release(player)));
 		});
 		// SSCA 跳蛛毒液（次技能） - 按下触发
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_VENOM_SKILL_PRESS, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.VenomSkillManager.onPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> VenomSkillManager.onPress(player)));
 		});
 		// SSCA 月织蛛蛛丝荡漾 - 摆荡中上报绳长 + 收放意图（服务端权威扣 mana）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_SWING_SYNC, (server, player, handler, buf, responseSender) -> {
 			double ropeLen = buf.readDouble();
 			int reel = buf.readVarInt();
-			ServerPacketExecutor.execute(server, player, handler, () -> net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager.onReelSync(player, ropeLen, reel));
+			ServerPacketExecutor.execute(server, player, handler, () -> SpiderMoonWeaverSwingManager.onReelSync(player, ropeLen, reel));
 		});
 
 		// SSCA 进化美西蟠水流冲刺 - 真正疾跑键按住状态上报
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_AXOLOTL_SPRINT_KEY, (server, player, handler, buf, responseSender) -> {
 			boolean held = buf.readBoolean();
-			ServerPacketExecutor.execute(server, player, handler, held, () -> net.jackcooper.shapeShifterCurseAddon.ability.AxolotlWaterSpurtHandler.setClientSprintHeld(player, held));
+			ServerPacketExecutor.execute(server, player, handler, held, () -> AxolotlWaterSpurtHandler.setClientSprintHeld(player, held));
 		});
 
 		// SSCA 进化美西螈技能：主「投掷水矛」 / 次「涡流引导」
@@ -713,39 +762,39 @@ public class SscAddonNetworking {
         });
 
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_UPGRADE_AXOLOTL_SPEAR, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.WaterSpearLeapManager.onKeyPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WaterSpearLeapManager.onKeyPress(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_UPGRADE_AXOLOTL_VORTEX, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.VortexGuideManager.onKeyPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> VortexGuideManager.onKeyPress(player)));
 		});
 
 		// 风灵「疾风连爪」：客户端上报左键按住状态
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_CLAW_HOLD, (server, player, handler, buf, responseSender) -> {
 			boolean hold = buf.readBoolean();
 			ServerPacketExecutor.execute(server, player, handler, hold, () -> {
-                if (!hold || net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(player)) {
-                    if(hold&&!net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.onSkillAction(player))return;
-                    net.jackcooper.shapeShifterCurseAddon.ability.WindSpiritClawManager.setHolding(player, hold);
+                if (!hold || BalanceIntegration.isPlayerReady(player)) {
+                    if(hold&&!SpellChannelManager.onSkillAction(player))return;
+                    WindSpiritClawManager.setHolding(player, hold);
                 }
             });
 		});
 
 		// 风灵副技能：sp_secondary 触发 +50% 增伤 buff
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_CLAW_BUFF, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.WindSpiritClawManager.activateSecondaryBuff(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindSpiritClawManager.activateSecondaryBuff(player)));
 		});
 
 		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_WIND_DASH, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.WindDashManager.onKeyPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindDashManager.onKeyPress(player)));
 		});
 
 		// 荧光幼灵技能按键：主要（法阵激光）/ 次要（潮汐波动）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FLUO_LASER, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager.onKeyPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FluorescentLaserManager.onKeyPress(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FLUO_TIDAL, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager.onKeyPress(player)));
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FluorescentTidalManager.onKeyPress(player)));
 		});
 
 		// ===== SSCA 进化加点系统 =====
@@ -799,7 +848,7 @@ public class SscAddonNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_EVO_UNLOCK_BATCH, (server, player, handler, buf, responseSender) -> {
 			int count = buf.readInt();
             if (count < 0 || count > 64) return;
-			java.util.List<String> ids = new java.util.ArrayList<>(count);
+			List<String> ids = new ArrayList<>(count);
 			for (int i = 0; i < count; i++) ids.add(buf.readString(256));
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (player.networkHandler != handler || player.isRemoved()
@@ -861,9 +910,9 @@ public class SscAddonNetworking {
 		// Restore the saved mode alongside the existing form repair on Connector. This
 		// post-configuration request runs after the client has a player/world, so it
 		// also provides an event-driven initial component sync after reconnecting.
-		var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+		var loader = FabricLoader.getInstance();
 		if (loader.isModLoaded("connectormod") || loader.isModLoaded("connector")) {
-			net.jackcooper.shapeShifterCurseAddon.state.RegSpiderMoonWeaverStateComponent
+			RegSpiderMoonWeaverStateComponent
 					.SPIDER_MOON_WEAVER_STATE.sync(player);
 		}
 		var players = player.getServer().getPlayerManager().getPlayerList();
@@ -874,21 +923,21 @@ public class SscAddonNetworking {
 				if (!ServerPlayNetworking.canSend(recipient, PACKET_BROADCAST_FORMS)) continue;
 				PacketByteBuf source = recipient == player ? full : single;
 				ServerPlayNetworking.send(recipient, PACKET_BROADCAST_FORMS,
-						net.fabricmc.fabric.api.networking.v1.PacketByteBufs.copy(source));
+						PacketByteBufs.copy(source));
 			}
 		} finally { full.release(); if (single != null) single.release(); }
 		sendEvolutionRoutes(player, false);
-		net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry.INSTANCE.sendTo(player, false);
+		SpellRegistry.INSTANCE.sendTo(player, false);
 	}
 
 	private static PacketByteBuf formSnapshot(List<ServerPlayerEntity> players) {
-		PacketByteBuf out = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		PacketByteBuf out = PacketByteBufs.create();
 		out.writeInt(players.size());
 		for (ServerPlayerEntity p : players) {
 			out.writeUuid(p.getUuid());
-			Identifier fid = net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent.PLAYER_FORM.get(p).nowFormID;
+			Identifier fid = RegPlayerFormComponent.PLAYER_FORM.get(p).nowFormID;
 			out.writeString(fid == null ? "" : fid.toString());
-			var skin = net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.get(p);
+			var skin = RegPlayerSkinComponent.SKIN_SETTINGS.get(p);
 			out.writeBoolean(skin.shouldKeepOriginalSkin());out.writeBoolean(skin.isEnableFormColor());
 			var c = skin.getFormColor();
 			out.writeInt(c.getPrimaryColor());out.writeInt(c.getAccentColor1());out.writeInt(c.getAccentColor2());
@@ -901,12 +950,12 @@ public class SscAddonNetworking {
 
     /** 加入和成功重载数据包都发送最新路线，在线客机无需重连。 */
     public static void handleEvolutionPurchase(ServerPlayerEntity player,
-            net.minecraft.server.network.ServerPlayNetworkHandler handler, int tick,
+            ServerPlayNetworkHandler handler, int tick,
             int request, String routeId, String nodeId, int expectedCost) {
         if (player.networkHandler != handler || player.isRemoved()) return;
         int status;
-        var comp = net.jackcooper.shapeShifterCurseAddon.evolution.RegEvolutionComponent.EVOLUTION.get(player);
-        var route = net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry.INSTANCE.getRoute(routeId);
+        var comp = RegEvolutionComponent.EVOLUTION.get(player);
+        var route = EvolutionRegistry.INSTANCE.getRoute(routeId);
         var node = route == null ? null : route.getNode(nodeId);
         if (!EVOLUTION_BUDGET.accept(handler, EvolutionRequestBudget.Action.PURCHASE, tick)) status = 1;
         else if (route == null || comp.isOnSscaRoute() && !comp.getRoute().equals(routeId)) status = 2;
@@ -915,13 +964,13 @@ public class SscAddonNetworking {
             EvolutionManager.selectRoute(player, routeId);
             status = comp.getRoute().equals(routeId) && comp.isUnlocked(nodeId) ? 0 : 3;
         } else status = EvolutionManager.tryUnlock(player, nodeId) ? 0 : 3;
-        if (status > 1) net.jackcooper.shapeShifterCurseAddon.evolution.RegEvolutionComponent.EVOLUTION.sync(player);
+        if (status > 1) RegEvolutionComponent.EVOLUTION.sync(player);
         sendEvolutionResult(player, request, status);
     }
 
     private static void sendEvolutionResult(ServerPlayerEntity player, int request, int status) {
         if (ServerPlayNetworking.canSend(player, PACKET_EVO_RESULT)) {
-            PacketByteBuf result = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+            PacketByteBuf result = PacketByteBufs.create();
             result.writeVarInt(request);
             result.writeByte(status);
             ServerPlayNetworking.send(player, PACKET_EVO_RESULT, result);
@@ -930,27 +979,27 @@ public class SscAddonNetworking {
 
     public static void registerEvolutionRouteSync() {
         JsonSnapshotSync.register();
-        net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
                 (player, origin, destination) -> {
                     // These abilities may survive a teleport. Rebuild only their client mirrors;
                     // leave their server-side lifetime and cooldown semantics unchanged.
-                    net.jackcooper.shapeShifterCurseAddon.ability.NovaSkillManager.syncLeapWindow(player);
-                    net.jackcooper.shapeShifterCurseAddon.ability.WindDashManager.syncState(player);
+                    NovaSkillManager.syncLeapWindow(player);
+                    WindDashManager.syncState(player);
                 });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(
                 (player, joined) -> sendEvolutionRoutes(player, !joined));
         // A newly tracked entity may appear long after login. Send its current skin as well as form.
-        net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register((entity, observer) -> {
+        EntityTrackingEvents.START_TRACKING.register((entity, observer) -> {
             if (entity instanceof ServerPlayerEntity tracked) {
                 if (ServerPlayNetworking.canSend(observer, PACKET_BROADCAST_FORMS))
                     ServerPlayNetworking.send(observer, PACKET_BROADCAST_FORMS, formSnapshot(List.of(tracked)));
                 sendChargeState(observer, tracked, PACKET_FROST_SPIKE_CHARGE_STATE,
-                        net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager.isCharging(tracked));
+                        FrostSpikeManager.isCharging(tracked));
                 sendChargeState(observer, tracked, PACKET_SPEAR_CHARGE_STATE,
-                        net.jackcooper.shapeShifterCurseAddon.ability.WaterSpearLeapManager.isCharging(tracked));
+                        WaterSpearLeapManager.isCharging(tracked));
             }
         });
-        net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.STOP_TRACKING.register((entity, observer) -> {
+        EntityTrackingEvents.STOP_TRACKING.register((entity, observer) -> {
             if (entity instanceof ServerPlayerEntity tracked) {
                 sendChargeState(observer, tracked, PACKET_FROST_SPIKE_CHARGE_STATE, false);
                 sendChargeState(observer, tracked, PACKET_SPEAR_CHARGE_STATE, false);
@@ -964,12 +1013,12 @@ public class SscAddonNetworking {
 
     private static void sendEvolutionRoutes(ServerPlayerEntity player, boolean force) {
         JsonSnapshotSync.send(player, PACKET_EVO_ROUTES_SYNC,
-                net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry.INSTANCE.getRawJson(), force);
+                EvolutionRegistry.INSTANCE.getRawJson(), force);
     }
 
     /** 服务端：通知客户端打开灵能宝珠「转职选择形态」界面（无 payload）。 */
 	public static void sendOpenJobChange(ServerPlayerEntity player) {
-		ServerPlayNetworking.send(player, PACKET_OPEN_JOB_CHANGE, net.fabricmc.fabric.api.networking.v1.PacketByteBufs.empty());
+		ServerPlayNetworking.send(player, PACKET_OPEN_JOB_CHANGE, PacketByteBufs.empty());
 	}
 
 	/** 服务端：把指定玩家当前白名单推送到其客户端，用于打开/刷新白名单 GUI。 */
@@ -977,8 +1026,8 @@ public class SscAddonNetworking {
 		List<UUID> uuids = AllaySPGroupHeal.getWhitelistUuids(player);
 		List<UUID> mobs = WhitelistUtils.getWhitelistedMobUuids(player);
 		// 去重：生物 UUID 同时存于玩家前缀时（双写机制产生），不要出现在玩家 tab
-		java.util.Set<UUID> mobSet = new java.util.HashSet<>(mobs);
-		List<UUID> filteredPlayers = new java.util.ArrayList<>();
+		Set<UUID> mobSet = new HashSet<>(mobs);
+		List<UUID> filteredPlayers = new ArrayList<>();
 		for (UUID u : uuids) if (!mobSet.contains(u)) filteredPlayers.add(u);
 		PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
 		buf.writeBoolean(WhitelistUtils.isCustomMode(player));

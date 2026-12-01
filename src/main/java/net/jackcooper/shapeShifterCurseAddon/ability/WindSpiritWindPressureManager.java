@@ -12,6 +12,12 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 风灵被动「风压领域」。
@@ -38,8 +44,8 @@ public final class WindSpiritWindPressureManager {
     /** 当前风灵形态在线玩家缓存：每 20t 刷新；空集 = 全服无风灵，
     //  弹射物前 5 tick 的玩家扫描直接短路（箭矢农场场景免白跑）。形态切换最多 20t 后生效，
     //  减速判定仅影响新发射弹射物，短暂误差可接受。 */
-    private static final java.util.Map<RegistryKey<World>, java.util.Set<java.util.UUID>> WIND_SPIRITS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<ServerWorld, Long> REFRESH_TICKS = new java.util.WeakHashMap<>();
+    private static final Map<RegistryKey<World>, Set<UUID>> WIND_SPIRITS = new ConcurrentHashMap<>();
+    private static final Map<ServerWorld, Long> REFRESH_TICKS = new WeakHashMap<>();
 
     private WindSpiritWindPressureManager() {
     }
@@ -89,7 +95,7 @@ public final class WindSpiritWindPressureManager {
         // 先查风灵缓存，无风灵在线（常态）直接短路，
         // 免去箭矢农场场景下每枚弹射物的全玩家扫描；命中缓存后仍做实时距离判定。
         refreshWindSpirits(world);
-        java.util.Set<java.util.UUID> cached = WIND_SPIRITS.get(world.getRegistryKey());
+        Set<UUID> cached = WIND_SPIRITS.get(world.getRegistryKey());
         if (cached == null || cached.isEmpty()) return null;
         for (PlayerEntity p : world.getPlayers()) {
             if (!(p instanceof ServerPlayerEntity sp)) continue;
@@ -108,7 +114,7 @@ public final class WindSpiritWindPressureManager {
         Long previous = REFRESH_TICKS.get(world);
         if (previous != null && now >= previous && now - previous < 20) return;
         REFRESH_TICKS.put(world, now);
-        java.util.Set<java.util.UUID> spirits = new java.util.HashSet<>();
+        Set<UUID> spirits = new HashSet<>();
         for (PlayerEntity p : world.getPlayers()) {
             if (p instanceof ServerPlayerEntity sp && FormUtils.isOcelotSP(sp)) {
                 spirits.add(p.getUuid());

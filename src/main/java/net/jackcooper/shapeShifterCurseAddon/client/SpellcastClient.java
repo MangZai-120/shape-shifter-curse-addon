@@ -22,6 +22,20 @@ import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastingRules;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SpellbookHudRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationData;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.LunarPhaseSpell;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.util.Formatting;
 
 /**
  * 月尘魔法书施法客户端检测器（jackcooper）。仅在佩戴魔法书时生效。
@@ -40,10 +54,10 @@ public final class SpellcastClient {
 	private static int gestureKey = -1;
 	private static int gestureSlot = -1;
 	private static boolean selectingTarget;
-	private static net.minecraft.entity.LivingEntity lunarTarget;
+	private static LivingEntity lunarTarget;
 	private static ItemStack targetingScroll = ItemStack.EMPTY;
 	private static int targetingLevel = 1;
-	private static net.minecraft.client.world.ClientWorld targetingWorld;
+	private static ClientWorld targetingWorld;
 	private static final SpellCastingRules.InputGuard inputGuard = new SpellCastingRules.InputGuard();
 	private static int cancelToken = -1;
 
@@ -61,7 +75,7 @@ public final class SpellcastClient {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) SharedSpellCooldowns.applyClientSnapshot(null);
 		});
-		net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.register();
+		SpellCastHud.register();
 		ClientTickEvents.END_CLIENT_TICK.register(SpellcastClient::onClientTick);
         WrathAimPreview.register();
 	}
@@ -135,13 +149,13 @@ public final class SpellcastClient {
 		ClientPlayerEntity player = client.player;
 		if (player == null || client.world == null) {
 			resetKeys();
-			net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.clear();
+			SpellCastHud.clear();
 			return;
 		}
 		boolean castPressed = SpellcastKeybindings.KEY_CAST != null && SpellcastKeybindings.KEY_CAST.isPressed();
 		boolean anyPressed = castPressed;
 		for (KeyBinding key : SpellcastKeybindings.KEY_DIRECT) anyPressed |= key != null && key.isPressed();
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) {
+		if (AbilityUseGuard.blocked(player)) {
 			clearTargetSelection();
 			gestureKey = -1;
 			cancelToken = -1;
@@ -154,7 +168,7 @@ public final class SpellcastClient {
 			clearTargetSelection();
 			if (cancelToken >= 0) sendCancelHold(cancelToken, false);
 			cancelToken = -1;
-			net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.clearLocalCancelling();
+			SpellCastHud.clearLocalCancelling();
 			gestureKey = -1;
 			inputGuard.block();
 		}
@@ -168,11 +182,11 @@ public final class SpellcastClient {
 		if (cancelToken >= 0 && !castPressed) {
 			sendCancelHold(cancelToken, false);
 			cancelToken = -1;
-			net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.clearLocalCancelling();
+			SpellCastHud.clearLocalCancelling();
 		}
 		ItemStack book = getEquippedBook();
 		if (book == null || book.isEmpty()) {
-			if (bookWasEquipped) net.jackcooper.shapeShifterCurseAddon.client.hud.SpellbookHudRenderer.clearSnapshot();
+			if (bookWasEquipped) SpellbookHudRenderer.clearSnapshot();
 			bookWasEquipped = false; // 卸书：下次重新装备时按 NBT 初始化选中槽
 			if (selectingTarget) {
 				clearTargetSelection();
@@ -215,7 +229,7 @@ public final class SpellcastClient {
 			return;
 		}
 
-		var active = net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.getState();
+		var active = SpellCastHud.getState();
 		if (selectingTarget && (active != null || client.world != targetingWorld || selectedSlot != gestureSlot
 				|| !ItemStack.areEqual(SpellbookData.getScroll(book, gestureSlot), targetingScroll)
 				|| !player.isAlive() || player.isSpectator())) {
@@ -256,7 +270,7 @@ public final class SpellcastClient {
 					cancelToken = active.token();
 					sendCancelHold(cancelToken, true);
 					// 本地即时红字反馈（服务端 cancelTicks 校准包最多 20t 后才到）
-					net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.markLocalCancelling();
+					SpellCastHud.markLocalCancelling();
 				}
 			} else if (gestureKey < 0) startGesture(player, book, selectedSlot, 0);
 		}
@@ -269,7 +283,7 @@ public final class SpellcastClient {
 	}
 
 	private static void startGesture(ClientPlayerEntity player, ItemStack book, int slot, int key) {
-		if (player.hasStatusEffect(net.jackcooper.shapeShifterCurseAddon.SscAddon.PURIFIED)) {
+		if (player.hasStatusEffect(SscAddon.PURIFIED)) {
 			player.sendMessage(Text.translatable("message.ssc_addon.spell.purified_blocked"), true);
 			return;
 		}
@@ -281,7 +295,7 @@ public final class SpellcastClient {
 		long cooldown = SharedSpellCooldowns.getEffectiveCooldownEnd(player, scroll)
 				- player.getWorld().getTime();
 		if (cooldown > 0) {
-			player.sendMessage(SpellCastFeedback.cooldown(cooldown).copy().formatted(net.minecraft.util.Formatting.RED), true);
+			player.sendMessage(SpellCastFeedback.cooldown(cooldown).copy().formatted(Formatting.RED), true);
 			return;
 		}
 		gestureToken = (gestureToken + 1) & Integer.MAX_VALUE;
@@ -321,7 +335,7 @@ public final class SpellcastClient {
 		clearTargetSelection();
 		if (cancelToken >= 0) {
 			sendCancelHold(cancelToken, false);
-			net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.clearLocalCancelling();
+			SpellCastHud.clearLocalCancelling();
 		}
 		gestureKey = -1;
 		cancelToken = -1;
@@ -333,7 +347,7 @@ public final class SpellcastClient {
 		gestureKey = -1;
 		gestureSlot = -1;
 		cancelToken = -1;
-		net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.clearLocalCancelling();
+		SpellCastHud.clearLocalCancelling();
 		inputGuard.reset();
 		wasCastPressed = false;
 		for (int i = 0; i < 7; i++) {
@@ -344,9 +358,9 @@ public final class SpellcastClient {
 	private static void updateLunarTarget(ClientPlayerEntity player) {
 		lunarTarget = null;
         if (selectingTarget && gestureKey>=0 && keyPressed(gestureKey)
-                && ScrollData.getSpell(targetingScroll) instanceof net.jackcooper.shapeShifterCurseAddon.spell.spells.LunarPhaseSpell) {
+                && ScrollData.getSpell(targetingScroll) instanceof LunarPhaseSpell) {
             lunarTarget=RuneCastContext.with(RuneScheme.modifiers(player,targetingScroll,targetingLevel),
-                    ()->net.jackcooper.shapeShifterCurseAddon.spell.spells.LunarPhaseSpell.raycastEntity(player));
+                    ()->LunarPhaseSpell.raycastEntity(player));
         }
 	}
 
@@ -356,13 +370,13 @@ public final class SpellcastClient {
     }
 
 	/** Exact current selection, with immediate release/screen/world invalidation. */
-	public static boolean isLunarTarget(net.minecraft.entity.Entity entity) {
+	public static boolean isLunarTarget(Entity entity) {
 		var client = MinecraftClient.getInstance();
 		return entity != null && entity == lunarTarget && selectingTarget
 				&& client.world == targetingWorld && client.currentScreen == null
 				&& client.player != null && client.player.isAlive() && entity.isAlive()
 				&& gestureKey >= 0 && keyPressed(gestureKey)
-				&& !net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer.blocksTargetingClient(entity);
+				&& !DomainRenderer.blocksTargetingClient(entity);
 	}
 
 	private static void clearTargetSelection() {
@@ -413,20 +427,20 @@ public final class SpellcastClient {
 		if (client.world == null || client.world.getTime() % 2 != 0) {
 			return;
 		}
-		var active = net.jackcooper.shapeShifterCurseAddon.client.hud.SpellCastHud.getState();
+		var active = SpellCastHud.getState();
 		int level = active != null && active.spell() == spell ? active.level() : ScrollData.getCastLevel(scroll);
 		var runeModifiers=RuneScheme.modifiers(player,scroll,level);
-        double radius = RuneCastContext.with(runeModifiers,net.jackcooper.shapeShifterCurseAddon.spell.FormationData.sumSpaceRangeMultiplier(book,spell.getElement()),()->spell.getAimRadius(level));
+        double radius = RuneCastContext.with(runeModifiers,FormationData.sumSpaceRangeMultiplier(book,spell.getElement()),()->spell.getAimRadius(level));
 		if (radius <= 0) {
 			return;
 		}
-		Vec3d impact = RuneCastContext.with(runeModifiers,net.jackcooper.shapeShifterCurseAddon.spell.FormationData.sumSpaceRangeMultiplier(book,spell.getElement()),()->Spell.computeAimImpact(player, spell.getAimMaxRange(player,level)));
+		Vec3d impact = RuneCastContext.with(runeModifiers,FormationData.sumSpaceRangeMultiplier(book,spell.getElement()),()->Spell.computeAimImpact(player, spell.getAimMaxRange(player,level)));
 		if (impact == null) {
 			return;
 		}
 		// 圈粒子按法术系别取色（火=火焰 / 虚无=传送门紫 / 其它默认火焰）
-		net.minecraft.particle.ParticleEffect ringParticle = ParticleTypes.FLAME;
-		if (spell.getElement() == net.jackcooper.shapeShifterCurseAddon.spell.FormationElement.VOID) {
+		ParticleEffect ringParticle = ParticleTypes.FLAME;
+		if (spell.getElement() == FormationElement.VOID) {
 			ringParticle = ParticleTypes.PORTAL;
 		}
 		// 火焰圈勾勒 AOE 范围（旋转角随时间缓慢流动，与服务端预警圈同款动感）
@@ -467,13 +481,13 @@ public final class SpellcastClient {
 	private static void sendRelease(int token) {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(token);
-		ClientPlayNetworking.send(net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.RELEASE, buf);
+		ClientPlayNetworking.send(SpellChannelManager.RELEASE, buf);
 	}
 
 	private static void sendCancelHold(int token, boolean held) {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeVarInt(token);
 		buf.writeBoolean(held);
-		ClientPlayNetworking.send(net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager.CANCEL_HOLD, buf);
+		ClientPlayNetworking.send(SpellChannelManager.CANCEL_HOLD, buf);
 	}
 }

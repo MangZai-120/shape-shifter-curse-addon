@@ -1,0 +1,8 @@
+{
+  "ignores": [
+    "**/LICENSE",
+    "**/LICENSE.txt",
+    "**/bin/**",
+    "**/build/**"
+  ]
+}

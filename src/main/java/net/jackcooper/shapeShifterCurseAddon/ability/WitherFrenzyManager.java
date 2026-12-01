@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -162,10 +164,9 @@ public final class WitherFrenzyManager {
 		if (newSrcDuration <= 0) {
 			source.removeStatusEffect(StatusEffects.WITHER);
 		} else {
-			source.setStatusEffect(
-					new StatusEffectInstance(StatusEffects.WITHER, newSrcDuration, srcAmplifier,
-							srcWither.isAmbient(), srcWither.shouldShowParticles(), srcWither.shouldShowIcon()),
-					source);
+			var remaining = new StatusEffectInstance(StatusEffects.WITHER, newSrcDuration, srcAmplifier,
+					srcWither.isAmbient(), srcWither.shouldShowParticles(), srcWither.shouldShowIcon());
+			source.setStatusEffect(BoughEffectLayers.isAbility(srcWither) ? fromAbility(remaining) : remaining, source);
 		}
 
 		// 给目标附加凋零：累加 duration，上限 300t；等级取较高（带传染源 source 供入梦拦截归因）
@@ -173,7 +174,7 @@ public final class WitherFrenzyManager {
 		int tgtBase = tgtWither != null ? tgtWither.getDuration() : 0;
 		int tgtAmp = tgtWither != null ? Math.max(tgtWither.getAmplifier(), srcAmplifier) : srcAmplifier;
 		int tgtNew = Math.min(tgtBase + cost, INFECT_TARGET_CAP);
-		target.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, tgtNew, tgtAmp), source);
+		target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WITHER, tgtNew, tgtAmp)), source);
 		return cost;
 	}
 }

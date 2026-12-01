@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
@@ -24,6 +26,11 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerManager;
 
 /**
  * 金沙岚SP - 凋零金沙（主动①，蓄力型）
@@ -69,22 +76,22 @@ public class GoldenSandstormWitherSand {
 	 */
 	public static boolean execute(ServerPlayerEntity player) {
 		if (!FormUtils.isGoldenSandstormSP(player)) return false;
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.blocked(player)) return false;
+		if (AbilityUseGuard.blocked(player)) return false;
 		// 已经在蓄力中则忽略（CD 门禁已由 power 层 begin 统一拦截，修 P1-1）
 		if (CHARGING_PLAYERS.containsKey(player.getUuid())) return false;
 
 		if (!(player.getWorld() instanceof ServerWorld serverWorld)) return false;
 
-        var spec = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.spec(player, SKILL_ID);
-        if (spec == null || !net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.begin(player, SKILL_ID)) return false;
+        var spec = SkillCooldowns.spec(player, SKILL_ID);
+        if (spec == null || !SkillCooldowns.begin(player, SKILL_ID)) return false;
 		// 开始蓄力
 		ChargeState state = new ChargeState();
 		state.startTick = serverWorld.getTime();
 		state.healthAtStart = player.getHealth();
 		CHARGING_PLAYERS.put(player.getUuid(), state);
-        state.castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+        state.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 		state.brandStacks = GoldenSandstormPerks.sandstormStacks(player);
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.retune(player, SKILL_ID, state.castId,
+		SkillCooldowns.retune(player, SKILL_ID, state.castId,
 				GoldenSandstormPerks.normalCooldown(spec.cooldown(), GoldenSandstormPerks.responseRank(player)));
 
 		// 施加减速50%
@@ -110,7 +117,7 @@ public class GoldenSandstormWitherSand {
 		// 形态检查
 		if (!FormUtils.isGoldenSandstormSP(player)) {
 			cancelCharge(player, false);
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, state.castId);
+			SkillCooldowns.cancelled(player, SKILL_ID, state.castId);
 			return;
 		}
 
@@ -121,7 +128,7 @@ public class GoldenSandstormWitherSand {
 		if (player.getHealth() < state.healthAtStart) {
 			// 被打断：按 fail_cooldown 结算（统一服务）+ 打断音效
 			cancelCharge(player, true);
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.failed(player, SKILL_ID, state.castId);
+			SkillCooldowns.failed(player, SKILL_ID, state.castId);
 
 			AddonSoundRange.play(serverWorld, null, player.getX(), player.getY(), player.getZ(),
 					SoundEvents.BLOCK_SAND_FALL, SoundCategory.PLAYERS, 1.0f, 0.3f);
@@ -133,7 +140,7 @@ public class GoldenSandstormWitherSand {
 			double angle = (elapsed * 0.3) % (Math.PI * 2);
 			double px = player.getX() + Math.cos(angle) * 1.5;
 			double pz = player.getZ() + Math.sin(angle) * 1.5;
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, player,
+			DecorationParticles.spawn(serverWorld, player,
 					new BlockStateParticleEffect(ParticleTypes.FALLING_DUST, Blocks.SAND.getDefaultState()),
 					px, player.getY() + 1.0, pz, 3, 0.1, 0.3, 0.1, 0);
 		}
@@ -150,7 +157,7 @@ public class GoldenSandstormWitherSand {
 	 * 释放技能 - 15格AoE
 	 */
 	private static void releaseSkill(ServerPlayerEntity player, ServerWorld serverWorld, long castId, int brandStacks) {
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.completed(player, SKILL_ID, castId);
+		SkillCooldowns.completed(player, SKILL_ID, castId);
 		double radius = BAL.d("radius", RADIUS);
 
 		// 释放音效
@@ -166,7 +173,7 @@ public class GoldenSandstormWitherSand {
 			double px = player.getX() + Math.cos(angle) * dist;
 			double pz = player.getZ() + Math.sin(angle) * dist;
 			double py = player.getY() + Math.random() * 2.5;
-			net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(serverWorld, player,
+			DecorationParticles.spawn(serverWorld, player,
 					new BlockStateParticleEffect(ParticleTypes.FALLING_DUST, Blocks.SAND.getDefaultState()),
 					px, py, pz, 1, 0, 0, 0, 0);
 		}
@@ -184,7 +191,7 @@ public class GoldenSandstormWitherSand {
 			if (WhitelistUtils.isProtected(player, target)) continue;
 
 			// 施加致盲效果（3秒）；带施法者 source 供入梦拦截归因
-			target.addStatusEffect(new StatusEffectInstance(SscAddon.SAND_BLIND, BAL.i("blind_duration", BLIND_DURATION), 0, false, true), player);
+			target.addStatusEffect(fromAbility(new StatusEffectInstance(SscAddon.SAND_BLIND, BAL.i("blind_duration", BLIND_DURATION), 0, false, true)), player);
 
 			// 叠加1层侵蚀烙印
 			GoldenSandstormErosionBrand.onSandstormHit(player, target, brandStacks);
@@ -242,7 +249,7 @@ public class GoldenSandstormWitherSand {
         ChargeState state = CHARGING_PLAYERS.remove(player.getUuid());
         if (state != null) {
             removeChargeSlow(player);
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, state.castId);
+            SkillCooldowns.cancelled(player, SKILL_ID, state.castId);
         }
 	}
 
@@ -251,10 +258,10 @@ public class GoldenSandstormWitherSand {
 	 * 传入 server 以便逐个移除在线玩家身上的蓄力减速修饰符，避免 reload 后玩家被永久减速。
 	 * 允许 server 为 null（静态列表仅清空）。
 	 */
-	public static void clearAll(net.minecraft.server.MinecraftServer server) {
+	public static void clearAll(MinecraftServer server) {
 		// SERVER_STARTING 阶段 getPlayerManager() 可能尚未初始化，必须做空值检查
 		if (server != null) {
-			net.minecraft.server.PlayerManager pm = server.getPlayerManager();
+			PlayerManager pm = server.getPlayerManager();
 			if (pm != null) {
 				for (ServerPlayerEntity player : pm.getPlayerList()) {
 					if (CHARGING_PLAYERS.containsKey(player.getUuid())) {

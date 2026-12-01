@@ -10,6 +10,13 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
 
 /**
  * 玩家级法术共享冷却（jackcooper，阶段 B / 计划书 §15.2）。
@@ -26,7 +33,7 @@ import java.util.UUID;
  * 旧卷轴自带较长 CD 时不被清空表清零）。</p>
  */
 public final class SharedSpellCooldowns extends PersistentState {
-	public static final net.minecraft.util.Identifier SYNC = new net.minecraft.util.Identifier("ssc_addon", "shared_spell_cooldowns");
+	public static final Identifier SYNC = new Identifier("ssc_addon", "shared_spell_cooldowns");
 	// Client mirror only; never populated or cleared by server lifecycle events.
 	private static final Map<String, Long> CLIENT_ENDS = new HashMap<>();
     private static final Map<String,Integer> CLIENT_TOTALS=new HashMap<>();
@@ -34,8 +41,8 @@ public final class SharedSpellCooldowns extends PersistentState {
     private static final String TOTALS_KEY="__Durations";
 
 	public static void init() {
-		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
-		net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> sync(player));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> sync(player));
 	}
 
 	public NbtCompound snapshot(UUID player, long now) {
@@ -48,10 +55,10 @@ public final class SharedSpellCooldowns extends PersistentState {
 
 	private static void sync(ServerPlayerEntity player) {
 		var state = get(player.getServer());
-		if (state == null || !net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, SYNC)) return;
-		var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+		if (state == null || !ServerPlayNetworking.canSend(player, SYNC)) return;
+		var buf = PacketByteBufs.create();
 		buf.writeNbt(state.snapshot(player.getUuid(), player.getWorld().getTime()));
-		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, SYNC, buf);
+		ServerPlayNetworking.send(player, SYNC, buf);
 	}
 
 	public static void applyClientSnapshot(NbtCompound snapshot) {
@@ -68,7 +75,7 @@ public final class SharedSpellCooldowns extends PersistentState {
         return CLIENT_ENDS.getOrDefault(key,0L)>=scrollEnd&&CLIENT_TOTALS.getOrDefault(key,0)>0?CLIENT_TOTALS.get(key):scrollTotal;
     }
 	/** Both sides use the same max of the scroll's inherited cooldown and the player's shared cooldown. */
-	public static long getEffectiveCooldownEnd(net.minecraft.entity.player.PlayerEntity player, net.minecraft.item.ItemStack scroll) {
+	public static long getEffectiveCooldownEnd(PlayerEntity player, ItemStack scroll) {
 		Spell spell = ScrollData.getSpell(scroll);
 		long ownEnd = ScrollData.getCooldownEnd(scroll);
 		return player.getWorld().isClient ? getClientCooldownEnd(spell, ownEnd)

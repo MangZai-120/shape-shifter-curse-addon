@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.data.ApoliDataTypes;
@@ -23,6 +25,13 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
 
 public class TrueInvisibilityDashAbilityPower extends ActiveCooldownPower {
 
@@ -82,8 +91,8 @@ public class TrueInvisibilityDashAbilityPower extends ActiveCooldownPower {
 
 	@Override
 	public void onUse() {
-        if (entity instanceof net.minecraft.server.network.ServerPlayerEntity syncPlayer
-                && !net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(syncPlayer)) return;
+        if (entity instanceof ServerPlayerEntity syncPlayer
+                && !BalanceIntegration.isPlayerReady(syncPlayer)) return;
 		if (entity == null || entity.getWorld().isClient) return;
 
 		// Double check: MUST be invisible to use this
@@ -97,7 +106,7 @@ public class TrueInvisibilityDashAbilityPower extends ActiveCooldownPower {
 		entity.removeStatusEffect(StatusEffects.INVISIBILITY);
 
 		// Apply 50% slow (Slowness III = -45%, close enough) for 1 second
-		entity.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SLOWNESS, 20, 2, false, false, false));
+		entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 20, 2, false, false, false)));
 
 		// Play Cat Hiss Sound (周围人能听见)
 		AddonSoundRange.play(entity.getWorld(), null, entity.getX(), entity.getY(), entity.getZ(),
@@ -105,8 +114,8 @@ public class TrueInvisibilityDashAbilityPower extends ActiveCooldownPower {
 
 		// Dash forward 5 blocks
 		float yaw = entity.getYaw();
-		float f = -net.minecraft.util.math.MathHelper.sin(yaw * 0.017453292F);
-		float g = net.minecraft.util.math.MathHelper.cos(yaw * 0.017453292F);
+		float f = -MathHelper.sin(yaw * 0.017453292F);
+		float g = MathHelper.cos(yaw * 0.017453292F);
 		entity.addVelocity(f * 1.5, 0.5, g * 1.5);
 		entity.velocityModified = true;
 
@@ -144,7 +153,7 @@ public class TrueInvisibilityDashAbilityPower extends ActiveCooldownPower {
 		ServerWorld world = (ServerWorld) entity.getWorld();
 
 		// Apply stun to nearby entities (5 blocks radius for 10 blocks diameter sphere)
-		net.minecraft.util.math.Box box = entity.getBoundingBox().expand(5.0, 5.0, 5.0);
+		Box box = entity.getBoundingBox().expand(5.0, 5.0, 5.0);
 		world.getEntitiesByClass(LivingEntity.class, box, (e) -> {
 					// Filter Logic:
 					// 1. Not self
@@ -162,17 +171,17 @@ public class TrueInvisibilityDashAbilityPower extends ActiveCooldownPower {
 					if (entity instanceof ServerPlayerEntity sPlayer && WhitelistUtils.isProtected(sPlayer, target))
 						return;
 					// 食梦魔「入梦」：施加者（冲刺野猫）已入梦且目标正是把它打入梦的食梦魔 → STUN 无效
-					if (net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager.isBlocked(entity, target)) {
+					if (NightmareDreamManager.isBlocked(entity, target)) {
 						return;
 					}
 				// Apply Stun: 5s = 100 ticks
-					net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.applyWildCatStun(entity, target, 100);
+					NpcCombatEnhancements.applyWildCatStun(entity, target, 100);
 				});
 
 		// Particle effect
-		net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(world, net.minecraft.particle.ParticleTypes.POOF,
+		ParticleUtils.spawnParticles(world, ParticleTypes.POOF,
 				entity.getX(), entity.getY(), entity.getZ(), 15, 0.8, 0.2, 0.8, 0.1);
-		net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(world, net.minecraft.particle.ParticleTypes.CLOUD,
+		ParticleUtils.spawnParticles(world, ParticleTypes.CLOUD,
 				entity.getX(), entity.getY(), entity.getZ(), 10, 0.5, 0.1, 0.5, 0.05);
 
 		// Play additional sound when stun triggers

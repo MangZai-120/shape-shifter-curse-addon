@@ -9,6 +9,10 @@ import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.screen.EnergyBottlerScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.screen.PotionStorageBoxScreenHandler;
+import net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler;
+import net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler;
+import net.minecraft.util.math.Direction;
+import team.reborn.energy.api.EnergyStorage;
 
 /**
  * SSCA 附属方块实体 + 容器类型注册（jackcooper）。
@@ -32,9 +36,9 @@ public final class RegAddonBlockEntities {
 	public static ScreenHandlerType<EnergyBottlerScreenHandler> ENERGY_BOTTLER_SH;
 	public static ScreenHandlerType<PotionStorageBoxScreenHandler> POTION_STORAGE_BOX_SH;
 	public static BlockEntityType<InfusionAltarBlockEntity> INFUSION_ALTAR_BE;
-	public static ScreenHandlerType<net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler> INFUSION_ALTAR_SH;
+	public static ScreenHandlerType<InfusionAltarScreenHandler> INFUSION_ALTAR_SH;
 	public static BlockEntityType<SpellResearchTableBlockEntity> SPELL_RESEARCH_TABLE_BE;
-	public static ScreenHandlerType<net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler> SPELL_RESEARCH_TABLE_SH;
+	public static ScreenHandlerType<SpellResearchTableScreenHandler> SPELL_RESEARCH_TABLE_SH;
 
 	public static void register() {
 		ENERGY_EXTRACTOR_BE = Registry.register(
@@ -58,8 +62,8 @@ public final class RegAddonBlockEntities {
 				new Identifier(NAMESPACE, "energy_converter"),
 				FabricBlockEntityTypeBuilder.create(EnergyConverterBlockEntity::new, RegAddonBlocks.ENERGY_CONVERTER).build());
 		// 注册 TB Energy 对外储能：TR 等模组的电缆/机器可经 EnergyStorage.SIDED 拉取电（官方推荐时机：BE 类型创建后）
-		team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity(
-				(EnergyConverterBlockEntity be, net.minecraft.util.math.Direction dir) -> be.getExposedStorage(),
+		EnergyStorage.SIDED.registerForBlockEntity(
+				(EnergyConverterBlockEntity be, Direction dir) -> be.getExposedStorage(),
 				ENERGY_CONVERTER_BE);
 		CREATIVE_ENERGY_TANK_BE = Registry.register(
 				Registries.BLOCK_ENTITY_TYPE,
@@ -82,7 +86,7 @@ public final class RegAddonBlockEntities {
 		INFUSION_ALTAR_SH = Registry.register(
 				Registries.SCREEN_HANDLER,
 				new Identifier(NAMESPACE, "infusion_altar"),
-				new ScreenHandlerType<>(net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler::new, FeatureSet.empty()));
+				new ScreenHandlerType<>(InfusionAltarScreenHandler::new, FeatureSet.empty()));
 
 		SPELL_RESEARCH_TABLE_BE = Registry.register(
 				Registries.BLOCK_ENTITY_TYPE,
@@ -91,6 +95,6 @@ public final class RegAddonBlockEntities {
 		SPELL_RESEARCH_TABLE_SH = Registry.register(
 				Registries.SCREEN_HANDLER,
 				new Identifier(NAMESPACE, "spell_research_table"),
-				new ScreenHandlerType<>(net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler::new, FeatureSet.empty()));
+				new ScreenHandlerType<>(SpellResearchTableScreenHandler::new, FeatureSet.empty()));
 	}
 }

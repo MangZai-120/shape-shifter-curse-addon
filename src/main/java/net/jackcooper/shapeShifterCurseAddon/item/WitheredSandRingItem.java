@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.util.EquippedTracker;
 
 /**
  * 枯沙指环 - SP金沙岚专属饰品（戒指槽）
@@ -28,8 +29,8 @@ import java.util.UUID;
 public class WitheredSandRingItem extends AccessoryItem {
 
 	/** 服务端装备状态追踪（统一 EquippedTracker） */
-	private static final net.jackcooper.shapeShifterCurseAddon.util.EquippedTracker TRACKER =
-			new net.jackcooper.shapeShifterCurseAddon.util.EquippedTracker();
+	private static final EquippedTracker TRACKER =
+			new EquippedTracker();
 
 	public WitheredSandRingItem(Settings settings) {
 		super(settings);

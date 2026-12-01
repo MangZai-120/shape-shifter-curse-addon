@@ -6,6 +6,7 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
 import net.jackcooper.shapeShifterCurseAddon.item.UniversalEnergyPotionItem;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * 通用能量药水的瞬时效果载体（jackcooper）：仅用于喷溅 / 滞留型的原版投掷药水弹射物。
@@ -33,7 +34,7 @@ public class UniversalEnergyEffect extends StatusEffect {
 	@Override
 	public void applyInstantEffect(@Nullable Entity source, @Nullable Entity attacker, LivingEntity target, int amplifier, double proximity) {
 		// 仅服务端玩家可吸收能量（喷溅/滞留 AOE 由原版 PotionEntity 在服务端触发；与饮用型只认玩家同源）
-		if (!(target instanceof net.minecraft.server.network.ServerPlayerEntity player)) {
+		if (!(target instanceof ServerPlayerEntity player)) {
 			return;
 		}
 		if (!UniversalEnergyPotionItem.canRestore(player)) {

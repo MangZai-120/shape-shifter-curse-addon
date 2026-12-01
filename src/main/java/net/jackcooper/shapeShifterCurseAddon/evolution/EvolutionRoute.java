@@ -9,6 +9,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 
 /**
  * 一条 SSCA 进化路线（一个形态的完整进化加点设计），由单个 route JSON 解析而来。
@@ -66,7 +71,7 @@ public class EvolutionRoute {
         this.autoBranchLevel = autoBranchLevel;
         this.branchChoiceLevel = branchChoiceLevel;
         this.nodes = List.copyOf(nodes);
-        this.branches = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(branches));
+        this.branches = Collections.unmodifiableMap(new LinkedHashMap<>(branches));
         this.baseNodeId = baseNodeId;
         this.byId = new LinkedHashMap<>();
         for (EvolutionNode n : nodes) {
@@ -90,7 +95,7 @@ public class EvolutionRoute {
     public int[] getLevelMilestones() {
         int[] ordinary = getOrdinaryMilestones();
         if (branchChoiceLevel <= 0) return ordinary;
-        int[] all = java.util.Arrays.copyOf(ordinary, ordinary.length + 1);
+        int[] all = Arrays.copyOf(ordinary, ordinary.length + 1);
         all[ordinary.length] = branchChoiceLevel;
         return all;
     }
@@ -138,7 +143,7 @@ public class EvolutionRoute {
         boolean enabled = !o.has("enabled") || o.get("enabled").getAsBoolean();
         String displayNameKey = o.has("display_name") ? o.get("display_name").getAsString()
                 : "evolution.ssc_addon." + routeId + ".name";
-        Identifier startForm = o.has("start_form") ? net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration
+        Identifier startForm = o.has("start_form") ? FormIdMigration
                 .canonical(Identifier.tryParse(o.get("start_form").getAsString())) : null;
         int autoBranchLevel = o.has("auto_branch_level") ? EvolutionNode.readInt(o.get("auto_branch_level")) : -1;
         int branchChoiceLevel = o.has("branch_choice_level") ? EvolutionNode.readInt(o.get("branch_choice_level")) : -1;
@@ -171,7 +176,7 @@ public class EvolutionRoute {
                 JsonObject b = en.getValue().getAsJsonObject();
                 String bName = b.has("display_name") ? b.get("display_name").getAsString()
                         : "evolution.ssc_addon." + routeId + ".branch." + bid;
-                Identifier spForm = b.has("sp_form") ? net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration
+                Identifier spForm = b.has("sp_form") ? FormIdMigration
                         .canonical(Identifier.tryParse(b.get("sp_form").getAsString())) : null;
                 List<String> req = new ArrayList<>();
                 if (b.has("requires_nodes") && !b.get("requires_nodes").isJsonArray()) throw new IllegalArgumentException("requires_nodes must be an array");
@@ -195,7 +200,7 @@ public class EvolutionRoute {
 
     private void validate() {
         if (nodes.isEmpty() || nodes.size() > 256) throw new IllegalArgumentException("Route must have 1..256 nodes: " + routeId);
-        java.util.Set<String> ids = new java.util.HashSet<>();
+        Set<String> ids = new HashSet<>();
         for (EvolutionNode node : nodes) {
             if (node.id.isBlank() || node.id.length() > 256 || !ids.add(node.id) || node.cost < 0
                     || (node.autoUnlock && node.cost != 0)) {
@@ -219,7 +224,7 @@ public class EvolutionRoute {
             int[] ordinary = getOrdinaryMilestones();
             if (branchChoiceLevel <= ordinary[ordinary.length - 1] || branchChoiceLevel > EvolutionComponent.EVO_LEVEL_CAP)
                 throw new IllegalArgumentException("branch_choice_level must follow ordinary milestones and be within the level cap");
-            var choices = new java.util.HashSet<String>();
+            var choices = new HashSet<String>();
             for (EvolutionNode node : nodes) {
                 if (isBranchChoice(node) && (node.autoUnlock || node.cost != 1 || !choices.add(node.branch)))
                     throw new IllegalArgumentException("Each final branch must have one manual one-point node: " + node.id);
@@ -238,8 +243,8 @@ public class EvolutionRoute {
                 if (!ids.contains(required)) throw new IllegalArgumentException("Unknown branch prerequisite: " + required);
             }
         }
-        java.util.Set<String> complete = new java.util.HashSet<>();
-        for (EvolutionNode node : nodes) validateAcyclic(node.id, new java.util.HashSet<>(), complete);
+        Set<String> complete = new HashSet<>();
+        for (EvolutionNode node : nodes) validateAcyclic(node.id, new HashSet<>(), complete);
         int previous = 0;
         for (int milestone : levelMilestones) {
             if (milestone <= previous || milestone > EvolutionComponent.EVO_LEVEL_CAP)
@@ -248,7 +253,7 @@ public class EvolutionRoute {
         }
     }
 
-    private void validateAcyclic(String id, java.util.Set<String> visiting, java.util.Set<String> complete) {
+    private void validateAcyclic(String id, Set<String> visiting, Set<String> complete) {
         if (complete.contains(id)) return;
         if (!visiting.add(id)) throw new IllegalArgumentException("Cyclic prerequisite: " + id);
         for (String prerequisite : getNode(id).prereqs) validateAcyclic(prerequisite, visiting, complete);

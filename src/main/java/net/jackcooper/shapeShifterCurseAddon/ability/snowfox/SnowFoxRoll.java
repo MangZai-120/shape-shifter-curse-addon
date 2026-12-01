@@ -11,6 +11,8 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import net.minecraft.block.Blocks;
+import net.minecraft.particle.BlockStateParticleEffect;
 
 final class SnowFoxRoll {
     record Step(Vec3d feet, Vec3d contact, LivingEntity enemy) {}
@@ -135,8 +137,8 @@ final class SnowFoxRoll {
         }
         double size = fraction(mass);
         world.spawnParticles(ParticleTypes.SNOWFLAKE, contact.x, contact.y, contact.z, (int)(22 + 35 * size), .5, .4, .5, .14);
-        var chips = new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK,
-                net.minecraft.block.Blocks.SNOW_BLOCK.getDefaultState());
+        var chips = new BlockStateParticleEffect(ParticleTypes.BLOCK,
+                Blocks.SNOW_BLOCK.getDefaultState());
         world.spawnParticles(chips, contact.x, contact.y, contact.z, (int)(12 + 22 * size), .38, .3, .38, .19);
         SnowFoxSounds.play(p, contact, SoundEvents.BLOCK_SNOW_BREAK, (float)(.85 + .35 * size), (float)(1.12 - .3 * size));
         SnowFoxSounds.play(p, contact, SoundEvents.ENTITY_GENERIC_EXPLODE, (float)(.52 + .2 * size), 1.13f);

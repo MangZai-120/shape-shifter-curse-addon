@@ -21,6 +21,13 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 
 import java.util.List;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.jackcooper.shapeShifterCurseAddon.ability.SnowFoxSpFrostStorm;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
+import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
+import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe;
+import net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * SP雪狐远程次要技能 - 冰风暴实体
@@ -55,7 +62,7 @@ public class FrostStormEntity extends Entity {
 	public void bindCast(long castId) {
 		this.boundCastId = castId;
         if (getWorld() instanceof ServerWorld sw) {
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.get(sw).bindEntity(castId, getUuid());
+            SkillCastManager.get(sw).bindEntity(castId, getUuid());
         }
 	}
 
@@ -81,8 +88,8 @@ public class FrostStormEntity extends Entity {
 	/** 风暴消失即冰风暴效果结束：凭 castId 精确结束本次施放，旧风暴不误伤新施放。 */
 	private void settleOwnerEffectEnd() {
 		if (this.getWorld().isClient || !(this.getWorld() instanceof ServerWorld sw) || ownerUuid == null) return;
-        var manager = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.get(sw);
-        var cast = manager.control(ownerUuid, net.jackcooper.shapeShifterCurseAddon.ability.SnowFoxSpFrostStorm.SKILL_ID);
+        var manager = SkillCastManager.get(sw);
+        var cast = manager.control(ownerUuid, SnowFoxSpFrostStorm.SKILL_ID);
         if (cast != null && cast.castId == boundCastId && (cast.persistentEntity == null || getUuid().equals(cast.persistentEntity))) {
             manager.finish(boundCastId, sw.getServer().getOverworld().getTime());
         }
@@ -120,8 +127,8 @@ public class FrostStormEntity extends Entity {
 			pullEntities();
 
 			// 同步时间轴，雪花与旋转云由客户端按原密度生成。
-			net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals.touch(this,
-					net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind.FROST_STORM,
+			SustainedVisuals.touch(this,
+					VisualRecipe.Kind.FROST_STORM,
 					ticksAlive, duration, damageRadius, 0);
 
 			// 播放环境音效
@@ -156,9 +163,9 @@ public class FrostStormEntity extends Entity {
 						: target.getDamageSources().magic();
 				// Online caster damage is scaled centrally. The surviving offline storm has no attacker attribution.
 				float damage = (float) stormDamage;
-				if (owner == null && !(target instanceof PlayerEntity)) damage *= (float) net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements.value("snow_fox_damage", 1.5);
-				if(target.damage(source, damage)&&owner instanceof net.minecraft.server.network.ServerPlayerEntity caster)
-					net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink.onNativeHit(caster,target);
+				if (owner == null && !(target instanceof PlayerEntity)) damage *= (float) NpcCombatEnhancements.value("snow_fox_damage", 1.5);
+				if(target.damage(source, damage)&&owner instanceof ServerPlayerEntity caster)
+					FrostSpellLink.onNativeHit(caster,target);
 			}
 		}
 	}
@@ -227,8 +234,8 @@ public class FrostStormEntity extends Entity {
 		}
 		this.boundCastId = nbt.getLong("BoundCastId");
         if (boundCastId > 0 && getWorld() instanceof ServerWorld sw) {
-            var manager = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.get(sw);
-            var cast = manager.control(ownerUuid, net.jackcooper.shapeShifterCurseAddon.ability.SnowFoxSpFrostStorm.SKILL_ID);
+            var manager = SkillCastManager.get(sw);
+            var cast = manager.control(ownerUuid, SnowFoxSpFrostStorm.SKILL_ID);
             if (cast != null && cast.castId == boundCastId) manager.bindEntity(boundCastId, getUuid());
         }
 	}

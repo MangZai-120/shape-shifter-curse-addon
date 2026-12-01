@@ -155,8 +155,6 @@ public final class OptionalAccessoryBridges {
                         case "canUnequip"->{return accessory.canUnequip(stack,entity,data);}
                         case "curioBreak","onBreak"->{accessory.onBreak(stack,entity,data);return null;}
                         case "getDropRule"->{
-                            // Curios carries the stack last, after damage/looting arguments.
-                            if(curios)stack=(ItemStack)args[args.length-1];
                             String rule=accessory.getDropRule(stack,entity,data).name();
                             if(curios)rule=switch(rule){case "KEEP"->"ALWAYS_KEEP";case "DROP"->"ALWAYS_DROP";default->rule;};
                             @SuppressWarnings({"rawtypes","unchecked"}) Object result=Enum.valueOf((Class)method.getReturnType(),rule);return result;

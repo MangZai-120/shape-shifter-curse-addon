@@ -10,6 +10,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import java.util.*;
+import java.util.List;
 
 /** World-scoped shared host layers. Each fruit kind pulses once, support never multiplies healing. */
 public final class ParasiticFruitLayers {
@@ -57,7 +58,7 @@ public final class ParasiticFruitLayers {
         }
         return false;
     }
-    public static java.util.List<FruitLayerLedger.Layer> layers(ServerWorld world, UUID host) {
+    public static List<FruitLayerLedger.Layer> layers(ServerWorld world, UUID host) {
         var state = WORLDS.get(world); return state == null ? List.of() : state.ledger.layers(host);
     }
     private static boolean validOwner(ServerWorld world, FruitLayerLedger.Layer layer) {

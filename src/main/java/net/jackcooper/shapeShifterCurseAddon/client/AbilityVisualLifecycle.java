@@ -13,12 +13,13 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.Identifier;
+import net.minecraft.client.network.ClientPlayerEntity;
 
 /** Scope transient ability mirrors to the current world and tracked entities. */
 @Environment(EnvType.CLIENT)
 public final class AbilityVisualLifecycle {
     private static ClientWorld world;
-    private static net.minecraft.client.network.ClientPlayerEntity player;
+    private static ClientPlayerEntity player;
     private AbilityVisualLifecycle() {}
 
     public static void ensureWorld(ClientWorld next) {

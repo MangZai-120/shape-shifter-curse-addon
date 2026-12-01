@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
 
@@ -35,6 +37,31 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager;
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
+import net.minecraft.entity.FlyingItemEntity;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtHelper;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.world.RaycastContext;
 
 /**
  * 荧光幼灵（Axolotl Fluorescent）主要技能「潮汐波动」粒子球实体。
@@ -52,7 +79,7 @@ import java.util.UUID;
  * <p>渲染：实现 {@link net.minecraft.entity.FlyingItemEntity} 以潮涌（Conduit）方块作为可见核心
  * （由 FlyingItemEntityRenderer 渲染，对齐 red 火球标准），外层附以富的水/荧光拖尾粒子。
  */
-public class TidalOrbEntity extends Entity implements net.minecraft.entity.FlyingItemEntity {
+public class TidalOrbEntity extends Entity implements FlyingItemEntity {
 
     // ===== 飞行参数（以下均为默认值；运行时从 balance 快照读取 abilities.tidal_orb）=====
     private static final double FLY_SPEED = 0.2;            // 4 格/s = 0.2 格/tick
@@ -79,16 +106,16 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     private enum Phase { FLYING, DECELERATING, ATTRACTING, DELAY }
 
     /** 客户端同步：是否处于拴人（激活）状态，用于把潮涌核心切换为激活态渲染。 */
-    private static final net.minecraft.entity.data.TrackedData<Boolean> TETHER_ACTIVE =
-            net.minecraft.entity.data.DataTracker.registerData(TidalOrbEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Boolean> TETHER_ACTIVE =
+            DataTracker.registerData(TidalOrbEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** 拴人阶段剩余 tick（服务端每 2t 刷新，客户端 HUD 辅助栏据此倒数潮汐束缚剩余）。 */
-    private static final net.minecraft.entity.data.TrackedData<Long> TETHER_END =
-            net.minecraft.entity.data.DataTracker.registerData(TidalOrbEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.LONG);
+    private static final TrackedData<Long> TETHER_END =
+            DataTracker.registerData(TidalOrbEntity.class, TrackedDataHandlerRegistry.LONG);
 
-    private static final net.minecraft.entity.data.TrackedData<java.util.Optional<UUID>> TRACKED_OWNER =
-            net.minecraft.entity.data.DataTracker.registerData(TidalOrbEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.OPTIONAL_UUID);
-    private static final net.minecraft.entity.data.TrackedData<Integer> TETHER_TOTAL =
-            net.minecraft.entity.data.DataTracker.registerData(TidalOrbEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Optional<UUID>> TRACKED_OWNER =
+            DataTracker.registerData(TidalOrbEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
+    private static final TrackedData<Integer> TETHER_TOTAL =
+            DataTracker.registerData(TidalOrbEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     private Phase phase = Phase.FLYING;
     private int ticksAlive = 0;
@@ -110,8 +137,8 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     private boolean tetherSnapshotDirty = true;
     private long tetherSnapshotRevision;
     private int nextTetherRepairAt;
-    private final java.util.Map<UUID, Integer> snapshotEntityIds = new java.util.HashMap<>();
-    private final java.util.Map<UUID, TetherAudience> tetherAudiences = new java.util.HashMap<>();
+    private final Map<UUID, Integer> snapshotEntityIds = new HashMap<>();
+    private final Map<UUID, TetherAudience> tetherAudiences = new HashMap<>();
     private record TetherAudience(ServerPlayerEntity player, long revision, int sentAt) {}
 
     // ===== 粒子配色（青/蓝/淡蓝/白：水 + 荧光） =====
@@ -130,7 +157,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     public TidalOrbEntity(World world, ServerPlayerEntity owner) {
         super(SscAddon.TIDAL_ORB_ENTITY, world);
         this.ownerUuid = owner.getUuid();
-        this.dataTracker.set(TRACKED_OWNER, java.util.Optional.of(this.ownerUuid));
+        this.dataTracker.set(TRACKED_OWNER, Optional.of(this.ownerUuid));
         // 从玩家眼部前方生成，方向取准星
         Vec3d look = owner.getRotationVec(1.0f);
         this.flyDir = look.normalize();
@@ -156,7 +183,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     @Override
     protected void initDataTracker() {
         this.dataTracker.startTracking(TETHER_ACTIVE, false);
-        this.dataTracker.startTracking(TRACKED_OWNER, java.util.Optional.empty());
+        this.dataTracker.startTracking(TRACKED_OWNER, Optional.empty());
         this.dataTracker.startTracking(TETHER_TOTAL, TETHER_DURATION_TICKS);
         this.dataTracker.startTracking(TETHER_END, EntityDisplayClock.UNSET);
     }
@@ -246,10 +273,10 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     private boolean moveWithWallCheck(ServerWorld sw, double dx, double dy, double dz) {
         Vec3d from = getPos();
         Vec3d to = from.add(dx, dy, dz);
-        net.minecraft.util.hit.BlockHitResult hit = sw.raycast(new net.minecraft.world.RaycastContext(
-                from, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
-                net.minecraft.world.RaycastContext.FluidHandling.NONE, this));
-        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) {
+        BlockHitResult hit = sw.raycast(new RaycastContext(
+                from, to, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, this));
+        if (hit.getType() != HitResult.Type.MISS) {
             Vec3d hp = hit.getPos();
             Vec3d back = from.subtract(to);
             if (back.lengthSquared() > 1.0e-6) back = back.normalize().multiply(0.25);
@@ -366,8 +393,8 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
                 t.damage(t.getDamageSources().magic(), 8.0f);
             }
             // 35% 减速 12 秒（TIDAL_SLOW amplifier=2 → -0.35）；带主人 source 供入梦拦截归因
-            t.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                    SscAddon.TIDAL_SLOW, 240, 2, false, false, true), owner);
+            t.addStatusEffect(fromAbility(new StatusEffectInstance(
+                    SscAddon.TIDAL_SLOW, 240, 2, false, false, true)), owner);
         }
         // 爆炸表现 + 立即破裂（跳过 8.5 秒拴人）
         sw.spawnParticles(ParticleTypes.EXPLOSION, cx, cy + 0.5, cz, 3, 0.3, 0.3, 0.3, 0.0);
@@ -390,7 +417,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
         double pullPerBlock = BAL.d("tether_pull_per_block", TETHER_PULL_PER_BLOCK);
         double verticalDamp = BAL.d("tether_vertical_damp", TETHER_VERTICAL_DAMP);
         double cx = tetherCenter.x, cy = tetherCenter.y, cz = tetherCenter.z;
-        java.util.Iterator<UUID> it = tetheredTargets.iterator();
+        Iterator<UUID> it = tetheredTargets.iterator();
         while (it.hasNext()) {
             UUID id = it.next();
             Entity e = sw.getEntity(id);
@@ -434,7 +461,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
         int tick = sw.getServer().getTicks();
         if (!tetherSnapshotDirty && tick - nextTetherRepairAt < 0) return;
         refreshTetherSnapshot(sw);
-        var tracking = net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(this);
+        var tracking = PlayerLookup.tracking(this);
         nextTetherRepairAt = tick + TETHER_REPAIR_TICKS;
         for (ServerPlayerEntity p : tracking) {
             TetherAudience previous = tetherAudiences.get(p.getUuid());
@@ -450,7 +477,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     private void refreshTetherSnapshot(ServerWorld sw) {
         if (!tetherSnapshotDirty) return;
         tetherSnapshotDirty = false;
-        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
         snapshotEntityIds.clear();
         // Keep the original non-enhanced visual tail during DELAY; this does not apply tether physics.
         if (phase == Phase.ATTRACTING || phase == Phase.DELAY && !isEnhanced) for (UUID id : tetheredTargets) {
@@ -462,15 +489,15 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
         ids.sort(Integer::compare);
         int[] next = new int[ids.size()];
         for (int i=0; i<next.length; i++) next[i]=ids.get(i);
-        if (!java.util.Arrays.equals(next,tetherSnapshot)) {tetherSnapshot=next;tetherSnapshotRevision++;}
+        if (!Arrays.equals(next,tetherSnapshot)) {tetherSnapshot=next;tetherSnapshotRevision++;}
     }
 
     private void sendTetherSnapshot(ServerPlayerEntity player, int tick) {
-        net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+        PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(this.getId()); buf.writeVarInt(tetherSnapshot.length);
         for (int id : tetherSnapshot) buf.writeVarInt(id);
-        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking.PACKET_TIDAL_TETHER,buf);
+        ServerPlayNetworking.send(player,
+                SscAddonNetworking.PACKET_TIDAL_TETHER,buf);
         tetherAudiences.put(player.getUuid(),new TetherAudience(player,tetherSnapshotRevision,tick));
     }
 
@@ -629,7 +656,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
         return new Vec3d(f.x * w1 + tt.x * w2, f.y * w1 + tt.y * w2, f.z * w1 + tt.z * w2).normalize();
     }
 
-    private Vec3d randomInSphere(double r, net.minecraft.util.math.random.Random rnd) {
+    private Vec3d randomInSphere(double r, Random rnd) {
         double rr = r * Math.cbrt(rnd.nextDouble());
         double theta = rnd.nextDouble() * 2 * Math.PI;
         double phi = Math.acos(2 * rnd.nextDouble() - 1);
@@ -651,7 +678,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     /** 球消失时回调技能管理器，让其开始 CD。 */
     private void notifyManagerBallEnded() {
         if (ownerUuid != null) {
-            net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager.onBallRemoved(ownerUuid, this);
+            FluorescentTidalManager.onBallRemoved(ownerUuid, this);
         }
     }
 
@@ -676,7 +703,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
             nbt.putDouble("TetherZ", tetherCenter.z);
         }
         NbtList tl = new NbtList();
-        for (UUID id : tetheredTargets) tl.add(net.minecraft.nbt.NbtHelper.fromUuid(id));
+        for (UUID id : tetheredTargets) tl.add(NbtHelper.fromUuid(id));
         nbt.put("Tethered", tl);
         if (ownerUuid != null) nbt.putUuid("Owner", ownerUuid);
     }
@@ -704,11 +731,11 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
         if (nbt.contains("Tethered")) {
             NbtList tl = nbt.getList("Tethered", NbtElement.INT_ARRAY_TYPE);
             for (int i = 0; i < tl.size(); i++) {
-                tetheredTargets.add(net.minecraft.nbt.NbtHelper.toUuid(tl.get(i)));
+                tetheredTargets.add(NbtHelper.toUuid(tl.get(i)));
             }
         }
         if (nbt.containsUuid("Owner")) ownerUuid = nbt.getUuid("Owner");
-        this.dataTracker.set(TRACKED_OWNER, java.util.Optional.ofNullable(ownerUuid));
+        this.dataTracker.set(TRACKED_OWNER, Optional.ofNullable(ownerUuid));
         this.dataTracker.set(TETHER_TOTAL, tetherDuration);
         this.dataTracker.set(TETHER_ACTIVE, phase == Phase.ATTRACTING || phase == Phase.DELAY && !isEnhanced);
         if (phase == Phase.ATTRACTING) setTetherRemain(tetherDuration - phaseTicks);
@@ -718,13 +745,13 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
 
     @Override
     public Packet<ClientPlayPacketListener> createSpawnPacket() {
-        return new net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket(this);
+        return new EntitySpawnS2CPacket(this);
     }
 
     /** 渲染为潮涌（Conduit）方块作为发光核心。 */
     @Override
-    public net.minecraft.item.ItemStack getStack() {
-        return new net.minecraft.item.ItemStack(net.minecraft.item.Items.CONDUIT);
+    public ItemStack getStack() {
+        return new ItemStack(Items.CONDUIT);
     }
 
     @Override
@@ -743,7 +770,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
     }
 
     /** Synchronized owner identity for the local player's HUD. */
-    public java.util.Optional<UUID> getTrackedOwnerUuid() {
+    public Optional<UUID> getTrackedOwnerUuid() {
         return this.dataTracker.get(TRACKED_OWNER);
     }
 
@@ -781,7 +808,7 @@ public class TidalOrbEntity extends Entity implements net.minecraft.entity.Flyin
         // clientSnapshot() 带 @Environment(CLIENT)，专用服务器上被剥离——必须先判环境，
         // 保证专用服务器永不解析该方法引用（tetherSoftRadius 本身也不该在服务端被调）。
         if (BalanceIntegration.isClientThread()) {
-            var s = net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.clientSnapshot();
+            var s = BalanceIntegration.clientSnapshot();
             if (s != null) return s.getDouble("abilities.tidal_orb", "tether_soft_radius");
         }
         return BAL.d("tether_soft_radius", TETHER_SOFT_RADIUS);

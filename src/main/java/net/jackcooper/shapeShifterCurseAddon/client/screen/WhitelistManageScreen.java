@@ -30,6 +30,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Comparator;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SpawnEggItem;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 白名单管理 GUI。三个 tab：
@@ -358,7 +363,7 @@ public class WhitelistManageScreen extends Screen {
 	/** “已加入白名单的玩家” tab 数据源：按 UUID 排序，白名单内全部条目（mob UUID 已被服务端从同步包剔除）。 */
 	private List<UUID> getPlayerWhitelistEntries() {
 		List<UUID> list = new ArrayList<>(this.whitelist);
-		list.sort(java.util.Comparator.comparing(UUID::toString));
+		list.sort(Comparator.comparing(UUID::toString));
 		return list;
 	}
 
@@ -395,7 +400,7 @@ public class WhitelistManageScreen extends Screen {
 
 		// 头像：在线 → 取皮肤；离线 → 默认皮肤
 		Identifier skinTex = online != null ? online.getSkinTexture()
-				: net.minecraft.client.util.DefaultSkinHelper.getTexture(uuid);
+				: DefaultSkinHelper.getTexture(uuid);
 		if (skinTex != null) {
 			ctx.drawTexture(skinTex, this.listX + 3, rowY + 3, 16, 16, 8, 8, 8, 8, 64, 64);
 			ctx.drawTexture(skinTex, this.listX + 3, rowY + 3, 16, 16, 40, 8, 8, 8, 64, 64);
@@ -513,7 +518,7 @@ public class WhitelistManageScreen extends Screen {
 		if (hover) ctx.fill(this.listX, rowY, this.listX + this.listW - 6, rowY + ENTRY_HEIGHT, 0x30FFFFFF);
 
 		// 头像：统一画对应物种的刷怪蛋（避免每帧遍历实体世界，省性能）；无 spawn egg 时回退占位
-		net.minecraft.item.ItemStack egg = tryGetSpawnEgg(entry.typeId());
+		ItemStack egg = tryGetSpawnEgg(entry.typeId());
 		if (!egg.isEmpty()) {
 			ctx.drawItem(egg, this.listX + 3, rowY + 3);
 		} else {
@@ -543,17 +548,17 @@ public class WhitelistManageScreen extends Screen {
 	}
 
 	/** 根据 typeId 取对应的 spawn egg 物品；非原版/无 spawn egg 注册时返回空 */
-	private net.minecraft.item.ItemStack tryGetSpawnEgg(String typeId) {
-		if (typeId == null || typeId.isEmpty()) return net.minecraft.item.ItemStack.EMPTY;
+	private ItemStack tryGetSpawnEgg(String typeId) {
+		if (typeId == null || typeId.isEmpty()) return ItemStack.EMPTY;
 		try {
 			Identifier id = new Identifier(typeId);
 			EntityType<?> t = Registries.ENTITY_TYPE.get(id);
-			if (t == null) return net.minecraft.item.ItemStack.EMPTY;
-			net.minecraft.item.SpawnEggItem egg = net.minecraft.item.SpawnEggItem.forEntity(t);
-			if (egg == null) return net.minecraft.item.ItemStack.EMPTY;
-			return new net.minecraft.item.ItemStack(egg);
+			if (t == null) return ItemStack.EMPTY;
+			SpawnEggItem egg = SpawnEggItem.forEntity(t);
+			if (egg == null) return ItemStack.EMPTY;
+			return new ItemStack(egg);
 		} catch (Exception ignored) {
-			return net.minecraft.item.ItemStack.EMPTY;
+			return ItemStack.EMPTY;
 		}
 	}
 
@@ -617,7 +622,7 @@ public class WhitelistManageScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return super.keyPressed(keyCode, scanCode, modifiers);
+		if (keyCode == GLFW.GLFW_KEY_ESCAPE) return super.keyPressed(keyCode, scanCode, modifiers);
 		if (this.searchField != null && this.searchField.isFocused()) {
 			return this.searchField.keyPressed(keyCode, scanCode, modifiers)
 					|| this.searchField.isActive() || super.keyPressed(keyCode, scanCode, modifiers);

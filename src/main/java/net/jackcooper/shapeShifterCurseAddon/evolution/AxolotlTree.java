@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.evolution;
 
 import java.util.List;
+import net.minecraft.world.World;
 
 /**
  * 美西螈（axolotl）进化路线的便捷访问器 + 节点 id 常量表。
@@ -26,7 +27,7 @@ public final class AxolotlTree {
     }
 
     /** 全部节点（数据来自 JSON；未加载时返回空列表）。 */
-    public static List<EvolutionNode> nodes(net.minecraft.world.World world) {
+    public static List<EvolutionNode> nodes(World world) {
         EvolutionRoute r = EvolutionRegistry.forWorld(world).getRoute(ROUTE_ID);
         return r == null ? List.of() : r.nodes;
     }

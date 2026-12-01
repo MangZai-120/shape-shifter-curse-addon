@@ -4,9 +4,8 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 
 /**
  * 阻止特定形态与村民交易（由 SscAddonVillagerInteractionMixin 迁移到官方 {@link UseEntityCallback}）。
@@ -16,8 +15,6 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
  */
 public final class VillagerTradeGuardHandler {
 
-	private static final Identifier FAMILIAR_FOX_SP = FormIdentifiers.FAMILIAR_FOX_SP;
-
 	private VillagerTradeGuardHandler() {
 	}
 
@@ -26,22 +23,10 @@ public final class VillagerTradeGuardHandler {
 			if (!(entity instanceof VillagerEntity)) {
 				return ActionResult.PASS;
 			}
-			try {
-				PlayerFormComponent component = RegPlayerFormComponent.PLAYER_FORM.get(player);
-				if (component == null || component.nowForm == null) {
-					return ActionResult.PASS;
-				}
-				Identifier formId = component.nowForm.getFormID();
-				// 进化使魔：任何右键村民都禁止交易
-				if (FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(formId)) {
-					return ActionResult.FAIL;
-				}
-				// 灵界之主：潜行右键村民时禁止交易
-				if (player.isSneaking() && FAMILIAR_FOX_SP.equals(formId)) {
-					return ActionResult.FAIL;
-				}
-			} catch (Exception ignored) {
-				// 组件读取极端状态兜底：不影响正常交互
+			Identifier formId = FormUtils.getCurrentFormId(player);
+			if (FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(formId)
+					|| (FormIdentifiers.FAMILIAR_FOX_SP.equals(formId) && player.isSneaking())) {
+				return ActionResult.FAIL;
 			}
 			return ActionResult.PASS;
 		});

@@ -25,10 +25,17 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.minecraft.particle.ParticleTypes;
 
-public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder {
+public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements SkillCooldownHolder {
 
-	private final net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec spec;
+	private final SkillCooldownSpec spec;
 	private final int configuredCooldownTicks;
 	private final int effectDuration;
 	// Internal cooldown tracking (separate from parent class)
@@ -43,7 +50,7 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 	private boolean wasHandSwinging = false;
 
 	public TrueInvisibilityAbilityPower(PowerType<?> type, LivingEntity entity,
-	                                    net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec spec,
+	                                    SkillCooldownSpec spec,
 	                                    int effectDuration, HudRender hudRender, Active.Key key) {
 		super(type, entity, Math.max(1, spec.cooldown()), hudRender, (e) -> {
 		});
@@ -55,19 +62,19 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 	}
 
 	@Override
-	public net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec cooldownSpec() {
+	public SkillCooldownSpec cooldownSpec() {
 		return spec;
 	}
 
 	public static PowerFactory<Power> createFactory() {
 		return new PowerFactory<>(new Identifier("ssc_addon", "true_invisibility"),
-				net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec.addFields(new SerializableData()
+				SkillCooldownSpec.addFields(new SerializableData()
 						.add("duration", SerializableDataTypes.INT, 100)
 						.add("hud_render", ApoliDataTypes.HUD_RENDER, HudRender.DONT_RENDER)
 						.add("key", ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY, new Active.Key()),
-						240, net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager.START_ON_END),
+						240, SkillCastManager.START_ON_END),
 				data -> {
-					var spec = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownSpec.read(data);
+					var spec = SkillCooldownSpec.read(data);
 					return (type, player) -> new TrueInvisibilityAbilityPower(type, player, spec,
 							data.getInt("duration"), data.get("hud_render"), data.get("key"));
 				}
@@ -157,7 +164,7 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 		// Particles while invisible
 		if (entity.getRandom().nextFloat() < 0.07f) {
 			ServerWorld serverWorld = (ServerWorld) entity.getWorld();
-			net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils.spawnParticles(serverWorld, net.minecraft.particle.ParticleTypes.SQUID_INK,
+			ParticleUtils.spawnParticles(serverWorld, ParticleTypes.SQUID_INK,
 					entity.getX(), entity.getY() + entity.getHeight() * 0.5, entity.getZ(),
 					1, 0.3, 0.5, 0.3, 0.05);
 		}
@@ -187,7 +194,7 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 	public long beginSpellCover() {
 		StatusEffectInstance effect = entity.getStatusEffect(SscAddon.TRUE_INVISIBILITY);
 		if (!(entity instanceof ServerPlayerEntity) || activeCastId < 0 || effect == null || effect.getAmplifier() != 0
-				|| !net.jackcooper.shapeShifterCurseAddon.util.FormUtils.isForm(entity, net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.WILD_CAT_SP)) return -1;
+				|| !FormUtils.isForm(entity, FormIdentifiers.WILD_CAT_SP)) return -1;
 		coveredSpellCastId = activeCastId;
 		return activeCastId;
 	}
@@ -203,8 +210,8 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 	 * 使用服务端tick，保证多人一致性
 	 */
 	public boolean isInternalCooldownReady() {
-		if (entity instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
-			return net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(sp, powerIdentifier());
+		if (entity instanceof ServerPlayerEntity sp) {
+			return SkillCooldowns.ready(sp, powerIdentifier());
 		}
 		return entity.getWorld().getTime() >= internalCooldownEndTime;
 	}
@@ -279,7 +286,7 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 
 			// Add Buffs: Guaranteed Crit & Speed II for 5 seconds
 			entity.addStatusEffect(new StatusEffectInstance(SscAddon.GUARANTEED_CRIT, 100, 0, false, false, true));
-			entity.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SPEED, 100, 1, false, false, true));
+			entity.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 100, 1, false, false, true));
 
 		} else {
 			// Action Break: Glass Break
@@ -313,8 +320,8 @@ public class TrueInvisibilityAbilityPower extends ActiveCooldownPower implements
 
 	@Override
 	public void onUse() {
-        if (entity instanceof net.minecraft.server.network.ServerPlayerEntity syncPlayer
-                && !net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration.isPlayerReady(syncPlayer)) return;
+        if (entity instanceof ServerPlayerEntity syncPlayer
+                && !BalanceIntegration.isPlayerReady(syncPlayer)) return;
 		if (entity == null || entity.getWorld().isClient) return;
 
 		boolean isInvisible = entity.hasStatusEffect(SscAddon.TRUE_INVISIBILITY);

@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * 服务端权威配置状态（制作流程 §5 ServerBalanceState + §6.2，阶段 3）。
@@ -23,9 +27,9 @@ public final class ServerBalanceState {
     private volatile BalanceSnapshot committed;                    // 当前权威快照（未加载 = null）
     private volatile long revision = 0;
     private final AtomicLong sessionSeq = new AtomicLong();
-    private final Map<java.util.UUID, Long> sentSessions = new ConcurrentHashMap<>();
-    private final Map<java.util.UUID, Long> sentRevisions = new ConcurrentHashMap<>();
-    private final Map<java.util.UUID, PlayerSync> players = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> sentSessions = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> sentRevisions = new ConcurrentHashMap<>();
+    private final Map<UUID, PlayerSync> players = new ConcurrentHashMap<>();
 
     public ServerBalanceState(BalanceSchema schema) {
         this.schema = schema;
@@ -61,30 +65,30 @@ public final class ServerBalanceState {
         players.replaceAll((k, v) -> PlayerSync.SENT);
     }
 
-    public void playerJoined(java.util.UUID playerId) {
+    public void playerJoined(UUID playerId) {
         sentSessions.remove(playerId);
         sentRevisions.remove(playerId);
         players.put(playerId, PlayerSync.NOT_SENT);
     }
 
-    public void playerLeft(java.util.UUID playerId) {
+    public void playerLeft(UUID playerId) {
         sentSessions.remove(playerId);
         sentRevisions.remove(playerId);
         players.remove(playerId);   // 退出清理：该连接的 ACK 状态一并移除
     }
 
-    public void playerAcked(java.util.UUID playerId, long revision) {
+    public void playerAcked(UUID playerId, long revision) {
         playerAcked(playerId, sentSessions.getOrDefault(playerId, -1L), revision);
     }
 
-    public void playerAcked(java.util.UUID playerId, long session, long revision) {
+    public void playerAcked(UUID playerId, long session, long revision) {
         PlayerSync s = players.get(playerId);
-        if (s == null || s == PlayerSync.NOT_SENT || session < 0 || !java.util.Objects.equals(sentSessions.get(playerId), session)) return;                       // 未知玩家/已退出：过期 ACK 丢弃
+        if (s == null || s == PlayerSync.NOT_SENT || session < 0 || !Objects.equals(sentSessions.get(playerId), session)) return;                       // 未知玩家/已退出：过期 ACK 丢弃
         if (revision != this.revision) return;       // 旧 revision ACK：丢弃（等待重同步）
         players.put(playerId, PlayerSync.ACKED);
     }
 
-    public boolean isPlayerReady(java.util.UUID playerId) {
+    public boolean isPlayerReady(UUID playerId) {
         return players.get(playerId) == PlayerSync.ACKED;
     }
 
@@ -92,21 +96,21 @@ public final class ServerBalanceState {
      * 为一个玩家生成完整发送序列（登录或重载广播）。
      * 传输树 = 生成快照的合并树（含 schema_version）；树转 JSON 由接线层/测试用 Gson。
      */
-    public List<BalanceWire.Message> buildSendSequence(java.util.UUID playerId, String treeJson) {
+    public List<BalanceWire.Message> buildSendSequence(UUID playerId, String treeJson) {
         return buildSequence(playerId, treeJson, false);
     }
 
     /** Retry the current transfer without invalidating an ACK still travelling from a slow client. */
-    public List<BalanceWire.Message> buildRetrySequence(java.util.UUID playerId, String treeJson) {
+    public List<BalanceWire.Message> buildRetrySequence(UUID playerId, String treeJson) {
         return buildSequence(playerId, treeJson, true);
     }
 
-    private List<BalanceWire.Message> buildSequence(java.util.UUID playerId, String treeJson, boolean retry) {
+    private List<BalanceWire.Message> buildSequence(UUID playerId, String treeJson, boolean retry) {
         if (committed == null) throw new IllegalStateException("尚未提交快照");
         Long previousSession = sentSessions.get(playerId);
-        long sessionId = retry && previousSession != null && java.util.Objects.equals(sentRevisions.get(playerId), revision)
+        long sessionId = retry && previousSession != null && Objects.equals(sentRevisions.get(playerId), revision)
                 ? previousSession : sessionSeq.incrementAndGet();
-        byte[] bytes = treeJson.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] bytes = treeJson.getBytes(StandardCharsets.UTF_8);
         var header = new BalanceWire.SnapshotHeader(sessionId, revision,
                 BalanceSchema.CURRENT_SCHEMA_VERSION, committed.hash(),
                 0, bytes.length);
@@ -118,7 +122,7 @@ public final class ServerBalanceState {
         sentSessions.put(playerId, sessionId);
         sentRevisions.put(playerId, revision);
         players.put(playerId, PlayerSync.SENT);
-        List<BalanceWire.Message> out = new java.util.ArrayList<>(chunks.size() + 2);
+        List<BalanceWire.Message> out = new ArrayList<>(chunks.size() + 2);
         out.add(new BalanceWire.Hello(header));
         out.addAll(chunks);
         out.add(new BalanceWire.Commit(header));

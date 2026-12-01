@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -22,6 +24,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 
 /**
  * 跳蛛次要技能「毒液」（sp_secondary）—— 服务端状态机。
@@ -64,7 +72,7 @@ public final class VenomSkillManager {
 		int ticks = 0;
 		Vec3d dir;
 		boolean hitDone;
-		final java.util.Set<UUID> collisionTargets = new java.util.HashSet<>();
+		final Set<UUID> collisionTargets = new HashSet<>();
 	}
 
 	private VenomSkillManager() {}
@@ -76,19 +84,19 @@ public final class VenomSkillManager {
 	/** 次键按下：基础毒液区域 / 丝线强化冲刺。 */
 	public static void onPress(ServerPlayerEntity player) {
 		if (!isSalticidae(player)) return;
-		if (!net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ready(player, SKILL_ID)) return;
+		if (!SkillCooldowns.ready(player, SKILL_ID)) return;
 		if (DASHING.containsKey(player.getUuid())) return; // 冲刺中不可重入
 		if (!(player.getWorld() instanceof ServerWorld sw)) return;
 
 		// 丝线强化判定：安全丝锚点存在且在有效窗口内 = 「有丝线连着自己」
 		boolean silkActive = JumpKillManager.hasActiveSilk(player);
 		if (!SpiderSalticidaePerks.beginSkill(player, SKILL_ID, true)) return;
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.released(player, SKILL_ID);
+		SkillCooldowns.released(player, SKILL_ID);
 		if (silkActive) {
 			startDash(player, sw);
 		} else {
 			venomArea(player, sw);
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID);
+			SkillCooldowns.ended(player, SKILL_ID);
 		}
 	}
 
@@ -102,13 +110,13 @@ public final class VenomSkillManager {
 		List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class, box,
 				e -> e != player && e.isAlive() && !e.isSpectator()
 						&& !WhitelistUtils.isProtected(player, e));
-		boolean gland = net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.isWearingBy(player);
+		boolean gland = VenomGlandItem.isWearingBy(player);
 		int amp = gland ? 1 : 0;
 		int baseDur = BAL.i("base_poison_duration", BASE_POISON_DURATION);
-		int dur = gland ? Math.round(baseDur * net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.DURATION_SCALE) : baseDur;
+		int dur = gland ? Math.round(baseDur * VenomGlandItem.DURATION_SCALE) : baseDur;
 		for (LivingEntity t : targets) {
 			t.damage(t.getDamageSources().indirectMagic(player, player), NpcCombatEnhancements.scale(player, t, (float) (BAL.d("base_damage", BASE_DAMAGE) * SpiderSalticidaePerks.venomMultiplier(player)), "salticidae_secondary_damage", 1.5));
-			t.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON, dur, amp, false, true, true), player);
+			t.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.POISON, dur, amp, false, true, true)), player);
 		}
 		// 反馈：毒液喷溅粒子（区域中心）+ 喷吐音效
 		sw.spawnParticles(ParticleTypes.WITCH, center.x, center.y, center.z,
@@ -123,7 +131,7 @@ public final class VenomSkillManager {
 	private static void startDash(ServerPlayerEntity player, ServerWorld sw) {
 		DashState d = new DashState();
 		d.damageMultiplier = SpiderSalticidaePerks.venomMultiplier(player);
-        d.castId = net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID);
+        d.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 		Vec3d look = player.getRotationVector().normalize();
 		d.dir = look;
 		DASHING.put(player.getUuid(), d);
@@ -141,14 +149,14 @@ public final class VenomSkillManager {
 	public static void tick(ServerPlayerEntity player) {
 		DashState d = DASHING.get(player.getUuid());
 		if (d == null) return;
-		if (net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard.fullyControlled(player)
-				|| net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.currentCastId(player, SKILL_ID) != d.castId) {
+		if (AbilityUseGuard.fullyControlled(player)
+				|| SkillCooldowns.currentCastId(player, SKILL_ID) != d.castId) {
 			interruptControl(player);
 			return;
 		}
 		if (player.isDead() || !isSalticidae(player)) {
             DASHING.remove(player.getUuid());
-            net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID, d.castId);
+            SkillCooldowns.ended(player, SKILL_ID, d.castId);
             return;
         }
 		if (!(player.getWorld() instanceof ServerWorld sw)) return;
@@ -188,7 +196,7 @@ public final class VenomSkillManager {
 		}
 
 		// 冲刺拖尾（owner 打标：仅本人第一人称避让）
-		net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles.spawn(sw, player, ParticleTypes.WITCH, player.getX(), player.getBodyY(0.5), player.getZ(),
+		DecorationParticles.spawn(sw, player, ParticleTypes.WITCH, player.getX(), player.getBodyY(0.5), player.getZ(),
 				3, 0.15, 0.2, 0.15, 0.05);
 	}
 
@@ -196,7 +204,7 @@ public final class VenomSkillManager {
 	private static void finishDash(ServerPlayerEntity player, ServerWorld sw) {
         DashState d = DASHING.get(player.getUuid());
         if (d == null) return;
-        net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.ended(player, SKILL_ID, d.castId);
+        SkillCooldowns.ended(player, SKILL_ID, d.castId);
 		DASHING.remove(player.getUuid());
 		Vec3d c = player.getPos();
 		double burstRadius = BAL.d("burst_radius", BURST_RADIUS);
@@ -205,10 +213,10 @@ public final class VenomSkillManager {
 				e -> e != player && e.isAlive() && !e.isSpectator()
 						&& !WhitelistUtils.isProtected(player, e)
 						&& e.getPos().distanceTo(c) <= burstRadius);
-		boolean gland = net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.isWearingBy(player);
+		boolean gland = VenomGlandItem.isWearingBy(player);
 		int amp = (gland ? 1 : 0) + 1; // 基础中毒 II，腺体 +1
 		int baseDur = BAL.i("burst_poison_duration", BURST_POISON_DURATION);
-		int dur = gland ? Math.round(baseDur * net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem.DURATION_SCALE) : baseDur;
+		int dur = gland ? Math.round(baseDur * VenomGlandItem.DURATION_SCALE) : baseDur;
 		for (LivingEntity t : targets) {
 			// 本次冲刺的碰撞与毒爆是两笔伤害，仅绕过自己的碰撞免疫帧。
 			int previousRegen = t.timeUntilRegen;
@@ -218,7 +226,7 @@ public final class VenomSkillManager {
 			} finally {
 				t.timeUntilRegen = Math.max(previousRegen, t.timeUntilRegen);
 			}
-			t.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON, dur, amp, false, true, true), player);
+			t.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.POISON, dur, amp, false, true, true)), player);
 		}
 		// AOE 反馈：毒爆粒子环 + 女巫泼溅
 		sw.spawnParticles(ParticleTypes.WITCH, c.x, c.y + 0.5, c.z,
@@ -237,7 +245,7 @@ public final class VenomSkillManager {
 		if (data == null) return;
 		player.setVelocity(Vec3d.ZERO);
 		player.velocityModified = true;
-		net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
+		SkillCooldowns.cancelled(player, SKILL_ID, data.castId);
 	}
 
 	public static void clearPlayer(UUID uuid) {

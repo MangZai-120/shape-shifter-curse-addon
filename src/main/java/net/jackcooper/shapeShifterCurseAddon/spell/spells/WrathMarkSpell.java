@@ -8,6 +8,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
 
 public final class WrathMarkSpell extends LockedTargetSpell {
     public WrathMarkSpell() { super("wrath_mark"); }
@@ -34,7 +35,7 @@ public final class WrathMarkSpell extends LockedTargetSpell {
             int tier=Math.max(1,Math.min(level,getMaxLevel()));
             boolean alreadyDebuffed=FormCastingStyle.hasHarmfulEffect(target);
             if (WrathMark.apply(caster,target,duration(tier),power)) {
-                net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits.hit(caster,target);
+                SpellAnomalyHits.hit(caster,target);
                 FormCastingStyle.onSpellHit(caster,target,FormationElement.CURSE,solo ? null : ssc_addon$getRefundCastId(),alreadyDebuffed);
             }
         }

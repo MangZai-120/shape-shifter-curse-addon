@@ -32,6 +32,12 @@ import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic;
+import net.minecraft.text.OrderedText;
 
 /** 左侧配置法阵，右侧充能与升级；背包和详细属性不占用法阵的操作区域。 */
 public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandler> {
@@ -69,8 +75,8 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
         if(key.equals("mastery"))return Text.translatable("text.ssc_addon.book.player.exp_label");
         if(key.equals("mastery_tier"))return Text.translatable("text.ssc_addon.book.player.short",args[0]);
         if(key.equals("mastery_help"))return Text.translatable("neomagic.altar.mastery_help");
-        if(java.util.Set.of("mana","next_mana","mastery_bonus","universal_mana","universal_recovery","preview_mana","preview_recovery","preview_delay","preview_spell","element_effect","space_effect").contains(key))
-            return net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("altar."+key,args);
+        if(Set.of("mana","next_mana","mastery_bonus","universal_mana","universal_recovery","preview_mana","preview_recovery","preview_delay","preview_spell","element_effect","space_effect").contains(key))
+            return NeoMagic.text("altar."+key,args);
         return Text.translatable("gui.ssc_addon.infusion_altar." + key, args);
 	}
 
@@ -148,7 +154,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
         for(int i=0;i<maintenanceButtons.size();i++){
             var button=maintenanceButtons.get(i);button.visible=handler.isMaintenance();
             button.active=valid&&(i!=0||ScrollData.getMaxUses(scroll)>0&&ScrollData.getUses(scroll)<ScrollData.getMaxUses(scroll))
-                    &&(i!=2||handler.getSlot(InfusionAltarScreenHandler.MAINTENANCE_SCHEME).getStack().isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.SPELL_FORMATION));
+                    &&(i!=2||handler.getSlot(InfusionAltarScreenHandler.MAINTENANCE_SCHEME).getStack().isOf(SscAddon.SPELL_FORMATION));
             button.setMessage(label(i==0?"repair":i==1?(salvageConfirmTicks>0?"salvage_confirm":"salvage"):"imprint"));
             button.setTooltip(Tooltip.of(label(i==0?"repair_help":i==1?"salvage_help":"imprint_help",
                     ScrollWorkshopManager.repairInkCost(),ScrollWorkshopManager.repairDustCost())));
@@ -219,8 +225,8 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 		text(ctx, hasBook() ? label("level", SpellbookData.getLevel(book), SpellbookData.getSlotCount(book))
 				: label("waiting_book"), 198, 29, 100, INK);
 		text(ctx, label("mana"), 198, 44, 28, MUTED);
-		rightText(ctx, hasBook() ? net.jackcooper.shapeShifterCurseAddon.client.NeoClient.f(net.jackcooper.shapeShifterCurseAddon.client.NeoClient.hud.getDouble("S")) : "— / —", 298, 44);
-        text(ctx,net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("altar.recovery",hasBook()?multiplier((float)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.recoveryMultiplier(book)):"—"),198,56,100,MUTED);
+		rightText(ctx, hasBook() ? NeoClient.f(NeoClient.hud.getDouble("S")) : "— / —", 298, 44);
+        text(ctx,NeoMagic.text("altar.recovery",hasBook()?multiplier((float)NeoLegacyCasting.recoveryMultiplier(book)):"—"),198,56,100,MUTED);
 		boolean mastery = hasBook() && SpellbookData.getLevel(book) == SpellbookData.MAX_LEVEL;
 		text(ctx, label(mastery ? "mastery" : "experience"), 198, 68, 28, MUTED);
 		int progress = 0, total = 1;
@@ -253,7 +259,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 		if (!this.nextBook.isEmpty()) {
 			text(ctx, label("next_slots", SpellbookData.getSlotCount(this.nextBook),
 					SpellbookData.getFormationSlotCount(this.nextBook)), 194, 206, 110, ACCENT);
-			text(ctx, label("next_mana", (int)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.safetyBonus(this.nextBook)), 194, 218, 110, MUTED);
+			text(ctx, label("next_mana", (int)NeoLegacyCasting.safetyBonus(this.nextBook)), 194, 218, 110, MUTED);
 		} else if (hasBook()) {
 			text(ctx, label("mastery_tier", PlayerSpellMastery.tier(PlayerSpellMastery.clientExpTen()),
 					SpellbookData.masteryMaxBonus() / SpellbookData.masteryManaPerTier()), 194, 206, 110, ACCENT);
@@ -294,7 +300,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 
 	private Text chargingStatus() {
 		if (!hasBook()) return label("waiting_book");
-        return net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.text("altar.no_charge");
+        return NeoMagic.text("altar.no_charge");
 	}
 
 	private int countFormations() {
@@ -328,7 +334,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 		}
 		int expLevel = FormationData.getBestUniversalVariantLevel(book(), FormationData.VARIANT_EXP);
 		lines.add(label("universal_exp", multiplier(expLevel == 0 ? 1f : FormationData.universalExpMultiplier(expLevel))));
-		lines.add(label("universal_mana", (int)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.safetyBonus(book())));
+		lines.add(label("universal_mana", (int)NeoLegacyCasting.safetyBonus(book())));
 		lines.add(label("universal_recovery", multiplier(FormationData.universalRecoveryMultiplier(book()))));
 		return lines;
 	}
@@ -346,10 +352,10 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 		List<Text> lines = new ArrayList<>();
 		lines.add((removal ? this.focusedSlot.getStack() : cursor).getName());
 		lines.add(label(removal ? "preview_remove" : "preview_insert").copy().formatted(Formatting.LIGHT_PURPLE));
-		lines.add(label("preview_mana", (int)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.safetyBonus(before), (int)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.safetyBonus(after)));
-		lines.add(label("preview_recovery", multiplier((float)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.recoveryMultiplier(before)),
-                multiplier((float)net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting.recoveryMultiplier(after))));
-		lines.add(label("preview_delay", SpellCastFeedback.seconds(net.jackcooper.shapeShifterCurseAddon.client.NeoClient.hud.contains("RecoveryDelay")?net.jackcooper.shapeShifterCurseAddon.client.NeoClient.hud.getInt("RecoveryDelay"):60)));
+		lines.add(label("preview_mana", (int)NeoLegacyCasting.safetyBonus(before), (int)NeoLegacyCasting.safetyBonus(after)));
+		lines.add(label("preview_recovery", multiplier((float)NeoLegacyCasting.recoveryMultiplier(before)),
+                multiplier((float)NeoLegacyCasting.recoveryMultiplier(after))));
+		lines.add(label("preview_delay", SpellCastFeedback.seconds(NeoClient.hud.contains("RecoveryDelay")?NeoClient.hud.getInt("RecoveryDelay"):60)));
 		boolean hasSpell = false;
 		for (int slot = 0; slot < SpellbookData.getSlotCount(before); slot++) {
 			ItemStack scroll = SpellbookData.getScroll(before, slot);
@@ -376,7 +382,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 	}
 
 	private void drawWrappedTooltip(DrawContext ctx, List<Text> lines, int mouseX, int mouseY) {
-		List<net.minecraft.text.OrderedText> wrapped = new ArrayList<>();
+		List<OrderedText> wrapped = new ArrayList<>();
 		int maxWidth = Math.min(270, this.width - 24);
 		for (Text line : lines) wrapped.addAll(this.textRenderer.wrapLines(line, maxWidth));
 		ctx.drawOrderedTooltip(this.textRenderer, wrapped, mouseX, mouseY);

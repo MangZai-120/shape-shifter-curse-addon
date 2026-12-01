@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.effect;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -15,13 +16,13 @@ public interface SpellPoison {
         if (effect.getEffectType() == StatusEffects.POISON && caster != null) {
             ((SpellPoison) effect).ssca$setPoisonCaster(caster.getUuid());
         }
-        return effect;
+        return BoughEffectLayers.fromAbility(effect);
     }
 
     static StatusEffectInstance copyOwner(StatusEffectInstance original, StatusEffectInstance replacement) {
         if (original.getEffectType() == StatusEffects.POISON && original instanceof SpellPoison poison) {
             ((SpellPoison) replacement).ssca$setPoisonCaster(poison.ssca$getPoisonCaster());
         }
-        return replacement;
+        return BoughEffectLayers.isAbility(original) ? BoughEffectLayers.fromAbility(replacement) : replacement;
     }
 }

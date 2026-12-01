@@ -6,6 +6,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import java.util.*;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.function.Supplier;
+import net.minecraft.SharedConstants;
+import net.minecraft.util.WorldSavePath;
+import net.minecraft.world.PersistentStateManager;
 import static net.jackcooper.shapeShifterCurseAddon.spell.NeoModel.*;
 
 /** Overworld spell state. Older worlds are imported on first access without modifying the source file. */
@@ -81,24 +90,24 @@ public final class NeoState extends PersistentState {
     }
     public static NeoState get(MinecraftServer server) {
         var manager = server.getOverworld().getPersistentStateManager();
-        return load(manager, () -> server.getSavePath(net.minecraft.util.WorldSavePath.ROOT).resolve("data"));
+        return load(manager, () -> server.getSavePath(WorldSavePath.ROOT).resolve("data"));
     }
 
-    static NeoState load(net.minecraft.world.PersistentStateManager manager,
-                         java.util.function.Supplier<java.nio.file.Path> directory) {
+    static NeoState load(PersistentStateManager manager,
+                         Supplier<Path> directory) {
         NeoState found = manager.get(NeoState::read, SAVE_KEY);
         if (found != null) return found;
         var dataDir = directory.get();
         var path = dataDir.resolve(SAVE_KEY + ".dat");
-        if (!java.nio.file.Files.notExists(path)) throw new IllegalStateException("Unreadable spell data: " + path);
+        if (!Files.notExists(path)) throw new IllegalStateException("Unreadable spell data: " + path);
         var oldPath = dataDir.resolve(OLD_SAVE_KEY + ".dat");
-        if (java.nio.file.Files.notExists(oldPath)) {
+        if (Files.notExists(oldPath)) {
             found = new NeoState();
         } else {
             try {
-                int version = net.minecraft.SharedConstants.getGameVersion().getSaveVersion().getId();
+                int version = SharedConstants.getGameVersion().getSaveVersion().getId();
                 found = read(manager.readNbt(OLD_SAVE_KEY, version).getCompound("data"));
-            } catch (java.io.IOException error) {
+            } catch (IOException error) {
                 throw new IllegalStateException("Cannot import spell data from " + oldPath, error);
             }
         }
@@ -113,7 +122,7 @@ public final class NeoState extends PersistentState {
         s.tutorialAutoEnabled=n.getBoolean("TutorialAutoEnabled");
         NbtCompound entries = n.getCompound("Players");
         for(String id : entries.getKeys()) {
-            String json=entries.contains(id,NbtElement.BYTE_ARRAY_TYPE)?new String(entries.getByteArray(id),java.nio.charset.StandardCharsets.UTF_8):entries.getString(id);
+            String json=entries.contains(id,NbtElement.BYTE_ARRAY_TYPE)?new String(entries.getByteArray(id),StandardCharsets.UTF_8):entries.getString(id);
             PlayerData data = JSON.fromJson(json,PlayerData.class);
             validate(data);
             String form=FormIdMigration.canonical(data.form);
@@ -135,7 +144,7 @@ public final class NeoState extends PersistentState {
                 ||d.hypothesis==null||d.conclusion==null||d.hypothesis.length()>1000||d.conclusion.length()>1000
                 ||d.citations==null||d.citations.size()>4||d.records==null||d.records.size()>32||d.progress==null||d.cooldowns==null)
             throw new IllegalStateException("Invalid neomagic player state");
-        if(d.known.stream().anyMatch(java.util.Objects::isNull))throw new IllegalStateException("Invalid research knowledge");
+        if(d.known.stream().anyMatch(Objects::isNull))throw new IllegalStateException("Invalid research knowledge");
         for(var entry:d.progress.entrySet())if(entry.getKey()==null||entry.getKey().length()>256||entry.getValue()==null||entry.getValue().length!=4
                 ||Arrays.stream(entry.getValue()).anyMatch(v->!Double.isFinite(v)||v<0||v>100000))throw new IllegalStateException("Invalid adaptation ledger");
         if(d.cooldowns.entrySet().stream().anyMatch(e->e.getKey()==null||e.getValue()==null||e.getValue()<0))throw new IllegalStateException("Invalid cooldown ledger");
@@ -153,7 +162,7 @@ public final class NeoState extends PersistentState {
         n.putBoolean("TutorialPolicyInitialized",tutorialPolicyInitialized);
         n.putBoolean("TutorialAutoEnabled",tutorialAutoEnabled);
         NbtCompound entries = new NbtCompound();
-        players.forEach((id,data) -> entries.putByteArray(id.toString(),JSON.toJson(data).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        players.forEach((id,data) -> entries.putByteArray(id.toString(),JSON.toJson(data).getBytes(StandardCharsets.UTF_8)));
         n.put("Players",entries); return n;
     }
 }

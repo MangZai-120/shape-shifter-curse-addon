@@ -25,6 +25,16 @@ import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * SP悦灵唱片机区域效果Tick逻辑
@@ -50,19 +60,19 @@ public class AllaySPJukebox {
     private static final int BUFF_REFRESH_DURATION = 20;
 
     // 阶段 5：服务端权威快照读取（快照未初始化回退默认常量）
-    private static final net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader BAL =
-            new net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader("abilities.allay_sp_jukebox");
+    private static final BalanceReader BAL =
+            new BalanceReader("abilities.allay_sp_jukebox");
 
     // Track per-player: -1 = not playing, 0 = speed music, 1 = heal music
-    private static final java.util.concurrent.ConcurrentHashMap<UUID, Integer> playerMusicState = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<net.minecraft.server.MinecraftServer, SourceLeaseBook<LivingEntity, UUID>> SPEED_LEASES = new java.util.IdentityHashMap<>();
+    private static final ConcurrentHashMap<UUID, Integer> playerMusicState = new ConcurrentHashMap<>();
+    private static final Map<MinecraftServer, SourceLeaseBook<LivingEntity, UUID>> SPEED_LEASES = new IdentityHashMap<>();
 
     public static void init() {
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
             var leases = SPEED_LEASES.get(server);
             if (leases != null) leases.expire(server.getOverworld().getTime()).forEach(AllaySPJukebox::removeSpeedModifier);
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             var leases = SPEED_LEASES.remove(server);
             if (leases != null) leases.clear().forEach(AllaySPJukebox::removeSpeedModifier);
             playerMusicState.clear();
@@ -82,7 +92,6 @@ public class AllaySPJukebox {
         if (currentState != null && currentState != -1) {
             stopAllMusic(player);
             playerMusicState.remove(player.getUuid());
-            removeSpeedFromAll(player);
         }
     }
 
@@ -91,8 +100,8 @@ public class AllaySPJukebox {
      * PlayerLookup.tracking 不含玩家自己，故手动加入持有者。
      * 修复：客机播放时其他人听不见（原先只发持有者）——改为向附近玩家范围广播，主客机一致。
      */
-    private static java.util.Set<ServerPlayerEntity> getAudience(ServerPlayerEntity player) {
-        java.util.Set<ServerPlayerEntity> audience = new java.util.HashSet<>(PlayerLookup.tracking(player));
+    private static Set<ServerPlayerEntity> getAudience(ServerPlayerEntity player) {
+        Set<ServerPlayerEntity> audience = new HashSet<>(PlayerLookup.tracking(player));
         audience.add(player);
         return audience;
     }
@@ -137,7 +146,7 @@ public class AllaySPJukebox {
         // 廉价形态门控前置：先判形态再查 SkillBlocker（字符串拼接 + commandTags 线性扫描），
         // 非悦灵 SP 玩家每 tick 只花一次 CCA 查询（原还要先过 SkillBlocker 才判形态）
         IForm currentForm = FormUtils.getCurrentForm(player);
-        boolean isAllaySp = currentForm != null && currentForm.getFormID().equals(net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers.ALLAY_SP);
+        boolean isAllaySp = currentForm != null && currentForm.getFormID().equals(FormIdentifiers.ALLAY_SP);
         if (!isAllaySp) {
             Integer currentState = playerMusicState.getOrDefault(player.getUuid(), -1);
             if (currentState != -1) {
@@ -277,7 +286,7 @@ public class AllaySPJukebox {
     }
 
     private static void cleanupOutOfRangeEntities(ServerPlayerEntity player, List<LivingEntity> inRange) {
-        leases(player).retain(player.getUuid(), new java.util.HashSet<>(inRange))
+        leases(player).retain(player.getUuid(), new HashSet<>(inRange))
                 .forEach(AllaySPJukebox::removeSpeedModifier);
     }
 }

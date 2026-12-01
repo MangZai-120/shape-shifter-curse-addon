@@ -15,6 +15,21 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import java.util.*;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
+import net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
+import net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellNumbers;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneScheme;
 import static net.jackcooper.shapeShifterCurseAddon.spell.NeoModel.*;
 
 /** 只保留正式法术的 HUD 同步与崩解度调试指令，不接收旧实验研究协议。 */
@@ -48,19 +63,19 @@ public final class NeoNetwork {
     public static NbtCompound hudState(ServerPlayerEntity p) {
         var d=NeoRuntime.data(p);var a=NeoRuntime.ACTIVE.get(p.getUuid());
         var legacy=NeoLegacyCasting.active(p);
-        ItemStack book=net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager.getEquippedBook(p);
-        boolean holding=book!=null||p.getMainHandStack().isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.MOON_DUST_SPELLBOOK)||p.getOffHandStack().isOf(net.jackcooper.shapeShifterCurseAddon.SscAddon.MOON_DUST_SPELLBOOK)||p.getMainHandStack().getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem||p.getOffHandStack().getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
+        ItemStack book=SpellCastManager.getEquippedBook(p);
+        boolean holding=book!=null||p.getMainHandStack().isOf(SscAddon.MOON_DUST_SPELLBOOK)||p.getOffHandStack().isOf(SscAddon.MOON_DUST_SPELLBOOK)||p.getMainHandStack().getItem() instanceof MagicScrollItem||p.getOffHandStack().getItem() instanceof MagicScrollItem;
         var n=new NbtCompound();n.putBoolean("Visible",holding||d.burden>0||a!=null||NeoEffects.hasStored(p.getUuid()));
         n.putInt("PlayerId",p.getId());n.putString("Dimension",p.getWorld().getRegistryKey().getValue().toString());
         var profile=NeoLegacyCasting.profile(p,book);
         n.putInt("MasteryExpTen",d.spellbookMasteryExpTen);
         n.putBoolean("BookEquipped",book!=null&&!book.isEmpty());
-        n.putInt("CastingLevel",net.jackcooper.shapeShifterCurseAddon.spell.PlayerSpellMastery.tier(d));
+        n.putInt("CastingLevel",PlayerSpellMastery.tier(d));
         n.putDouble("DangerMax",profile.safety()*2);
         n.putDouble("C",d.burden);n.putDouble("S",profile.safety());n.putDouble("BodyS",NeoRuntime.bodyProfile(p).safety());n.putInt("Recovery",d.recovery);n.putInt("RecoveryDelay",NeoRules.recoveryDelay);
-        n.putDouble("FrostSpellMultiplier",net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink.multiplier(p,true));
-        n.putLong("FrostReadyUntil",net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink.readyUntil(p));
-        n.putLong("NovaQuickCastUntil",net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink.quickUntil(p));
+        n.putDouble("FrostSpellMultiplier",FrostSpellLink.multiplier(p,true));
+        n.putLong("FrostReadyUntil",FrostSpellLink.readyUntil(p));
+        n.putLong("NovaQuickCastUntil",OcelotSpellLink.quickUntil(p));
         Blueprint b;
         Quote q;
         int prep;
@@ -72,23 +87,23 @@ public final class NeoNetwork {
         } else if(a!=null) {
             b=a.session.blueprint;q=a.session.quote;prep=a.record.preparation;
         } else {
-            ItemStack scroll=p.getMainHandStack().getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem?p.getMainHandStack():p.getOffHandStack().getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem?p.getOffHandStack():ItemStack.EMPTY;
+            ItemStack scroll=p.getMainHandStack().getItem() instanceof MagicScrollItem?p.getMainHandStack():p.getOffHandStack().getItem() instanceof MagicScrollItem?p.getOffHandStack():ItemStack.EMPTY;
             boolean solo=!scroll.isEmpty();
-            if(!solo&&book!=null)scroll=net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData.getScroll(book,net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData.getSelectedSlot(book));
-            var spell=net.jackcooper.shapeShifterCurseAddon.spell.ScrollData.getSpell(scroll);
+            if(!solo&&book!=null)scroll=SpellbookData.getScroll(book,SpellbookData.getSelectedSlot(book));
+            var spell=ScrollData.getSpell(scroll);
             if(spell!=null) {
                 hasSpell=true;
-                int level=solo?net.jackcooper.shapeShifterCurseAddon.spell.ScrollData.getLevel(scroll):net.jackcooper.shapeShifterCurseAddon.spell.ScrollData.getCastLevel(scroll);
-                var modifiers=net.jackcooper.shapeShifterCurseAddon.spell.research.RuneScheme.modifiers(p,scroll,level);
+                int level=solo?ScrollData.getLevel(scroll):ScrollData.getCastLevel(scroll);
+                var modifiers=RuneScheme.modifiers(p,scroll,level);
                 int original=spell.getCastingProfile(p,level,solo).ticks();
-                prep=net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.timing(p,original,modifiers.time(original),spell.getLockInTick()).duration();
+                prep=FormSpellStyle.timing(p,original,modifiers.time(original),spell.getLockInTick()).duration();
                 b=NeoLegacyCasting.descriptor(spell,level,prep);
-                int normal=solo?modifiers.mana(Math.round(spell.getManaCost()*spell.getConfig().manaCostMultiplier(level))):net.jackcooper.shapeShifterCurseAddon.spell.SpellNumbers.finalManaCost(spell,book,p,level,scroll);
+                int normal=solo?modifiers.mana(Math.round(spell.getManaCost()*spell.getConfig().manaCostMultiplier(level))):SpellNumbers.finalManaCost(spell,book,p,level,scroll);
                 q=NeoLegacyCasting.quote(p,spell,level,prep,normal).withFlatCost(modifiers.stabilityCollapseCost);legacyName=spell.getId().toString();
             } else {
                 b=d.draft;
                 q=NeoLegacyCasting.blueprintQuote(p,b,book);
-                prep=net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.timing(p,b.prep(),b.prep(),-1).duration();
+                prep=FormSpellStyle.timing(p,b.prep(),b.prep(),-1).duration();
             }
         }
         Risk r=offsetRisk(b,d.burden,q.actual(),profile);
@@ -105,13 +120,13 @@ public final class NeoNetwork {
         n.putDouble("FailureBasis",session==null?d.burden+q.actual():session.failureBasis);
         n.putInt("CD",d.cooldowns.getOrDefault(b.identity(),0));n.putBoolean("Stored",NeoEffects.hasStored(p.getUuid()));
         if(!legacyName.isEmpty()) {
-            var spell=net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry.get(new Identifier(legacyName));
-            if(spell!=null)n.putInt("CD",(int)Math.max(0,net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns.getCooldownEndOf(p,spell)-p.getWorld().getTime()));
+            var spell=SpellRegistry.get(new Identifier(legacyName));
+            if(spell!=null)n.putInt("CD",(int)Math.max(0,SharedSpellCooldowns.getCooldownEndOf(p,spell)-p.getWorld().getTime()));
         }
         n.putInt("Age",legacy!=null?legacy.age:a==null?-1:a.age);n.putInt("Prep",prep);n.putDouble("Paid",session==null?0:session.paid);
         n.putDouble("Yaw",session==null?0:session.yaw);n.putDouble("Pitch",session==null?0:session.pitch);
         n.putDouble("Cumulative",session==null?0:1-session.survival);n.putString("Spell",legacyName);
-        n.putInt("CollapseStage",p.isAlive()&&!p.isSpectator()?net.jackcooper.shapeShifterCurseAddon.spell.CollapsePenalties.stage(d.burden,profile.safety()):0);
+        n.putInt("CollapseStage",p.isAlive()&&!p.isSpectator()?CollapsePenalties.stage(d.burden,profile.safety()):0);
         n.putInt("Blocked",0);n.putString("Form",d.form);n.putBoolean("Reference",NeoRuntime.bodyProfile(p).reference());
         n.putString("Profile",PROFILE_JSON.computeIfAbsent(profile,NeoState.JSON::toJson));
         return n;
@@ -127,7 +142,7 @@ public final class NeoNetwork {
             if(old!=null)HUD_SENT.put(p.getUuid(),new HudSnapshot(old.player,old.world,old.connection,old.state,old.sentTick,now-100,old.revision,old.compact));
             hud(p);
         }));
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((p,joined)->{
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((p,joined)->{
             HudSnapshot old=HUD_SENT.get(p.getUuid());
             if(old!=null)HUD_SENT.put(p.getUuid(),new HudSnapshot(old.player,old.world,old.connection,old.state,old.sentTick,p.getServer().getTicks()-100,old.revision,old.compact));
         });

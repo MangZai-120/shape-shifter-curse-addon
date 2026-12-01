@@ -8,6 +8,15 @@
     "mixins": [
         "entity.BoughFoodPlayerMixin",
         "entity.BoughStoredEffectsMixin",
+        "entity.AbilityEffectPacketMixin",
+        "effect.PowerEffectApplicationMixin",
+        "effect.ApoliStatusEffectPowerMixin",
+        "effect.ApoliEffectCloudMixin",
+        "effect.EntangledEffectOriginMixin",
+        "effect.ApplyEffectPowerStorageMixin",
+        "effect.ApoliEffectCommandMixin",
+        "effect.AbilityEffectCommandMixin",
+        "effect.IronsSpellEffectOriginMixin",
         "entity.BoughEffectInstanceAccessor",
         "entity.BoughEffectTickMixin",
         "entity.BoughBurnTimeMixin",
@@ -175,6 +184,7 @@
     ],
     "client": [
         "client.BoughAttackInputMixin",
+        "client.AbilityEffectSyncMixin",
         "client.BoughTravelPoseMixin",
         "client.BoughHeldItemsMixin",
         "client.BoughFeralViewMixin",

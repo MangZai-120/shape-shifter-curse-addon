@@ -6,6 +6,7 @@ import net.minecraft.entity.damage.DamageType;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
+import net.minecraft.entity.damage.DamageSources;
 
 /**
  * 法术伤害源（jackcooper）：SSCA 魔法体系专用独立伤害类型 {@code ssc_addon:spell_damage}。
@@ -40,17 +41,17 @@ public final class SpellDamageSource {
 	}
 
 	/** 无归因（原 magic() 兜底位）。 */
-	public static DamageSource of(net.minecraft.entity.damage.DamageSources ds) {
+	public static DamageSource of(DamageSources ds) {
 		return ds.create(SPELL_DAMAGE);
 	}
 
 	/** 施法者即来源（原 indirectMagic(owner, owner) 位）。 */
-	public static DamageSource of(net.minecraft.entity.damage.DamageSources ds, Entity attacker) {
+	public static DamageSource of(DamageSources ds, Entity attacker) {
 		return ds.create(SPELL_DAMAGE, attacker, attacker);
 	}
 
 	/** 来源与归因分离（投射物法术：source=弹体、attacker=玩家主人）。 */
-	public static DamageSource of(net.minecraft.entity.damage.DamageSources ds, Entity source, Entity attacker) {
+	public static DamageSource of(DamageSources ds, Entity source, Entity attacker) {
 		return ds.create(SPELL_DAMAGE, source, attacker);
 	}
 }

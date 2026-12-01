@@ -16,6 +16,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.item.NightmareRingItem;
+import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon;
 
 /**
  * 食梦魔（Nightmare）主要技能「恐惧」（Fear）—— 服务端权威状态机。
@@ -40,7 +48,7 @@ public final class NightmareFearManager {
 	/** 恐惧持续 tick（15 秒）。默认；运行时从 balance 快照读取。 */
 	public static final int FEAR_DURATION_TICKS = 300;
 	/** 梦魇戒指：恐惧持续时长增幅（+35% → 405t ≈ 20.25 秒），施加瞬间快照。未登记 balance，保持常量。 */
-	public static final float FEAR_DURATION_RING_BONUS = net.jackcooper.shapeShifterCurseAddon.item.NightmareRingItem.FEAR_DURATION_BONUS;
+	public static final float FEAR_DURATION_RING_BONUS = NightmareRingItem.FEAR_DURATION_BONUS;
 	/** 技能 CD（tick，20 秒）。默认；运行时从 balance 快照读取。 */
 	public static final int FEAR_COOLDOWN_TICKS = 400;
 	/** 诅咒之月共鸣：诅咒之月当夜恐惧 CD 降为 14 秒（280t）。默认；运行时从 balance 快照读取。 */
@@ -136,9 +144,9 @@ public final class NightmareFearManager {
 
 	/** 诅咒之月共鸣：当夜恐惧 CD 改用 power JSON extra_cooldowns.cursed_moon。仅服务端调用。 */
 	private static void applyCursedMoonCooldown(ServerPlayerEntity player) {
-		if (net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon.isInCursedMoon(player.getWorld())) {
-			net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.retune(player, SKILL_ID,
-					net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns.extra(player, SKILL_ID, "cursed_moon"));
+		if (CursedMoon.isInCursedMoon(player.getWorld())) {
+			SkillCooldowns.retune(player, SKILL_ID,
+					SkillCooldowns.extra(player, SKILL_ID, "cursed_moon"));
 		}
 	}
 
@@ -159,7 +167,7 @@ public final class NightmareFearManager {
 		long now = world.getTime();
 		List<LivingEntity> targets = NightmareDreamManager.collectDreamTargets(player, now);
 		if (targets.isEmpty()) {
-			net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower.markFail();
+			FailAwareActiveSelfPower.markFail();
 			return false;
 		}
 
@@ -175,7 +183,7 @@ public final class NightmareFearManager {
 	private static void startFear(ServerWorld world, ServerPlayerEntity caster, LivingEntity target, long now) {
 		UUID tid = target.getUuid();
 		// 戒指快照：施加瞬间判定佩戴状态，写入本轮 FearState（时长增幅 + 双倍伤害禁用）
-		boolean ringWorn = net.jackcooper.shapeShifterCurseAddon.item.NightmareRingItem.isWearingBy(caster);
+		boolean ringWorn = NightmareRingItem.isWearingBy(caster);
 		int baseDuration = BAL.i("duration_ticks", FEAR_DURATION_TICKS);
 		int duration = ringWorn ? Math.round(baseDuration * (1.0f + FEAR_DURATION_RING_BONUS)) : baseDuration;
 		FEARING.put(tid, new FearState(now + duration, caster.getUuid(), !ringWorn));
@@ -195,16 +203,16 @@ public final class NightmareFearManager {
 		}
 		// 施加过渡音效：低沉梦境震颤（目标位置，全员可闻但音量克制）+ 目标本人听到尖啸耳鸣
 		AddonSoundRange.play(world, null, target.getX(), target.getY(), target.getZ(),
-				net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE,
-				net.minecraft.sound.SoundCategory.PLAYERS, 1.4f, 0.45f);
+				SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE,
+				SoundCategory.PLAYERS, 1.4f, 0.45f);
 		if (target instanceof ServerPlayerEntity sp) {
-            MancianimaMarkManager.playSoundToPlayer(sp,net.minecraft.sound.SoundEvents.ENTITY_WARDEN_SONIC_CHARGE,0.7f,1.6f);
+            MancianimaMarkManager.playSoundToPlayer(sp,SoundEvents.ENTITY_WARDEN_SONIC_CHARGE,0.7f,1.6f);
 		}
 		// 爆发粒子：粉紫梦境尘环绕目标一圈（他人可见的视觉信号）
-		world.spawnParticles(net.minecraft.particle.ParticleTypes.WITCH,
+		world.spawnParticles(ParticleTypes.WITCH,
 				target.getX(), target.getY() + target.getHeight() * 0.5, target.getZ(),
 				24, 0.5, 0.6, 0.5, 0.03);
-		world.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
+		world.spawnParticles(ParticleTypes.END_ROD,
 				target.getX(), target.getY() + target.getHeight() * 0.5, target.getZ(),
 				6, 0.3, 0.5, 0.3, 0.02);
 	}
@@ -257,7 +265,7 @@ public final class NightmareFearManager {
 					double dist = Math.sqrt(nearest);
 					vol = HEARTBEAT_BASE_VOL + (float) ((1.0 - dist / sightRadius) * (HEARTBEAT_MAX_VOL - HEARTBEAT_BASE_VOL));
 				}
-                MancianimaMarkManager.playSoundToPlayer(sp,net.minecraft.sound.SoundEvents.ENTITY_WARDEN_HEARTBEAT,vol,0.9f);
+                MancianimaMarkManager.playSoundToPlayer(sp,SoundEvents.ENTITY_WARDEN_HEARTBEAT,vol,0.9f);
 			}
 			// 可见性状态机（目标本人的 tick 推进，另一重去重；多人多梦魔各自独立）
 			if (tid.equals(player.getUuid()) && target instanceof ServerPlayerEntity sp) {
@@ -394,7 +402,7 @@ public final class NightmareFearManager {
 		// 非梦魔玩家：是任一在线食梦魔的白名单友军 → 受益
 		for (ServerPlayerEntity p : world.getPlayers()) {
 			if (!NightmareDreamManager.isNightmare(p)) continue;
-			if (net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils.isBuffTarget(p, sp)) {
+			if (WhitelistUtils.isBuffTarget(p, sp)) {
 				return true;
 			}
 		}

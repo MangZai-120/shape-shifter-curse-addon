@@ -10,6 +10,11 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
+import io.github.apace100.apoli.component.PowerHolderComponent;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * 统一资源条门面（jackcooper）：所有资源条读写的唯一入口。
@@ -118,7 +123,7 @@ public final class ResourceBars {
 	public static boolean hasPowerId(LivingEntity entity, Identifier id) {
 		try {
 			PowerType<?> powerType = PowerTypeRegistry.get(id);
-			return io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(entity).hasPower(powerType);
+			return PowerHolderComponent.KEY.get(entity).hasPower(powerType);
 		} catch (IllegalArgumentException e) {
 			return false; // power 未注册（数据包未加载/极端时序）
 		}
@@ -131,15 +136,15 @@ public final class ResourceBars {
 	private static int serverTickCounter = 0;
 
 	/** formID → 该形态唯一绑定的资源条（从 BarKeys.ALL 的 ownerFormId 自动构建，单一数据源、无手工同步遗漏）。 */
-	private static final java.util.Map<Identifier, ResourceBarDef> FORM_TO_BAR;
+	private static final Map<Identifier, ResourceBarDef> FORM_TO_BAR;
 	static {
-		java.util.Map<Identifier, ResourceBarDef> m = new java.util.HashMap<>();
+		Map<Identifier, ResourceBarDef> m = new HashMap<>();
 		for (ResourceBarDef bar : BarKeys.ALL) {
 			if (bar.ownerFormId != null) {
 				m.put(bar.ownerFormId, bar);
 			}
 		}
-		FORM_TO_BAR = java.util.Collections.unmodifiableMap(m);
+		FORM_TO_BAR = Collections.unmodifiableMap(m);
 	}
 
 	/**
@@ -147,7 +152,7 @@ public final class ResourceBars {
 	 * 对每个在线玩家持有的条，按各 RegenRule 的 interval 轮询回复/衰减，
 	 * 并对命中的 ThresholdEffect 段逐 tick 施加效果。
 	 */
-	public static void serverTick(net.minecraft.server.MinecraftServer server) {
+	public static void serverTick(MinecraftServer server) {
 		serverTickCounter = server.getTicks(); // 全局权威计数，重启后从 0 起，interval 门控有效
 		for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
 			// 形态直定位：5 条 resource 均严格 1:1 绑定单一形态（origins 静态挂载、无跨形态/动态共享，已核实），

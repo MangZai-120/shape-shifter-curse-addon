@@ -2,6 +2,13 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.minecraft.nbt.NbtCompound;
+import net.jackcooper.shapeShifterCurseAddon.spell.config.SpellConfig;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCapabilities;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneScheme;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * 法术最终数值统一结算工具（jackcooper，阶段 B 战斗底座）。
@@ -22,20 +29,20 @@ public final class SpellNumbers {
 	private static final BalanceReader BAL = new BalanceReader("systems.casting");
 
     /** Same normal power for the released spell and its failed-cast payload; level is already effective. */
-    public static float finalPower(Spell spell, net.minecraft.item.ItemStack book,
-            net.minecraft.server.network.ServerPlayerEntity player, int level, net.minecraft.item.ItemStack scroll,
-            boolean solo, net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers runes) {
+    public static float finalPower(Spell spell, ItemStack book,
+            ServerPlayerEntity player, int level, ItemStack scroll,
+            boolean solo, RuneModifiers runes) {
         float power = spell.getBaseDamage() * (solo ? spell.getSoloDamageMultiplier() : ScrollData.getDurabilityRatio(scroll))
                 * spell.getDamageMultiplier(level);
         if (!solo && book != null && !book.isEmpty()) power *= FormationData.sumDamageMultiplier(book, spell.getElement())
                 * FormAffinity.damageMultiplier(player, spell.getElement());
-        var capabilities = net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCapabilities.of(spell.getId().getPath());
-        return runes.power(power, capabilities.contains(net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers.Stat.DAMAGE),
-                capabilities.contains(net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers.Stat.HEAL));
+        var capabilities = RuneCapabilities.of(spell.getId().getPath());
+        return runes.power(power, capabilities.contains(RuneModifiers.Stat.DAMAGE),
+                capabilities.contains(RuneModifiers.Stat.HEAL));
     }
 
-	public static int finalManaCost(Spell spell, net.minecraft.item.ItemStack book,
-	                               net.minecraft.entity.player.PlayerEntity player, int selectedLevel) {
+	public static int finalManaCost(Spell spell, ItemStack book,
+	                               PlayerEntity player, int selectedLevel) {
 		int costLevel = FormAffinity.manaCostLevel(player, spell, selectedLevel);
 		int manaCost = manaCost(spell.getConfig(), costLevel, FormationData.sumManaCostMultiplier(book, spell.getElement()),
 				FormAffinity.manaCostMultiplier(player));
@@ -43,16 +50,16 @@ public final class SpellNumbers {
 	}
 
 	/** JSON 基础消耗 × 当前施放等级倍率 × 书内法阵倍率 × 形态倍率；-1 表示配置尚不可用。 */
-	public static int finalManaCost(Spell spell,net.minecraft.item.ItemStack book,net.minecraft.entity.player.PlayerEntity player,int selectedLevel,net.minecraft.item.ItemStack scroll){
+	public static int finalManaCost(Spell spell,ItemStack book,PlayerEntity player,int selectedLevel,ItemStack scroll){
         int base=finalManaCost(spell,book,player,selectedLevel);
-        return base<0?base:net.jackcooper.shapeShifterCurseAddon.spell.research.RuneScheme.modifiers(player,scroll,selectedLevel).mana(base);
+        return base<0?base:RuneScheme.modifiers(player,scroll,selectedLevel).mana(base);
     }
-    public static int highestAffordableLevel(Spell spell,net.minecraft.item.ItemStack book,net.minecraft.entity.player.PlayerEntity player,int maxLevel,net.minecraft.item.ItemStack scroll){
+    public static int highestAffordableLevel(Spell spell,ItemStack book,PlayerEntity player,int maxLevel,ItemStack scroll){
         if(book==null||book.isEmpty())return 0;
         long available=SpellbookData.getManaNbt(book.getNbt(),getMaxManaOf(book.getNbt()));
         return SpellCastingRules.highestAffordableLevel(Math.min(spell.getMaxLevel(),maxLevel),available,l->finalManaCost(spell,book,player,l,scroll));
     }
-	public static int manaCost(net.jackcooper.shapeShifterCurseAddon.spell.config.SpellConfig config,
+	public static int manaCost(SpellConfig config,
 	                           int level, float formationMultiplier, float affinityMultiplier) {
 		if (!config.manaCostConfigured || !Float.isFinite(formationMultiplier) || formationMultiplier <= 0
 				|| !Float.isFinite(affinityMultiplier) || affinityMultiplier <= 0) return -1;
@@ -61,15 +68,15 @@ public final class SpellNumbers {
 	}
 
 	/** 两端共用降档选择；只计算临时档位，不修改卷轴 NBT。 */
-	public static int highestAffordableLevel(Spell spell, net.minecraft.item.ItemStack book,
-	                                         net.minecraft.entity.player.PlayerEntity player, int maxLevel) {
+	public static int highestAffordableLevel(Spell spell, ItemStack book,
+	                                         PlayerEntity player, int maxLevel) {
 		if (book == null || book.isEmpty()) return 0;
 		return highestAffordableLevelNbt(spell, book.getNbt(), player, maxLevel);
 	}
 
 	/** NBT 版降档选择（测试环境无注册表时直接验这条链）。 */
-	public static int highestAffordableLevelNbt(Spell spell, net.minecraft.nbt.NbtCompound bookNbt,
-	                                            net.minecraft.entity.player.PlayerEntity player, int maxLevel) {
+	public static int highestAffordableLevelNbt(Spell spell, NbtCompound bookNbt,
+	                                            PlayerEntity player, int maxLevel) {
 		if (bookNbt == null) return 0;
 		long available = SpellbookData.getManaNbt(bookNbt, getMaxManaOf(bookNbt));
 		return SpellCastingRules.highestAffordableLevel(Math.min(spell.getMaxLevel(), maxLevel), available,
@@ -83,7 +90,7 @@ public final class SpellNumbers {
 
 	/** NBT 版最终耗蓝（法阵系别/等级从书 NBT Formations 直读，与 ItemStack 版同式）。 */
 	static int finalManaCostNbt(Spell spell, NbtCompound bookNbt,
-	                            net.minecraft.entity.player.PlayerEntity player, int selectedLevel) {
+	                            PlayerEntity player, int selectedLevel) {
 		int costLevel = FormAffinity.manaCostLevel(player, spell, selectedLevel);
 		int manaCost = manaCost(spell.getConfig(), costLevel,
 				FormationData.sumManaCostMultiplierNbt(bookNbt, spell.getElement()),

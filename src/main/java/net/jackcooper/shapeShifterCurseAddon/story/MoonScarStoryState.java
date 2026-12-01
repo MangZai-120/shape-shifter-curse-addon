@@ -1,9 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.story;
 
+import net.jackcooper.shapeShifterCurseAddon.util.UuidStringList;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
 
@@ -33,34 +31,15 @@ public final class MoonScarStoryState extends PersistentState {
 
 	public static MoonScarStoryState fromNbt(NbtCompound nbt) {
 		MoonScarStoryState s = new MoonScarStoryState();
-		readUuidList(nbt, "story_red", s.storyRedPlayers);
-		readUuidList(nbt, "tipped", s.tippedPlayers);
+		UuidStringList.read(nbt, "story_red", s.storyRedPlayers);
+		UuidStringList.read(nbt, "tipped", s.tippedPlayers);
 		return s;
-	}
-
-	private static void readUuidList(NbtCompound nbt, String key, Set<UUID> out) {
-		NbtList list = nbt.getList(key, NbtElement.STRING_TYPE);
-		for (NbtElement e : list) {
-			try {
-				out.add(UUID.fromString(e.asString()));
-			} catch (IllegalArgumentException ignored) {
-				// 跳过非法 UUID 字符串，避免存档损坏导致加载失败
-			}
-		}
 	}
 
 	@Override
 	public NbtCompound writeNbt(NbtCompound nbt) {
-		nbt.put("story_red", writeUuidList(storyRedPlayers));
-		nbt.put("tipped", writeUuidList(tippedPlayers));
+		UuidStringList.write(nbt, "story_red", storyRedPlayers);
+		UuidStringList.write(nbt, "tipped", tippedPlayers);
 		return nbt;
-	}
-
-	private static NbtList writeUuidList(Set<UUID> set) {
-		NbtList list = new NbtList();
-		for (UUID id : set) {
-			list.add(NbtString.of(id.toString()));
-		}
-		return list;
 	}
 }

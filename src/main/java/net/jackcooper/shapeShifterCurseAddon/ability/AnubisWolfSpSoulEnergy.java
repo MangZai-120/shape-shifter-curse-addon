@@ -18,6 +18,10 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 
 import java.util.UUID;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.jackcooper.shapeShifterCurseAddon.resource.BarTrigger;
+import net.minecraft.entity.damage.DamageTypes;
 
 /**
  * SP阿努比斯之狼 - 灵魂能量系统
@@ -126,7 +130,7 @@ public class AnubisWolfSpSoulEnergy {
 	 * <p>原版凋零掉血的 DamageSource 无 attacker（查不到击杀者），故沿用金沙岚的「施加时注册来源」方案：
 	 * 施加凋零时记录 (受害者 → 施加者 → 过期时刻)，死亡时若查不到直接击杀者且身上有表内凋零，回溯给最近施加者。
 	 */
-	private static final java.util.Map<UUID, java.util.Map<UUID, Long>> WITHER_SOURCES = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final Map<UUID, Map<UUID, Long>> WITHER_SOURCES = new ConcurrentHashMap<>();
 	/** 凋零来源过期宽限（tick）：效果到期后精简存活时间，避免残留误归因。 */
 	private static final long WITHER_SOURCE_GRACE = 40L;
 
@@ -134,18 +138,18 @@ public class AnubisWolfSpSoulEnergy {
 	public static void registerWitherSource(LivingEntity victim, ServerPlayerEntity player, int witherDurationTicks) {
 		if (victim == null || player == null) return;
 		long expire = victim.getWorld().getTime() + (long) witherDurationTicks + WITHER_SOURCE_GRACE;
-		WITHER_SOURCES.computeIfAbsent(victim.getUuid(), k -> new java.util.concurrent.ConcurrentHashMap<>())
+		WITHER_SOURCES.computeIfAbsent(victim.getUuid(), k -> new ConcurrentHashMap<>())
 				.put(player.getUuid(), expire);
 	}
 
 	/** 死亡回溯：查直接击杀者无果时，若身上有未过期凋零来源，给最近的施加者回能并清理。 */
 	private static void onWitherDeath(LivingEntity victim) {
-		java.util.Map<UUID, Long> sources = WITHER_SOURCES.get(victim.getUuid());
+		Map<UUID, Long> sources = WITHER_SOURCES.get(victim.getUuid());
 		if (sources == null || sources.isEmpty()) return;
 		long now = victim.getWorld().getTime();
 		UUID best = null;
 		long bestExpire = Long.MIN_VALUE;
-		for (java.util.Map.Entry<UUID, Long> e : sources.entrySet()) {
+		for (Map.Entry<UUID, Long> e : sources.entrySet()) {
 			if (e.getValue() < now) {
 				sources.remove(e.getKey());
 				continue;
@@ -170,7 +174,7 @@ public class AnubisWolfSpSoulEnergy {
 	}
 
 	/** 满能提示音：跨入满值时播（与原 addEnergy 内联逻辑等价）。 */
-	private static final net.jackcooper.shapeShifterCurseAddon.resource.BarTrigger ANUBIS_FULL_TRIGGER =
+	private static final BarTrigger ANUBIS_FULL_TRIGGER =
 			(player, oldV, newV, max) -> {
 				if (oldV < max && newV >= max) {
 					AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
@@ -203,7 +207,7 @@ public class AnubisWolfSpSoulEnergy {
 
 // 情况0：凋零 DOT 击杀（无 attacker 归因）——按施加来源回溯（含玩家/冥狼施加的凋零）
 		if (damageSource.getAttacker() == null
-				&& damageSource.isOf(net.minecraft.entity.damage.DamageTypes.WITHER)) {
+				&& damageSource.isOf(DamageTypes.WITHER)) {
 			onWitherDeath(entity);
 			return;
 		}
@@ -223,7 +227,7 @@ public class AnubisWolfSpSoulEnergy {
 				addEnergy(killer, BAL.i("regular_kill_energy", REGULAR_KILL_ENERGY));
 			}
 // 凋零击杀回能：自身处于凋零时击杀额外 +10 灵魂能量
-			if (killer.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.WITHER)) {
+			if (killer.hasStatusEffect(StatusEffects.WITHER)) {
 				addEnergy(killer, BAL.i("wither_kill_bonus_energy", WITHER_KILL_BONUS_ENERGY));
 			}
 			return;
@@ -231,7 +235,7 @@ public class AnubisWolfSpSoulEnergy {
 
 // 情况2：冥狼击杀（AnubisWolfMinionEntity的owner获得能量）
 		if (damageSource.getAttacker() instanceof AnubisWolfMinionEntity wolf) {
-			java.util.UUID ownerUuid = wolf.getMinionOwnerUUID();
+			UUID ownerUuid = wolf.getMinionOwnerUUID();
 			if (ownerUuid == null) return;
 
 			PlayerEntity ownerEntity = entity.getWorld().getPlayerByUuid(ownerUuid);
@@ -244,7 +248,7 @@ public class AnubisWolfSpSoulEnergy {
 				}
 				addEnergy(ownerPlayer, BAL.i("minion_kill_energy", MINION_KILL_ENERGY));
 // 凋零击杀回能：冥狼击杀时，若主人处于凋零，额外 +10 灵魂能量
-				if (ownerPlayer.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.WITHER)) {
+				if (ownerPlayer.hasStatusEffect(StatusEffects.WITHER)) {
 					addEnergy(ownerPlayer, BAL.i("wither_kill_bonus_energy", WITHER_KILL_BONUS_ENERGY));
 				}
 			}

@@ -4,7 +4,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -19,6 +18,10 @@ import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.entity.LaserBeamEntity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import org.joml.Vector3f;
 
 /**
  * 荧光幼灵「法阵激光」渲染器：前方朝准星的发光法阵 + 释放期的穿墙光柱（自发光、粗彩带）。
@@ -210,7 +213,7 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		// 仅第三人称（含反向第三人称）生成；第一人称跳过
 		if (mc.options.getPerspective() == Perspective.FIRST_PERSON) return;
 		// 每帧生成 1 个，参数与服务端原 spawnParticles(count=2,delta=0.1,speed=0.01) 大致相当
-		mc.world.addParticle(net.minecraft.particle.ParticleTypes.END_ROD,
+		mc.world.addParticle(ParticleTypes.END_ROD,
 				wx, wy, wz,
 				(mc.world.random.nextDouble() - 0.5) * 0.02,
 				(mc.world.random.nextDouble() - 0.5) * 0.02,
@@ -249,7 +252,7 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 			float ox = (float) Math.cos(ang) * spacing;
 			float oy = (float) Math.sin(ang) * spacing;
 			// 沿 +Z 方向的四边形带（ox,oy → ox,oy,length）
-			quad(buf, pose, nrm,
+			SpellArrayMesh.quad(buf, pose, nrm,
 					ox - halfW, oy - halfW, 0f, ox - halfW, oy - halfW, length,
 					ox + halfW, oy + halfW, length, ox + halfW, oy + halfW, 0f, WHITE);
 		}
@@ -260,27 +263,13 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		float r = 2.2f;
 		float spin = age * 0.03f;
 		float w = r * 0.035f;
-		ringBand(buf, pose, nrm, r * 0.98f, w * 1.3f, 64, spin, CYAN);
-		ringBand(buf, pose, nrm, r * 0.72f, w, 56, -spin * 1.5f, PURPLE);
-		ringBand(buf, pose, nrm, r * 0.45f, w, 40, spin * 2.0f, BLUE);
+		SpellArrayMesh.ring(buf, pose, nrm, r * 0.98f, w * 1.3f, 64, spin, CYAN);
+		SpellArrayMesh.ring(buf, pose, nrm, r * 0.72f, w, 56, -spin * 1.5f, PURPLE);
+		SpellArrayMesh.ring(buf, pose, nrm, r * 0.45f, w, 40, spin * 2.0f, BLUE);
 		hexagram(buf, pose, nrm, r * 0.82f, spin * 0.8f, w * 0.9f, GOLD);
 		for (int i = 0; i < 24; i++) {
 			double a = spin + Math.PI * 2 * i / 24;
 			thickRadial(buf, pose, nrm, a, r * 0.82f, r * 0.98f, w * 0.7f, WHITE);
-		}
-	}
-
-	/** XY 平面圆环带。 */
-	private void ringBand(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float r, float halfW, int seg, float spin, float[] c) {
-		float ri = r - halfW, ro = r + halfW;
-		for (int i = 0; i < seg; i++) {
-			double a1 = spin + Math.PI * 2 * i / seg;
-			double a2 = spin + Math.PI * 2 * (i + 1) / seg;
-			float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-			float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
-			quad(buf, pose, nrm,
-					ri * c1, ri * s1, 0f, ro * c1, ro * s1, 0f,
-					ro * c2, ro * s2, 0f, ri * c2, ri * s2, 0f, c);
 		}
 	}
 
@@ -293,7 +282,7 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		for (int i = 0; i < 3; i++) {
 			double a1 = start + Math.PI * 2 * i / 3;
 			double a2 = start + Math.PI * 2 * (i + 1) / 3;
-			thickSeg(buf, pose, nrm,
+			SpellArrayMesh.line(buf, pose, nrm,
 					(float) (Math.cos(a1) * r), (float) (Math.sin(a1) * r),
 					(float) (Math.cos(a2) * r), (float) (Math.sin(a2) * r), halfW, c);
 		}
@@ -302,20 +291,9 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	private void thickRadial(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, double angle, float r1, float r2, float halfW, float[] c) {
 		float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
 		float px = -sa * halfW, py = ca * halfW;
-		quad(buf, pose, nrm,
+		SpellArrayMesh.quad(buf, pose, nrm,
 				r1 * ca - px, r1 * sa - py, 0f, r2 * ca - px, r2 * sa - py, 0f,
 				r2 * ca + px, r2 * sa + py, 0f, r1 * ca + px, r1 * sa + py, 0f, c);
-	}
-
-	/** XY 平面上从 (x1,y1) 到 (x2,y2) 的粗线。 */
-	private void thickSeg(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float x1, float y1, float x2, float y2, float halfW, float[] c) {
-		float dx = x2 - x1, dy = y2 - y1;
-		float len = (float) Math.sqrt(dx * dx + dy * dy);
-		if (len < 1.0e-4f) len = 1f;
-		float px = -dy / len * halfW, py = dx / len * halfW;
-		quad(buf, pose, nrm,
-				x1 - px, y1 - py, 0f, x2 - px, y2 - py, 0f,
-				x2 + px, y2 + py, 0f, x1 + px, y1 + py, 0f, c);
 	}
 
 	// ==================== 光柱（沿 +Z 的圆柱）====================
@@ -328,28 +306,9 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 				double a1 = Math.PI * 2 * i / seg, a2 = Math.PI * 2 * (i + 1) / seg;
 				float x1 = (float) (Math.cos(a1) * rr), y1 = (float) (Math.sin(a1) * rr);
 				float x2 = (float) (Math.cos(a2) * rr), y2 = (float) (Math.sin(a2) * rr);
-				quad(buf, pose, nrm, x1, y1, 0f, x1, y1, length, x2, y2, length, x2, y2, 0f, col);
+				SpellArrayMesh.quad(buf, pose, nrm, x1, y1, 0f, x1, y1, length, x2, y2, length, x2, y2, 0f, col);
 			}
 		}
-	}
-
-	// ==================== 双面四边形 ====================
-	private void quad(VertexConsumer buf, Matrix4f pose, Matrix3f nrm,
-			float ax, float ay, float az, float bx, float by, float bz,
-			float cx, float cy, float cz, float dx, float dy, float dz, float[] col) {
-		v(buf, pose, nrm, ax, ay, az, col);
-		v(buf, pose, nrm, bx, by, bz, col);
-		v(buf, pose, nrm, cx, cy, cz, col);
-		v(buf, pose, nrm, dx, dy, dz, col);
-		v(buf, pose, nrm, dx, dy, dz, col);
-		v(buf, pose, nrm, cx, cy, cz, col);
-		v(buf, pose, nrm, bx, by, bz, col);
-		v(buf, pose, nrm, ax, ay, az, col);
-	}
-
-	private void v(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float x, float y, float z, float[] c) {
-		buf.vertex(pose, x, y, z).color(c[0], c[1], c[2], c[3]).texture(0.5f, 0.5f)
-				.overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(nrm, 0f, 0f, 1f).next();
 	}
 
 	@Override
@@ -358,22 +317,22 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	}
 
 	// ===== 螺旋粒子配色（与服务端 WHITE/CYAN dust 常量逐项一致） =====
-	private static final net.minecraft.particle.DustParticleEffect SPIRAL_WHITE =
-			new net.minecraft.particle.DustParticleEffect(new org.joml.Vector3f(0.92f, 0.98f, 1.0f), 1.2f);
-	private static final net.minecraft.particle.DustParticleEffect SPIRAL_CYAN =
-			new net.minecraft.particle.DustParticleEffect(new org.joml.Vector3f(0.35f, 0.90f, 1.0f), 1.3f);
+	private static final DustParticleEffect SPIRAL_WHITE =
+			new DustParticleEffect(new Vector3f(0.92f, 0.98f, 1.0f), 1.2f);
+	private static final DustParticleEffect SPIRAL_CYAN =
+			new DustParticleEffect(new Vector3f(0.35f, 0.90f, 1.0f), 1.3f);
 
 	/**
 	 * 光柱螺旋粒子客户端自绘：<b>逐行照抄服务端 spawnBeamSpiral</b>（网络包归零）。
 	 * 门控：同实体 tick 只发一次（render 每帧调用不超频，频率=服务端每 tick 原频）。
 	 * 触发段与光柱 mesh 完全一致（RELEASE 满半径 / FADE 缩小半径），时机天然对齐。
 	 */
-	private void spawnBeamSpiralClient(net.jackcooper.shapeShifterCurseAddon.entity.LaserBeamEntity entity,
+	private void spawnBeamSpiralClient(LaserBeamEntity entity,
 			double x, double y, double z, Vec3d aim, double radius, int phaseTick) {
 		if (radius <= 0.01) return;
 		if (entity.clientParticleGate == phaseTick) return;  // 同 tick 多帧防重
 		entity.clientParticleGate = phaseTick;
-		net.minecraft.client.particle.ParticleManager pm = net.minecraft.client.MinecraftClient.getInstance().particleManager;
+		ParticleManager pm = MinecraftClient.getInstance().particleManager;
 		// —— 以下逐行照抄服务端 spawnBeamSpiral ——
 		Vec3d right = aim.crossProduct(new Vec3d(0, 1, 0));
 		if (right.lengthSquared() < 1.0e-6) right = new Vec3d(1, 0, 0);
@@ -398,7 +357,7 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 			}
 			// 芯部发光（原版设计：沿光柱稀疏分布 s%3，非中央堆叠——保留照抄）
 			if (s % 3 == 0) {
-				pm.addParticle(net.minecraft.particle.ParticleTypes.END_ROD, axis.x, axis.y, axis.z, 0.05, 0.05, 0.05);
+				pm.addParticle(ParticleTypes.END_ROD, axis.x, axis.y, axis.z, 0.05, 0.05, 0.05);
 			}
 		}
 	}

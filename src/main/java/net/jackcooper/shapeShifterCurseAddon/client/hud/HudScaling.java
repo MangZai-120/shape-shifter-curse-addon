@@ -7,6 +7,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
 import java.util.HashMap;
+import net.jackcooper.shapeShifterCurseAddon.mixin.client.SscItemStoreLayoutAccessor;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.text.Text;
 import static net.jackcooper.shapeShifterCurseAddon.client.hud.HudScaleGeometry.*;
 
 /** Per-HUD local settings. All visual pieces share the same matrix, including text. */
@@ -73,7 +76,7 @@ public final class HudScaling {
     public static Box bounds(int section) {return view(section).bounds();}
     public static boolean hit(int section,double x,double y) {return bounds(section).contains(x,y,2);}
     /** Workbench tooltips stay in screen coordinates while their preview is scaled. */
-    public static void tooltip(DrawContext context,net.minecraft.client.font.TextRenderer font,net.minecraft.text.Text text,int x,int y) {
+    public static void tooltip(DrawContext context,TextRenderer font,Text text,int x,int y) {
         int section=ACTIVE.get();if(section<0){context.drawTooltip(font,text,x,y);return;}
         var v=view(section);context.draw();context.getMatrices().push();
         try {
@@ -119,15 +122,15 @@ public final class HudScaling {
         if(section==1){x+=6;y+=2;}
         if(section==5)x-=6;
         if(section==7){
-            x+=Math.max(1,net.jackcooper.shapeShifterCurseAddon.mixin.client.SscItemStoreLayoutAccessor.ssca$columns())*20+3;
-            y+=Math.max(1,net.jackcooper.shapeShifterCurseAddon.mixin.client.SscItemStoreLayoutAccessor.ssca$rows())*20+4;
+            x+=Math.max(1,SscItemStoreLayoutAccessor.ssca$columns())*20+3;
+            y+=Math.max(1,SscItemStoreLayoutAccessor.ssca$rows())*20+4;
         }
         return new int[]{x,y};
     }
     public static Box itemStoreBounds(){
         var c=ShapeShifterCurseFabric.clientConfig;
-        int cols=Math.max(1,net.jackcooper.shapeShifterCurseAddon.mixin.client.SscItemStoreLayoutAccessor.ssca$columns());
-        int rows=Math.max(1,net.jackcooper.shapeShifterCurseAddon.mixin.client.SscItemStoreLayoutAccessor.ssca$rows());
+        int cols=Math.max(1,SscItemStoreLayoutAccessor.ssca$columns());
+        int rows=Math.max(1,SscItemStoreLayoutAccessor.ssca$rows());
         var p=UIPositionUtils.getCorrectPosition(c.itemStorePowerPosType,c.itemStorePowerPosOffsetX-cols*20,c.itemStorePowerPosOffsetY-rows*20);
         return new Box(p.getLeft()-3,p.getRight()-4,cols*20+9,rows*20+4);
     }

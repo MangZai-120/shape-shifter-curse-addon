@@ -30,6 +30,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 import java.util.*;
+import net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient;
+import net.minecraft.text.OrderedText;
 
 public final class SlottedFormationScreen extends HandledScreen<SpellResearchTableScreenHandler> {
     private static final int PALETTE_LEFT=8,PALETTE_TOP=26,PALETTE_CELL=22,PALETTE_HEIGHT=118;
@@ -85,7 +87,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         syncMode();
         positions=RuneLayout.positions(level);
         for(int index=0;index<ResearchTableTabs.COUNT;index++){final int tab=index;addDrawableChild(ResearchTableTabs.create(x,y,index,()->tab==ResearchTableTabs.RESEARCH,()->{if(tab!=ResearchTableTabs.RESEARCH)back(tab);}));}
-        addDrawableChild(ResearchTableTabs.tutorial(x,y,()->{save();handoff=true;net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient.replay();}));
+        addDrawableChild(ResearchTableTabs.tutorial(x,y,()->{save();handoff=true;SpellTutorialClient.replay();}));
         for(int rank=1;rank<=5;rank++){final int tier=rank;pageButtons.add(button(244+(rank-1)*12,18,12,18,Text.literal(String.valueOf(rank)),()->switchLevel(tier)));}
         var notesButton=button(244,44,29,18,Text.translatable("research.ssc_addon.runes.summary.notes"),()->{
             notes=!notes;summary=false;referenceMenu=false;notesScroll=0;visibility();
@@ -325,7 +327,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         }else if(hovered>=0)context.drawTooltip(textRenderer,glyphName(hovered),mouseX,mouseY);
         else if(!notes&&slotAt(mouseX,mouseY)>=0){
             int at=slotAt(mouseX,mouseY);
-            List<net.minecraft.text.OrderedText> wrapped=new ArrayList<>();
+            List<OrderedText> wrapped=new ArrayList<>();
             for(Text line:RuneSlotTooltips.slot(level,at,slots,meanings,runeTooltipState,evaluatedRevision==revision))
                 wrapped.addAll(textRenderer.wrapLines(line,Math.max(1,Math.min(260,width-24))));
             context.drawOrderedTooltip(textRenderer,wrapped,mouseX,mouseY);
@@ -334,7 +336,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
             List<Text> lines=new ArrayList<>();
             if(evaluatedRevision!=revision)lines.add(Text.translatable("research.ssc_addon.runes.slot_pending"));
             else{lines.add(Text.translatable("research.ssc_addon.runes.stability_detail",stability));lines.add(RuneTooltips.stabilityCost(stability));lines.addAll(RuneSummary.effects(runeSummary,false));}
-            List<net.minecraft.text.OrderedText> wrapped=new ArrayList<>();
+            List<OrderedText> wrapped=new ArrayList<>();
             for(Text line:lines)wrapped.addAll(textRenderer.wrapLines(line,Math.max(1,Math.min(260,width-24))));
             context.drawOrderedTooltip(textRenderer,wrapped,mouseX,mouseY);
         }

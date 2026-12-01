@@ -19,10 +19,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.minecraft.util.math.Vec3d;
+import org.slf4j.Logger;
 
 public class PhantomBellTeleportAction {
 
-	private static final org.slf4j.Logger log = LoggerFactory.getLogger(PhantomBellTeleportAction.class);
+	private static final Logger log = LoggerFactory.getLogger(PhantomBellTeleportAction.class);
 	// 检测怪物和玩家的范围
 	private static final double DETECTION_RADIUS = 20.0;
 	// 传送最大距离（半径）
@@ -155,7 +157,7 @@ public class PhantomBellTeleportAction {
 	 * 检查候选点是否有效（简化版）
 	 */
 	private static boolean isValidSpot(World world, BlockPos pos, LivingEntity player) {
-		var destination = new net.minecraft.util.math.Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		var destination = new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 		var box = player.getBoundingBox().offset(destination.subtract(player.getPos()));
 		if (box.minY < world.getBottomY() || box.maxY > world.getTopY()
 				|| !world.getWorldBorder().contains(box) || !world.isSpaceEmpty(player, box)

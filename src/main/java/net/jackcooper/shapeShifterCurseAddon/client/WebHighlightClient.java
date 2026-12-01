@@ -8,6 +8,8 @@ import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
 
 /**
  * 月织蛛减速网「踩网蓝色高亮」- 客户端专属发光表。
@@ -65,9 +67,9 @@ public final class WebHighlightClient {
 		HIGHLIGHT.put(entityId, new long[]{clientWorld().getTime() + 5, color});
 	}
 
-	private static net.minecraft.client.world.ClientWorld clientWorld() {
-		var client = net.minecraft.client.MinecraftClient.getInstance();
+	private static ClientWorld clientWorld() {
+		var client = MinecraftClient.getInstance();
 		return client.world != null && client.world.isClient
-				? (net.minecraft.client.world.ClientWorld) client.world : null;
+				? (ClientWorld) client.world : null;
 	}
 }

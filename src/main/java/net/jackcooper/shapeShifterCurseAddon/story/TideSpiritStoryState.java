@@ -1,9 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.story;
 
+import net.jackcooper.shapeShifterCurseAddon.util.UuidStringList;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
 
@@ -32,31 +30,13 @@ public final class TideSpiritStoryState extends PersistentState {
 
 	public static TideSpiritStoryState fromNbt(NbtCompound nbt) {
 		TideSpiritStoryState s = new TideSpiritStoryState();
-		readUuidList(nbt, "tipped", s.tippedPlayers);
+		UuidStringList.read(nbt, "tipped", s.tippedPlayers);
 		return s;
-	}
-
-	private static void readUuidList(NbtCompound nbt, String key, Set<UUID> out) {
-		NbtList list = nbt.getList(key, NbtElement.STRING_TYPE);
-		for (NbtElement e : list) {
-			try {
-				out.add(UUID.fromString(e.asString()));
-			} catch (IllegalArgumentException ignored) {
-			}
-		}
 	}
 
 	@Override
 	public NbtCompound writeNbt(NbtCompound nbt) {
-		nbt.put("tipped", writeUuidList(tippedPlayers));
+		UuidStringList.write(nbt, "tipped", tippedPlayers);
 		return nbt;
-	}
-
-	private static NbtList writeUuidList(Set<UUID> set) {
-		NbtList list = new NbtList();
-		for (UUID id : set) {
-			list.add(NbtString.of(id.toString()));
-		}
-		return list;
 	}
 }

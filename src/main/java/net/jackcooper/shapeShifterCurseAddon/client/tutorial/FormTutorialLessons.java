@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.LoggerFactory;
 
 /** Client-only illustrated lessons. Each entry teaches exactly one named mechanic. */
 public final class FormTutorialLessons {
@@ -77,7 +78,7 @@ public final class FormTutorialLessons {
             if (!next.keySet().equals(FormTutorialCatalog.forms())) throw new IllegalArgumentException("Incomplete form tutorial");
             forms = Map.copyOf(next);
         } catch (Exception error) {
-            org.slf4j.LoggerFactory.getLogger("ssc_addon/form_tutorial")
+            LoggerFactory.getLogger("ssc_addon/form_tutorial")
                     .error("Cannot load illustrated form lessons; retaining previous lessons", error);
         }
     }

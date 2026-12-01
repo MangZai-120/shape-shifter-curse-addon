@@ -3,6 +3,8 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.World;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
 
 /**
  * 魔法卷轴的 NBT 数据读写工具（jackcooper）。卷轴 NBT：
@@ -96,7 +98,7 @@ public final class ScrollData {
 
 	/** Only actual scroll items may enter a spellbook; diagrams and schemes also carry Spell data. */
 	public static boolean isScroll(ItemStack stack) {
-		return stack != null && stack.getItem() instanceof net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem
+		return stack != null && stack.getItem() instanceof MagicScrollItem
 				&& getSpell(stack) != null;
 	}
 
@@ -188,7 +190,7 @@ public final class ScrollData {
 
 	/** 新建一张绑定指定魔法的卷轴（次数按品质上限；可选指定等级，0/缺省=1）。 */
 	public static ItemStack create(String spellPath, int level) {
-		ItemStack stack = new ItemStack(net.jackcooper.shapeShifterCurseAddon.SscAddon.MAGIC_SCROLL);
+		ItemStack stack = new ItemStack(SscAddon.MAGIC_SCROLL);
 		Spell spell = SpellRegistry.get(spellPath);
 		int lv = Math.max(1, Math.min(spell == null ? MAX_SPELL_LEVEL : spell.getMaxLevel(), level));
 		writeNewSpellLevel(stack.getOrCreateNbt(), spellPath, lv);

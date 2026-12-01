@@ -54,6 +54,8 @@ import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Box;
 
 /**
  * 女巫使魔 - 一种伴随女巫自然生成的敌对生物
@@ -257,12 +259,12 @@ private static final float FIRE_RING_DAMAGE = 6.0f;     // 瞬间伤害（受护
 		int u = MathHelper.floor(explosionPos.getZ() + q + 1.0);
 
 		// 获取范围内所有实体（排除自身）
-		List<net.minecraft.entity.Entity> entityList = serverWorld.getOtherEntities(
-				this, new net.minecraft.util.math.Box(k, r, t, l, s, u));
+		List<Entity> entityList = serverWorld.getOtherEntities(
+				this, new Box(k, r, t, l, s, u));
 
 		RegistryKey<DamageType> fireRingKey = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, FIRE_RING_DAMAGE_TYPE);
 
-		for (net.minecraft.entity.Entity targetEntity : entityList) {
+		for (Entity targetEntity : entityList) {
 			// 跳过爆炸免疫实体
 			if (targetEntity.isImmuneToExplosion()) continue;
 			// 跳过非生物实体或不应受火环影响的实体

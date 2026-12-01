@@ -8,6 +8,8 @@ import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.PlayDeadAbsorptionManager;
 
 public class PlayingDeadEffect extends StatusEffect {
 	// 装死回血：每 10 tick 结算一次，6 秒(120t)≈ 12 次
@@ -59,7 +61,7 @@ public class PlayingDeadEffect extends StatusEffect {
 		boolean hasNecklace = false;
 		if (entity instanceof PlayerEntity) {
 			hasNecklace = TrinketUtils.isWearing(entity,
-					net.jackcooper.shapeShifterCurseAddon.SscAddon.ACTIVE_CORAL_NECKLACE);
+					SscAddon.ACTIVE_CORAL_NECKLACE);
 		}
 		if (hasNecklace) {
 			entity.heal((float) BAL.d("necklace_heal_per_tick", NECKLACE_HEAL_PER_TICK));
@@ -70,7 +72,7 @@ public class PlayingDeadEffect extends StatusEffect {
 			entity.setAbsorptionAmount(next);
 			// 记录「装死给的黄心」增量，供 30s 存留后衰减（仅这部分会衰减，其它来源不动）
 			if (entity instanceof PlayerEntity p) {
-				net.jackcooper.shapeShifterCurseAddon.ability.PlayDeadAbsorptionManager.addAbsorption(p, next - cur);
+				PlayDeadAbsorptionManager.addAbsorption(p, next - cur);
 			}
 		} else {
 			entity.heal((float) BAL.d("heal_per_tick", DEFAULT_HEAL_PER_TICK));
