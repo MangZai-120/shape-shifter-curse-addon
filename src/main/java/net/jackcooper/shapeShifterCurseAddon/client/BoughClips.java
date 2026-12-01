@@ -81,6 +81,20 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             }
         }
 
+        void overlayOnGait(float[] gait, float[] action, int offset) {
+            for (int c = 0; c < 3; c++) {
+                Track track = tracks[offset / 3 + c];
+                if (track == null) continue;
+                for (int axis = 0; axis < 3; axis++) {
+                    int i = offset + c * 3 + axis;
+                    float initial = track.values[axis];
+                    if (c == 2) {
+                        if (initial != 0f) gait[i] *= action[i] / initial;
+                    } else gait[i] += action[i] - initial;
+                }
+            }
+        }
+
     }
 
     private static final class Track {

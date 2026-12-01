@@ -120,6 +120,23 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
 		this.setPosition(x, y + BAL.d("fall_height", FALL_HEIGHT), z);
 	}
 
+	/** Displacement on the next simulation tick, including guidance and the last partial step. */
+	public Vec3d nextFlightStep() {
+		if (!falling || legacyFallingResume) return Vec3d.ZERO;
+		var homing = (net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.HomingProjectile)this;
+		return fallStep(ticksAlive + 1, homing, homing.ssca$isHoming(), homing.ssca$flightSpeedMultiplier());
+	}
+
+	private Vec3d fallStep(int tick, net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.HomingProjectile homing,
+	                       boolean guided, double factor) {
+		double speed = BAL.d("fall_speed", FALL_SPEED) * factor;
+		if (!guided && factor != 1) {
+			int elapsed = Math.max(0, tick - BAL.i("delay_ticks", DELAY_TICKS) - 1);
+			speed = Math.min(speed, Math.max(0, BAL.d("fall_height", FALL_HEIGHT) - elapsed * speed));
+		}
+		return homing.ssca$guidedVelocity(new Vec3d(0, -speed, 0));
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
@@ -165,13 +182,7 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
         var homing=(net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle.HomingProjectile)this;
         boolean guided=homing.ssca$isHoming();
         double speedFactor=homing.ssca$flightSpeedMultiplier();
-        double fallSpeed=BAL.d("fall_speed",FALL_SPEED)*speedFactor;
-        if(!guided&&speedFactor!=1) {
-            int fallAge=Math.max(0,ticksAlive-BAL.i("delay_ticks",DELAY_TICKS)-1);
-            fallSpeed=Math.min(fallSpeed,Math.max(0,BAL.d("fall_height",FALL_HEIGHT)-fallAge*fallSpeed));
-        }
-		Vec3d velocity = new Vec3d(0,-fallSpeed,0);
-        velocity=homing.ssca$guidedVelocity(velocity);
+        Vec3d velocity = fallStep(ticksAlive, homing, guided, speedFactor);
         boolean weaving=((net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink.WebProjectile)this).ssca$weave().enabled();
         if((guided||weaving)&&!this.getWorld().isClient&&this.getWorld() instanceof ServerWorld impactWorld) {
             Vec3d end=this.getPos().add(velocity);

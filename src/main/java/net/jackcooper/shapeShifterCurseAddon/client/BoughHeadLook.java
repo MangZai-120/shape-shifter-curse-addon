@@ -95,24 +95,12 @@ final class BoughHeadLook {
         neckTurn.rotationY(yaw * .42f).rotateX(pitch * .35f);
         headTurn.rotationY(yaw).rotateX(pitch);
         parent.conjugate(local).mul(neckTurn).mul(neckFrame);
-        readJointAngles(state.neckAngles);
+        BoughAnimation.readJointAngles(local, rotation, state.neckAngles);
         // The child inherits the neck turn. Apply only the remainder, including at diagonal angles.
         neckTurn.mul(neckFrame, local).conjugate().mul(headTurn).mul(neckFrame)
                 .rotateZYX(head.getRotZ(), head.getRotY(), head.getRotX());
-        readJointAngles(state.headAngles);
+        BoughAnimation.readJointAngles(local, rotation, state.headAngles);
         restore(state);
-    }
-
-    private void readJointAngles(Vector3f out) {
-        // Matrix decomposition retains the inverted binding frames in the JOML shipped by 1.20.1.
-        local.normalize().get(rotation);
-        double horizontal = Math.hypot(rotation.m00(), rotation.m01());
-        double cosZ = horizontal > 1e-6 ? rotation.m00() / horizontal : 1;
-        double sinZ = horizontal > 1e-6 ? rotation.m01() / horizontal : 0;
-        // Undo Z first so extracting X still has unit-length inputs when Y approaches +/-90°.
-        out.set((float) Math.atan2(sinZ * rotation.m20() - cosZ * rotation.m21(),
-                        cosZ * rotation.m11() - sinZ * rotation.m10()),
-                (float) Math.atan2(-rotation.m02(), horizontal), (float) Math.atan2(sinZ, cosZ));
     }
 
     void restore(State state) {

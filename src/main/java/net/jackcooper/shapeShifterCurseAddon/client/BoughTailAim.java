@@ -6,14 +6,12 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.util.RenderUtils;
 
 import java.util.ArrayList;
@@ -30,14 +28,13 @@ final class BoughTailAim {
     private final Matrix3f rotation = new Matrix3f();
     private final Vector3f axis = new Vector3f(), angles = new Vector3f();
     private final Vector3f bladeRoot = new Vector3f(), bladeTip = new Vector3f();
+    private final Quaternionf parryBladeRoll = new Quaternionf();
     private final Matrix4f boneMatrix = new Matrix4f();
     private final Matrix3f boneNormal = new Matrix3f();
     private final MatrixStack renderedBones = new MatrixStack();
     private final float[] trailPose;
     private final BoughJumpPose jumpPose;
     private final BoughParryRig parry;
-    private record BladeFace(GeoCube cube, Vector3f center, float radius) {}
-    private final ArrayList<BladeFace> bladeFaces = new ArrayList<>();
 
     BoughTailAim(GeoBone tip, String[] names) {
         trackNames = names;
@@ -64,8 +61,6 @@ final class BoughTailAim {
             MatrixStack stack = new MatrixStack();
             Vector3f v = new Vector3f();
             for (var cube : tip.getCubes()) {
-                Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
-                Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
                 stack.push();
                 RenderUtils.translateToPivotPoint(stack, cube);
                 RenderUtils.rotateMatrixAroundCube(stack, cube);
@@ -74,23 +69,21 @@ final class BoughTailAim {
                     if (quad == null) continue;
                     for (var vertex : quad.vertices()) {
                         stack.peek().getPositionMatrix().transformPosition(v.set(vertex.position()));
-                        min.min(v);
-                        max.max(v);
                         if (v.distanceSquared(bladeRoot) > bladeTip.distanceSquared(bladeRoot)) bladeTip.set(v);
                     }
                 }
                 stack.pop();
-                if (min.isFinite()) {
-                    float radius = min.distance(max) * .5f;
-                    bladeFaces.add(new BladeFace(cube, min.lerp(max, .5f), radius));
-                }
             }
+        }
+        if (bladeTip.distanceSquared(bladeRoot) > 1e-8f) {
+            // Present the flat cutting face to the owner. Rotating along the blade fixes both its socket and contact tip.
+            parryBladeRoll.rotationAxis(55f * MathHelper.RADIANS_PER_DEGREE, axis.set(bladeTip).sub(bladeRoot).normalize());
         }
         parry = new BoughParryRig(chain, offsets, tailStart, bladeTip);
     }
 
-    void fitParry(float[] pose, BoughParryVisual stroke, float ticks) {
-        parry.fit(pose, stroke, ticks);
+    void fitParry(float[] pose, BoughClips.Clip clip, BoughParryVisual stroke, float ticks) {
+        parry.fit(pose, trailPose, clip, stroke, ticks);
     }
 
     boolean canTrace(String[] names) {
@@ -131,7 +124,7 @@ final class BoughTailAim {
 
     private void sampleBlade(Matrix4f root, Vector3f tip, Vector3f base) {
         boneMatrix.set(root);
-        for (int i = 0; i < chain.length; i++) transformBone(i);
+        for (int i = 0; i < chain.length; i++) transformBone(i, trailPose);
         boneMatrix.transformPosition(bladeTip, tip);
         boneMatrix.transformPosition(bladeRoot, base);
     }
@@ -139,41 +132,18 @@ final class BoughTailAim {
     void drawFirstPerson(BoughClips.Clip strike, float seconds, Matrix4f root, FormRenderer renderer,
                          MatrixStack matrices, VertexConsumer buffer, int light, int overlay) {
         sampleTracks(strike, seconds, null, 0);
-        drawTail(root, renderer, matrices, buffer, light, overlay);
+        drawTail(trailPose, root, renderer, matrices, buffer, light, overlay, false);
     }
 
-    void drawParry(float[] pose, Matrix4f root, Vec3d eye, Vec3d forward, FormRenderer renderer, MatrixStack matrices,
-                   VertexConsumer buffer, int light, int overlay) {
+    void drawTail(float[] pose, Matrix4f root, FormRenderer renderer, MatrixStack matrices, VertexConsumer buffer,
+                  int light, int overlay, boolean parrying) {
         boneMatrix.set(root);
         for (int i = 0; i < chain.length; i++) {
-            int offset = offsets[i];
-            if (offset >= 0) System.arraycopy(pose, offset, trailPose, offset, BoughClips.STRIDE);
-            transformBone(i);
-        }
-        // The physical tail root sits at eye height. Render the real distal blade and
-        // let its faces emerge as they clear the eye, retaining their world position.
-        boneMatrix.getScale(axis);
-        float scale = Math.max(axis.x, Math.max(axis.y, axis.z));
-        matrices.push();
-        matrices.multiplyPositionMatrix(boneMatrix);
-        matrices.peek().getNormalMatrix().mul(boneMatrix.normal(boneNormal));
-        for (BladeFace face : bladeFaces) {
-            boneMatrix.transformPosition(face.center, axis);
-            double depth = (axis.x - eye.x) * forward.x + (axis.y - eye.y) * forward.y + (axis.z - eye.z) * forward.z;
-            float alpha = smooth((float)(depth / scale - face.radius - .30) / .18f);
-            if (alpha <= 0) continue;
-            matrices.push();
-            renderer.renderCube(matrices, face.cube, buffer, light, overlay, 1, 1, 1, alpha);
-            matrices.pop();
-        }
-        matrices.pop();
-    }
-
-    private void drawTail(Matrix4f root, FormRenderer renderer, MatrixStack matrices, VertexConsumer buffer, int light, int overlay) {
-        boneMatrix.set(root);
-        for (int i = 0; i < chain.length; i++) {
-            transformBone(i);
+            transformBone(i, pose);
             if (i < tailStart) continue;
+            if (parrying && i == chain.length - 1) {
+                boneMatrix.translate(bladeRoot).rotate(parryBladeRoll).translate(-bladeRoot.x, -bladeRoot.y, -bladeRoot.z);
+            }
             matrices.push();
             matrices.multiplyPositionMatrix(boneMatrix);
             matrices.peek().getNormalMatrix().mul(boneMatrix.normal(boneNormal));
@@ -182,20 +152,20 @@ final class BoughTailAim {
         }
     }
 
-    private void transformBone(int i) {
+    private void transformBone(int i, float[] pose) {
         GeoBone b = chain[i];
         var bind = b.getInitialSnapshot();
         int o = offsets[i];
         float x = bind.getRotX(), y = bind.getRotY(), z = bind.getRotZ();
         if (o >= 0) {
-            x -= trailPose[o] * MathHelper.RADIANS_PER_DEGREE;
-            y -= trailPose[o + 1] * MathHelper.RADIANS_PER_DEGREE;
-            z += trailPose[o + 2] * MathHelper.RADIANS_PER_DEGREE;
-            boneMatrix.translate(-trailPose[o + 3] / 16, trailPose[o + 4] / 16, trailPose[o + 5] / 16);
+            x -= pose[o] * MathHelper.RADIANS_PER_DEGREE;
+            y -= pose[o + 1] * MathHelper.RADIANS_PER_DEGREE;
+            z += pose[o + 2] * MathHelper.RADIANS_PER_DEGREE;
+            boneMatrix.translate(-pose[o + 3] / 16, pose[o + 4] / 16, pose[o + 5] / 16);
         }
         float px = b.getPivotX() / 16, py = b.getPivotY() / 16, pz = b.getPivotZ() / 16;
         boneMatrix.translate(px, py, pz).rotateZYX(z, y, x);
-        if (o >= 0) boneMatrix.scale(trailPose[o + 6], trailPose[o + 7], trailPose[o + 8]);
+        if (o >= 0) boneMatrix.scale(pose[o + 6], pose[o + 7], pose[o + 8]);
         boneMatrix.translate(-px, -py, -pz);
     }
 

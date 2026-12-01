@@ -56,7 +56,7 @@ final class BoughFirstPersonTail {
                 : RenderLayer.getEntityTranslucentEmissive(SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE);
     }
 
-    static void centerOnView(MatrixStack matrices) {
+    static void translateToViewCenter(MatrixStack matrices, float fraction) {
         // Walking adds a translation to the projection. At hand-rendering distances this
         // can move the eye into a thick tail joint even when the joint is above Camera.getPos().
         // Inverse-project the optical center (0, 0, 1, 0), retaining the camera's rotation and FOV.
@@ -64,7 +64,8 @@ final class BoughFirstPersonTail {
                 .mul(matrices.peek().getPositionMatrix()).invert();
         float w = CLIP_TO_WORLD.m23();
         if (Float.isFinite(w) && Math.abs(w) > 1e-6f) {
-            matrices.translate(CLIP_TO_WORLD.m20() / w, CLIP_TO_WORLD.m21() / w, CLIP_TO_WORLD.m22() / w);
+            matrices.translate(fraction * CLIP_TO_WORLD.m20() / w, fraction * CLIP_TO_WORLD.m21() / w,
+                    fraction * CLIP_TO_WORLD.m22() / w);
         }
     }
 
@@ -84,11 +85,13 @@ final class BoughFirstPersonTail {
         Vec3d eye = camera.getPos().subtract(player.getLerpedPos(delta));
         float width = ScaleUtils.getModelWidthScale(player, delta);
         float height = ScaleUtils.getModelHeightScale(player, delta);
+        // Parries aim at the world-space arrow first. The draw pass compresses both tail and ribbon about the eye.
+        float scale = action.isBlock() ? 1f : VIEW_SCALE;
         out.translation((float)eye.x, (float)eye.y, (float)eye.z)
                 .rotateY(-yaw * MathHelper.RADIANS_PER_DEGREE).rotateX(pitch * MathHelper.RADIANS_PER_DEGREE)
                 // Compress depth about the eye so a nearby target does not swallow the approaching blade.
-                .scale(VIEW_SCALE * width, VIEW_SCALE * height, VIEW_SCALE * width)
-                .translate(-.055f, .47f, .13f)
+                .scale(scale * width, scale * height, scale * width)
+                .translate(action.isBlock() ? -.28f : -.055f, .47f, .13f)
                 .rotateX((action == BoughAction.THRUST ? 23f : 30f) * MathHelper.RADIANS_PER_DEGREE)
                 .rotateY(-7f * MathHelper.RADIANS_PER_DEGREE)
                 .scale(.42f, .35f, .64f).translate(0f, -.9f, -.2f);

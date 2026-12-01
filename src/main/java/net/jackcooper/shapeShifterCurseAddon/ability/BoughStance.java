@@ -17,6 +17,7 @@ import net.minecraft.world.World;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.MathHelper;
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.BoughProjectileAccessor;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.network.PacketByteBuf;
@@ -47,12 +48,13 @@ public final class BoughStance {
     public static final int TAIL_BLOCK_LEFT = 6;
     public static final int TAIL_BLOCK_BACK = 7;
     private static final int BLOCK_INTERVAL_TICKS = 6;
-    private static final double WARNING_RANGE = 16;
+    private static final double WARNING_RANGE = 36;
     private static final TypeFilter<Entity, ProjectileEntity> PROJECTILES = TypeFilter.instanceOf(ProjectileEntity.class);
 
     public static final int CHARGE_TICKS = 30;
     // All three tail clips are 0.83333 s, including the thrust's return from contact at tick six.
     public static final int TAIL_RECOVERY_TICKS = 17;
+    private static final int POST_ATTACK_BLOCK_DELAY = 10;
 
     // Respawn reuses the numeric entity ID. Swing and toggle timers belong to this player's lifetime.
     private static final Map<PlayerEntity, CombatState> states = new MapMaker().weakKeys().makeMap();
@@ -60,6 +62,9 @@ public final class BoughStance {
         int lastSwing = -1;
         int nextAttack;
         long nextBlock;
+        Vec3d guardPos, previousGuardPos;
+        Vec3d lastSearchStep;
+        float lastSearchYaw;
         BoughProjectileParry parry;
         long lastCutTick = Long.MIN_VALUE;
         IntOpenHashSet seen, entered;
@@ -98,6 +103,7 @@ public final class BoughStance {
     public static final class Guards {
         final List<ServerPlayerEntity> players = new ArrayList<>();
         final List<ProjectileEntity> nearby = new ArrayList<>();
+        final List<ProjectileEntity> launches = new ArrayList<>();
         final IntOpenHashSet reserved = new IntOpenHashSet();
         int loadedProjectiles;
     }
@@ -110,13 +116,16 @@ public final class BoughStance {
             defenders.removeIf(candidate -> candidate == player);
             CombatState state = states.get(player);
             if (state != null) {
-                if (state.parry != null) guards.reserved.remove(state.parry.targetId);
+                if (state.parry != null && state.parry.reachable) guards.reserved.remove(state.parry.targetId);
                 state.parry = null;
+                state.guardPos = state.previousGuardPos = null;
                 if (state.seen != null) state.seen.clear();
             }
             return;
         }
         for (var defender : defenders) if (defender == player) return;
+        CombatState state = state(player);
+        state.guardPos = state.previousGuardPos = player.getPos();
         // Rebuild only on entry. The original world roster order resolves simultaneous, equal-distance hits.
         defenders.clear();
         for (var candidate : world.getPlayers()) {
@@ -129,11 +138,25 @@ public final class BoughStance {
         ServerTickEvents.START_WORLD_TICK.register(BoughStance::tickParries);
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof ServerPlayerEntity player && isFeral(player)) updateDefender(world, player, true);
-            else if (entity instanceof ProjectileEntity) ((GuardWorld)world).ssca$boughGuards().loadedProjectiles++;
+            else if (entity instanceof ProjectileEntity shot) {
+                Guards guards = ((GuardWorld)world).ssca$boughGuards();
+                guards.loadedProjectiles++;
+                // A fast spear can cover the whole search area between two ordinary scans.
+                if (!guards.players.isEmpty() && shot.age == 0 && BoughProjectileParry.fastLaunch(shot))
+                    guards.launches.add(shot);
+            }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (entity instanceof ServerPlayerEntity player) updateDefender(world, player, false);
-            else if (entity instanceof ProjectileEntity) ((GuardWorld)world).ssca$boughGuards().loadedProjectiles--;
+            else if (entity instanceof ProjectileEntity) {
+                Guards guards = ((GuardWorld)world).ssca$boughGuards();
+                if (--guards.loadedProjectiles == 0) {
+                    for (var defender : guards.players) {
+                        CombatState state = states.get(defender);
+                        if (state != null && state.parry != null && !state.parry.reachable) state.parry = null;
+                    }
+                }
+            }
         });
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register(BoughWoodFood::copyOnRespawn);
         ServerPlayNetworking.registerGlobalReceiver(TOGGLE, (server, player, handler, buf, sender) ->
@@ -157,6 +180,10 @@ public final class BoughStance {
             for (ServerPlayerEntity player : world.getPlayers()) {
                 BoughFire.tick(player);
                 CombatState state = states.get(player);
+                if (state != null && state.guardPos != null) {
+                    state.previousGuardPos = state.guardPos;
+                    state.guardPos = player.getPos();
+                }
                 if (state == null || state.pendingAttack == 0) continue;
                 if (!world.getRegistryKey().equals(state.attackWorld) || !canAct(player) || player.isSleeping() || !hasTailAttack(player)) {
                     state.pendingAttack = 0;
@@ -182,7 +209,7 @@ public final class BoughStance {
     public static boolean isLocked(ServerPlayerEntity player) {
         CombatState state = state(player);
         return !canAct(player) || state.pendingAttack != 0 || state.lastSwing == player.age || player.age < state.nextAttack
-                || state.parry != null || state.lastCutTick == player.getWorld().getTime();
+                || state.parry != null && state.parry.reachable || state.lastCutTick == player.getWorld().getTime();
     }
 
     public static float impactDamage(PlayerEntity player, Entity target) {
@@ -215,6 +242,11 @@ public final class BoughStance {
         CombatState state = state(player);
         state.lastSwing = player.age;
         state.nextAttack = player.age + TAIL_RECOVERY_TICKS;
+        // Only an unreachable warning swing can still be pending when an attack is accepted.
+        state.parry = null;
+        if (state.seen != null) state.seen.clear();
+        long now = player.getWorld().getTime();
+        state.nextBlock = now + TAIL_RECOVERY_TICKS + POST_ATTACK_BLOCK_DELAY;
         int attack = 3;
         if (player.getAttackCooldownProgress(0) < 1f) {
             attack = state.secondSlash ? 2 : 1;
@@ -225,7 +257,7 @@ public final class BoughStance {
         state.originalTarget = targetId;
         state.attackWorld = player.getWorld().getRegistryKey();
         float contact = attack == 3 ? BoughTailStrike.THRUST_CONTACT : BoughTailStrike.SLASH_CONTACT;
-        state.impactTick = player.getWorld().getTime() + Math.round(contact * 20f);
+        state.impactTick = now + Math.round(contact * 20f);
         player.resetLastAttackedTicks();
         sendAnimation(player, attack);
     }
@@ -272,7 +304,10 @@ public final class BoughStance {
 
     private static void tickParries(ServerWorld world) {
         Guards guards = ((GuardWorld) world).ssca$boughGuards();
-        if (guards.players.isEmpty() || guards.loadedProjectiles == 0 && guards.reserved.isEmpty()) return;
+        if (guards.players.isEmpty() || guards.loadedProjectiles == 0 && guards.reserved.isEmpty()) {
+            guards.launches.clear();
+            return;
+        }
         // START_WORLD_TICK precedes the vanilla game-time increment and projectile motion.
         long now = world.getTime() + 1;
         for (int i = 0; i < guards.players.size(); i++) {
@@ -280,52 +315,87 @@ public final class BoughStance {
             CombatState state = state(player);
             BoughProjectileParry swing = state.parry;
             if (swing != null) {
+                Vec3d step = guardMovement(player, state);
+                if (swing.needsUpdate(player, step, now)
+                        && world.getEntityById(swing.targetId) instanceof ProjectileEntity shot
+                        && BoughProjectileParry.flying(shot) && (swing.reachable || !guards.reserved.contains(swing.targetId))) {
+                    BoughProjectileParry next = swing.update(player, shot, step, now);
+                    if (next != null) {
+                        if (next.reachable) guards.reserved.add(next.targetId);
+                        else if (swing.reachable) guards.reserved.remove(swing.targetId);
+                        state.parry = swing = next;
+                        announceParry(player, next, now);
+                    }
+                }
                 if (now < swing.cutTick) continue;
-                guards.reserved.remove(swing.targetId);
+                if (swing.reachable) guards.reserved.remove(swing.targetId);
                 state.parry = null;
-                state.lastCutTick = now;
-                if (now == swing.cutTick && canDefend(player)) resolveParry(world, player, swing, now);
+                if (swing.reachable) state.lastCutTick = now;
+                if (swing.reachable && now == swing.cutTick && canDefend(player)) resolveParry(world, player, swing, step, now);
                 continue;
             }
-            if (now < state.nextBlock || state.pendingAttack != 0
-                    || (now + player.getId()) % BoughProjectileParry.SCAN_INTERVAL != 0 || !canDefend(player)) continue;
-            findParry(world, guards, player, state, now);
+            boolean scan = (now + player.getId()) % BoughProjectileParry.SCAN_INTERVAL == 0;
+            if (now < state.nextBlock || state.pendingAttack != 0 || (!scan && guards.launches.isEmpty()) || !canDefend(player)) continue;
+            findParry(world, guards, player, state, now, scan);
         }
+        guards.launches.clear();
     }
 
     private static boolean canDefend(ServerPlayerEntity player) {
         return player.isAlive() && !player.isSpectator() && !player.isSleeping() && isFeral(player);
     }
 
-    private static void findParry(ServerWorld world, Guards guards, ServerPlayerEntity player, CombatState state, long now) {
-        world.collectEntitiesByType(PROJECTILES, player.getBoundingBox().expand(WARNING_RANGE),
-                BoughProjectileParry::flying, guards.nearby);
+    private static Vec3d guardMovement(ServerPlayerEntity player, CombatState state) {
+        Vec3d pos = player.getPos();
+        // Movement packets can arrive between END_WORLD_TICK and this scan. Use the most recent
+        // complete displacement even on the first arrow after an idle period.
+        Vec3d movement = state.guardPos == null ? Vec3d.ZERO
+                : pos.equals(state.guardPos) ? pos.subtract(state.previousGuardPos) : pos.subtract(state.guardPos);
+        // A teleport is not a velocity to extrapolate through the windup.
+        return movement.lengthSquared() > 2.25 ? Vec3d.ZERO : movement;
+    }
+
+    private static void findParry(ServerWorld world, Guards guards, ServerPlayerEntity player, CombatState state, long now, boolean scan) {
+        Vec3d movement = guardMovement(player, state);
+        if (state.seen != null && state.lastSearchStep != null && (state.lastSearchStep.squaredDistanceTo(movement) > .06 * .06
+                || Math.abs(MathHelper.wrapDegrees(player.bodyYaw - state.lastSearchYaw)) > 15)) state.seen.clear();
+        state.lastSearchStep = movement;
+        state.lastSearchYaw = player.bodyYaw;
+        var searchBox = player.getBoundingBox().expand(WARNING_RANGE);
+        if (scan) world.collectEntitiesByType(PROJECTILES, searchBox, BoughProjectileParry::flying, guards.nearby);
+        for (ProjectileEntity shot : guards.launches) {
+            if ((!scan || !searchBox.intersects(shot.getBoundingBox())) && shot.squaredDistanceTo(player) <= 64 * 64
+                    && BoughProjectileParry.flying(shot)) guards.nearby.add(shot);
+        }
         BoughProjectileParry best = null;
         for (int i = 0; i < guards.nearby.size(); i++) {
             ProjectileEntity shot = guards.nearby.get(i);
-            if (!BoughProjectileParry.inWarningRange(player, shot)) continue;
+            if (!BoughProjectileParry.inWarningRange(player, shot, movement)) continue;
             if (state.seen == null) {
                 state.seen = new IntOpenHashSet(4);
                 state.entered = new IntOpenHashSet(4);
             }
             int id = shot.getId();
-            state.entered.add(id);
+            if (scan) state.entered.add(id);
             if (state.seen.contains(id) || guards.reserved.contains(id)) continue;
-            BoughProjectileParry candidate = BoughProjectileParry.onEntry(player, shot, now);
-            if (candidate != null && (best == null || candidate.startTick < best.startTick
-                    || candidate.startTick == best.startTick && id < best.targetId) && !friendly(player, shot)) best = candidate;
+            BoughProjectileParry candidate = BoughProjectileParry.onEntry(player, shot, movement, now);
+            if (candidate != null && candidate.precedes(best) && !friendly(player, shot)) best = candidate;
         }
         guards.nearby.clear();
-        if (state.seen != null) {
+        if (scan && state.seen != null) {
             state.seen.clear();
             IntOpenHashSet old = state.seen;
             state.seen = state.entered;
             state.entered = old;
         }
         if (best == null) return;
-        guards.reserved.add(best.targetId);
+        if (best.reachable) guards.reserved.add(best.targetId);
         state.parry = best;
-        state.nextBlock = Math.max(now + BLOCK_INTERVAL_TICKS, best.cutTick + 1);
+        state.nextBlock = now + BLOCK_INTERVAL_TICKS;
+        announceParry(player, best, now);
+    }
+
+    private static void announceParry(ServerPlayerEntity player, BoughProjectileParry best, long now) {
         PacketByteBuf out = PacketByteBufs.create();
         out.writeVarInt(player.getId());
         out.writeByte(best.direction);
@@ -336,20 +406,27 @@ public final class BoughStance {
         out.writeDouble(best.anchor.z);
         out.writeVarInt(best.targetId);
         out.writeDouble(now);
+        out.writeDouble(best.worldContact.x);
+        out.writeDouble(best.worldContact.y);
+        out.writeDouble(best.worldContact.z);
         sendParry(player, PARRY, out, 0);
     }
 
-    private static void resolveParry(ServerWorld world, ServerPlayerEntity player, BoughProjectileParry swing, long now) {
+    private static void resolveParry(ServerWorld world, ServerPlayerEntity player, BoughProjectileParry swing, Vec3d step, long now) {
         if (!(world.getEntityById(swing.targetId) instanceof ProjectileEntity shot)
                 || !BoughProjectileParry.flying(shot) || friendly(player, shot)) return;
-        double t = swing.cutFraction(player, shot);
+        Vec3d velocity = BoughProjectileParry.flightStep(shot);
+        double t = swing.cutFraction(player, shot, velocity, step);
         if (t < 0) return;
-        Vec3d contact = shot.getPos().add(shot.getVelocity().multiply(t));
-        if (BoughProjectileParry.unobstructed(world, shot, contact)) cutProjectile(player, shot, contact, now + t, swing.direction);
+        Vec3d center = shot.getPos().add(velocity.multiply(t));
+        Vec3d contact = swing.bladeContact(center);
+        if (BoughProjectileParry.unobstructed(world, player, shot, contact, center))
+            cutProjectile(player, shot, center, contact, velocity, now + t, swing.direction);
     }
 
-    private static void cutProjectile(ServerPlayerEntity player, ProjectileEntity projectile, Vec3d contact, double contactTime, int direction) {
-        projectile.setPosition(contact);
+    private static void cutProjectile(ServerPlayerEntity player, ProjectileEntity projectile, Vec3d center, Vec3d contact,
+                                      Vec3d velocity, double contactTime, int direction) {
+        projectile.setPosition(center);
         projectile.discard();
         PacketByteBuf out = PacketByteBufs.create();
         out.writeVarInt(player.getId());
@@ -358,7 +435,6 @@ public final class BoughStance {
         out.writeDouble(contact.z);
         out.writeVarInt(projectile.getId());
         out.writeDouble(contactTime);
-        Vec3d velocity = projectile.getVelocity();
         out.writeDouble(velocity.x);
         out.writeDouble(velocity.y);
         out.writeDouble(velocity.z);

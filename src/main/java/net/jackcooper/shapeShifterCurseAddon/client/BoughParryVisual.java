@@ -24,28 +24,41 @@ final class BoughParryVisual {
     private static final WeakHashMap<PlayerEntity, BoughParryVisual> ACTIVE = new WeakHashMap<>();
     private static final RenderLayer RIBBON =
             RenderLayer.getEntityTranslucentEmissive(new Identifier("ssc_addon", "textures/particle/bough_blade.png"));
-    final int direction;
-    final float start;
-    final Vec3d anchor;
-    private final double yawSin, yawCos;
-    private final Vec3d edge;
-    private final double serverStart;
-    private final float windup;
+    BoughParryStroke path;
+    float start;
+    private Vec3d contactOffset;
+    BoughParryRig referenceRig;
+    BoughClips.Clip referenceClip;
+    final Vector3f referenceTip = new Vector3f();
+    float referencePhase;
+    private Vec3d confirmedPoint;
+    private Vec3d worldTarget, previousTarget;
+    private Vec3d trailOrigin;
+    Vec3d sampledFeet;
+    private float blendStart, blendDuration, initialPhase, plannedPhase;
+    float[] previousTail;
+    private static final int SAMPLES = 32;
+    private final float[] phases = new float[SAMPLES];
+    private final Vector3f[] tips = new Vector3f[SAMPLES], edges = new Vector3f[SAMPLES];
+    private int firstSample, count;
+    private double serverStart;
+    private float windup;
     private BoughParryImpact impact;
     final Matrix4f root = new Matrix4f();
     private final Matrix4f inverse = new Matrix4f();
     private float stamp = Float.NaN;
+    private boolean firstPerson;
     float sampledPhase = Float.NaN, sampledTime = Float.NaN;
 
     private BoughParryVisual(int direction, float start, float yaw, Vec3d anchor, double serverStart, double announced) {
-        this.direction = direction;
+        path = new BoughParryStroke(anchor, direction);
+        plannedPhase = referencePhase = path.contactPhase;
         this.start = start;
-        yawSin = Math.sin(Math.toRadians(yaw));
-        yawCos = Math.cos(Math.toRadians(yaw));
-        this.anchor = anchor;
+        double yawSin = Math.sin(Math.toRadians(yaw)), yawCos = Math.cos(Math.toRadians(yaw));
+        contactOffset = new Vec3d(-yawCos * anchor.x - yawSin * anchor.z, anchor.y, -yawSin * anchor.x + yawCos * anchor.z);
         this.serverStart = serverStart;
-        windup = (float)Math.max(.5, serverStart + 3.5 - announced);
-        edge = worldOffset(BoughParryStroke.bladeBaseLocal(direction, anchor, 3.5).subtract(anchor));
+        windup = (float)MathHelper.clamp(serverStart + BoughParryStroke.PACKET_CONTACT_OFFSET - announced, .01,
+                path.contactPhase / BoughParryStroke.PLAYBACK_RATE);
     }
 
     static void register() {
@@ -60,16 +73,25 @@ final class BoughParryVisual {
             Vec3d anchor = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
             int projectileId = buf.isReadable() ? buf.readVarInt() : -1;
             double announced = buf.isReadable() ? buf.readDouble() : serverStart;
+            Vec3d target = buf.readableBytes() >= 24 ? new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble()) : null;
             client.execute(() -> {
                 if (client.world == null || !(client.world.getEntityById(id) instanceof PlayerEntity p)) return;
                 BoughAction action = BoughAction.byId(direction);
                 if (action == null || !action.isBlock()) return;
                 float start = p.age + (float) (serverStart - client.world.getTime());
+                var active = ACTIVE.get(p);
+                if (target != null && active != null && active.impact != null && active.impact.projectileId == projectileId
+                        && active.confirmedPoint == null) {
+                    float now = p.age + client.getTickDelta();
+                    active.retarget(p, now, start, serverStart, new BoughParryStroke(anchor, direction), target);
+                    return;
+                }
                 var stroke = new BoughParryVisual(direction, start, yaw, anchor, serverStart, announced);
+                stroke.worldTarget = target;
                 if (projectileId >= 0) stroke.impact = new BoughParryImpact(client.world, projectileId);
                 var previous = ACTIVE.put(p, stroke);
                 if (previous != null && previous.impact != null) previous.impact.finish(client.world, p.age);
-                BoughAnimation.parry(p, action, stroke);
+                BoughAnimation.parry(p, BoughAction.forSector(stroke.path.sector), stroke);
             });
         });
         ClientPlayNetworking.registerGlobalReceiver(BoughStance.PARRY_HIT, (client, handler, buf, sender) -> {
@@ -91,11 +113,19 @@ final class BoughParryVisual {
                     return;
                 }
                 float now = player.age + client.getTickDelta();
-                stroke.impact.confirm(client.world, point, velocity, stroke.keyframe((float)(serverHit - stroke.serverStart)),
+                stroke.confirmedPoint = point;
+                stroke.referencePhase = stroke.keyframe((float)(serverHit - stroke.serverStart));
+                stroke.referenceRig = null;
+                stroke.impact.confirm(client.world, point, velocity, stroke.referencePhase,
                         now, stroke.keyframe(now - stroke.start));
             });
         });
         WorldRenderEvents.AFTER_ENTITIES.register(BoughParryVisual::render);
+    }
+
+    static void end(PlayerEntity player) {
+        var stroke = ACTIVE.remove(player);
+        if (stroke != null && stroke.impact != null) stroke.impact.finish(MinecraftClient.getInstance().world, player.age);
     }
 
     static void legacy(PlayerEntity player, int id, BoughAction direction) {
@@ -119,8 +149,50 @@ final class BoughParryVisual {
     }
 
     private float keyframe(float elapsed) {
-        // Begin on warning-zone entry and reach the cutting keyframe at the agreed tick.
-        return elapsed < 3.5f ? 3.5f + (elapsed - 3.5f) * (3.5f / windup) : elapsed;
+        float fromContact = elapsed - BoughParryStroke.PACKET_CONTACT_OFFSET;
+        float rate = BoughParryStroke.PLAYBACK_RATE;
+        if (fromContact >= 0) return plannedPhase + fromContact * rate;
+        float beginCut = Math.max(initialPhase, BoughParryStroke.CUT_START);
+        float available = windup - (plannedPhase - beginCut) / rate;
+        if (initialPhase < beginCut && available > 0) {
+            if (fromContact >= available - windup) return plannedPhase + fromContact * rate;
+            return MathHelper.lerp((windup + fromContact) / available, initialPhase, beginCut);
+        }
+        return MathHelper.lerp((windup + fromContact) / windup, initialPhase, plannedPhase);
+    }
+
+    private void retarget(PlayerEntity player, float now, float nextStart, double serverTime, BoughParryStroke next, Vec3d target) {
+        float phase = MathHelper.clamp(phase(now), 0, BoughParryStroke.CUT_END);
+        previousTarget = targetAt(now);
+        worldTarget = target;
+        start = nextStart;
+        serverStart = serverTime;
+        windup = Math.max(.01f, start + BoughParryStroke.PACKET_CONTACT_OFFSET - now);
+        initialPhase = phase;
+        plannedPhase = referencePhase = Math.min(BoughParryStroke.CUT_END, Math.max(next.contactPhase, phase + .25f));
+        blendStart = now;
+        blendDuration = Math.min(2f / BoughParryStroke.PLAYBACK_RATE, windup);
+        referenceRig = null;
+        path = next;
+        BoughAnimation.redirectParry(player, this, BoughAction.forSector(next.sector));
+    }
+
+    float redirectBlend(float now) {
+        if (confirmedPoint != null || blendDuration <= 0) return 1;
+        float t = MathHelper.clamp((now - blendStart) / blendDuration, 0f, 1f);
+        return t * t * (3 - 2 * t);
+    }
+
+    void blendFromTail(float[] pose, float now) {
+        if (pose == null) return;
+        previousTail = pose.clone();
+        blendStart = Math.max(now, start + BoughParryStroke.PACKET_CONTACT_OFFSET - windup);
+        blendDuration = MathHelper.clamp(start + BoughParryStroke.PACKET_CONTACT_OFFSET - blendStart,
+                .01f, 2f / BoughParryStroke.PLAYBACK_RATE);
+    }
+
+    private Vec3d targetAt(float now) {
+        return previousTarget == null ? worldTarget : previousTarget.lerp(worldTarget, redirectBlend(now));
     }
 
     void capture(PlayerEntity p, float dt, MatrixStack matrices) {
@@ -133,21 +205,51 @@ final class BoughParryVisual {
     }
 
     void prepare(PlayerEntity p, float dt) {
-        if (stamp == p.age + dt) return;
-        BoughAnimation.modelRoot(root, p, dt);
+        sampledFeet = p.getLerpedPos(dt);
+        Vec3d target = confirmedPoint != null ? confirmedPoint : targetAt(p.age + dt);
+        if (target != null) contactOffset = target.subtract(sampledFeet);
+        var client = MinecraftClient.getInstance();
+        var camera = client.gameRenderer.getCamera();
+        boolean ownView = p == client.player && camera.getFocusedEntity() == p && !camera.isThirdPerson();
+        if (ownView != firstPerson) {
+            count = 0;
+            firstPerson = ownView;
+        }
+        if (ownView) {
+            BoughFirstPersonTail.root(root, p, camera, dt, BoughAction.forSector(path.sector), camera.getPitch());
+            stamp = Float.NaN;
+        } else {
+            if (stamp == p.age + dt) return;
+            BoughAnimation.modelRoot(root, p, dt);
+        }
         root.invertAffine(inverse);
     }
 
-    private Vec3d worldOffset(Vec3d local) {
-        return new Vec3d(-yawCos * local.x - yawSin * local.z, local.y, -yawSin * local.x + yawCos * local.z);
+    void modelContact(Vector3f contact) {
+        inverse.transformPosition(contact.set((float)contactOffset.x, (float)contactOffset.y, (float)contactOffset.z));
     }
 
-    void targets(float ticks, Vector3f tip, Vector3f inner) {
-        Vec3d v = worldOffset(BoughParryStroke.tipLocal(direction, anchor, ticks));
-        tip.set((float)v.x, (float)v.y, (float)v.z);
-        inner.set(tip).add((float)edge.x, (float)edge.y, (float)edge.z);
-        inverse.transformPosition(tip);
-        inverse.transformPosition(inner);
+    void recordBlade(BoughTailAim tail, float phase) {
+        if (phase < BoughParryStroke.CUT_START - 1f || phase > BoughParryStroke.CUT_END + 2f) return;
+        // Multiple feature passes can render the same frame. A late hit confirmation can also
+        // move the visible contact frame back; discard any samples ahead of that frame.
+        while (count > 0 && phases[(firstSample + count - 1) % SAMPLES] >= phase) count--;
+        if (count > 0 && phase - phases[(firstSample + count - 1) % SAMPLES] < .08f) return;
+        if (count == SAMPLES) {
+            firstSample = (firstSample + 1) % SAMPLES;
+            count--;
+        }
+        int i = (firstSample + count++) % SAMPLES;
+        if (tips[i] == null) {
+            tips[i] = new Vector3f();
+            edges[i] = new Vector3f();
+        }
+        phases[i] = phase;
+        tail.renderedBlade(root, tips[i], edges[i]);
+        edges[i].sub(tips[i]);
+        if (trailOrigin == null) trailOrigin = sampledFeet;
+        tips[i].add((float)(sampledFeet.x - trailOrigin.x), (float)(sampledFeet.y - trailOrigin.y), (float)(sampledFeet.z - trailOrigin.z));
+        if (edges[i].lengthSquared() > 1e-9f) edges[i].normalize((float) BoughParryStroke.EDGE_LENGTH);
     }
 
     private static void render(WorldRenderContext ctx) {
@@ -165,35 +267,45 @@ final class BoughParryVisual {
                 it.remove();
                 continue;
             }
-            if (p == client.player && ctx.camera().getFocusedEntity() == p && !ctx.camera().isThirdPerson()
-                    && !p.isInvisible())
-                BoughAnimation.drawParryTail(ctx, client.player, stroke);
-            stroke.draw(ctx, p, ticks);
+            if (p == client.player && ctx.camera().getFocusedEntity() == p && !ctx.camera().isThirdPerson()) {
+                var matrices = ctx.matrixStack();
+                matrices.push();
+                try {
+                    float scale = BoughFirstPersonTail.VIEW_SCALE;
+                    BoughFirstPersonTail.translateToViewCenter(matrices, 1f - scale);
+                    matrices.scale(scale, scale, scale);
+                    if (!p.isInvisible()) BoughAnimation.drawParryTail(ctx, client.player, stroke);
+                    stroke.draw(ctx, ticks);
+                } finally {
+                    matrices.pop();
+                }
+            } else {
+                stroke.draw(ctx, ticks);
+            }
             if (stroke.impact != null) stroke.impact.render(ctx, now);
         }
     }
 
-    private void draw(WorldRenderContext ctx, PlayerEntity p, float ticks) {
-        float end = Math.min(4.45f, ticks), begin = Math.max(2.8f, ticks - 1.75f);
-        if (begin >= end) return;
-        Vec3d origin = p.getLerpedPos(ctx.tickDelta()).subtract(ctx.camera().getPos());
+    private void draw(WorldRenderContext ctx, float ticks) {
+        float end = Math.min(BoughParryStroke.CUT_END, ticks), begin = Math.max(BoughParryStroke.CUT_START, ticks - 1.75f);
+        if (begin >= end || count < 2) return;
+        Vec3d origin = trailOrigin.subtract(ctx.camera().getPos());
         var entry = ctx.matrixStack().peek();
         var out = ctx.consumers().getBuffer(RIBBON);
-        float alpha = MathHelper.clamp((6.15f - ticks) / 1.55f, 0, 1);
-        Vec3d a = null, ai = null;
-        for (int i = 0; i <= 10; i++) {
-            float f = i / 10f, sample = MathHelper.lerp(f, begin, end);
-            Vec3d b = origin.add(worldOffset(BoughParryStroke.tipLocal(direction, anchor, sample)));
-            Vec3d bi = b.add(edge.multiply(Math.min(1f, 3 * f)));
-            if (i > 0) {
-                float u0 = .85f * (f - .10f), u = .85f * f;
-                vertex(out, entry, a, u0, .30f, alpha);
-                vertex(out, entry, b, u, .30f, alpha);
-                vertex(out, entry, bi, u, 1, alpha);
-                vertex(out, entry, ai, u0, 1, alpha);
-            }
-            a = b;
-            ai = bi;
+        float alpha = MathHelper.clamp((BoughParryStroke.CUT_END + 1.7f - ticks) / 1.55f, 0, 1);
+        for (int i = 1; i < count; i++) {
+            int a = (firstSample + i - 1) % SAMPLES, b = (a + 1) % SAMPLES;
+            float lo = Math.max(begin, phases[a]), hi = Math.min(end, phases[b]);
+            if (hi <= lo) continue;
+            float f0 = (lo - phases[a]) / (phases[b] - phases[a]), f1 = (hi - phases[a]) / (phases[b] - phases[a]);
+            float u0 = (lo - begin) / (end - begin), u1 = (hi - begin) / (end - begin);
+            Vec3d t0 = new Vec3d(tips[a]).lerp(new Vec3d(tips[b]), f0).add(origin);
+            Vec3d t1 = new Vec3d(tips[a]).lerp(new Vec3d(tips[b]), f1).add(origin);
+            Vec3d e0 = new Vec3d(edges[a]), e1 = new Vec3d(edges[b]);
+            vertex(out, entry, t0, .85f * u0, .30f, alpha);
+            vertex(out, entry, t1, .85f * u1, .30f, alpha);
+            vertex(out, entry, t1.add(e0.lerp(e1, f1).multiply(Math.min(1, 3 * u1))), .85f * u1, 1, alpha);
+            vertex(out, entry, t0.add(e0.lerp(e1, f0).multiply(Math.min(1, 3 * u0))), .85f * u0, 1, alpha);
         }
     }
 

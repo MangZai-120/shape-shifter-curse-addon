@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughParryStroke;
+import net.jackcooper.shapeShifterCurseAddon.entity.FoxFireballEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.projectile.ProjectileEntity;
@@ -14,7 +16,7 @@ final class BoughParryImpact {
     private static final DustParticleEffect SPARK = new DustParticleEffect(new Vector3f(.18f, .64f, 1f), .55f);
     final int projectileId;
     private ProjectileEntity shot;
-    private Vec3d lastDrawn, contact;
+    private Vec3d lastDrawn, contact, finalCenter;
     private float received, duration, contactPhase, startingPhase, finished = Float.NaN;
 
     BoughParryImpact(ClientWorld world, int projectileId) {
@@ -29,6 +31,7 @@ final class BoughParryImpact {
     void confirm(ClientWorld world, Vec3d point, Vec3d velocity, float phase, float now, float rawPhase) {
         findShot(world);
         contact = point;
+        finalCenter = shot instanceof FoxFireballEntity ? point.subtract(FoxFireballEntity.leadingEdge(velocity)) : point;
         contactPhase = phase;
         startingPhase = MathHelper.clamp(rawPhase, phase - 1, phase);
         received = now;
@@ -37,12 +40,12 @@ final class BoughParryImpact {
             return;
         }
         if (lastDrawn == null) lastDrawn = interpolated(shot, MinecraftClient.getInstance().getTickDelta());
-        duration = (float) MathHelper.clamp(lastDrawn.distanceTo(point) / Math.max(.05, velocity.length()), .15, 1.25);
+        duration = (float) MathHelper.clamp(lastDrawn.distanceTo(finalCenter) / Math.max(.05, velocity.length()), .15, 1.25);
     }
 
     float phase(float now, float rawPhase) {
         if (contact == null) return rawPhase;
-        if (!Float.isNaN(finished)) return contactPhase + now - finished;
+        if (!Float.isNaN(finished)) return contactPhase + (now - finished) * BoughParryStroke.PLAYBACK_RATE;
         return MathHelper.lerp(progress(now), startingPhase, contactPhase);
     }
 
@@ -61,7 +64,7 @@ final class BoughParryImpact {
         }
         if (contact == null) return;
         float fraction = progress(now);
-        Vec3d position = lastDrawn.lerp(contact, fraction).subtract(ctx.camera().getPos());
+        Vec3d position = lastDrawn.lerp(finalCenter, fraction).subtract(ctx.camera().getPos());
         var dispatcher = MinecraftClient.getInstance().getEntityRenderDispatcher();
         float delta = ctx.tickDelta();
         float yaw = MathHelper.lerpAngleDegrees(delta, shot.prevYaw, shot.getYaw());

@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughParryStroke;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.sound.SoundCategory;
@@ -16,6 +17,10 @@ enum BoughAction {
     RIGHT("tail_block_right", Kind.BLOCK),
     LEFT("tail_block_left", Kind.BLOCK),
     BACK("tail_block_back", Kind.BLOCK),
+    FRONT_RIGHT("tail_block_front_right", Kind.BLOCK),
+    BACK_RIGHT("tail_block_back_right", Kind.BLOCK),
+    BACK_LEFT("tail_block_back_left", Kind.BLOCK),
+    FRONT_LEFT("tail_block_front_left", Kind.BLOCK),
     HAND_1("hand_attack_1", Kind.HAND),
     HAND_2("hand_attack_2", Kind.HAND),
     HAND_3("hand_attack_3", Kind.HAND);
@@ -51,6 +56,19 @@ enum BoughAction {
     boolean isTailStrike() { return kind == Kind.TAIL; }
 
     boolean isBlock() { return kind == Kind.BLOCK; }
+
+    static BoughAction forSector(BoughParryStroke.Sector sector) {
+        return switch (sector) {
+            case FRONT -> FRONT;
+            case FRONT_RIGHT -> FRONT_RIGHT;
+            case RIGHT -> RIGHT;
+            case BACK_RIGHT -> BACK_RIGHT;
+            case BACK -> BACK;
+            case BACK_LEFT -> BACK_LEFT;
+            case LEFT -> LEFT;
+            case FRONT_LEFT -> FRONT_LEFT;
+        };
+    }
 
     static void playBlockSound(ClientWorld world, Vec3d pos) {
         play(world, pos, SoundEvents.BLOCK_ANVIL_PLACE, 0.4875f);
