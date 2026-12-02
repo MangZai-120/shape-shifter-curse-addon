@@ -30,7 +30,7 @@ jobs:
         uses: christian-draeger/read-properties@1.1.1
         with:
           path: gradle.properties
-          properties: 'mod_version'
+          properties: 'mod_version archives_base_name'
 
       - name: 配置 Java 17
         uses: actions/setup-java@v4
@@ -91,13 +91,13 @@ jobs:
 
       - name: 校验资源路径与正式 JAR
         env:
-          ADDON_JAR: build/libs/v${{ steps.addon_props.outputs.mod_version }}.jar
+          ADDON_JAR: build/libs/${{ steps.addon_props.outputs.archives_base_name }}-${{ steps.addon_props.outputs.mod_version }}.jar
         run: python tools/check_resources.py all --addon-jar "$ADDON_JAR"
 
       - name: 整理分别下载的产物与构建记录
         env:
           SSC_JAR_PATH: ${{ steps.ssc_jar.outputs.jar_path }}
-          ADDON_JAR: build/libs/v${{ steps.addon_props.outputs.mod_version }}.jar
+          ADDON_JAR: build/libs/${{ steps.addon_props.outputs.archives_base_name }}-${{ steps.addon_props.outputs.mod_version }}.jar
         run: |
           mkdir -p artifacts/ssca artifacts/ssc
           cp "$ADDON_JAR" artifacts/ssca/
@@ -112,7 +112,7 @@ jobs:
       - name: 上传附属 SSCA
         uses: actions/upload-artifact@v4
         with:
-          name: v${{ steps.addon_props.outputs.mod_version }}
+          name: ${{ steps.addon_props.outputs.archives_base_name }}-${{ steps.addon_props.outputs.mod_version }}
           path: artifacts/ssca/*
           if-no-files-found: error
           retention-days: 14
