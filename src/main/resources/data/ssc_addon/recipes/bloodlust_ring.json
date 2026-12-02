@@ -1,5 +1,7 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "shape-shifter-curse:altar_shaped",
+  "time": 100,
+  "fuel_cost": 40,
   "pattern": [
     " G ",
     "RIR",

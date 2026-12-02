@@ -195,7 +195,7 @@ Thank you to everyone who plays, recommends the mod, tests builds, reports bugs 
 
 I develop SSCA in my spare time. If you’d like to support that work, you can find me on Patreon and Afdian. Donations are voluntary. Everyone gets the same gameplay content. Thank you!
 
-**赞助名单 / Sponsors**（2026-11-15，排名不分先后 / as of 2026-11-15, in no particular order）
+**赞助名单 / Sponsors**（更新于 2026-12-02，排名不分先后 / updated 2026-12-02, in no particular order）
 
-- **爱发电 / Afdian**　爱发电用户_f0ed4、爱发电用户_Ug4s、无痕秋白、吽运挡头
-- **Patreon**　截至该日暂无赞助者。 / No sponsors as of that date.
+- **爱发电 / Afdian**　爱发电用户_f0ed4、爱发电用户_Ug4s、无痕秋白、吽运挡头、梦幻万千 虚无司命
+- **Patreon**　截至 2026-11-15 暂无赞助者。 / No sponsors as of 2026-11-15.

@@ -1,5 +1,7 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "ssc_addon:moon_ring_altar",
+  "time": 100,
+  "fuel_cost": 40,
   "pattern": [
     "GEG",
     "RCM",

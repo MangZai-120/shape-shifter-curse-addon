@@ -1,13 +1,11 @@
 package net.jackcooper.shapeShifterCurseAddon.item;
 
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
+import net.jackcooper.shapeShifterCurseAddon.loot.ChestLootPools;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.condition.RandomChanceLootCondition;
 import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -46,11 +44,7 @@ public class NightmareRingItem extends AccessoryItem {
 	public static void registerLootTable() {
 		LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
 			if (!DUNGEON_LOOT.equals(id)) return;
-			LootPool.Builder poolBuilder = LootPool.builder()
-					.rolls(ConstantLootNumberProvider.create(1.0F))
-					.conditionally(RandomChanceLootCondition.builder(0.15F))
-					.with(ItemEntry.builder(SscAddon.NIGHTMARE_RING));
-			tableBuilder.pool(poolBuilder);
+			tableBuilder.pool(ChestLootPools.singleItem(ItemEntry.builder(SscAddon.NIGHTMARE_RING), 0.15F));
 		});
 	}
 

@@ -1,5 +1,7 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "shape-shifter-curse:altar_shapeless",
+  "time": 100,
+  "fuel_cost": 40,
   "ingredients": [
     { "item": "minecraft:amethyst_shard" },
     { "item": "minecraft:amethyst_shard" },

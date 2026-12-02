@@ -1,3 +1,30 @@
 {
-  "type": "ssc_addon:venom_gland_crafting"
+  "type": "shape-shifter-curse:altar_shaped",
+  "time": 100,
+  "fuel_cost": 40,
+  "pattern": ["SSS", "SPS", "SSS"],
+  "key": {
+    "S": {"item": "minecraft:spider_eye"},
+    "P": {
+      "fabric:type": "fabric:any",
+      "ingredients": [
+        {
+          "fabric:type": "fabric:nbt",
+          "base": [{"item": "minecraft:potion"}, {"item": "minecraft:splash_potion"}, {"item": "minecraft:lingering_potion"}],
+          "nbt": {"Potion": "minecraft:poison"}
+        },
+        {
+          "fabric:type": "fabric:nbt",
+          "base": [{"item": "minecraft:potion"}, {"item": "minecraft:splash_potion"}, {"item": "minecraft:lingering_potion"}],
+          "nbt": {"Potion": "minecraft:long_poison"}
+        },
+        {
+          "fabric:type": "fabric:nbt",
+          "base": [{"item": "minecraft:potion"}, {"item": "minecraft:splash_potion"}, {"item": "minecraft:lingering_potion"}],
+          "nbt": {"Potion": "minecraft:strong_poison"}
+        }
+      ]
+    }
+  },
+  "result": {"item": "ssc_addon:venom_gland", "count": 1}
 }

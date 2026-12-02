@@ -187,6 +187,8 @@ public final class SscViewerRecipes {
     /** Research descriptions intentionally contain no solved spell-to-rune layouts or world language. */
     public static List<Info> information() {
         return List.of(
+            new Info(List.of(new ItemStack(SscAddon.SP_UPGRADE_THING)), "moon_ring"),
+            new Info(List.of(new ItemStack(SscAddon.VENOM_GLAND)), "venom"),
             new Info(List.of(new ItemStack(SscAddon.FROST_SPINE_COLLAR)), "loot_frost_spine_collar"),
             new Info(List.of(new ItemStack(SscAddon.ANKH_STONE)), "loot_ankh_stone"),
             new Info(List.of(new ItemStack(SscAddon.MOON_DUST_SPELLBOOK), new ItemStack(RegAddonBlocks.INFUSION_ALTAR)), "infusion"),

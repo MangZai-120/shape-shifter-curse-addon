@@ -14,8 +14,10 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.BipedEntityModel.ArmPose;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.MathHelper;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
@@ -54,6 +56,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     private GeoBone[] bones;
     private String[] names;
     private static final float LOCOMOTION_BLEND_TICKS = 4f;
+    private static final int SIT_DELAY_TICKS = 100;
     private static final float ACTION_BLEND_TICKS = 2f;
     private static final int BODY = 0, ARMS = 1, TAIL = 2;
     private int[] boneLayers;
@@ -73,16 +76,27 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     // Line up the chest with the player's physical box in both ground stances.
     private static float torsoOffset(PlayerEntity player) {
+        if (player.getVehicle() instanceof BoatEntity) return 0f;
         return switch (player.getPose()) {
             case STANDING, CROUCHING -> 8f / 16f;
             default -> 0f;
         };
     }
 
-    public static void scaleModel(MatrixStack matrices, PlayerEntity player) {
+    private static float boatSeatOffset(PlayerEntity player, float delta) {
+        if (!(player.getVehicle() instanceof BoatEntity boat)) return 0f;
+        // In the 1.20.1 boat and raft models the walking surface is 3 and 8 pixels above the entity origin.
+        float deck = boat.getVariant() == BoatEntity.Type.BAMBOO ? 8f / 16f : 3f / 16f;
+        double relativeY = MathHelper.lerp(delta, boat.lastRenderY - player.lastRenderY, boat.getY() - player.getY());
+        return (float) relativeY + deck * ScaleUtils.getModelHeightScale(boat, delta);
+    }
+
+    public static void scaleModel(MatrixStack matrices, PlayerEntity player, float delta) {
         // SSC's familiar-calibrated first-person item pass is already relative to its
         // own camera. Scaling it about the feet moves the mouth-held item out of view.
         if (BoughStance.isBough(player) && !LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
+            float seat = boatSeatOffset(player, delta);
+            if (seat != 0f) matrices.translate(0, -seat / (.9375f * ScaleUtils.getModelHeightScale(player, delta)), 0);
             matrices.scale(VISUAL_SCALE, VISUAL_SCALE, VISUAL_SCALE);
             matrices.translate(0, 0, torsoOffset(player));
         }
@@ -96,7 +110,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float height = scale * ScaleUtils.getModelHeightScale(player, delta);
         var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
         boolean ownView = camera.getFocusedEntity() == player && !camera.isThirdPerson();
-        out.rotationY(-yaw * MathHelper.RADIANS_PER_DEGREE)
+        out.translation(0, ownView ? 0f : boatSeatOffset(player, delta), 0).rotateY(-yaw * MathHelper.RADIANS_PER_DEGREE)
                 .scale(horizontal, height, horizontal).translate(0, .001f, ownView ? 0f : -torsoOffset(player));
     }
 
@@ -236,6 +250,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         }
         String[] names;
         String baseClip;
+        int crouchSince = -1;
         float[] pose, previous;
         float started, attackStarted;
         BoughParryVisual parry;
@@ -347,7 +362,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     private static String specialLocomotion(PlayerEntity p) {
         if (p.isSleeping()) return "sleep";
-        if (p.hasVehicle()) return "ride";
+        if (p.hasVehicle()) return p.getVehicle() instanceof BoatEntity ? "sit_ctrl" : "ride";
         if (p.isFallFlying()) return "elytra_glide";
         if (p.getAbilities().flying) return "jump_up";
         if (p.isSwimming()) return "swim";
@@ -362,7 +377,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     private static String groundGait(PlayerEntity p, boolean feral, float distance) {
         boolean still = distance < 0.035f;
-        if (still && p.isSneaking() && p.isOnGround()) return feral ? "sit_ctrl" : "sneak_idle";
+        if (still && p.isSneaking() && p.isOnGround()) return feral ? "sneak_2_idle" : "sneak_idle";
         if (feral && still) return "idle_ctrl";
         if (p.isSneaking()) return feral ? "sneak_2" : "sneak";
         if (still) return "idle";
@@ -370,18 +385,45 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return p.isSprinting() ? "run" : "walk";
     }
 
+    static void tickCrouch(ClientWorld world) {
+        // Count simulation ticks even when the player is outside the camera's view.
+        for (PlayerEntity p : world.getPlayers()) {
+            if (p.isSneaking() && p.isOnGround() && p.isAlive() && !p.isSpectator()
+                    && p.squaredDistanceTo(p.prevX, p.prevY, p.prevZ) < 1.0e-8
+                    && !p.isTouchingWater() && !p.isInLava() && specialLocomotion(p) == null && BoughStance.isFeral(p)) {
+                Motion motion = PLAYERS.computeIfAbsent(p, key -> new Motion());
+                if (motion.crouchSince < 0) motion.crouchSince = p.age;
+            } else {
+                Motion motion = PLAYERS.get(p);
+                if (motion != null) motion.crouchSince = -1;
+            }
+        }
+    }
+
     private static String locomotion(PlayerEntity p, boolean feral, float distance, Motion motion, float now) {
         String base = specialLocomotion(p);
+        float clipAge = -1f;
         if (base != null || p.isTouchingWater() || p.isInLava()) {
             motion.jump.leave();
             if (base == null) base = groundGait(p, feral, distance);
         } else {
             base = motion.jump.select(p, groundGait(p, feral, distance), feral);
+            if (feral && p.isSneaking() && !motion.jump.airborne() && motion.crouchSince >= 0) {
+                float elapsed = now - motion.crouchSince - SIT_DELAY_TICKS;
+                if (elapsed < 0) {
+                    base = "sneak_2_idle";
+                } else {
+                    BoughClips.Clip lowering = CLIPS.get("sit_down");
+                    float duration = lowering == null ? 0f : lowering.length * 20f;
+                    base = elapsed < duration ? "sit_down" : "sit_ctrl";
+                    clipAge = elapsed < duration ? elapsed : elapsed - duration;
+                }
+            }
         }
         if (CLIPS.get(base) == null) base = feral ? "idle_ctrl" : "idle";
-        if (!base.equals(motion.baseClip)) {
+        if (clipAge >= 0 || !base.equals(motion.baseClip)) {
             motion.baseClip = base;
-            motion.started = motion.jump.clock(now);
+            motion.started = motion.jump.clock(now) - Math.max(0f, clipAge);
         }
         return base;
     }
@@ -619,11 +661,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     }
 
     static float playbackRate(String clip) {
-        return switch (clip) {
-            case "sneak_2" -> .45f;
-            case "walk_ctrl" -> 1.20f;
-            default -> 1f;
-        };
+        return clip.equals("walk_ctrl") ? 1.20f : 1f;
     }
 
     static void prepareUnrenderedTrail(PlayerEntity player, BoughStingerTrail trail, float delta) {

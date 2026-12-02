@@ -5,6 +5,7 @@ import net.minecraft.recipe.SpecialRecipeSerializer;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
+import net.onixary.shapeShifterCurseFabric.recipes.altar.AltarShapedRecipe;
 
 public final class RegAddonRecipeSerializers {
 	private RegAddonRecipeSerializers() {}
@@ -23,6 +24,7 @@ public final class RegAddonRecipeSerializers {
 			new SpecialRecipeSerializer<>(BlizzardTankRechargeRecipe::new);
 	public static final RecipeSerializer<SpUpgradeRecipe> SP_UPGRADE_SERIALIZER =
 			new SpecialRecipeSerializer<>(SpUpgradeRecipe::new);
+	public static final RecipeSerializer<AltarShapedRecipe> MOON_RING_ALTAR = new MoonRingAltarRecipe.Serializer();
 	public static final RecipeSerializer<InfiniteEnergyPotionRecipe> INFINITE_ENERGY_POTION_SERIALIZER =
 			new SpecialRecipeSerializer<>(InfiniteEnergyPotionRecipe::new);
 	// 毒液腺体合成（8蜘蛛眼夹剧毒药水，特殊配方按药水 NBT 匹配三级剧毒）
@@ -37,6 +39,7 @@ public final class RegAddonRecipeSerializers {
 		register("reload_snowball_launcher", RELOAD_SNOWBALL_LAUNCHER_SERIALIZER);
 		register("blizzard_tank_recharge", BLIZZARD_TANK_RECHARGE_SERIALIZER);
 		register("sp_upgrade_crafting", SP_UPGRADE_SERIALIZER);
+		register("moon_ring_altar", MOON_RING_ALTAR);
 		register("infinite_energy_potion_crafting", INFINITE_ENERGY_POTION_SERIALIZER);
 		register("venom_gland_crafting", VENOM_GLAND_SERIALIZER);
 	}

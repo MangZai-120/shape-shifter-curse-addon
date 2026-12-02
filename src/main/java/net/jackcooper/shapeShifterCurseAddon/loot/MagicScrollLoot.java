@@ -5,11 +5,8 @@ import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.condition.RandomChanceLootCondition;
 import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.SetNbtLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
+import net.minecraft.util.collection.DataPool;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.ItemScatterer;
 import net.minecraft.world.World;
@@ -18,11 +15,10 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
 import net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
-import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.WorldRuneState;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.item.ItemStack;
 import java.util.ArrayList;
-import net.minecraft.loot.entry.LootPoolEntry;
 
 /**
  * 魔法卷轴的自然宝箱生成（jackcooper）。各法术卷轴等级固定 1-5 级，<b>不可升级</b>，
@@ -93,31 +89,22 @@ public final class MagicScrollLoot {
 
 	public static void register() {
 		RandomRuneLootFunction.register();
+		WeightedNbtLootFunction.register();
 		LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
 			if (!isTargetChest(id)) {
 				return;
 			}
-			// 5% 概率触发；触发后先抽法术、再抽等级（权重两层级联）
-			LootPool.Builder pool = LootPool.builder()
-					.rolls(ConstantLootNumberProvider.create(1.0F))
-					.conditionally(RandomChanceLootCondition.builder(CHANCE));
+			DataPool.Builder<NbtCompound> variants = DataPool.builder();
 			for (Drop drop : SPELL_DROPS) {
 				int maxLevel = Math.min(LEVEL_WEIGHTS.length, SpellRegistry.get(drop.spell()).getMaxLevel());
 				for (int level = 1; level <= maxLevel; level++) {
-					pool.with(scrollEntry(drop.spell(), level, LEVEL_WEIGHTS[level - 1] * drop.weight()));
+					variants.add(createNaturalScroll(drop.spell(), level).getOrCreateNbt(),
+							LEVEL_WEIGHTS[level - 1] * drop.weight());
 				}
 			}
-			tableBuilder.pool(pool);
+			tableBuilder.pool(ChestLootPools.singleItem(ItemEntry.builder(SscAddon.MAGIC_SCROLL)
+					.apply(WeightedNbtLootFunction.builder(variants.build())), CHANCE));
 		});
-	}
-
-	// 1.20.1 中 SetNbtLootFunction.builder(NbtCompound) 是唯一可用重载（@Deprecated 但无替代，同 StoryBookLoot）
-	@SuppressWarnings("deprecation")
-	private static LootPoolEntry.Builder<?> scrollEntry(String spellPath, int level, int weight) {
-		NbtCompound nbt = createNaturalScroll(spellPath, level).getOrCreateNbt();
-		return ItemEntry.builder(SscAddon.MAGIC_SCROLL)
-				.apply(SetNbtLootFunction.builder(nbt))
-				.weight(weight);
 	}
 
 	private static boolean isTargetChest(Identifier id) {

@@ -6,10 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
 import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.SetNbtLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
+import net.minecraft.util.collection.DataPool;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
@@ -28,7 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.item.ItemStack;
-import net.minecraft.loot.condition.RandomChanceLootCondition;
 
 public class StoryBookLoot implements ConfigChangeListener {
 
@@ -239,15 +236,13 @@ public class StoryBookLoot implements ConfigChangeListener {
 			if (isTargetChest(id)) {
 				loadConfig();
 				loadBooks();
-				LootPool.Builder poolBuilder = LootPool.builder()
-						.rolls(ConstantLootNumberProvider.create(1.0f))
-						.conditionally(RandomChanceLootCondition.builder(chance));
-
+				if (loadedBooks.isEmpty()) return;
+				DataPool.Builder<NbtCompound> chapters = DataPool.builder();
 				for (BookData book : loadedBooks) {
-					addBookToPool(poolBuilder, book);
+					chapters.add(createBookNbt(book), 1);
 				}
-
-				tableBuilder.pool(poolBuilder);
+				tableBuilder.pool(ChestLootPools.singleItem(ItemEntry.builder(Items.WRITTEN_BOOK)
+						.apply(WeightedNbtLootFunction.builder(chapters.build())), chance));
 			}
 		});
 	}
@@ -263,14 +258,6 @@ public class StoryBookLoot implements ConfigChangeListener {
 				path.startsWith("chests/shipwreck") ||
 				path.equals("chests/buried_treasure") ||
 				path.equals("chests/ruined_portal");
-	}
-
-	// 1.20.1 vanilla 中 SetNbtLootFunction.builder(NbtCompound) 是唯一可用重载，仍标记 @Deprecated 但无替代
-	@SuppressWarnings("deprecation")
-	private static void addBookToPool(LootPool.Builder pool, BookData book) {
-		pool.with(ItemEntry.builder(Items.WRITTEN_BOOK)
-				.apply(SetNbtLootFunction.builder(createBookNbt(book)))
-				.weight(1)); // Equal weight for each book
 	}
 
 	/**

@@ -11,6 +11,8 @@ import me.shedaniel.rei.plugin.common.displays.brewing.DefaultBrewingDisplay;
 import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomDisplay;
 import me.shedaniel.rei.plugin.common.displays.DefaultInformationDisplay;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscViewerRecipes;
+import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.AltarViewerRecipe;
+import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
 import net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes;
 import net.jackcooper.shapeShifterCurseAddon.item.PortableMoisturizerItem;
 import net.jackcooper.shapeShifterCurseAddon.recipe.UpgradeMoisturizerRecipe;
@@ -40,6 +42,8 @@ public class SSCA_REIPlugin implements REIClientPlugin {
         registry.register(new SscSpecialRecipeTransferHandler());
     }
     @Override public void registerCategories(CategoryRegistry registry) {
+        registry.add(new AltarDisplay.Category());
+        registry.addWorkstations(AltarDisplay.ID, EntryStacks.of(RegCustomBlock.ALTAR_BLOCK));
         registry.add(new SscProcessingDisplay.Category());
         registry.addWorkstations(SscProcessingDisplay.ID, EntryStacks.of(RegAddonBlocks.ENERGY_BOTTLER));
     }
@@ -64,6 +68,9 @@ public class SSCA_REIPlugin implements REIClientPlugin {
 	}
 
     @Override public void registerDisplays(DisplayRegistry registry) {
+        for (AltarViewerRecipe recipe : AltarViewerRecipe.list(registry.getRecipeManager())) {
+            registry.add(new AltarDisplay(recipe));
+        }
         // REI also generates a generic display for each recipe-book upgrade. Keep our level-aware transfer display.
         registry.registerVisibilityPredicate((category, display) ->
             display.getClass() == DefaultCustomDisplay.class

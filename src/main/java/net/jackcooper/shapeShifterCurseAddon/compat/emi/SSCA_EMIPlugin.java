@@ -12,6 +12,10 @@ import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscGridClickTransfer;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscViewerRecipes;
+import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.AltarViewerRecipe;
+import net.minecraft.recipe.Ingredient;
+import net.minecraft.text.Text;
+import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscViewerRecipes.Crafting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
@@ -27,9 +31,17 @@ import net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes;
 import net.minecraft.item.Items;
 
 public final class SSCA_EMIPlugin implements EmiPlugin {
+    private static final EmiRecipeCategory ALTAR = new EmiRecipeCategory(new Identifier("ssc_addon", "altar"), EmiStack.of(RegCustomBlock.ALTAR_BLOCK)) {
+        @Override public Text getName() { return RegCustomBlock.ALTAR_BLOCK.getName(); }
+    };
     public static final EmiRecipeCategory SPECIAL_CRAFTING = new EmiRecipeCategory(new Identifier("ssc_addon", "special_crafting"), EmiStack.of(Items.CRAFTING_TABLE));
     public static final EmiRecipeCategory PROCESSING = new EmiRecipeCategory(new Identifier("ssc_addon", "processing"), EmiStack.of(RegAddonBlocks.ENERGY_BOTTLER));
     @Override public void register(EmiRegistry registry) {
+        registry.addCategory(ALTAR);
+        registry.addWorkstation(ALTAR, EmiStack.of(RegCustomBlock.ALTAR_BLOCK));
+        for (AltarViewerRecipe recipe : AltarViewerRecipe.list(registry.getRecipeManager())) {
+            registry.addRecipe(new AltarEmiRecipe(recipe));
+        }
         registry.setDefaultComparison(PotionTestTubes.FILLED,
             Comparison.compareData(s -> PotionTestTubes.subtypeData(s.getItemStack())));
         for (var stack : PotionTestTubes.viewerStacks()) registry.addEmiStack(EmiStack.of(stack));
@@ -112,6 +124,38 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         @Override public boolean craft(EmiRecipe recipe, EmiCraftContext<T> context) {
             return recipe instanceof CraftingRecipe crafting && SscGridClickTransfer.transfer(MinecraftClient.getInstance(), crafting.recipe(), false)
                 == SscTransferPlan.Outcome.SUCCESS;
+        }
+    }
+
+    private static final class AltarEmiRecipe extends BasicEmiRecipe {
+        private final AltarViewerRecipe recipe;
+        private final List<EmiIngredient> grid;
+        private final EmiStack fuel;
+
+        AltarEmiRecipe(AltarViewerRecipe recipe) {
+            super(ALTAR, recipe.id(), 142, 70);
+            this.recipe = recipe;
+            grid = recipe.grid().stream().map(AltarEmiRecipe::ingredient).toList();
+            inputs = new ArrayList<>();
+            for (EmiIngredient slot : grid) if (!slot.isEmpty()) inputs.add(slot);
+            fuel = EmiStack.of(recipe.fuel());
+            if (!fuel.isEmpty()) inputs.add(fuel);
+            if (!recipe.catalyst().isEmpty()) catalysts = List.of(ingredient(recipe.catalyst()));
+            outputs = List.of(EmiStack.of(recipe.output()));
+        }
+
+        private static EmiIngredient ingredient(Ingredient ingredient) {
+            return CraftingRecipe.ingredient(List.of(ingredient.getMatchingStacks()));
+        }
+
+        @Override public void addWidgets(WidgetHolder widgets) {
+            for (int i = 0; i < grid.size(); i++) widgets.addSlot(grid.get(i), i % 3 * 18, i / 3 * 18);
+            widgets.addSlot(catalysts.isEmpty() ? EmiStack.EMPTY : catalysts.get(0), 70, 0);
+            widgets.addTexture(EmiTexture.EMPTY_ARROW, 68, 20);
+            widgets.addSlot(fuel, 70, 36);
+            widgets.addSlot(outputs.get(0), 112, 18).recipeContext(this);
+            widgets.addText(recipe.time(), 0, 59, 0xff555555, false);
+            if (recipe.shapeless()) widgets.addTexture(EmiTexture.SHAPELESS, 128, 0);
         }
     }
 

@@ -17,7 +17,7 @@ abstract class BoughTravelPoseMixin {
     @Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V",
             at = @At("TAIL"))
     private void ssca$scaleBoughModel(AbstractClientPlayerEntity player, MatrixStack matrices, float delta, CallbackInfo ci) {
-        BoughAnimation.scaleModel(matrices, player);
+        BoughAnimation.scaleModel(matrices, player, delta);
     }
 
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"))

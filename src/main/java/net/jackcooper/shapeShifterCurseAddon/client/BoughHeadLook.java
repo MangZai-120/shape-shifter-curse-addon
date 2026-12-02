@@ -59,7 +59,7 @@ final class BoughHeadLook {
         state.sample(player, delta, pitchFraction);
         boolean falling = gait.equals("jump_fall");
         boolean climbing = gait.equals("climb") || gait.equals("climb_idle");
-        boolean low = feral || falling || gait.equals("elytra_glide") || gait.equals("float") || gait.equals("swim");
+        boolean low = feral || gait.equals("sit_ctrl") || falling || gait.equals("elytra_glide") || gait.equals("float") || gait.equals("swim");
         // The raised arms in the climbing clip and the steep fall pose leave less room for the head.
         if (climbing) weight *= .65f;
         if (falling) weight *= .30f;
