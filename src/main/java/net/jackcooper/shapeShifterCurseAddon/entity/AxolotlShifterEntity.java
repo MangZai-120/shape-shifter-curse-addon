@@ -206,6 +206,12 @@ public class AxolotlShifterEntity extends PathAwareEntity implements GeoEntity {
 		return this.moisture;
 	}
 
+	@Override
+	public Vec3d getLeashOffset() {
+		// 人形模型高 32 像素，颈线在第 24 像素；绳端落在颈线下方的上胸处。
+		return new Vec3d(0.0, this.getHeight() * (22.0 / 32.0), this.getWidth() * 0.4F);
+	}
+
 	public boolean isPanicking() {
 		return this.panicTicks > 0;
 	}

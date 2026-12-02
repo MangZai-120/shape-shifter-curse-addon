@@ -23,18 +23,18 @@ import java.util.Set;
 /**
  * 美西螈幻形者生成注册（jackcooper 署名）。
  * ① 自然生成：繁茂洞穴（LUSH_CAVES）水体，AXOLOTLS 生成组（对齐原版美西螈）。
- * ② 伴生兜底：每只原版美西螈附近强制确保至少一只野生美西螈幻形者（自然生成受配额限制不稳定）。
+ * ② 伴生兜底：自然生成的原版美西螈附近没有幻形者时，补一只。
  */
 public final class AxolotlShifterSpawnHandler {
 
-	private static final String CHECKED_TAG = "ssc_axolotl_shifter_checked";
+	private static final String PENDING_COMPANION_TAG = "ssc_addon.axolotl_companion_pending";
 	private static final Map<ServerWorld, Set<AxolotlEntity>> PENDING_CHECKS = new IdentityHashMap<>();
 
 	private AxolotlShifterSpawnHandler() {}
 
-	/** Egg spawns are player-created. Persist the decision across chunk reloads. */
-	public static void skipEggCompanion(Entity entity) {
-		if (entity instanceof AxolotlEntity) entity.addCommandTag(CHECKED_TAG);
+	public static void markNaturalSpawn(AxolotlEntity axolotl) {
+		// 区块生成时实体可能先写入区块 NBT，等区块加载后再消费标记。
+		axolotl.addCommandTag(PENDING_COMPANION_TAG);
 	}
 
 	public static void register() {
@@ -50,10 +50,7 @@ public final class AxolotlShifterSpawnHandler {
 				2, 4 // 最小/最大成组数量
 		);
 
-		// 伴生兜底：每只原版美西螈附近确保至少一只野生美西螈幻形者（自然生成受生成组配额限制不稳定，伴生兜底）。
-		// command tag 保证每只原版美西螈只检查一次（区块重载不重复，且对已存在的原版美西螈重进世界时也生效）；附近已有幻形者则跳过，避免成群。
-		// 原版 EntityBucketItem 在实体入世（ENTITY_LOAD）之后才设置 FromBucket。
-		// 此处只排队，等本世界 tick 结束、倒桶调用完成后再判断，玩家和发射器倒桶均适用。
+		// 等本轮实体全部入世后再检查，避免给同一群自然生成的美西螈重复伴生。
 		ServerEntityEvents.ENTITY_LOAD.register(AxolotlShifterSpawnHandler::onEntityLoad);
 		ServerEntityEvents.ENTITY_UNLOAD.register(AxolotlShifterSpawnHandler::onEntityUnload);
 		ServerTickEvents.END_WORLD_TICK.register(AxolotlShifterSpawnHandler::checkPendingSpawns);
@@ -62,7 +59,7 @@ public final class AxolotlShifterSpawnHandler {
 
 	static void onEntityLoad(Entity entity, ServerWorld world) {
 		if (!(entity instanceof AxolotlEntity axolotl)) return;
-		if (axolotl.isFromBucket() || axolotl.getCommandTags().contains(CHECKED_TAG)) return;
+		if (!axolotl.getCommandTags().contains(PENDING_COMPANION_TAG)) return;
 		PENDING_CHECKS.computeIfAbsent(world, key -> new LinkedHashSet<>()).add(axolotl);
 	}
 
@@ -79,8 +76,7 @@ public final class AxolotlShifterSpawnHandler {
 		if (pending == null) return;
 		for (AxolotlEntity axolotl : pending) {
 			if (axolotl.isRemoved() || !axolotl.isAlive() || axolotl.getWorld() != world) continue;
-			if (axolotl.isFromBucket() || axolotl.getCommandTags().contains(CHECKED_TAG)) continue;
-			axolotl.addCommandTag(CHECKED_TAG);
+			if (!axolotl.removeScoreboardTag(PENDING_COMPANION_TAG) || axolotl.isFromBucket()) continue;
 
 			// 附近 16 格已有野生美西螈幻形者则不再伴生（每个区域至少一只，不成群）
 			boolean nearbyExists = !world.getEntitiesByClass(AxolotlShifterEntity.class,
