@@ -20,7 +20,7 @@ import net.minecraft.util.ActionResult;
  *   <li><b>本类服务端兜底</b>：UseBlockCallback（禁放置——手持方块物品对方块/地面右键直接 FAIL）、
  *       AttackBlockCallback（禁破坏方块）、AttackEntityCallback（禁攻击实体——防×0 后仍触发
  *       副作用类武器/击退/仇恨）；</li>
- *   <li><b>客户端输入层</b>：{@code SheepFormInputMixin} 拦 doAttack/doItemUse/handleBlockBreaking，
+ *   <li><b>客户端输入层</b>：{@code StunnedInputMixin} 拦 doAttack/doItemUse/handleBlockBreaking，
  *       本机即时无回弹手感（同 STUN 的 StunnedInputMixin 模式）。</li>
  * </ol>
  *

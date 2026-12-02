@@ -19,6 +19,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -80,6 +81,7 @@ public final class JumpKillManager {
 	private static final double HIT_RADIUS = 1.3;    // 命中判定距离
 	private static final double SCAN_COS = 0.978;    // 锁定视锥半角 ≈ 12°（只锁准星附近目标）
 	private static final double GRAVITY_STEP = 0.08; // 跳跃期手动抛物：每 tick 竖直速度衰减（= 重力加速度）
+	private static final double MIN_FLIGHT_TICKS = 6;
 	private static final double TURN_LERP = 0.3;     // 水平转向平滑系数（防接近目标时左右摆动）
 	private static final int HIGHLIGHT_TICKS = 15;   // 描边时长（留刷新余量防闪烁）
 	private static final int CHARGE_CRY_COUNT = 5;   // 蓄力期蜘蛛嘶鸣总次数（仅自己听）
@@ -122,6 +124,9 @@ public final class JumpKillManager {
 		int leapTick = 0;
 		UUID lockTarget;      // 跳跃锁定目标（null=纯位移）
 		Vec3d lockPos0;       // 起跳时锁定目标位置（脱锁容差圆心）
+		Vec3d launchCenter;   // 仅长程锁定跳扑使用，用身体中心对齐命中判定
+		double arcProgress;   // 向初始落点方向已经走过的比例
+		double verticalSpeed; // 上一次施加的竖速，供脱锁或越过落点后继续下落
 		double jumpDist;      // 起跳时到目标的距离（决定跳高 + 容差）
 		double flightTime;    // 预计飞行 tick（协调抛物线落点）
 		Vec3d lastDir = new Vec3d(0, 0, 1); // 水平拉力方向（单位向量，y=0；平滑插值追踪）
@@ -217,12 +222,14 @@ public final class JumpKillManager {
 		Vec3d aim = (lock != null) ? bodyCenter(lock) : player.getEyePos().add(look.multiply(s.jumpDist));
 		Vec3d horiz = new Vec3d(aim.x - player.getX(), 0, aim.z - player.getZ());
 		double horizDist = horiz.length();
+		if (lock != null && horizDist > MIN_FLIGHT_TICKS * leapSpeed) s.launchCenter = bodyCenter(player);
 		if (horizDist < 1.0e-4) { horiz = new Vec3d(look.x, 0, look.z); horizDist = Math.max(1.0e-4, horiz.length()); }
 		horiz = horiz.normalize();
-		double dy = aim.y - player.getY();
-		double T = Math.max(6.0, horizDist / leapSpeed);
+		double dy = aim.y - (s.launchCenter == null ? player.getY() : s.launchCenter.y);
+		double T = Math.max(MIN_FLIGHT_TICKS, horizDist / leapSpeed);
 		s.flightTime = T;
-		s.vy0 = dy / T + 0.5 * GRAVITY_STEP * T; // T tick 后竖直到达 aim.y；T 越大（距离越远）起跳越高
+		s.vy0 = dy / T + 0.5 * GRAVITY_STEP * T;
+		s.verticalSpeed = s.vy0;
 		s.lastDir = horiz;
 		player.setVelocity(horiz.x * leapSpeed, s.vy0, horiz.z * leapSpeed);
 		player.velocityModified = true;
@@ -470,7 +477,8 @@ public final class JumpKillManager {
 			if (s.lastDir.lengthSquared() > 1.0e-4) s.lastDir = s.lastDir.normalize();
 		}
 		double leapSpeed = BAL.d("leap_speed", LEAP_SPEED);
-		double vy = s.vy0 - GRAVITY_STEP * s.leapTick; // 抛物竖直（不重算，保持平滑）
+		double vy = nextVerticalSpeed(s, playerPos);
+		s.verticalSpeed = vy;
 		player.setVelocity(s.lastDir.x * leapSpeed, vy, s.lastDir.z * leapSpeed);
 		player.velocityModified = true;
 		player.fallDistance = 0.0f;
@@ -481,6 +489,25 @@ public final class JumpKillManager {
 			DecorationParticles.spawn(sw, player, ParticleTypes.CRIT, player.getX(), player.getBodyY(0.5), player.getZ(),
 					2, 0.1, 0.1, 0.1, 0.0);
 		}
+	}
+
+	private static double nextVerticalSpeed(State s, Vec3d center) {
+		if (s.launchCenter == null) return s.vy0 - GRAVITY_STEP * s.leapTick;
+		if (s.lockTarget == null || s.arcProgress >= 1) return s.verticalSpeed - GRAVITY_STEP;
+
+		// 玩家位移从客户端回报。按起跳点到落点的实际水平进度取原抛物线上的高度；
+		// 重复收到同一位置时不会提前下落，慢回报造成的高度误差也不会逐 tick 累积。
+		double dx = s.lockPos0.x - s.launchCenter.x;
+		double dz = s.lockPos0.z - s.launchCenter.z;
+		double along = (center.x - s.launchCenter.x) * dx + (center.z - s.launchCenter.z) * dz;
+		s.arcProgress = MathHelper.clamp(along / (dx * dx + dz * dz), s.arcProgress, 1);
+		if (s.arcProgress >= 1) return s.verticalSpeed - GRAVITY_STEP;
+
+		double next = Math.min(1, s.arcProgress + 1 / s.flightTime);
+		double t = next * s.flightTime;
+		double height = MathHelper.lerp(next, s.launchCenter.y, s.lockPos0.y)
+				+ 0.5 * GRAVITY_STEP * t * (s.flightTime - t);
+		return MathHelper.clamp(height - center.y, s.vy0 - GRAVITY_STEP * s.flightTime, s.vy0);
 	}
 
 	/** 命中结算：8 物理 + 中毒 II 8s（毒液腺体：等级+1 / 时长×70%）+ 定身 0.35s + 音效粒子。 */

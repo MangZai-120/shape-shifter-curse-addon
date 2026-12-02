@@ -221,7 +221,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		}
 		// 变羊（羊了个羊）：mob 不再走 isImmobile 冻结（2026-09-29 用户定稿改为「羊 AI」——
 		// 变羊期间 AI 暂时变成羊：清仇恨 + 受惊远离施法者，见 SheepFormAiController；
-		// 玩家侧不走此处（行为封锁走 SheepFormGuard + SheepFormInputMixin，不能清 travel 输入）。
+		// 变羊玩家仍可移动；交互和攻击分别由 SheepFormGuard 与 StunnedInputMixin 拦截。
 	}
 
 	@Inject(method = "jump", at = @At("HEAD"), cancellable = true)
