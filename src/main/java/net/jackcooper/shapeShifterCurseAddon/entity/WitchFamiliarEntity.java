@@ -102,6 +102,11 @@ private static final float FIRE_RING_DAMAGE = 6.0f;     // 瞬间伤害（受护
 		this.ownerUuid = uuid;
 	}
 
+	@Override
+	public Vec3d getLeashOffset() {
+		return new Vec3d(0.0, this.getHeight() * (16.0 / 32.0), this.getWidth() * 0.2F);
+	}
+	
 	/**
 	 * 从世界中获取主人女巫实体
 	 */
