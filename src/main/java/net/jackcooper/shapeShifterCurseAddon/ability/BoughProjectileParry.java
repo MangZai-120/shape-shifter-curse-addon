@@ -68,9 +68,13 @@ final class BoughProjectileParry {
     }
 
     static boolean flying(ProjectileEntity shot) {
-        return !shot.isRemoved() && (flightStep(shot).lengthSquared() > 1e-6
-                || shot instanceof AbstractFireballEntity fire && (fire.powerX != 0 || fire.powerY != 0 || fire.powerZ != 0))
-                && !(shot instanceof PersistentProjectileEntity arrow && ((PersistentProjectileGroundAccessor) arrow).ssca$isEmbedded());
+        return airborne(shot) && (flightStep(shot).lengthSquared() > 1e-6
+                || shot instanceof AbstractFireballEntity fire && (fire.powerX != 0 || fire.powerY != 0 || fire.powerZ != 0));
+    }
+
+    static boolean airborne(ProjectileEntity shot) {
+        return !shot.isRemoved() && !(shot instanceof PersistentProjectileEntity arrow
+                && ((PersistentProjectileGroundAccessor) arrow).ssca$isEmbedded());
     }
 
     static Vec3d flightStep(ProjectileEntity shot) {

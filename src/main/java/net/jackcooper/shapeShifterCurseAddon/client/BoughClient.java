@@ -6,17 +6,19 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.HitResult;
+import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.resource.ResourceType;
 
 public final class BoughClient {
-    private static boolean primaryDown;
+    private static boolean stanceKeyDown;
     private static PlayerEntity lastAttacker;
     private static int nextTailAttack;
 
@@ -32,10 +34,11 @@ public final class BoughClient {
         FormRenderUtils.register_MAS(BoughForm.ID, BoughAnimation::new);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (lastAttacker != client.player) lastAttacker = null;
-            boolean down = client.player != null && BoughStance.isBough(client.player)
-                    && SscAddonKeybindings.getPrimaryKey().isPressed();
-            if (down && !primaryDown) ClientPlayNetworking.send(BoughStance.TOGGLE, PacketByteBufs.empty());
-            primaryDown = down;
+            boolean down = client.player != null && client.currentScreen == null && BoughStance.isBough(client.player)
+                    && ShapeShifterCurseFabricClient.useActiveSkill3PowerKeybind.isPressed()
+                    && !AbilityUseGuard.blocked(client.player);
+            if (down && !stanceKeyDown) ClientPlayNetworking.send(BoughStance.TOGGLE, PacketByteBufs.empty());
+            stanceKeyDown = down;
         });
         registerAnimation(BoughStance.ANIMATE, false);
         registerAnimation(BoughStance.ANIMATED_TRAIL, true);

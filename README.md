@@ -1,136 +1,201 @@
-# 幻形者诅咒附属模组
-> **📖 玩法指南 / Gameplay Guide**  
-> **THIS MOD IS FREE FOR ALL,DON'T TRUST ANYONE WHO CLAIMS TO SELL THIS MOD.**
-> 
-> **本模组免费提供给所有人使用，请不要相信任何声称出售此模组的人。**
+<h1 align="center">幻形者诅咒附属模组<br><sub>Shape Shifter Curse Addon</sub></h1>
+
+<p align="center">SSCA · Minecraft Java 1.20.1 · Fabric</p>
+
+<p align="center">
+  <a href="https://modrinth.com/mod/shape-shifter-curse-addon/versions"><img height="44" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/modrinth_vector.svg" alt="在 Modrinth 下载 / Download on Modrinth"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/shape-shifter-curse-addon"><img height="44" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/curseforge_vector.svg" alt="在 CurseForge 下载 / Download on CurseForge"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/MangZai-120/shape-shifter-curse-addon/releases">GitHub Releases</a> · <a href="https://github.com/MangZai-120/shape-shifter-curse-addon/actions">开发构建 / Dev builds</a> · <a href="https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/">Wiki</a> · <a href="https://www.mcmod.cn/class/24327.html">MC百科</a> · <a href="https://github.com/users/MangZai-120/projects/2">开发计划 / Roadmap</a>
+</p>
+
+> **AI 使用说明 / AI disclosure**
 >
->Please enable particle display in the game settings, otherwise the display of skills in the game will have issues.
->
->请在游戏设置中开启粒子显示，否则游戏内技能的显示会有问题。
->
->For a more accurate and detailed guide, please refer to the [MC百科](https://www.mcmod.cn/class/24327.html). ps
->
->更准确详细的教程请在[MC百科](https://www.mcmod.cn/class/24327.html)内查看
->
->If you want to see my future update plans, please check out my [Roadmap](https://github.com/users/MangZai-120/projects/2).
->
->如果你想查看我的未来更新计划，请查看我的[Roadmap](https://github.com/users/MangZai-120/projects/2)。
+> 本模组包含 AI 生成的内容。<br>
+> This mod includes AI-generated content.
 
->The beta version of this mod may be developed based on the dev build of the original SSC mod, so please make sure you have installed the corresponding version of the original SSC mod before playing, otherwise you may encounter compatibility issues or be unable to play properly. Download from the Releases section on the right, and please confirm that the version you download matches the version of the original SSC mod you have installed.
->
->这个模组的beta版可能会使用SSC原版的测试版为基础进行开发，所以请在游玩前确保你已经安装了对应版本的SSC原版模组，否则可能会遇到兼容性问题或者无法正常游玩。下载地点在右侧Releases(发行作品)里，下载前请确认你下载的版本和你安装的SSC原版模组版本一致。
+**SSCA** 为《[幻形者诅咒（SSC）](https://modrinth.com/mod/shape-shifter-curse)》添加形态、进化分支、技能和原创故事。你可以用月织蛛的丝搭桥穿过峡谷，也可以在法术研究台前组合符文，为下一场战斗准备卷轴。
 
-这是一个基于 Fabric 的附属模组项目，用于为《幻形者诅咒》模组添加更多玩法。
+**SSCA** adds forms, evolution paths, abilities and original stories to *Shape Shifter Curse*. Cross a ravine on a Moon Weaver’s silk bridge, or combine runes at the Spell Research Table to prepare scrolls for your next fight.
 
-也有由wuhenqiubai开发的[SSCA Fabric 1.21.1](https://github.com/wuhenqiubai/shape-shifter-curse-addon/tree/ver/1.21.1)。
+**本模组免费。请勿向声称出售此模组的第三方付费。**<br>
+**This mod is free. Please do not pay third parties for access.**
 
+<p align="center"><img src="images/readme/parasitic-fruit-bat.webp" width="720" alt="林间的寄生果蝠 / Parasitic Fruit Bat in a sunlit woodland"></p>
 
-### Wiki：[幻形者诅咒扩展包 Wiki](https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/)
+## 安装与首次游玩 / Getting started
 
-### TODO已移除，请查看[Roadmap](https://github.com/users/MangZai-120/projects/2)
+1. **选择版本 / Choose a release**<br>
+    在[版本列表](https://modrinth.com/mod/shape-shifter-curse-addon/versions)中选择对应的 Minecraft 版本和加载器，查看所需的 SSC 版本及其他依赖。1.20.1 Fabric 测试版有时需要配套的 SSC 开发版。多人游戏请在客户端和服务器安装匹配的版本。
 
-###你可以在[Actions](https://github.com/MangZai-120/shape-shifter-curse-addon/actions)内下载ssc和ssca开发版
+    Check the Minecraft version, loader and SSC requirements for your release. Some Fabric 1.20.1 betas require a matching SSC development build. In multiplayer, use matching versions on the client and server.
 
-## 添加模组
+2. **安装模组 / Install the mods**<br>
+    将 SSC、SSCA 和依赖模组的 JAR 放入实例的 `mods` 文件夹。GitHub Releases 提供发行包，Actions 提供 SSC 与 SSCA 的开发构建。下载时请选择可运行的 JAR，源码压缩包无法作为模组加载。
 
-- 将下载后的.jar文件放入游戏的 `mods` 文件夹，并确保你下载的是.jar格式的模组文件，而不是源代码。下载请到Releases(发行作品)或Actions(操作)里去找。
-- 在 Minecraft 1.20.1 的 Forge 实例里运行时，请安装 Sinytra Connector、对应的 SSC 信雅版本和 [Forgified Fabric API（1.20.1 Forge）](https://modrinth.com/mod/forgified-fabric-api/versions?g=1.20.1)。Connector Extras 是单独的兼容扩展。启动日志若同时提示缺少 `fabric-api-base`、`fabric-resource-loader-v0` 和 `fabric-rendering-v1`，请先检查该实例的 `mods` 中是否装好 Forgified Fabric API。
+    Place the SSC, SSCA and dependency JARs in your instance’s `mods` folder. GitHub Releases hosts packaged releases, and Actions provides development builds of both mods. Choose the playable JAR when downloading from GitHub.
 
-## 注意事项
+3. **开始游玩 / In game**<br>
+    先翻阅 SSC 的形态指南书，在游戏设置中开启粒子显示，以便看清技能与法术效果。技能和形态说明以中文为准。[中文 Wiki 与视频教程](https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/) · [MC百科](https://www.mcmod.cn/class/24327.html)
 
-- 本项目是一个独立的 Fabric 模组，构建后生成的 jar 文件应放入游戏 `mods` 文件夹，与《幻形者诅咒》主模组一起运行。
-- 本模组的文本内容（如技能描述、形态介绍等）默认使用中文，英文文本可能不完整或不准确，请以中文文本为准。
+    Start with SSC’s *Book of Shape Shifter*. Enable particles so you can see skill and spell effects. The Wiki and MC百科 have detailed Chinese guides. Where translations differ, refer to the Chinese skill and form descriptions.
 
-## 致谢名单
+<details>
+<summary>Minecraft 1.20.1 Forge 兼容安装 / Forge compatibility</summary>
 
--  Onixary 如果不是他，那这个模组将会永不存在，感谢他提供的源代码以及帮助。 
--  wuhenqiubai 感谢他为我的模组进行bug修复、代码优化以及帮助。
--  xu233333 感谢他为我的模组进行bug修复以及帮助。
--  尼古莉娜 感谢他为SSCA绘制魔法材质。
--  屰月 制作了 SSCA 的 Boss 模型和动画。
--  天玥星 绘制了 SSCA 大部分法术图标。
--  以及所有为这个模组提供过帮助的人们，包括但不限于游玩、推荐、提供bug反馈、测试、建议等的玩家们，感谢你游玩我的模组。
+Forge 实例需要 Sinytra Connector、对应的 SSC 信雅兼容版，以及 [Forgified Fabric API 的 1.20.1 Forge 版本](https://modrinth.com/mod/forgified-fabric-api/versions?g=1.20.1)。Connector Extras 是单独的兼容扩展。如果启动日志同时提示缺少 `fabric-api-base`、`fabric-resource-loader-v0` 和 `fabric-rendering-v1`，请先检查实例的 `mods` 目录里是否装好了 Forgified Fabric API。
+
+Install Sinytra Connector, the corresponding Connector-compatible SSC build and Forgified Fabric API for Forge 1.20.1. Connector Extras is a separate compatibility extension. If the log lists all three Fabric modules above as missing, check your instance’s `mods` folder for Forgified Fabric API.
+
+</details>
+
+**Minecraft 1.21.1** 由 wuhenqiubai 维护，请参阅 [1.21.1 移植分支](https://github.com/wuhenqiubai/shape-shifter-curse-addon/tree/ver/1.21.1)的下载与安装说明。<br>
+For Minecraft 1.21.1, use wuhenqiubai’s port and follow the instructions in that branch.
+
+## 形态与进化 / Forms and evolution
+
+寒霜之灵能用冰霜控制敌人，寄生果蝠可以支援队友，月织蛛则能搭路、结网捕敌。积累进化经验后，可以在天赋树中投入点数。月髓十字环和进化石各有对应的进化路线，使用前请查看当前形态的指引。
+
+Freeze enemies as a Frost Spirit, support your allies as a Parasitic Fruit Bat, or trap prey in a Moon Weaver’s webs. Spend evolution points in your form’s talent tree as you progress. The Moon Essence Cross and the Evolution Stone serve different paths, and your form’s guide explains which to use.
+
+<p align="center"><img src="images/readme/axolotl-evolution.webp" width="580" alt="进化美西螈的天赋树 / The evolved axolotl’s branching talent tree"></p>
+
+[寒霜之灵 / Frost Spirit](https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/tutorials/frost-spirit/index.html) · [寄生果蝠 / Parasitic Fruit Bat](https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/tutorials/parasitic-fruit/index.html) · [月织蛛 / Moon Weaver](https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/tutorials/moon-weaver/index.html)
+
+## 法术与符文 / Spells and runes
+
+在法术研究台上组合符文，研究和升级卷轴，再到法术整备台修复或回收卷轴。形态也会影响施法。月织蛛的投射物法术落地时可以留下蛛网，直接命中时则有机会裹住目标。
+
+Combine runes at the Spell Research Table to research or upgrade scrolls. The Spell Preparation Table lets you repair or salvage them. Your form can change what happens on impact. A Moon Weaver’s projectile spell can leave webbing on the ground or cocoon an enemy on a direct hit.
+
+<p align="center"><img src="images/readme/spell-research.webp" width="560" alt="法术研究台上的卷轴解析 / Scroll analysis at the Spell Research Table"></p>
+
+[法术研究台视频教程 / Spell Research Table video tutorial](https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/tutorials/spell-research/index.html)
+
+## 常见问题 / FAQ
+
+<details>
+<summary>这个模组和Xu233的模组能不能共用？<br>Can I use SSCA alongside the SSC Xu Addon?</summary>
+
+可以共用，因为Xu233的模组写的很标准，完全可以和这个模组共用。
+
+Yes. Xu233’s addon follows the conventions of the base mod, and the two addons can be used together.
+
+</details>
+
+<details>
+<summary>这个模组的各个形态感觉没有比原版的形态强啊，而且玩法也差不多啊，感觉没什么意义了。<br>Why do some forms feel familiar, with power levels close to SSC’s?</summary>
+
+这个附属的目标是在不破坏原模组的游玩体验下去添加一些属于我自己的想法，所以我不希望扩展形态的玩法比原ssc的形态差很多，我希望玩家们能更容易的去上手游玩，就和玩先前的形态一样。
+
+I wanted to add my own ideas while keeping what I enjoy about SSC. If you already know how to play a form, that experience should help you get to grips with its new abilities.
+
+</details>
+
+<details>
+<summary>这个模组的故事感觉有点鸡汤啊，感觉不太适合放在游戏里啊。<br>Why include personal, sometimes sentimental stories?</summary>
+
+这个模组的故事内容是我个人的创作，虽然可能有些鸡汤，但我觉得它们能为这个模组增添一些独特的氛围和情感色彩，虽然可能不适合每个人的口味，但我希望它能为喜欢这种风格的玩家提供一些有趣的故事体验，并且让喜欢剧情的玩家能更好的沉浸在这个模组的世界观里。
+
+I wrote the stories to give this world its own mood. I know the tone won’t be for everyone, and I hope players who enjoy the lore find something in it that stays with them.
+
+</details>
+
+<details>
+<summary>这个模组还会继续更新么？<br>Will the mod keep receiving updates?</summary>
+
+会的兄弟，会的。只是在我上学期间这个模组的更新频率会变得比寒暑假慢一些。
+
+Yes! I work on it around school, so updates usually come more slowly during the term than during the holidays.
+
+</details>
+
+<details>
+<summary>这个模组会不会收费啊？<br>Will any gameplay content cost money?</summary>
+
+不会的兄弟，这个模组是完全免费的，我也不希望它被任何人商业使用或垄断。但或许我会开个赞助，让愿意用资金支持我的玩家有个途径来支持我，但这完全是自愿的，模组本体和所有内容都将永远免费提供给所有人。
+
+No. The mod and all its gameplay content will always be free. I don’t want anyone to sell it or control access to it. Players who want to support development can donate voluntarily.
+
+</details>
+
+<details>
+<summary>这个模组会不会有和原版不一样的特殊形态啊？<br>Will there be special forms unique to SSCA?</summary>
+
+会的兄弟，但这个短期内可能做不出来，因为我的精力现在全用到了ssca和另一个饰品桥模组上了，但这个模组未来大概率会出几个专属于ssca的彩蛋形态，里面可能会有其它游戏的内容，也可能会有一些原创的内容，敬请期待吧。
+
+I’d like to add some Easter egg forms, with room for original ideas and references to other games. My time is currently split between SSCA and another accessory compatibility mod, so these may take a while.
+
+</details>
+
+<details>
+<summary>这个模组和Xu233的模组有什么区别啊？<br>How does SSCA differ from the SSC Xu Addon?</summary>
+
+这个模组和Xu233的模组是两个独立的模组，虽然这两个模组都是ssc的扩展，但是玩法和注重点完全不一样。这个模组的重点是添加一些新的形态和技能，提供更多样化的游玩体验，同时也加入了一些原创的故事内容；而Xu233的模组则更注重于优化原版的形态和技能，提升游戏的平衡性和可玩性，同时也加入了一些新的机制和功能。
+
+They are independent addons for SSC. This project focuses on new forms, skills and original stories. Xu233’s addon focuses more on refining existing forms, skills and balance while adding some mechanics of its own.
+
+</details>
+
+<details>
+<summary>我可以把它用在我的服务器内么？<br>May I use SSCA on my server?</summary>
+
+可以的兄弟，我很欢迎，你只要不要靠它来盈利就行。
+
+Yes, you’re welcome to use it on your server as long as you don’t use the mod for profit.
+
+</details>
+
+## 开发与致谢 / Development and credits
+
+更新计划见 [Roadmap](https://github.com/users/MangZai-120/projects/2)。反馈问题时，请附上 Minecraft、加载器、SSC 和 SSCA 版本、复现步骤及相关日志。<br>
+The roadmap lists planned updates. When reporting a bug, include your Minecraft, loader, SSC and SSCA versions, the steps to reproduce it and any relevant log. [提交问题 / Report an issue](https://github.com/MangZai-120/shape-shifter-curse-addon/issues)
+
+| 贡献者 / Contributor | 贡献 / Contribution |
+| --- | --- |
+| Onixary | 创作了《幻形者诅咒》，并提供源代码和开发帮助。没有他的工作，就没有这个附属。<br>Created Shape Shifter Curse and shared the source code and development help that made this addon possible. |
+| wuhenqiubai | 修复问题、优化代码，并开发了 1.21.1 移植版。<br>Fixed bugs, improved the code and developed the 1.21.1 port. |
+| xu233333 | 协助修复问题和完善模组。<br>Helped fix bugs and improve the mod. |
+| 尼古莉娜 | 绘制魔法材质。<br>Drew the magic textures. |
+| 屰月 | 制作 Boss 模型和动画。<br>Created the boss models and animations. |
+| 天玥星 | 绘制大部分法术图标。<br>Drew most of the spell icons. |
+
+感谢每一位游玩、推荐、参与测试、反馈问题和提出建议的玩家。玩法截图均来自游戏，林间的形态截图使用了 Complementary Reimagined 与 Euphoria Patches。<br>
+Thank you to everyone who plays, recommends the mod, tests builds, reports bugs or suggests improvements. The gameplay images were captured in game. The woodland portrait uses Complementary Reimagined with Euphoria Patches.
 
 ## 许可协议 / License
 
-- **代码部分**：采用 [AGPL-3.0-or-later License](LICENSE) 进行许可。
-- **故事内容**（包括 `story/` 目录、游戏内书籍、Codex 叙事文本）：采用 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) 进行许可。（可以翻译，但需保持原意）
-  - 可自由转发，不得商用，不得修改内容。文本须按原样提供，但允许更改字体和字号。
-- **基于 SSC 制作的模型资产**：所有基于幻形者诅咒（SSC）制作的模型资产采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 进行许可。
-  - 可自由使用与修改，须署名，不得商用。
-- **SSCA 自制资产**：SSCA 自制（原创）的模型与美术资产（含贴图、图标、动画等，如月灵模型）采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 进行许可。
-  - 可自由使用与修改，须署名，不得商用；再创作后的作品须以相同协议（CC BY-NC-SA）共享。
+- **源代码 / Source code** — [AGPL-3.0-or-later](LICENSE)
+- **故事内容 / Stories** — [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)<br>
+  涵盖 `story/`、游戏内书籍和 Codex 叙事文本。可署名转载，禁止商用。请保留原文。允许保持原意的翻译，以及字体和字号调整。<br>
+  Covers `story/`, in-game books and Codex narrative text. You may share the original text with attribution for non-commercial purposes. Translations that preserve the original meaning and changes to font or font size are permitted.
+- **基于 SSC 的模型 / SSC-based model assets** — [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)<br>
+  可使用和再创作，须署名并附来源链接，限非商业用途。<br>
+  You may use and adapt these models for non-commercial purposes with credit and a source link.
+- **SSCA 自制模型与美术资产 / Original SSCA models and art** — [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)<br>
+  包括贴图、图标、动画等，如月灵模型。可署名使用和再创作，限非商业用途。衍生作品须以相同协议分享。<br>
+  Includes textures, icons and animations, such as the Lunar Spirit model. You may use and adapt them for non-commercial purposes with attribution. Share adaptations under the same license.
 
-  本模组基于 SSC 制作的模型资产示例（均适用于上述 CC BY-NC 4.0 协议）：
+<details>
+<summary>基于 SSC 的模型示例 / SSC-based model examples · CC BY-NC 4.0</summary>
 
-  ![模型资产示例 1](images/model_asset_showcase_1.png)
+![模型示例 1 / Model example 1](images/model_asset_showcase_1.png)
 
-  ![模型资产示例 2](images/model_asset_showcase_3.png)
+![模型示例 2 / Model example 2](images/model_asset_showcase_3.png)
 
-  ![模型资产示例 3](images/model_asset_showcase_2.png)
+![模型示例 3 / Model example 3](images/model_asset_showcase_2.png)
 
-- **Code**: Licensed under [AGPL-3.0-or-later License](LICENSE).
-- **Story Content** (including `story/` directory, in-game books, and Codex narrative text): Licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
-  - Free to share, no commercial use, no modifications. Text must be provided as-is, but font and font size changes are permitted.
-- **SSC-Based Model Assets**: All model assets created based on Shape Shifter's Curse (SSC) are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
-  - Free to use and adapt with attribution, no commercial use.
-- **SSCA Original Assets**: SSCA's original (self-made) models and art assets (including textures, icons, animations, etc., e.g. the Lunar Spirit model) are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  - Free to use and adapt with attribution, no commercial use; adaptations must be shared under the same license (CC BY-NC-SA).
+</details>
 
-  Examples of model assets created based on SSC (all covered by the CC BY-NC 4.0 license above):
+## 赞助 / Support
 
-  ![Model asset showcase 1](images/model_asset_showcase_1.png)
+开发占用了我不少业余时间。如果你愿意支持我继续更新，可以通过 [Patreon](https://www.patreon.com/cw/JackCooper120) 或 [爱发电](https://ifdian.net/a/jackcooper120) 赞助。赞助完全自愿，所有玩家获得的游戏内容都一样。谢谢你们！
 
-  ![Model asset showcase 2](images/model_asset_showcase_3.png)
+I develop SSCA in my spare time. If you’d like to support that work, you can find me on Patreon and Afdian. Donations are voluntary. Everyone gets the same gameplay content. Thank you!
 
-  ![Model asset showcase 3](images/model_asset_showcase_2.png)
+**赞助名单 / Sponsors**（2026-11-15，排名不分先后 / as of 2026-11-15, in no particular order）
 
-## 赞助说明 / Support
-
-- 本模组的开发耗费了作者大量的时间与心血。如果您愿意支持我继续把它做下去，欢迎通过 [Patreon](https://www.patreon.com/cw/JackCooper120) 或 [爱发电](https://ifdian.net/a/jackcooper120) 赞助我，在此提前感谢每一位支持者！
-- 赞助完全自愿。赞助者与非赞助者获得的游戏内容**完全一致**——赞助不会带来任何额外功能或特权，也不会对游戏的平衡性和内容产生任何影响。
-
-- The development of this mod has taken a great deal of my time and effort. If you'd like to support me in keeping it going, feel free to sponsor me via [Patreon](https://www.patreon.com/cw/JackCooper120) or [Afdian (爱发电)](https://ifdian.net/a/jackcooper120). Thank you in advance to everyone who supports me!
-- Sponsorship is entirely voluntary. Sponsors and non-sponsors receive **exactly the same** in-game content — sponsoring does not grant any additional features or privileges, nor does it have any effect on game balance or content.
-
-### 赞助名单 / Sponsors
-
-感谢以下赞助者对 SSCA 开发的支持！名单不分先后，核对日期：2026-11-15。
-
-Thank you to the following sponsors for supporting SSCA's development! Names are listed in no particular order. Last checked: 2026-11-15.
-
-#### 爱发电 / Afdian
-
-- 爱发电用户_f0ed4
-- 爱发电用户_Ug4s
-- 无痕秋白
-- 吽运挡头
-
-#### Patreon
-
-暂无赞助者。/ No sponsors yet.
-
-## Q/A
-- Q:这个模组和Xu233的模组能不能共用？
-- A:可以共用，因为Xu233的模组写的很标准，完全可以和这个模组共用。
-
-- Q:这个模组的各个形态感觉没有比原版的形态强啊，而且玩法也差不多啊，感觉没什么意义了。
-- A:这个附属的目标是在不破坏原模组的游玩体验下去添加一些属于我自己的想法，所以我不希望扩展形态的玩法比原ssc的形态差很多，我希望玩家们能更容易的去上手游玩，就和玩先前的形态一样。
-
-- Q:这个模组的故事感觉有点鸡汤啊，感觉不太适合放在游戏里啊。
-- A:这个模组的故事内容是我个人的创作，虽然可能有些鸡汤，但我觉得它们能为这个模组增添一些独特的氛围和情感色彩，虽然可能不适合每个人的口味，但我希望它能为喜欢这种风格的玩家提供一些有趣的故事体验，并且让喜欢剧情的玩家能更好的沉浸在这个模组的世界观里。
-
-- Q:这个模组还会继续更新么？
-- A:会的兄弟，会的。只是在我上学期间这个模组的更新频率会变得比寒暑假慢一些。
-
-- Q:这个模组会不会收费啊？
-- A:不会的兄弟，这个模组是完全免费的，我也不希望它被任何人商业使用或垄断。但或许我会开个赞助，让愿意用资金支持我的玩家有个途径来支持我，但这完全是自愿的，模组本体和所有内容都将永远免费提供给所有人。
-
-- Q:这个模组会不会有和原版不一样的特殊形态啊？
-- A:会的兄弟，但这个短期内可能做不出来，因为我的精力现在全用到了ssca和另一个饰品桥模组上了，但这个模组未来大概率会出几个专属于ssca的彩蛋形态，里面可能会有其它游戏的内容，也可能会有一些原创的内容，敬请期待吧。
-
-- Q:这个模组和Xu233的模组有什么区别啊？
-- A:这个模组和Xu233的模组是两个独立的模组，虽然这两个模组都是ssc的扩展，但是玩法和注重点完全不一样。这个模组的重点是添加一些新的形态和技能，提供更多样化的游玩体验，同时也加入了一些原创的故事内容；而Xu233的模组则更注重于优化原版的形态和技能，提升游戏的平衡性和可玩性，同时也加入了一些新的机制和功能。
-
-- Q:我可以把它用在我的服务器内么？
-- A:可以的兄弟，我很欢迎，你只要不要靠它来盈利就行。
+- **爱发电 / Afdian**　爱发电用户_f0ed4、爱发电用户_Ug4s、无痕秋白、吽运挡头
+- **Patreon**　截至该日暂无赞助者。 / No sponsors as of that date.

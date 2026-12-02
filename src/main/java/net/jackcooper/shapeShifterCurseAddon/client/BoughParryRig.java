@@ -87,13 +87,16 @@ final class BoughParryRig {
         }
         frame.transformPosition(blade, points[6]);
         stroke.modelContact(target);
+        float follow = stroke.followRibbon(target);
+        axis.set(stroke.referenceTip).lerp(points[6], follow);
         socket.invertAffine(inverse).transformPosition(target);
-        float distance = target.length(), authored = stroke.referenceTip.length();
+        float distance = target.length(), authored = axis.length();
         if (distance < .001f || authored < .001f) return;
-        aim.rotationTo(axis.set(stroke.referenceTip).div(authored), target.div(distance));
+        aim.rotationTo(axis.div(authored), target.div(distance));
         float reach = distance / authored;
         float weight = smooth(ticks / BoughParryStroke.CUT_START)
                 * smooth((BoughParryStroke.END_TICK - ticks) / (BoughParryStroke.END_TICK - BoughParryStroke.CUT_END));
+        weight = Math.max(weight, follow);
         // Lift or lower the whole authored rod and blade together. The first link retains its
         // authored rotation, later links take progressively more of the aiming correction.
         for (int i = 2; i <= 6; i++) {

@@ -181,6 +181,7 @@ java {
 }
 
 tasks.named('remapJar') {
+    archiveFileName.set("v${project.version}.jar")
     // A fixed release filename must not retain deleted resources from an earlier remap.
     doFirst {
         def output = archiveFile.get().asFile

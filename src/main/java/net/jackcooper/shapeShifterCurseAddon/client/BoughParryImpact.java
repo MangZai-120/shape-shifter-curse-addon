@@ -18,6 +18,7 @@ final class BoughParryImpact {
     private ProjectileEntity shot;
     private Vec3d lastDrawn, contact, finalCenter;
     private float received, duration, contactPhase, startingPhase, finished = Float.NaN;
+    private double hitTime, ribbonStart;
 
     BoughParryImpact(ClientWorld world, int projectileId) {
         this.projectileId = projectileId;
@@ -28,13 +29,16 @@ final class BoughParryImpact {
         if (shot == null && world.getEntityById(projectileId) instanceof ProjectileEntity projectile) shot = projectile;
     }
 
-    void confirm(ClientWorld world, Vec3d point, Vec3d velocity, float phase, float now, float rawPhase) {
+    void confirm(ClientWorld world, Vec3d point, Vec3d velocity, float phase, float now, float rawPhase,
+                 double serverHit, double visibleTime) {
         findShot(world);
         contact = point;
         finalCenter = shot instanceof FoxFireballEntity ? point.subtract(FoxFireballEntity.leadingEdge(velocity)) : point;
         contactPhase = phase;
         startingPhase = MathHelper.clamp(rawPhase, phase - 1, phase);
         received = now;
+        hitTime = serverHit;
+        ribbonStart = MathHelper.clamp(visibleTime, serverHit - 1, serverHit);
         if (shot == null) {
             finish(world, now);
             return;
@@ -47,6 +51,12 @@ final class BoughParryImpact {
         if (contact == null) return rawPhase;
         if (!Float.isNaN(finished)) return contactPhase + (now - finished) * BoughParryStroke.PLAYBACK_RATE;
         return MathHelper.lerp(progress(now), startingPhase, contactPhase);
+    }
+
+    double ribbonTime(float now, double rawTime) {
+        if (contact == null) return rawTime;
+        if (!Float.isNaN(finished)) return hitTime + (now - finished);
+        return MathHelper.lerp(progress(now), ribbonStart, hitTime);
     }
 
     private float progress(float now) {
