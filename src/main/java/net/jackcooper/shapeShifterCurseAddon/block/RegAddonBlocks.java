@@ -38,6 +38,9 @@ public final class RegAddonBlocks {
 	private RegAddonBlocks() {}
 
 	private static final String NAMESPACE = "ssc_addon";
+    public static final FamiliarNestBlock FAMILIAR_NEST = new FamiliarNestBlock(AbstractBlock.Settings.create()
+            .mapColor(MapColor.OAK_TAN).sounds(BlockSoundGroup.WOOD).strength(0.8F).nonOpaque()
+            .pistonBehavior(PistonBehavior.BLOCK));
 
 	// 蛛网膜：多面薄层蛛网，减速陷阱，可燃蔓延、遇水冲毁
 	public static final Block WEB_MEMBRANE = new WebMembraneBlock(
@@ -123,6 +126,7 @@ public final class RegAddonBlocks {
 					.nonOpaque());
 
 	public static void init() {
+        register("familiar_nest", FAMILIAR_NEST);
 		PocketSpaceBlocks.init();
 		register("web_membrane", WEB_MEMBRANE);
 		// 燃烧快、蔓延强（蛛丝易燃；数值对齐草 / 树叶级别）
@@ -152,6 +156,7 @@ public final class RegAddonBlocks {
 		ItemGroupEvents.modifyEntriesEvent(
 				RegistryKey.of(RegistryKeys.ITEM_GROUP, new Identifier("ssc_addon", "group")))
 				.register(entries -> {
+					entries.add(FAMILIAR_NEST);
 					entries.add(ENERGY_EXTRACTOR);
 					entries.add(ENERGY_STORAGE_TANK);
 					entries.add(ENERGY_BOTTLER);				entries.add(ENERGY_CONVERTER);					entries.add(POTION_STORAGE_BOX);

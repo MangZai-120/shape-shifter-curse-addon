@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ssc_addon:item/familiar_soul_bottle",
+    "layer1": "minecraft:item/glass_bottle"
+  }
+}

@@ -1,0 +1,445 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ssc_addon:block/familiar_nest_wicker",
+    "weave": "ssc_addon:block/familiar_nest_wicker",
+    "pad": "ssc_addon:block/familiar_nest_cushion"
+  },
+  "elements": [
+    {
+      "name": "Base",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        1,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "west": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "east": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        }
+      }
+    },
+    {
+      "name": "Cushion",
+      "from": [
+        2,
+        1,
+        2
+      ],
+      "to": [
+        14,
+        3,
+        14
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#pad"
+        },
+        "north": {
+          "uv": [
+            2,
+            13,
+            14,
+            15
+          ],
+          "texture": "#pad"
+        },
+        "south": {
+          "uv": [
+            2,
+            13,
+            14,
+            15
+          ],
+          "texture": "#pad"
+        },
+        "west": {
+          "uv": [
+            2,
+            13,
+            14,
+            15
+          ],
+          "texture": "#pad"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            14,
+            15
+          ],
+          "texture": "#pad"
+        }
+      }
+    },
+    {
+      "name": "Left rim",
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        2,
+        5,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            2,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            14,
+            11,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            0,
+            11,
+            2,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        }
+      }
+    },
+    {
+      "name": "Right rim",
+      "from": [
+        14,
+        1,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            14,
+            0,
+            16,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            0,
+            11,
+            2,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            14,
+            11,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        }
+      }
+    },
+    {
+      "name": "Back rim",
+      "from": [
+        2,
+        1,
+        14
+      ],
+      "to": [
+        14,
+        6,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            2,
+            10,
+            14,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            2,
+            10,
+            14,
+            15
+          ],
+          "texture": "#weave"
+        }
+      }
+    },
+    {
+      "name": "Front rim L",
+      "from": [
+        2,
+        1,
+        0
+      ],
+      "to": [
+        5,
+        4,
+        2
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            0,
+            5,
+            2
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            11,
+            12,
+            14,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            2,
+            12,
+            5,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "east": {
+          "uv": [
+            14,
+            12,
+            16,
+            15
+          ],
+          "texture": "#weave"
+        }
+      }
+    },
+    {
+      "name": "Front rim R",
+      "from": [
+        11,
+        1,
+        0
+      ],
+      "to": [
+        14,
+        4,
+        2
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            0,
+            14,
+            2
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            2,
+            12,
+            5,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            11,
+            12,
+            14,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            2,
+            15
+          ],
+          "texture": "#weave"
+        }
+      }
+    },
+    {
+      "name": "Entrance",
+      "from": [
+        5,
+        1,
+        0
+      ],
+      "to": [
+        11,
+        2,
+        2
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            0,
+            11,
+            2
+          ],
+          "texture": "#weave"
+        },
+        "north": {
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ],
+          "texture": "#weave"
+        },
+        "south": {
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ],
+          "texture": "#weave"
+        }
+      }
+    }
+  ]
+}

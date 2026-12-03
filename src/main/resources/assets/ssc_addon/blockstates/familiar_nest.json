@@ -1,0 +1,47 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ssc_addon:block/familiar_nest"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ssc_addon:block/familiar_nest",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ssc_addon:block/familiar_nest",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ssc_addon:block/familiar_nest",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "incubating": "true"
+      },
+      "apply": {
+        "model": "ssc_addon:block/familiar_nest_meatball"
+      }
+    }
+  ]
+}

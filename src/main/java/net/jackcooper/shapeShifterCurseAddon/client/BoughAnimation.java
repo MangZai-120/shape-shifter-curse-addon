@@ -249,10 +249,10 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             return inventoryLook;
         }
         String[] names;
-        String baseClip;
+        final BoughGait gait = new BoughGait();
         int crouchSince = -1;
         float[] pose, previous;
-        float started, attackStarted;
+        float attackStarted;
         BoughParryVisual parry;
         int actionSequence, blockSequence;
         int revision;
@@ -286,8 +286,12 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float start, duration, blend;
         boolean changed, playingAction, previousAction;
 
-        void update(BoughClips.Clip gait, BoughClips.Clip action, boolean useAction, int sequence, float now, float gaitBlend) {
-            changed = select(useAction ? action : gait, useAction ? sequence : 0, now,
+        void update(BoughGait gait, BoughClips.Clip action, boolean useAction, int sequence, float now, float gaitBlend) {
+            var clip = CLIPS.get(gait.name);
+            // Braking keeps sampling the same step, including any unfinished blend into it.
+            if (!playingAction && !useAction && target != null && target == gait.stoppedStride()) target = clip;
+            changed = select(useAction ? action : clip, useAction ? sequence : 0,
+                    useAction || playingAction ? now : gait.changedAt,
                     useAction ? ACTION_BLEND_TICKS : gaitBlend);
             if (changed) previousAction = playingAction;
             playingAction = useAction;
@@ -377,7 +381,11 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     private static String groundGait(PlayerEntity p, boolean feral, float distance) {
         boolean still = distance < 0.035f;
-        if (still && p.isSneaking() && p.isOnGround()) return feral ? "sneak_2_idle" : "sneak_idle";
+        if (p.isSneaking() && p.isOnGround()) {
+            double dx = p.getX() - p.prevX, dz = p.getZ() - p.prevZ;
+            if (dx * dx + dz * dz < 1.0e-8) return feral ? "sneak_2_idle" : "sneak_idle";
+            return feral ? "sneak_2" : "sneak";
+        }
         if (feral && still) return "idle_ctrl";
         if (p.isSneaking()) return feral ? "sneak_2" : "sneak";
         if (still) return "idle";
@@ -385,23 +393,27 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return p.isSprinting() ? "run" : "walk";
     }
 
-    static void tickCrouch(ClientWorld world) {
-        // Count simulation ticks even when the player is outside the camera's view.
+    static void tickMotion(ClientWorld world) {
         for (PlayerEntity p : world.getPlayers()) {
-            if (p.isSneaking() && p.isOnGround() && p.isAlive() && !p.isSpectator()
-                    && p.squaredDistanceTo(p.prevX, p.prevY, p.prevZ) < 1.0e-8
-                    && !p.isTouchingWater() && !p.isInLava() && specialLocomotion(p) == null && BoughStance.isFeral(p)) {
-                Motion motion = PLAYERS.computeIfAbsent(p, key -> new Motion());
-                if (motion.crouchSince < 0) motion.crouchSince = p.age;
-            } else {
-                Motion motion = PLAYERS.get(p);
-                if (motion != null) motion.crouchSince = -1;
+            if (!BoughStance.isBough(p)) {
+                PLAYERS.remove(p);
+                continue;
             }
+            updateLocomotion(p, PLAYERS.computeIfAbsent(p, key -> new Motion()));
         }
     }
 
-    private static String locomotion(PlayerEntity p, boolean feral, float distance, Motion motion, float now) {
+    private static void updateLocomotion(PlayerEntity p, Motion motion) {
+        boolean feral = BoughStance.isFeral(p);
+        float now = p.age;
+        float distance = p.limbAnimator.getSpeed();
         String base = specialLocomotion(p);
+        if (feral && base == null && p.isSneaking() && p.isOnGround() && p.isAlive() && !p.isSpectator()
+                && !p.isTouchingWater() && !p.isInLava() && p.squaredDistanceTo(p.prevX, p.prevY, p.prevZ) < 1.0e-8) {
+            if (motion.crouchSince < 0) motion.crouchSince = p.age;
+        } else {
+            motion.crouchSince = -1;
+        }
         float clipAge = -1f;
         if (base != null || p.isTouchingWater() || p.isInLava()) {
             motion.jump.leave();
@@ -421,11 +433,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             }
         }
         if (CLIPS.get(base) == null) base = feral ? "idle_ctrl" : "idle";
-        if (clipAge >= 0 || !base.equals(motion.baseClip)) {
-            motion.baseClip = base;
-            motion.started = motion.jump.clock(now) - Math.max(0f, clipAge);
-        }
-        return base;
+        motion.gait.select(base, now, motion.jump.clock(now), clipAge);
     }
 
     @Override
@@ -506,12 +514,12 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             motion.pose = new float[names.length * BoughClips.STRIDE];
             motion.previous = motion.pose.clone();
             if (motion.parry != null) motion.parry.previousTail = null;
-            motion.baseClip = null;
             for (Transition layer : motion.layers) layer.target = null;
         }
         float now = p.age + delta;
         boolean feral = BoughStance.isFeral(p);
-        String base = locomotion(p, feral, distance, motion, now);
+        if (motion.gait.name == null) updateLocomotion(p, motion);
+        String base = motion.gait.name;
         boolean vanillaWeapon = usesVanillaWeaponArms(p, renderer.getModel());
         boolean firstPersonTail = motion.attack != null && motion.attack.isTailStrike()
                 && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(p);
@@ -545,7 +553,6 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         boolean blocking = action != null && action.isBlock();
         float attackTime = Math.max(0, (blocking ? motion.parry.phase(now) : now - motion.attackStarted) / 20);
         BoughClips.Clip strike = action == null ? null : CLIPS.get(action.clip);
-        BoughClips.Clip gait = CLIPS.get(base);
         // The authored thrust stretches the trunk across the eyes. Keep the local body in its
         // locomotion pose throughout the stroke, just as it is during a moving attack.
         boolean fullBody = strike != null && !motion.jump.airborne() && (base.equals("idle_ctrl") || base.equals("idle"))
@@ -553,7 +560,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         int actionLayer = action == null ? -1 : action.isHand() ? ARMS : TAIL;
         float gaitBlend = base.equals("jump_fall") ? 8f : LOCOMOTION_BLEND_TICKS;
         for (int layer = BODY; layer <= TAIL; layer++) {
-            motion.layers[layer].update(gait, strike, fullBody || layer == actionLayer,
+            motion.layers[layer].update(motion.gait, strike, fullBody || layer == actionLayer,
                     blocking ? motion.blockSequence : motion.actionSequence, now, gaitBlend);
             if (blocking && layer == TAIL && motion.parry.previousTail != null) {
                 // Blend the previously displayed tail after solving the new sector.
@@ -565,17 +572,15 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         if (motion.trail != null) {
             if (action != motion.trail.action) motion.trail.stop(now);
             if (motion.trail.finished(now) || !feral || p.isSleeping() || p.isRemoved()) motion.trail = null;
-            else motion.trail.setPose(tailAim, gait, base.equals("idle_ctrl") && !motion.jump.airborne(),
-                    motion.started, playbackRate(base), motion.jump);
+            else motion.trail.setPose(tailAim, motion.gait, base.equals("idle_ctrl") && !motion.jump.airborne(), motion.jump);
         }
         if (!fullBody) {
-            float gaitSeconds = Math.max(0, motion.jump.clock(now) - motion.started) / 20f;
-            gait.sample(gaitSeconds * playbackRate(base), basePose);
+            motion.gait.sample(motion.jump.clock(now), basePose, 0, basePose.length);
             motion.jump.overlay(jumpPose, basePose, now, false);
         }
         switch (base) {
             case "elytra_glide", "jump_up", "jump_fall", "idle", "idle_ctrl", "walk", "walk_ctrl",
-                    "run", "run_ctrl", "sneak", "sneak_idle", "sneak_2" -> {
+                    "run", "run_ctrl", "sneak", "sneak_idle", "sneak_2", "sneak_2_idle" -> {
                 motion.tailTurn.sample(p);
                 if (!motion.layers[TAIL].playingAction) tailAim.followTurn(motion.tailTurn, delta, basePose);
             }
@@ -660,18 +665,13 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         }
     }
 
-    static float playbackRate(String clip) {
-        return clip.equals("walk_ctrl") ? 1.20f : 1f;
-    }
-
     static void prepareUnrenderedTrail(PlayerEntity player, BoughStingerTrail trail, float delta) {
         Motion motion = PLAYERS.get(player);
         if (motion == null || motion.trail != trail) return;
         float now = player.age + delta;
         if (motion.visibleAction(now) != trail.action) trail.stop(now);
-        String base = locomotion(player, true, player.limbAnimator.getSpeed(delta), motion, now);
-        trail.setPose(null, CLIPS.get(base), base.equals("idle_ctrl") && !motion.jump.airborne(),
-                motion.started, playbackRate(base), motion.jump);
+        if (motion.gait.name == null) updateLocomotion(player, motion);
+        trail.setPose(null, motion.gait, motion.gait.name.equals("idle_ctrl") && !motion.jump.airborne(), motion.jump);
     }
 
     public static boolean usesVanillaWeaponArms(LivingEntity entity, EntityModel<?> model) {

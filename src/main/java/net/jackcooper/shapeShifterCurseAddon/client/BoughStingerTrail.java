@@ -40,9 +40,9 @@ final class BoughStingerTrail {
     private boolean firstPerson;
     private float headStamp = Float.NaN;
     private BoughTailAim rig;
-    private BoughClips.Clip gait;
+    private BoughGait gait;
     private BoughJumpMotion jump;
-    private float gaitStart, gaitRate, rootStamp = Float.NaN;
+    private float rootStamp = Float.NaN;
     private final Matrix4f root = new Matrix4f();
     private final Vector3f tip = new Vector3f(), base = new Vector3f();
 
@@ -70,11 +70,9 @@ final class BoughStingerTrail {
         samples = new Edge[(int)Math.ceil((until - from) / STEP) + 1];
     }
 
-    void setPose(BoughTailAim renderedRig, BoughClips.Clip gait, boolean fullBody, float gaitStart, float gaitRate, BoughJumpMotion jump) {
+    void setPose(BoughTailAim renderedRig, BoughGait gait, boolean fullBody, BoughJumpMotion jump) {
         if (renderedRig != null) rig = renderedRig;
         this.gait = fullBody ? null : gait;
-        this.gaitStart = gaitStart;
-        this.gaitRate = gaitRate;
         this.jump = jump;
     }
 
@@ -134,8 +132,7 @@ final class BoughStingerTrail {
         }
         float sampleTime = start + seconds * 20f;
         float gaitClock = jump == null ? sampleTime : jump.clock(sampleTime);
-        float gaitSeconds = Math.max(0, gaitClock - gaitStart) * gaitRate / 20f;
-        rig.sampleBlade(p, delta, seconds, action, pitch, strike, gait, gaitSeconds, jump, sampleTime, root, tip, base);
+        rig.sampleBlade(p, delta, seconds, action, pitch, strike, gait, gaitClock, jump, sampleTime, root, tip, base);
         return worldEdge(p, delta);
     }
 

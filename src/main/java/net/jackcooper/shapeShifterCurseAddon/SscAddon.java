@@ -117,6 +117,9 @@ import net.jackcooper.shapeShifterCurseAddon.event.SscaDamageVetoHandler;
 import net.jackcooper.shapeShifterCurseAddon.event.StorySleepTimeGuardHandler;
 import net.jackcooper.shapeShifterCurseAddon.event.VillagerTradeGuardHandler;
 import net.jackcooper.shapeShifterCurseAddon.event.WitchFamiliarSpawnHandler;
+import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarNetworking;
+import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSouls;
+import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarSoulEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.forms.SscAddonForms;
 import net.jackcooper.shapeShifterCurseAddon.item.AddonItemGroups;
@@ -339,6 +342,8 @@ public class SscAddon implements ModInitializer {
 	public static final DefaultParticleType INWARD_ICE_PARTICLE =
 			Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "inward_ice"),
 					FabricParticleTypes.simple(true));
+    public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "familiar_spirit_mote"), FabricParticleTypes.simple());
 	// red 狐火火球投射物
 	public static final EntityType<FoxFireballEntity> FOX_FIREBALL_ENTITY =
 			registerEntity("fox_fireball", SpawnGroup.MISC, FoxFireballEntity::new, 0.25f, 0.25f, 64, 2);
@@ -387,6 +392,9 @@ public class SscAddon implements ModInitializer {
 	public static final EntityType<AllayClearMarkerEntity> CLEAR_MARKER_ENTITY_TYPE =
 			registerEntity("clear_friend_marker", SpawnGroup.MISC, AllayClearMarkerEntity::new, 0.25f, 0.25f, 4, 10);
 	// 女巫使魔实体
+    public static final EntityType<FamiliarSoulEntity> FAMILIAR_SOUL_ENTITY =
+            registerEntity("familiar_spirit", SpawnGroup.MISC, FamiliarSoulEntity::new, 0.55f, 0.55f, 64, 1);
+
 	public static final EntityType<WitchFamiliarEntity> WITCH_FAMILIAR_ENTITY =
 			registerEntity("witch_familiar", SpawnGroup.MONSTER, WitchFamiliarEntity::new, 0.5f, 0.7f, 64, 3);
 	// 女巫使魔怪物蛋（主色橙黄 #F0A81E，次色青蓝 #31C8CC）
@@ -456,6 +464,9 @@ public class SscAddon implements ModInitializer {
 		registerCommands();
 		SscAddonServerEvents.registerTickHandlers();
 		WitchFamiliarSpawnHandler.register();
+		WitchFamiliarEntity.registerInteractions();
+		FamiliarNetworking.register();
+        FamiliarSouls.register();
 		AxolotlShifterSpawnHandler.register();
 		SscAddonPlayerEvents.register();
 		// 统一资源条框架（SSCA-ResourceKit）：regen/衰减/分段效果统一 tick 调度（jackcooper）

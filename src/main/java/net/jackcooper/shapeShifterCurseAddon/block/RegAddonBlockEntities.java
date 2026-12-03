@@ -40,7 +40,11 @@ public final class RegAddonBlockEntities {
 	public static BlockEntityType<SpellResearchTableBlockEntity> SPELL_RESEARCH_TABLE_BE;
 	public static ScreenHandlerType<SpellResearchTableScreenHandler> SPELL_RESEARCH_TABLE_SH;
 
+    public static BlockEntityType<FamiliarNestBlockEntity> FAMILIAR_NEST;
+
 	public static void register() {
+        FAMILIAR_NEST = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "familiar_nest"),
+                FabricBlockEntityTypeBuilder.create(FamiliarNestBlockEntity::new, RegAddonBlocks.FAMILIAR_NEST).build());
 		ENERGY_EXTRACTOR_BE = Registry.register(
 				Registries.BLOCK_ENTITY_TYPE,
 				new Identifier(NAMESPACE, "energy_extractor"),

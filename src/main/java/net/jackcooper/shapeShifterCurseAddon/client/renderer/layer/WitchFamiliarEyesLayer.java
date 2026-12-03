@@ -30,6 +30,7 @@ public class WitchFamiliarEyesLayer extends GeoRenderLayer<WitchFamiliarEntity> 
 	                   BakedGeoModel bakedModel, RenderLayer renderType,
 	                   VertexConsumerProvider bufferSource, VertexConsumer buffer,
 	                   float partialTick, int packedLight, int packedOverlay) {
+		if (animatable.isPlayerOwned()) return;
 		// 使用蜘蛛眼睛的渲染类型（无光照 + 加法透明）
 		RenderLayer eyesRenderType = RenderLayer.getEyes(EYES_TEXTURE);
 		VertexConsumer eyesBuffer = bufferSource.getBuffer(eyesRenderType);

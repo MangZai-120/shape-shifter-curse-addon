@@ -65,20 +65,23 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
         }
 
         void sample(float seconds, float[] pose) {
-            float t = loop ? seconds % length : Math.min(seconds, length);
-            for (int i = 0; i < tracks.length; i++) {
-                if (tracks[i] != null) tracks[i].sample(t, pose, i * 3);
-                else Arrays.fill(pose, i * 3, i * 3 + 3, i % 3 == 2 ? 1f : 0f);
-            }
+            sample(seconds, pose, 0, pose.length, false);
         }
 
         void sampleBone(int offset, float seconds, float[] pose) {
+            sample(seconds, pose, offset, STRIDE, false);
+        }
+
+        void sample(float seconds, float[] pose, int offset, int channels, boolean relative) {
             float t = loop ? Math.max(0, seconds) % length : MathHelper.clamp(seconds, 0, length);
-            for (int i = 0; i < 3; i++) {
-                Track track = tracks[offset / 3 + i];
-                int channel = offset + i * 3;
-                if (track != null) track.sample(t, pose, channel);
-                else Arrays.fill(pose, channel, channel + 3, i == 2 ? 1f : 0f);
+            for (int channel = offset; channel < offset + channels; channel += 3) {
+                Track track = tracks[channel / 3];
+                boolean scale = channel % STRIDE == 6;
+                if (track == null) {
+                    if (!relative) Arrays.fill(pose, channel, channel + 3, scale ? 1f : 0f);
+                } else if (!relative || track.times.length > 1) {
+                    track.sample(t, pose, channel, relative, scale);
+                }
             }
         }
 
@@ -120,12 +123,17 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             for (int a = 0; a < 3; a++) values[index * 3 + a] = data.getAsJsonArray().get(a).getAsFloat();
         }
 
-        void sample(float t, float[] out, int offset) {
+        void sample(float t, float[] out, int offset, boolean relative, boolean scale) {
             int hi = Arrays.binarySearch(times, t);
             if (hi < 0) hi = Math.min(-hi - 1, times.length - 1);
             int lo = Math.max(0, hi - 1);
             float mix = lo == hi ? 0 : MathHelper.clamp((t - times[lo]) / (times[hi] - times[lo]), 0f, 1f);
-            for (int a = 0; a < 3; a++) out[offset + a] = MathHelper.lerp(mix, values[lo * 3 + a], values[hi * 3 + a]);
+            for (int a = 0; a < 3; a++) {
+                float value = MathHelper.lerp(mix, values[lo * 3 + a], values[hi * 3 + a]);
+                if (!relative) out[offset + a] = value;
+                else if (!scale) out[offset + a] += value - values[a];
+                else if (values[a] != 0f) out[offset + a] *= value / values[a];
+            }
         }
     }
 }

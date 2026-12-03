@@ -114,6 +114,12 @@ public class WhitelistUtils {
             return false;
         }
 
+        return isProtectedByOwner(attacker, target);
+    }
+
+    /** The familiar's combat orders always use its owner's friendly list. */
+    public static boolean isProtectedByOwner(ServerPlayerEntity attacker, LivingEntity target) {
+        if (target == attacker) return true;
         Set<String> tags = attacker.getCommandTags();
         // 默认白名单语义：名单空 → 保护玩家/宠物/召唤物；名单非空 → 仅名单内对象受保护。
         // 注意：生物白名单可能只写入 WHITELIST_MOB_TAG_PREFIX，因此必须一起计入“非空”。

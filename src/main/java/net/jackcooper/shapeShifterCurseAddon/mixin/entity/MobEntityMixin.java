@@ -105,13 +105,19 @@ public abstract class MobEntityMixin {
 			}
 			// 劫掠阵营不攻击女巫使魔
 			if ((self instanceof RaiderEntity || self instanceof VexEntity)
-					&& target instanceof WitchFamiliarEntity) {
+					&& target instanceof WitchFamiliarEntity fox && !fox.isPlayerOwned()) {
 				ci.cancel();
 				return;
 			}
 			// 女巫使魔不攻击劫掠阵营
-			if (self instanceof WitchFamiliarEntity
-					&& (target instanceof RaiderEntity || target instanceof VexEntity || target instanceof WitchFamiliarEntity)) {
+			if (self instanceof WitchFamiliarEntity fox && !fox.isPlayerOwned()
+					&& (target instanceof RaiderEntity || target instanceof VexEntity
+					|| target instanceof WitchFamiliarEntity other && !other.isPlayerOwned())) {
+				ci.cancel();
+				return;
+			}
+			if (self instanceof IronGolemEntity && target instanceof WitchFamiliarEntity fox
+					&& fox.isPlayerOwned() && self.getAttacker() != fox) {
 				ci.cancel();
 				return;
 			}

@@ -1,0 +1,189 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ssc_addon:block/familiar_nest_meat",
+    "meat": "ssc_addon:block/familiar_nest_meat"
+  },
+  "elements": [
+    {
+      "name": "Lower",
+      "from": [
+        5.5,
+        3,
+        5.5
+      ],
+      "to": [
+        10.5,
+        4,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            12,
+            10.5,
+            13
+          ],
+          "texture": "#meat"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            12,
+            10.5,
+            13
+          ],
+          "texture": "#meat"
+        },
+        "west": {
+          "uv": [
+            5.5,
+            12,
+            10.5,
+            13
+          ],
+          "texture": "#meat"
+        },
+        "east": {
+          "uv": [
+            5.5,
+            12,
+            10.5,
+            13
+          ],
+          "texture": "#meat"
+        }
+      }
+    },
+    {
+      "name": "Middle",
+      "from": [
+        5,
+        4,
+        5
+      ],
+      "to": [
+        11,
+        7,
+        11
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#meat"
+        },
+        "up": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#meat"
+        },
+        "north": {
+          "uv": [
+            5,
+            9,
+            11,
+            12
+          ],
+          "texture": "#meat"
+        },
+        "south": {
+          "uv": [
+            5,
+            9,
+            11,
+            12
+          ],
+          "texture": "#meat"
+        },
+        "west": {
+          "uv": [
+            5,
+            9,
+            11,
+            12
+          ],
+          "texture": "#meat"
+        },
+        "east": {
+          "uv": [
+            5,
+            9,
+            11,
+            12
+          ],
+          "texture": "#meat"
+        }
+      }
+    },
+    {
+      "name": "Top",
+      "from": [
+        6,
+        7,
+        6
+      ],
+      "to": [
+        10,
+        8,
+        10
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#meat"
+        },
+        "north": {
+          "uv": [
+            6,
+            8,
+            10,
+            9
+          ],
+          "texture": "#meat"
+        },
+        "south": {
+          "uv": [
+            6,
+            8,
+            10,
+            9
+          ],
+          "texture": "#meat"
+        },
+        "west": {
+          "uv": [
+            6,
+            8,
+            10,
+            9
+          ],
+          "texture": "#meat"
+        },
+        "east": {
+          "uv": [
+            6,
+            8,
+            10,
+            9
+          ],
+          "texture": "#meat"
+        }
+      }
+    }
+  ]
+}

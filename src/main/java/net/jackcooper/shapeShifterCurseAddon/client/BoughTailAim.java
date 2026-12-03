@@ -101,9 +101,9 @@ final class BoughTailAim {
     }
 
     void sampleBlade(PlayerEntity player, float delta, float seconds, BoughAction action, float pitch,
-                     BoughClips.Clip strike, BoughClips.Clip gait, float gaitSeconds,
+                     BoughClips.Clip strike, BoughGait gait, float gaitClock,
                      BoughJumpMotion jump, float sampleTime, Matrix4f root, Vector3f tip, Vector3f base) {
-        sampleTracks(strike, seconds, gait, gaitSeconds);
+        sampleTracks(strike, seconds, gait, gaitClock);
         if (gait != null) jump.overlay(jumpPose, trailPose, sampleTime, true);
         apply(player, delta, seconds, action, pitch, trailPose, trailPose);
         sampleBlade(root, tip, base);
@@ -114,10 +114,10 @@ final class BoughTailAim {
         sampleBlade(root, tip, base);
     }
 
-    private void sampleTracks(BoughClips.Clip strike, float seconds, BoughClips.Clip gait, float gaitSeconds) {
+    private void sampleTracks(BoughClips.Clip strike, float seconds, BoughGait gait, float gaitClock) {
         for (int i = 0; i < chain.length; i++) {
             if (offsets[i] < 0) continue;
-            if (i < tailStart && gait != null) gait.sampleBone(offsets[i], gaitSeconds, trailPose);
+            if (i < tailStart && gait != null) gait.sample(gaitClock, trailPose, offsets[i], BoughClips.STRIDE);
             else strike.sampleBone(offsets[i], seconds, trailPose);
         }
     }

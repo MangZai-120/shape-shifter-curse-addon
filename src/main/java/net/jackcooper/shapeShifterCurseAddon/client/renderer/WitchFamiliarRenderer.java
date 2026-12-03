@@ -1,91 +1,72 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
-import net.jackcooper.shapeShifterCurseAddon.util.WeakEntityStateMap;
 
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.jackcooper.shapeShifterCurseAddon.client.model.WitchFamiliarModel;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.layer.WitchFamiliarEyesLayer;
 import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Posture;
+import net.jackcooper.shapeShifterCurseAddon.util.WeakEntityStateMap;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
+import software.bernie.geckolib.renderer.DynamicGeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
+import software.bernie.geckolib.util.RenderUtils;
 
-import java.util.Optional;
-
-/**
- * 女巫使魔渲染器 — 完全依据SSC FurRenderFeature.ProcessModel()的骨骼驱动方式
- * <p>
- * 与SSC原版的区别：
- * - SSC使用Rx(180°)+translates（FeatureRenderer叠加在玩家上），需要旋转反转和腿部左右互换
- * - 此处使用GeoEntityRenderer（独立实体），仅Ry(180°)修正朝向，无需反转/互换
- * - SSC从BipedEntityModel读取旋转值，此处用等效公式直接计算
- * - SSC使用static尾巴拖拽字段（单玩家），此处使用per-entity Map
- */
-public class WitchFamiliarRenderer extends GeoEntityRenderer<WitchFamiliarEntity> {
-
-	// 与原版使魔形态 familiar_fox_3 的缩放一致（RegPlayerForms: NORMAL_SCALE_FUNC_BUILDER.apply(0.55f, 0.6f)）
+public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamiliarEntity> {
+	private static final Identifier RED_COLLAR = new Identifier("ssc_addon", "textures/entity/familiar_collar_red.png");
+	private static final Identifier PURPLE_COLLAR = new Identifier("ssc_addon", "textures/entity/familiar_collar_purple.png");
 	private static final float MODEL_SCALE = 0.55f;
-	private static final float HALF_PI = (float) (Math.PI / 2); // 90°弧度
-
-	// ==================== 尾巴/耳朵链配置 ====================
-	private static final String[] TAIL_CHAINS = {"tail_r", "tail_l"};
-	private static final int TAIL_CHAIN_LENGTH = 5; // tail_r_0 ~ tail_r_4
-	private static final String[] EAR_CHAINS = {"ear_a", "ear_b"};
-	private static final int EAR_CHAIN_LENGTH = 1; // ear_a_0, ear_b_0
-
-	// 尾巴动态常量（与SSC OriginFurModel一致）
-	private static final float SWAY_RATE = 0.33333334f * 0.5f;
-	private static final float SWAY_SCALE = 0.05f;
-	// ==================== 每实体的尾巴拖拽状态 ====================
-	private static final WeakEntityStateMap<WitchFamiliarEntity, FormTailDrag> TAIL_STATES = new WeakEntityStateMap<>();
-	// ==================== 每帧缓存 ====================
-	private float cachedLimbAngle;
-	private float cachedLimbDistance;
-	private float cachedHeadYaw;
-	private float cachedHeadPitch;
-	private float cachedPartialTick;
-	private float cachedAge;
+	private static final String[][] TAILS = {
+			{"tail_r_0", "tail_r_1", "tail_r_2", "tail_r_3", "tail_r_4"},
+			{"tail_l_0", "tail_l_1", "tail_l_2", "tail_l_3", "tail_l_4"}
+	};
+	private static final String[] EARS = {"ear_a_0", "ear_b_0"};
+	private final WeakEntityStateMap<WitchFamiliarEntity, FormTailDrag> tailStates = new WeakEntityStateMap<>();
+	private final Vector3f renderedKnot = new Vector3f();
+	private WitchFamiliarEntity knotOwner;
 
 	public WitchFamiliarRenderer(EntityRendererFactory.Context ctx) {
 		super(ctx, new WitchFamiliarModel());
 		this.shadowRadius = 0.2f;
 		// 蜘蛛式发光眼睛渲染层
 		addRenderLayer(new WitchFamiliarEyesLayer(this));
+		addRenderLayer(new BlockAndItemGeoLayer<WitchFamiliarEntity>(this,
+				(bone, fox) -> bone.getName().equals("mouth") && !fox.mouth().isEmpty() ? fox.mouth() : null,
+				(bone, fox) -> null) {
+			@Override
+			protected ModelTransformationMode getTransformTypeForStack(GeoBone bone, ItemStack stack, WitchFamiliarEntity fox) {
+				return ModelTransformationMode.GROUND;
+			}
+			@Override
+			protected void renderStackForBone(MatrixStack pose, GeoBone bone, ItemStack stack, WitchFamiliarEntity fox,
+			                                  VertexConsumerProvider buffers, float tick, int light, int overlay) {
+				pose.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(50));
+				pose.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-24));
+				pose.scale(0.78f, 0.78f, 0.78f);
+				super.renderStackForBone(pose, bone, stack, fox, buffers, tick, light, overlay);
+			}
+		});
 	}
 
 	@Override
-	public void render(WitchFamiliarEntity entity, float entityYaw, float partialTick,
-	                   MatrixStack poseStack, VertexConsumerProvider bufferSource, int packedLight) {
-		// 清理已移除实体的尾巴状态（防止内存泄漏）
-		if (entity.isRemoved()) {
-			TAIL_STATES.remove(entity);
-			return;
-		}
-
-		// 缓存运动参数（与LivingEntityRenderer.render一致）
-		cachedPartialTick = partialTick;
-		cachedLimbDistance = entity.limbAnimator.getSpeed(partialTick);
-		cachedLimbAngle = entity.limbAnimator.getPos(partialTick);
-		if (cachedLimbDistance > 1.0f) cachedLimbDistance = 1.0f;
-
-		float headYaw = MathHelper.lerpAngleDegrees(partialTick, entity.prevHeadYaw, entity.headYaw);
-		float bodyYaw = MathHelper.lerpAngleDegrees(partialTick, entity.prevBodyYaw, entity.bodyYaw);
-		cachedHeadYaw = headYaw - bodyYaw;
-		cachedHeadPitch = MathHelper.lerp(partialTick, entity.prevPitch, entity.getPitch());
-		cachedAge = entity.age + partialTick;
-
-		// 插值并平滑尾巴拖拽量（在ProcessModel之前，与SSC render()一致）
-		FormTailDrag tailDrag = TAIL_STATES.computeIfAbsent(entity, key -> new FormTailDrag());
-		tailDrag.interpolate(partialTick);
-
-		super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-
-		// 渲染完成后更新拖拽数据（下一帧使用，与SSC render()一致）
-		tailDrag.advance(entity);
+	protected Identifier getTextureOverrideForBone(GeoBone bone, WitchFamiliarEntity fox, float partialTick) {
+		if (!bone.getName().equals("collar")) return null;
+		return fox.isPlayerOwned() ? RED_COLLAR : PURPLE_COLLAR;
 	}
 
 	@Override
@@ -97,6 +78,11 @@ public class WitchFamiliarRenderer extends GeoEntityRenderer<WitchFamiliarEntity
 	}
 
 	@Override
+	public boolean isShaking(WitchFamiliarEntity fox) {
+		return super.isShaking(fox) || fox.isConverting();
+	}
+
+	@Override
 	public void preRender(MatrixStack poseStack, WitchFamiliarEntity animatable, BakedGeoModel model,
 	                      VertexConsumerProvider bufferSource, VertexConsumer buffer,
 	                      boolean isReRender, float partialTick, int packedLight,
@@ -104,185 +90,94 @@ public class WitchFamiliarRenderer extends GeoEntityRenderer<WitchFamiliarEntity
 		// reRender（发光眼睛层等overlay）会再次调用preRender(isReRender=true)，
 		// 此时poseStack已携带首次渲染的缩放和骨骼变换，不能重复应用
 		if (!isReRender) {
+			knotOwner = null;
 			poseStack.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
 		}
 		super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick,
 				packedLight, packedOverlay, red, green, blue, alpha);
-		if (!isReRender) {
-			// 在AzureLib动画处理后覆写骨骼变换（等效SSC ProcessModel）
-			processModel(animatable);
+	}
+
+	@Override
+	public void renderRecursively(MatrixStack pose, WitchFamiliarEntity fox, GeoBone bone, RenderLayer layer,
+	                              VertexConsumerProvider buffers, VertexConsumer buffer, boolean reRender,
+	                              float partialTick, int light, int overlay, float r, float g, float b, float a) {
+		// GeckoLib applies animations after preRender. Pose the active baked model before its root is drawn.
+		String name = bone.getName();
+		if (name.equals("body") && !reRender) applyLookAndTailMotion(fox, partialTick);
+		if (name.equals("leash_knot") && !reRender && fox.getHoldingEntity() != null) {
+			pose.push();
+			RenderUtils.translateMatrixToBone(pose, bone);
+			RenderUtils.translateToPivotPoint(pose, bone);
+			pose.peek().getPositionMatrix().getTranslation(renderedKnot);
+			pose.pop();
+			knotOwner = fox;
+		}
+		if ((name.equals("eyeRoot") && !fox.isPlayerOwned()) || (name.equals("collar") && reRender)) return;
+		super.renderRecursively(pose, fox, bone, layer, buffers, buffer, reRender, partialTick, light, overlay, r, g, b, a);
+	}
+
+	@Override
+	public <E extends Entity, M extends MobEntity> void renderLeash(M mob, float tickDelta, MatrixStack pose,
+	                                                              VertexConsumerProvider buffers, E holder) {
+		if (!(mob instanceof WitchFamiliarEntity fox) || knotOwner != fox) {
+			super.renderLeash(mob, tickDelta, pose, buffers, holder);
+			return;
+		}
+		// Gecko's leash consumes a body-relative offset. Undo its yaw once, using the same interpolation.
+		Vector3f offset = new Matrix4f(pose.peek().getPositionMatrix()).invert().transformPosition(renderedKnot);
+		float yaw = MathHelper.lerp(tickDelta, fox.prevBodyYaw, fox.bodyYaw) * MathHelper.RADIANS_PER_DEGREE;
+		fox.setRenderedLeashOffset(new Vec3d(offset.x, offset.y, offset.z).rotateY(yaw));
+		try {
+			super.renderLeash(mob, tickDelta, pose, buffers, holder);
+		} finally {
+			fox.setRenderedLeashOffset(null);
+			knotOwner = null;
 		}
 	}
 
-	// ==================== ProcessModel（等效SSC FurRenderFeature.ProcessModel） ====================
-
-	/**
-	 * 骨骼旋转处理——等效SSC ProcessModel()
-	 * 由于GeoEntityRenderer无Rx(180°)坐标翻转：
-	 * 1. 不需要invertRotForPart反转Y/Z
-	 * 2. 不需要腿部左右互换
-	 * 3. 不需要从玩家BipedEntityModel抽取位置偏移
-	 * 4. 使用BipedEntityModel.setAngles()等效公式直接计算旋转
-	 */
-	private void processModel(WitchFamiliarEntity entity) {
-		// ===== 1. 重置所有受控骨骼（与SSC resetBone一致：pos=0, rot=0, scale=1） =====
-		resetBone("body");
-		resetBone("torso");
-		resetBone("bipedHead");
-		resetBone("bipedBody");
-		resetBone("bipedLeftArm");
-		resetBone("bipedRightArm");
-		resetBone("bipedLeftLeg");
-		resetBone("bipedRightLeg");
-
-		// ===== 1.5 torso整体前倾90°（所有子骨骼自动继承） =====
-		setRotation("torso", HALF_PI, 0, 0);
-		// 位置补偿：pivot在Y=24，前倾后上半身浮空，向下移12单位使身体回到腿部高度
-		getGeoModel().getBone("torso").ifPresent(bone -> bone.setPosY(-12f));
-
-		// ===== 2. 头部旋转 =====
-		// torso Rx(+90°)后，头部局部的rotY在世界空间变成了绕Z轴（侧向滚转）
-		// 正确做法：yaw放在rotZ实现世界空间的左右看，pitch仍在rotX
-		float headPitchRad = cachedHeadPitch * MathHelper.RADIANS_PER_DEGREE * 0.5f;
-		float headYawRad = cachedHeadYaw * MathHelper.RADIANS_PER_DEGREE * 0.5f;
-		setRotation("bipedHead", headPitchRad - HALF_PI, 0, headYawRad);
-
-		// ===== 3. 手臂摆动（从torso继承水平姿态后，再前旋90°使前肢朝下） =====
-		float rightArmPitch = -HALF_PI + MathHelper.cos(cachedLimbAngle * 0.6662f + (float) Math.PI)
-				* 2.0f * cachedLimbDistance * 0.5f;
-		float leftArmPitch = -HALF_PI + MathHelper.cos(cachedLimbAngle * 0.6662f)
-				* 2.0f * cachedLimbDistance * 0.5f;
-
-		// ===== 4. 攻击挥动（等效 BipedEntityModel animateArms） =====
-		float handSwing = entity.getHandSwingProgress(cachedPartialTick);
-		float bodyRotY = 0;
-		if (handSwing > 0) {
-			// 躯干扭转（vanilla: body.yaw = sin(sqrt(f) * 2π) * 0.2）
-			bodyRotY = MathHelper.sin(MathHelper.sqrt(handSwing) * (float) (Math.PI * 2)) * 0.2f;
-
-			// 右手臂挥击（简化版vanilla攻击动画）
-			rightArmPitch -= MathHelper.sin(MathHelper.sqrt(handSwing) * (float) Math.PI) * 1.2f;
+	/** SSC's feral player clips already pose the trunk and four legs. The gaze pivot shares
+	 * the head socket and stays level when the separate torso bone leans forward. */
+	private void applyLookAndTailMotion(WitchFamiliarEntity fox, float tickDelta) {
+		float head = MathHelper.lerpAngleDegrees(tickDelta, fox.prevHeadYaw, fox.headYaw);
+		float body = MathHelper.lerpAngleDegrees(tickDelta, fox.prevBodyYaw, fox.bodyYaw);
+		float relativeYaw = MathHelper.wrapDegrees(head - body);
+		float pitch = MathHelper.lerp(tickDelta, fox.prevPitch, fox.getPitch());
+		boolean asleep = fox.posture() == Posture.SLEEPING;
+		CoreGeoBone look = getGeoModel().getAnimationProcessor().getBone("headLook");
+		if (look != null) {
+			look.updateRotation(asleep ? 0 : pitch * MathHelper.RADIANS_PER_DEGREE,
+					asleep ? 0 : -relativeYaw * MathHelper.RADIANS_PER_DEGREE, 0);
 		}
-		// bipedBody只处理攻击扭转（前倾已由torso继承）
-		setRotation("bipedBody", 0, bodyRotY, 0);
 
-		setRotation("bipedRightArm", rightArmPitch, 0, 0);
-		setRotation("bipedLeftArm", leftArmPitch, 0, 0);
+		float age = fox.age + tickDelta;
+		if (fox.isPlayerOwned()) {
+			float phase = (age + Math.floorMod(fox.getId() * 17, 73)) % 86f;
+			float aperture = asleep ? 0.01f : MathHelper.clamp(Math.abs(phase - 2f) * 0.5f, 0.01f, 1f);
+			getGeoModel().getBone("eyeRoot").ifPresent(eye -> eye.setScaleY(aperture));
+		}
 
-		// ===== 5. 腿部摆动（等效 BipedEntityModel.setAngles 腿部公式） =====
-		float rightLegPitch = MathHelper.cos(cachedLimbAngle * 0.6662f)
-				* 1.4f * cachedLimbDistance;
-		float leftLegPitch = MathHelper.cos(cachedLimbAngle * 0.6662f + (float) Math.PI)
-				* 1.4f * cachedLimbDistance;
-
-		setRotation("bipedRightLeg", rightLegPitch, 0, 0);
-		setRotation("bipedLeftLeg", leftLegPitch, 0, 0);
-		// 后肢位置补偿：腿是body的子骨骼（不受torso旋转影响），往后推使其位于身体后部
-		getGeoModel().getBone("bipedRightLeg").ifPresent(bone -> bone.setPosZ(-16f));
-		getGeoModel().getBone("bipedLeftLeg").ifPresent(bone -> bone.setPosZ(-16f));
-
-		// ===== 6. 尾巴动态旋转（等效 SSC setRotationForTailBones 非Feral模式） =====
-		FormTailDrag tailDrag = TAIL_STATES.computeIfAbsent(entity, key -> new FormTailDrag());
-		setTailRotations(cachedLimbAngle, cachedLimbDistance, cachedAge,
-				tailDrag.smoothedHorizontal, tailDrag.vertical);
-
-		// ===== 7. 耳朵动态旋转（等效 SSC setRotationForHeadTailBones） =====
-		setHeadTailRotations(cachedHeadYaw, cachedAge,
-				tailDrag.smoothedHorizontal, tailDrag.vertical);
-	}
-
-	// ==================== 尾巴动态系统（逐行对应SSC OriginFurModel） ====================
-
-	/**
-	 * 身体尾巴链旋转（等效SSC setRotationForTailBones 非Feral模式）
-	 * 非Feral：使用rotY做水平摆动（模型直立，Y轴=垂直轴）
-	 */
-	private void setTailRotations(float limbAngle, float limbDistance, float age,
-	                              float tailDragAmount, float tailDragAmountVertical) {
-		for (String prefix : TAIL_CHAINS) {
-			Optional<GeoBone> firstBone = getGeoModel().getBone(prefix + "_0");
-			if (firstBone.isEmpty()) continue;
-
-			GeoBone tail = firstBone.get();
-			float tailSway = SWAY_SCALE * MathHelper.cos(age * SWAY_RATE
-					+ ((float) Math.PI / 3.0f) * 0.75f);
-			float tailBalance = MathHelper.cos(limbAngle * 0.6662f) * 0.325f * limbDistance;
-
-			// 非Feral模式：rotY水平摆动（与SSC一致）
-			tail.setRotY(-MathHelper.lerp(limbDistance, tailSway, tailBalance)
-					- tailDragAmount * 0.75f);
-			tail.setRotX(-tailDragAmountVertical * 0.75f);
-
-			// 后续尾段：逐级衰减摆动 + 累积拖拽（与SSC一致）
-			float offset = 0.0f;
-			for (int i = 1; i < TAIL_CHAIN_LENGTH; i++) {
-				Optional<GeoBone> nextBone = getGeoModel().getBone(prefix + "_" + i);
-				if (nextBone.isEmpty()) continue;
-
-				GeoBone bone = nextBone.get();
-				bone.setRotY(-MathHelper.lerp(limbDistance,
-						SWAY_SCALE * MathHelper.cos(age * SWAY_RATE
-								- ((float) Math.PI / 3.0f) * offset),
-						0.0f) - tailDragAmount * 0.75f);
-				bone.setRotX(-tailDragAmountVertical * 0.75f * (offset + 0.75f));
-				offset += 0.75f;
+		FormTailDrag drag = tailStates.computeIfAbsent(fox, unused -> new FormTailDrag());
+		drag.sampleTick(fox, tickDelta);
+		float stride = MathHelper.clamp(fox.limbAnimator.getSpeed(tickDelta), 0, 1);
+		float balance = MathHelper.cos(fox.limbAnimator.getPos(tickDelta) * 0.6662f) * 0.325f * stride;
+		for (int side = 0; side < TAILS.length; side++) {
+			float curl = asleep ? (side == 0 ? 0.36f : -0.33f) : 0f;
+			for (int i = 0; i < TAILS[side].length; i++) {
+				CoreGeoBone tail = getGeoModel().getAnimationProcessor().getBone(TAILS[side][i]);
+				if (tail == null) continue;
+				float phase = i == 0 ? MathHelper.PI / 4f : -(i - 1) * MathHelper.PI / 4f;
+				float sway = 0.05f * MathHelper.cos(age / 6f + phase);
+				// In the player's horizontal torso rig, local Z swings the tail sideways.
+				tail.setRotZ(curl + MathHelper.lerp(stride, sway, i == 0 ? balance : 0) + drag.smoothedHorizontal * 0.75f);
+				tail.setRotX(-drag.smoothedVertical * 0.75f * (i == 0 ? 1f : i * 0.75f));
 			}
 		}
-	}
-
-	/**
-	 * 头部附属链旋转（等效SSC setRotationForHeadTailBones，用于耳朵等）
-	 * headAngle替代limbAngle，影响权重降低为0.1f
-	 */
-	private void setHeadTailRotations(float headAngle, float age,
-	                                  float tailDragAmount, float tailDragAmountVertical) {
-		for (String prefix : EAR_CHAINS) {
-			Optional<GeoBone> firstBone = getGeoModel().getBone(prefix + "_0");
-			if (firstBone.isEmpty()) continue;
-
-			GeoBone ear = firstBone.get();
-			float tailSway = SWAY_SCALE * MathHelper.cos(age * SWAY_RATE
-					+ ((float) Math.PI / 3.0f) * 0.75f);
-			float tailBalance = MathHelper.cos(headAngle * 0.6662f) * 0.325f * 0.1f;
-
-			// 与SSC setRotationForHeadTailBones一致：limbDistance固定为0.1f
-			ear.setRotY(-MathHelper.lerp(0.1f, tailSway, tailBalance)
-					- tailDragAmount * 0.75f);
-			ear.setRotX(-tailDragAmountVertical * 0.75f);
-
-			float offset = 0.0f;
-			for (int i = 1; i < EAR_CHAIN_LENGTH; i++) {
-				Optional<GeoBone> nextBone = getGeoModel().getBone(prefix + "_" + i);
-				if (nextBone.isEmpty()) continue;
-
-				GeoBone bone = nextBone.get();
-				bone.setRotY(-MathHelper.lerp(0.1f,
-						SWAY_SCALE * MathHelper.cos(age * SWAY_RATE
-								- ((float) Math.PI / 3.0f) * offset),
-						0.0f) - tailDragAmount * 0.75f);
-				bone.setRotX(-tailDragAmountVertical * 0.75f * (offset + 0.75f));
-				offset += 0.75f;
-			}
+		float idleEar = 0.05f * MathHelper.cos(age / 6f + MathHelper.PI / 4f);
+		float earYaw = -MathHelper.lerp(0.1f, idleEar, MathHelper.cos(relativeYaw * 0.6662f) * 0.0325f)
+				- drag.smoothedHorizontal * 0.75f;
+		for (String name : EARS) {
+			CoreGeoBone ear = getGeoModel().getAnimationProcessor().getBone(name);
+			if (ear != null) ear.updateRotation(-drag.smoothedVertical * 0.75f, earYaw, 0);
 		}
-	}
-
-	// ==================== 骨骼工具方法（等效SSC OriginFurModel.resetBone/setRotationForBone） ====================
-
-	/**
-	 * 重置骨骼（与SSC resetBone一致：pos=0, rot=0, scale=1, modelPos=0）
-	 */
-	private void resetBone(String boneName) {
-		getGeoModel().getBone(boneName).ifPresent(bone -> {
-			bone.updatePosition(0, 0, 0);
-			bone.updateRotation(0, 0, 0);
-			bone.updateScale(1, 1, 1);
-		});
-	}
-
-	/**
-	 * 设置骨骼旋转（弧度制，与SSC setRotationForBone一致）
-	 */
-	private void setRotation(String boneName, float rx, float ry, float rz) {
-		getGeoModel().getBone(boneName).ifPresent(bone -> bone.updateRotation(rx, ry, rz));
 	}
 }

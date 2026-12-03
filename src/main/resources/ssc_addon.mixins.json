@@ -6,6 +6,8 @@
     "plugin": "net.jackcooper.shapeShifterCurseAddon.mixin.plugin.SscAddonMixinConfigPlugin",
     "refmap": "ssc-addon.refmap.json",
     "mixins": [
+        "entity.ItemPickupOwnerAccessor",
+        "entity.PotionSwirlAccessor",
         "entity.BoughFoodPlayerMixin",
         "entity.BoughStoredEffectsMixin",
         "entity.AbilityEffectPacketMixin",
@@ -17,6 +19,7 @@
         "effect.ApoliEffectCommandMixin",
         "effect.AbilityEffectCommandMixin",
         "effect.IronsSpellEffectOriginMixin",
+        "entity.EntityTrackingRevisionMixin",
         "entity.BoughEffectInstanceAccessor",
         "entity.BoughEffectTickMixin",
         "entity.BoughBurnTimeMixin",

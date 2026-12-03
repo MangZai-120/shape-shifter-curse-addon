@@ -31,7 +31,14 @@ public final class RegAddonRecipeSerializers {
 	public static final RecipeSerializer<VenomGlandRecipe> VENOM_GLAND_SERIALIZER =
 			new SpecialRecipeSerializer<>(VenomGlandRecipe::new);
 
+    public static final RecipeSerializer<FamiliarSoulRecipe> SOUL_COMPASS =
+            new SpecialRecipeSerializer<>((id, category) -> new FamiliarSoulRecipe(id, category, false));
+    public static final RecipeSerializer<FamiliarSoulRecipe> FAMILIAR_MEATBALL =
+            new SpecialRecipeSerializer<>((id, category) -> new FamiliarSoulRecipe(id, category, true));
+
 	public static void register() {
+        register("soul_compass", SOUL_COMPASS);
+        register("familiar_meatball", FAMILIAR_MEATBALL);
 		register("refill_moisturizer", REFILL_MOISTURIZER_SERIALIZER);
 		register("upgrade_moisturizer", UPGRADE_MOISTURIZER_SERIALIZER);
 		register("upgrade_moisturizer_to_2", MOISTURIZER_TO_2);
