@@ -399,10 +399,8 @@ public final class SpellcastClient {
 				|| !ItemStack.areEqual(SpellbookData.getScroll(book, gestureSlot), targetingScroll)) return null;
 		Spell spell = ScrollData.getSpell(targetingScroll);
 		if (spell == null) return null;
-		return RuneCastContext.with(RuneScheme.modifiers(client.player, targetingScroll, targetingLevel), () -> {
-			double range = spell.getAimMaxRange(client.player, targetingLevel);
-			return range > 0 ? Spell.computeAimImpact(client.player, range) : null;
-		});
+		return RuneCastContext.with(RuneScheme.modifiers(client.player, targetingScroll, targetingLevel),
+				FormationData.sumSpaceRangeMultiplier(book, spell.getElement()), () -> spell.getAimPoint(client.player, targetingLevel));
 	}
 
 	/** 当前槽是否为按住瞄准型法术（getAimMaxRange>0，如陨火术）。 */
@@ -434,7 +432,8 @@ public final class SpellcastClient {
 		if (radius <= 0) {
 			return;
 		}
-		Vec3d impact = RuneCastContext.with(runeModifiers,FormationData.sumSpaceRangeMultiplier(book,spell.getElement()),()->Spell.computeAimImpact(player, spell.getAimMaxRange(player,level)));
+		Vec3d impact = RuneCastContext.with(runeModifiers, FormationData.sumSpaceRangeMultiplier(book, spell.getElement()),
+				() -> spell.getAimPoint(player, level));
 		if (impact == null) {
 			return;
 		}

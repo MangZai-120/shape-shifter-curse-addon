@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer;
 
 import net.minecraft.item.ItemStack;
 import java.util.*;
+import java.util.function.Predicate;
 
 /** Plans on copies before sending any clicks. Slot indices are grid first, then the main inventory. */
 public final class SscTransferPlan {
@@ -11,16 +12,21 @@ public final class SscTransferPlan {
     private SscTransferPlan() {}
 
     public static Plan create(List<List<ItemStack>> required, List<ItemStack> grid, List<ItemStack> inventory, ItemStack cursor) {
+        return create(required, grid, inventory, cursor, stack -> true);
+    }
+
+    static Plan create(List<List<ItemStack>> required, List<ItemStack> grid, List<ItemStack> inventory,
+                       ItemStack cursor, Predicate<ItemStack> usable) {
         if (!cursor.isEmpty()) return failure(Outcome.CURSOR_NOT_EMPTY);
         if (required.size() != grid.size()) return failure(Outcome.FAILED);
         var slots = new ArrayList<ItemStack>();
         grid.forEach(stack -> slots.add(stack.copy()));
         inventory.forEach(stack -> slots.add(stack.copy()));
-        int[] available = slots.stream().mapToInt(ItemStack::getCount).toArray();
+        int[] available = availableCounts(slots, usable);
         if (!allocate(required, slots, available, new int[required.size()], 0)) return failure(Outcome.NOT_ENOUGH);
         boolean complete = true;
         for (int i = 0; i < grid.size(); i++)
-            complete &= required.get(i).isEmpty() ? grid.get(i).isEmpty() : matchesAny(grid.get(i), required.get(i));
+            complete &= required.get(i).isEmpty() ? grid.get(i).isEmpty() : usable.test(grid.get(i)) && matchesAny(grid.get(i), required.get(i));
         if (complete) return new Plan(Outcome.SUCCESS, List.of(), slots);
 
         var clicks = new ArrayList<Click>();
@@ -47,7 +53,7 @@ public final class SscTransferPlan {
             if (!remaining.isEmpty()) return failure(Outcome.NO_ROOM);
         }
         int[] sources = new int[required.size()];
-        available = slots.stream().mapToInt(ItemStack::getCount).toArray();
+        available = availableCounts(slots, usable);
         if (!allocate(required, slots, available, sources, 0)) return failure(Outcome.NOT_ENOUGH);
         for (int i = 0; i < sources.length; i++) {
             if (required.get(i).isEmpty()) continue;
@@ -87,6 +93,10 @@ public final class SscTransferPlan {
             }
         }
         return false;
+    }
+
+    private static int[] availableCounts(List<ItemStack> slots, Predicate<ItemStack> usable) {
+        return slots.stream().mapToInt(stack -> usable.test(stack) ? stack.getCount() : 0).toArray();
     }
 
     private static boolean matchesAny(ItemStack stack, List<ItemStack> alternatives) {

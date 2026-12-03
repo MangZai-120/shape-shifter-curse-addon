@@ -111,7 +111,13 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	public boolean requiresTargetBeforeChannel() { return false; }
 
 	public Vec3d captureCastTarget(ServerPlayerEntity caster, int level) {
-		return getAimMaxRange(caster,level) > 0 ? computeAimImpact(caster, getAimMaxRange(caster,level)) : null;
+		return getAimPoint(caster, level);
+	}
+
+	/** Position shown while aiming and used by spells that lock a point on release. */
+	public Vec3d getAimPoint(PlayerEntity caster, int level) {
+		double range = getAimMaxRange(caster, level);
+		return range > 0 ? computeAimImpact(caster, range) : null;
 	}
 
 	/** Called once in the accepted rune/formation context, before optional resources are spent. */

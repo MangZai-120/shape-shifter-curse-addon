@@ -62,6 +62,7 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         registry.setDefaultComparison(SscAddon.PORTABLE_MOISTURIZER,
             Comparison.compareData(s -> PortableMoisturizerItem.getLevel(s.getItemStack())));
         for (var stack : SscViewerRecipes.upgradedMoisturizers()) registry.addEmiStack(EmiStack.of(stack));
+        for (var stack : SscViewerRecipes.familiarItems()) registry.addEmiStack(EmiStack.of(stack));
         registry.addExclusionArea(SlottedFormationScreen.class, (screen, consumer) -> consumer.accept(new Bounds(0, 0, screen.width, screen.height)));
     }
 

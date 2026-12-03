@@ -1,39 +1,38 @@
 package net.jackcooper.shapeShifterCurseAddon.spell.spells;
-import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
-import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
-
-
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
+import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCastContext;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
-import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
-import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
-import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
-import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
-import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
 
 /**
  * 空间跳跃（空间系，绿色基底，jackcooper）：按住施法键在准星方向显示落点预览圈
  * （仿契灵平台传送交互 + 陨火按住瞄准管线），松开瞬移。
  *
- * <p><b>落点规则（三级回退）</b>：①沿视线逐格找最远合法落点（有地面 + 碰撞箱空间）；
- * ②无 → 传送到视线命中的第一个表面（方块命中面上表面）；③仍无 → 传到射程尽头
- * （尽头受阻则向起点内收至最后无阻挡处）。</p>
+ * <p>瞄地时取碰撞面的实际高度，其余方向优先找有地面的落点。
+ * 空中可落在射程内的净空处，所有位置均使用施法者当前姿势的碰撞箱。</p>
  *
  * <p>数值外置 {@code data/ssc_addon/spells/space_blink.json}：
  * 基准距离 8 格（每级 +25%）/ cd 16s（L5 8s，每级 -2s）/ 耗蓝 30（每级 +25%）；
@@ -81,19 +80,16 @@ public class SpaceBlinkSpell extends Spell {
 		return 0.5;
 	}
 
-	/** 实际有效射程（含等级缩放）。 */
-	private double effectiveRange(int level) {
-		return getBlinkRange(level);
-	}
-
 	@Override
 	public boolean canCast(ServerPlayerEntity caster) {
 		return !AnomalyEffects.teleportBlocked(caster);
 	}
 
-    @Override public Text getCastFailureMessage(ServerPlayerEntity caster) {
-        return Text.translatable("message.ssc_addon.anomaly.teleport_blocked");
-    }
+	@Override
+	public Text getCastFailureMessage(ServerPlayerEntity caster) {
+		return AnomalyEffects.teleportBlocked(caster) ? Text.translatable("message.ssc_addon.anomaly.teleport_blocked")
+				: super.getCastFailureMessage(caster);
+	}
     @Override public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
         return canCast(caster);
     }
@@ -112,8 +108,10 @@ public class SpaceBlinkSpell extends Spell {
 			return;
 		}
 		Vec3d dest = getCastTarget(caster, level);
-		if (dest == null) {
-			return; // 理论不可达（回退链已兜底），防御性保留
+		if (dest == null || !canLand(caster, dest)) {
+			caster.sendMessage(getCastFailureMessage(caster), true);
+			NeoLegacyCasting.miss();
+			return;
 		}
 		// 起点消散演出
 		DecorationParticles.spawn(serverWorld, caster, ParticleTypes.PORTAL,
@@ -126,64 +124,57 @@ public class SpaceBlinkSpell extends Spell {
 				SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0f, 1.4f);
 	}
 
-	/**
-	 * 计算瞬移落点（三级回退）：
-	 * ①沿视线逐格找最远合法落点（有地面 + 碰撞箱空间）；
-	 * ②无 → 视线命中的第一个表面（方块命中面上表面）；
-	 * ③仍无 → 射程尽头点（受阻则从尽头向起点内收到最后无阻挡处）。
-	 */
 	@Override
-	public Vec3d captureCastTarget(ServerPlayerEntity caster, int level) {
+	public Vec3d getAimPoint(PlayerEntity caster, int level) {
 		Vec3d start = caster.getPos();
-		Vec3d dir = caster.getRotationVec(1.0F).normalize();
-		double range = effectiveRange(level);
-		float width = caster.getDimensions(EntityPose.STANDING).width;
-		float height = caster.getDimensions(EntityPose.STANDING).height;
-
-		// ① 首选：最远合法落点（有地面 + 空间无阻挡；领域跨界候选不算合法——防 blink 逃出领域）
-		Vec3d best = null;
-		for (double d = 1.5; d <= range; d += 0.5) {
-			Vec3d p = start.add(dir.multiply(d));
-			BlockPos feet = BlockPos.ofFloored(p.x, p.y, p.z);
-			if (caster.getWorld().isSpaceEmpty(caster, boxAt(p, width, height))
-					&& !caster.getWorld().getBlockState(feet.down()).isAir()
-					&& !DomainManager
-						.blocksAimBoundary(caster.getWorld(), start, p)) {
-				best = p;
-			}
-		}
-		if (best != null) {
-			return best;
-		}
-
-		// ② 回退：视线命中的第一个表面（脚部贴命中方块上表面）
 		Vec3d eye = caster.getEyePos();
-		Vec3d end = eye.add(dir.multiply(range));
-		BlockHitResult hit = caster.getWorld().raycast(new RaycastContext(eye, end,
-				RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, caster));
-		if (hit.getType() == HitResult.Type.BLOCK) {
-			Vec3d surface = Vec3d.ofBottomCenter(hit.getBlockPos());
-			if (caster.getWorld().isSpaceEmpty(caster, boxAt(surface, width, height))) {
-				return surface;
+		Vec3d dir = caster.getRotationVec(1.0F).normalize();
+		double range = getBlinkRange(level);
+		Vec3d offset = dir.multiply(range);
+		Vec3d end = eye.add(offset);
+		BlockHitResult hit = raycast(caster, eye, end);
+
+		if (dir.y < 0) {
+			// 微俯时准星可能看过射程，脚部射线却已入土。用射程末端眼位与脚位之间的实际地面接住落点。
+			BlockHitResult ground = hit.getType() == HitResult.Type.MISS
+					? raycast(caster, end, start.add(offset)) : hit;
+			if (ground.getType() == HitResult.Type.BLOCK && ground.getSide() == Direction.UP) {
+				Vec3d surface = ground.getPos();
+				if (start.squaredDistanceTo(surface) <= 1.0E-8) return null;
+				if (start.squaredDistanceTo(surface) <= range * range && canLand(caster, surface)) return surface;
 			}
 		}
 
-		// ③ 兜底：射程尽头（受阻则向起点内收至最后无阻挡点）
+		// 从远及近，只保留第一个空中备选点，沿途若能落地则优先落地。
+		Vec3d air = null;
 		for (double d = range; d >= 1.0; d -= 0.5) {
 			Vec3d p = start.add(dir.multiply(d));
-			if (caster.getWorld().isSpaceEmpty(caster, boxAt(p, width, height))) {
-				return p;
+			if (canLand(caster, p)) {
+				if (!caster.getWorld().getBlockState(BlockPos.ofFloored(p).down()).isAir()) return p;
+				if (air == null) air = p;
 			}
 		}
-		// ④ 终极兜底（2026-09-19）：极端挤压几何（贴墙/低天花板下 1 格内也无净空）时回退原地，
-		// 不返回 null——null 会让松手释放被当作「无目标」走打断路径，玩家看到「施法被打断」误报。
-		return start;
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			BlockPos block = hit.getBlockPos();
+			double top = caster.getWorld().getBlockState(block).getCollisionShape(caster.getWorld(), block, ShapeContext.of(caster))
+					.getEndingCoord(Direction.Axis.Y, 0.5, 0.5);
+			if (Double.isFinite(top)) {
+				Vec3d surface = Vec3d.ofBottomCenter(block).add(0, top, 0);
+				if (start.squaredDistanceTo(surface) <= range * range && canLand(caster, surface)) return surface;
+			}
+		}
+		return air;
 	}
 
-	/** 构造落点判定盒（玩家碰撞箱，脚部对齐 p）。 */
-	private static Box boxAt(Vec3d p, float width, float height) {
-		return new Box(
-				p.x - width / 2.0, p.y, p.z - width / 2.0,
-				p.x + width / 2.0, p.y + height, p.z + width / 2.0);
+	private static BlockHitResult raycast(PlayerEntity caster, Vec3d from, Vec3d to) {
+		return caster.getWorld().raycast(new RaycastContext(from, to,
+				RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, caster));
+	}
+
+	private static boolean canLand(PlayerEntity caster, Vec3d feet) {
+		Vec3d offset = feet.subtract(caster.getPos());
+		return offset.lengthSquared() > 1.0E-8
+				&& caster.getWorld().isSpaceEmpty(caster, caster.getBoundingBox().offset(offset))
+				&& !DomainManager.blocksAimBoundary(caster.getWorld(), caster.getPos(), feet);
 	}
 }

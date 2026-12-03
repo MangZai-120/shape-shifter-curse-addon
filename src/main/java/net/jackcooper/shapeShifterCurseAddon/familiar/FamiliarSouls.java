@@ -21,6 +21,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.GlobalPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.PersistentState;
@@ -168,8 +169,9 @@ public final class FamiliarSouls extends PersistentState {
                 if (!world.spawnEntity(flight)) soul.flight = null;
                 markDirty();
             } else if (soul.target != null && world.getRegistryKey() == soul.origin.getDimension()
-                    && soul.target.isWithinDistance(owner.getPos(), 28) && world.getEntity(soul.id) == null
-                    && FamiliarSoulSearch.safe(world, soul.target)) {
+                    && soul.target.isWithinDistance(owner.getPos(), 28) && world.shouldTickEntity(soul.target)
+                    && world.isChunkLoaded(ChunkPos.toLong(soul.target)) && world.getEntity(soul.id) == null
+                    && FamiliarSoulSearch.safeLoadedTarget(world, soul.target)) {
                 FamiliarSoulEntity spirit = new FamiliarSoulEntity(SscAddon.FAMILIAR_SOUL_ENTITY, world);
                 spirit.setUuid(soul.id);
                 spirit.start(soul.id, soul.owner, Vec3d.ofBottomCenter(soul.target).add(0, 0.55, 0), false);

@@ -7,6 +7,7 @@ import net.minecraft.inventory.RecipeInputInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.recipe.SpecialCraftingRecipe;
 import net.minecraft.recipe.book.CraftingRecipeCategory;
@@ -19,6 +20,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 public final class FamiliarSoulRecipe extends SpecialCraftingRecipe {
@@ -28,6 +31,12 @@ public final class FamiliarSoulRecipe extends SpecialCraftingRecipe {
     public FamiliarSoulRecipe(Identifier id, CraftingRecipeCategory category, boolean meatball) {
         super(id, category);
         this.meatball = meatball;
+    }
+
+    public boolean makesMeatball() { return meatball; }
+
+    public static List<ItemStack> meatOptions() {
+        return Arrays.stream(Ingredient.fromTag(MEATS).getMatchingStacks()).filter(FamiliarSoulRecipe::meat).toList();
     }
 
     private static boolean meat(ItemStack stack) {

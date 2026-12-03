@@ -37,6 +37,7 @@ public class SSCA_REIPlugin implements REIClientPlugin {
     @Override public void registerEntries(EntryRegistry registry) {
         registry.addEntries(PotionTestTubes.viewerStacks().stream().map(EntryStacks::of).toList());
         registry.addEntries(SscViewerRecipes.upgradedMoisturizers().stream().map(EntryStacks::of).toList());
+        registry.addEntries(SscViewerRecipes.familiarItems().stream().map(EntryStacks::of).toList());
     }
     @Override public void registerTransferHandlers(TransferHandlerRegistry registry) {
         registry.register(new SscSpecialRecipeTransferHandler());

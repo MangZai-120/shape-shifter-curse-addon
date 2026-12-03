@@ -124,12 +124,12 @@ public final class FrozenAnimationState {
         current.parts.computeIfAbsent(part, ignored -> live).blend(live,current.blend).apply(part);
         try { draw.run(); } finally { live.apply(part); }
     }
-    public static void bone(GeoBone bone, Runnable draw) {
+    public static void renderBone(GeoBone bone, MatrixStack matrices, Runnable draw) {
         if (current == null) { draw.run(); return; }
         BonePose live = new BonePose(bone);
         boolean moved = bone.hasPositionChanged(), rotated = bone.hasRotationChanged(), scaled = bone.hasScaleChanged();
         current.bones.computeIfAbsent(bone, ignored -> live).blend(live,current.blend).apply(bone);
-        try { draw.run(); } finally {
+        try { matrix(bone, matrices, draw); } finally {
             live.apply(bone);
             bone.resetStateChanges();
             if (moved) bone.markPositionAsChanged();

@@ -49,6 +49,7 @@ public class SSCA_JEIPlugin implements IModPlugin {
     @Override public void registerExtraIngredients(IExtraIngredientRegistration registration) {
         registration.addExtraItemStacks(PotionTestTubes.viewerStacks());
         registration.addExtraItemStacks(SscViewerRecipes.upgradedMoisturizers());
+        registration.addExtraItemStacks(SscViewerRecipes.familiarItems());
     }
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         var gui = registration.getJeiHelpers().getGuiHelper();

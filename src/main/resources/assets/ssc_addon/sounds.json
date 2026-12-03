@@ -1,7 +1,7 @@
 {
   "familiar_soul_signal": {
     "subtitle": "subtitles.ssc_addon.familiar_soul_signal",
-    "sounds": [{ "name": "ssc_addon:familiar_soul_signal", "attenuation_distance": 8 }]
+    "sounds": [{ "name": "ssc_addon:familiar_soul_signal", "attenuation_distance": 8, "stream": true }]
   },
   "false_witchcraft_refresh": {
     "sounds": ["ssc_addon:false_witchcraft_refresh"]
