@@ -34,9 +34,9 @@ public final class WrathAimPreview {
         var player=client.player;
         ItemStack held=player!=null && player.isAlive() && client.currentScreen==null ? SpellcastClient.heldAimScroll(player) : ItemStack.EMPTY;
         LivingEntity next=null;
-        if (!held.isEmpty() && ScrollData.getSpell(held) instanceof LockedTargetSpell) {
+        if (!held.isEmpty() && ScrollData.getSpell(held) instanceof LockedTargetSpell spell) {
             int level=player.isUsingItem() && held==player.getActiveItem() ? ScrollData.getLevel(held) : ScrollData.getCastLevel(held);
-            next=RuneCastContext.with(RuneScheme.modifiers(player,held,level),()->LockedTargetSpell.aim(player));
+            next=RuneCastContext.with(RuneScheme.modifiers(player,held,level),()->spell.aimForCast(player));
         }
         boolean changed=next!=candidate || viewer!=player || scroll!=held;
         viewer=player; candidate=next; scroll=held;

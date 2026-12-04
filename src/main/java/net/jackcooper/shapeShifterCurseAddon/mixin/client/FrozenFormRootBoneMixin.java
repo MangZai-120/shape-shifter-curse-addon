@@ -11,16 +11,19 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderFeature;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Desc;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 
 /** SSC draws its selected player-form roots directly, outside GeoRenderer.actuallyRender. */
 @Mixin(value = FormRenderFeature.class, remap = false)
 public abstract class FrozenFormRootBoneMixin {
-    @WrapWithCondition(method = {
-            "renderGeoBone(Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderer;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lnet/minecraft/client/util/math/MatrixStack;Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormAnimatable;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/client/render/RenderLayer;Lnet/minecraft/client/render/VertexConsumer;IFFFF)V",
-            "renderGeoBone(Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderer;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lnet/minecraft/class_4587;Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormAnimatable;Lnet/minecraft/class_4597;Lnet/minecraft/class_1921;Lnet/minecraft/class_4588;IFFFF)V"
-    }, at = @At(value = "INVOKE",
+    // Class literals follow both Loom and Connector remapping for SSC's overloaded method.
+    @Desc(id = "rootBone", owner = FormRenderFeature.class, value = "renderGeoBone",
+            args = {FormRenderer.class, GeoBone.class, MatrixStack.class, FormAnimatable.class,
+                    VertexConsumerProvider.class, RenderLayer.class, VertexConsumer.class,
+                    int.class, float.class, float.class, float.class, float.class})
+    @WrapWithCondition(method = "@Desc(rootBone)", at = @At(value = "INVOKE",
             target = "Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderer;renderRecursively"), require = 1)
     private static boolean ssca$drawLiveRoot(FormRenderer renderer, MatrixStack matrices, GeoAnimatable animatable,
                                              GeoBone bone, RenderLayer layer, VertexConsumerProvider consumers,

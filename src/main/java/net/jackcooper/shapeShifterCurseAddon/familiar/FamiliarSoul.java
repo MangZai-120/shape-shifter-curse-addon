@@ -1,6 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.familiar;
 
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -36,10 +36,10 @@ public final class FamiliarSoul {
         this.phase = phase;
     }
 
-    static FamiliarSoul from(WitchFamiliarEntity fox, GlobalPos origin, boolean returning) {
+    static FamiliarSoul from(TamedFamiliarEntity fox, GlobalPos origin, boolean returning) {
         NbtCompound saved = fox.writeNbt(new NbtCompound());
         NbtCompound pet = new NbtCompound();
-        for (String key : new String[]{"UUID", "OwnerUUID", "CustomName", "CustomNameVisible", "Tags",
+        for (String key : new String[]{"UUID", "Owner", "Sitting", "CustomName", "CustomNameVisible", "Tags",
                 "Attributes", "Silent", "PlayerFamiliar", "FireRingCooldown"}) {
             if (saved.contains(key)) pet.put(key, saved.get(key).copy());
         }

@@ -34,6 +34,7 @@ public final class AddonEntityRenderers {
 		EntityRendererRegistry.register(SscAddon.INFECTION_SPORE_BOMB_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.PARASITIC_SEED_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.WITCH_FAMILIAR_ENTITY, WitchFamiliarRenderer::new);
+		EntityRendererRegistry.register(SscAddon.TAMED_FAMILIAR_ENTITY, WitchFamiliarRenderer::new);
 		EntityRendererRegistry.register(SscAddon.AXOLOTL_SHIFTER_ENTITY, AxolotlShifterRenderer::new);
 		EntityRendererRegistry.register(SscAddon.TIDAL_ORB_ENTITY, TidalOrbRenderer::new);
 		EntityRendererRegistry.register(SscAddon.LASER_BEAM_ENTITY, FluorescentLaserRenderer::new);

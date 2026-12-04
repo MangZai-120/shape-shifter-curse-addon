@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
@@ -35,7 +36,7 @@ public abstract class DomainEntityBoundaryMixin {
 	@Inject(method = "setPosition(DDD)V", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainPosition(double x, double y, double z, CallbackInfo ci) {
 		Entity entity = (Entity) (Object) this;
-		if (entity.getWorld() instanceof ServerWorld world && DomainManager.hasFields(world) && world.getEntityById(entity.getId()) == entity
+		if (entity.getWorld() instanceof ServerWorld world && (DomainManager.hasFields(world) || Banishment.arena(entity) != null) && world.getEntityById(entity.getId()) == entity
 				&& DomainManager.blocksTeleport(entity, world, new Vec3d(x, y, z))) {
 			if (entity instanceof ProjectileEntity) entity.discard();
 			ci.cancel();

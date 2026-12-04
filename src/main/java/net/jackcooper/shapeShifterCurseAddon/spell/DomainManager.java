@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -129,6 +131,7 @@ public final class DomainManager {
 		return check != null && check.test(from, to);
 	}
 	public static boolean blocksTargeting(Entity source, Entity target) {
+		if (Banishment.separated(source, target)) return true;
 		if (source == null || target == null || source == target || !(source.getWorld() instanceof ServerWorld world)) return false;
 		if (target.getWorld() == world) return blocksCrossBoundary(world, source.getPos(), target.getPos());
 		return enclosedForTargeting(world, source.getPos()) || enclosedForTargeting(target.getWorld(), target.getPos());
@@ -348,6 +351,8 @@ public final class DomainManager {
 	}
 
 	public static Vec3d limitMovement(Entity entity, Vec3d movement) {
+		var arena = Banishment.arena(entity);
+		if (arena != null && entity.isAlive()) movement = DomainRules.limitMovement(entity.getPos(), movement, entity.getWidth() * 0.5, arena.shells);
 		if (!hasFields(entity.getWorld())) return movement;
 		Vec3d feet = entity.getPos();
 		double padding = entity.getWidth() * 0.5;
@@ -357,6 +362,8 @@ public final class DomainManager {
 	}
 
 	public static Vec3d finishMovement(Entity entity, Vec3d movement) {
+		var arena = Banishment.arena(entity);
+		if (arena != null && entity.isAlive()) movement = DomainCollision.finishMovement(entity, movement, arena.shells);
 		if (!hasFields(entity.getWorld())) return movement;
 		if (!blocksPath(entity.getWorld(), entity.getPos(), entity.getPos().add(movement), entity.getWidth() * 0.5)) return movement;
 		if (entity instanceof ProjectileEntity) { entity.discard(); return Vec3d.ZERO; }
@@ -393,6 +400,7 @@ public final class DomainManager {
 				&& entity.getWorld().isSpaceEmpty(entity, entity.getBoundingBox().offset(candidate.subtract(from))));
 	}
 	public static boolean blocksTeleport(Entity entity, World destination, Vec3d position) {
+		if (Banishment.blocksTeleport(entity, destination, position)) return true;
 		if (!(entity.getWorld() instanceof ServerWorld)) return false;
 		// 2026-09-22 穿壳根因修复：同维度移动判定改用脚部锚点（position 本就是目标脚坐标），
 		// 不再用碰撞箱中心（中心垂直偏移使贴墙玩家被误判为壳外 → 可自由走出）。
@@ -437,8 +445,15 @@ public final class DomainManager {
 		if (source == null) EFFECT_SOURCE.remove(); else EFFECT_SOURCE.set(source);
 		return previous;
 	}
+	public static Entity effectSource() {
+		return EFFECT_SOURCE.get();
+	}
 	public static boolean blocksEffect(LivingEntity target, Entity source) {
+		return blocksEffect(target, source, false);
+	}
+	public static boolean blocksEffect(LivingEntity target, Entity source, boolean purifying) {
 		Entity actual = source == null ? EFFECT_SOURCE.get() : source;
+		if (!purifying && Banishment.active(target.getWorld()) && Banishment.separated(actual != null ? actual : BanishmentInteractions.actor(), target)) return true;
 		if (isAttachedEffect(actual, target)) return false;
 		return actual != null && blocksPath(target.getWorld(), actual.getPos(), target.getPos(), 0);
 	}
@@ -456,6 +471,7 @@ public final class DomainManager {
 		return effect != null && effect.source == source && effect.target == target;
 	}
 	public static boolean blocksDamage(LivingEntity target, DamageSource source) {
+		if (Banishment.separated(source.getSource(), target) || Banishment.separated(source.getAttacker(), target)) return true;
 		if (isAttachedEffect(source.getAttacker(), target)) return false;
 		if (blocksEffect(target, source.getAttacker())) return true;
 		Vec3d position = source.getPosition();

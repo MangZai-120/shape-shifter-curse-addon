@@ -1,7 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.familiar;
 
 import net.jackcooper.shapeShifterCurseAddon.block.FamiliarNestBlockEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Movement;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Posture;
 import net.minecraft.block.entity.BlockEntity;
@@ -25,14 +25,14 @@ import java.util.UUID;
 final class FamiliarRest {
     private enum Phase { AWAKE, APPROACHING, ASLEEP, LINGERING, RUNNING }
     private static final ChunkTicketType<UUID> SLEEP_TICKET = ChunkTicketType.create("ssc_addon:familiar_sleep", UUID::compareTo, 60);
-    private final WitchFamiliarEntity fox;
+    private final TamedFamiliarEntity fox;
     private final FamiliarCompanion pet;
     private Phase phase = Phase.AWAKE;
     private BlockPos nest;
     private int remaining, nextCheck;
     private boolean skipThisSleep, wokeThisNight;
 
-    FamiliarRest(WitchFamiliarEntity fox, FamiliarCompanion pet) { this.fox = fox; this.pet = pet; }
+    FamiliarRest(TamedFamiliarEntity fox, FamiliarCompanion pet) { this.fox = fox; this.pet = pet; }
     boolean active() { return phase != Phase.AWAKE; }
     boolean ordinaryBedtime() { return !wokeThisNight; }
     private ServerWorld world() { return (ServerWorld)fox.getWorld(); }

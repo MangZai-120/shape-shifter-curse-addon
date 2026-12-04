@@ -15,6 +15,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.spell.WrathMark;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 
 /**
  * 净化标记效果 - SP悦灵净化技能施加的短暂标记
@@ -38,8 +39,9 @@ public class PurifiedEffect extends StatusEffect {
 
 	private static void interruptCasting(LivingEntity entity) {
 		if (entity.getWorld().isClient || !(entity instanceof ServerPlayerEntity player)) return;
+		Banishment.purify(player);
 		SpellChannelManager.onPurified(player);
-		VortexChargeManager.onPurified(player);
+		VortexChargeManager.interruptWithFullCooldown(player);
 		AllaySPGroupHeal.onPurified(player);
 	}
 

@@ -1,6 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.familiar;
 
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Combat;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Movement;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Posture;
@@ -45,7 +45,7 @@ import java.util.UUID;
 
 /** Pet-specific orders take priority over ordinary wolf-style following and idle goals. */
 public final class FamiliarCompanion extends Goal {
-    private final WitchFamiliarEntity fox;
+    private final TamedFamiliarEntity fox;
     private final FamiliarRest rest;
     private Movement movement = Movement.FOLLOW;
     private Combat combat = Combat.GUARD_AND_ASSIST;
@@ -66,7 +66,7 @@ public final class FamiliarCompanion extends Goal {
     private UUID ignoredTarget;
     private int ignoreUntil;
 
-    public FamiliarCompanion(WitchFamiliarEntity fox) {
+    public FamiliarCompanion(TamedFamiliarEntity fox) {
         this.fox = fox;
         rest = new FamiliarRest(fox, this);
         setControls(EnumSet.of(Control.MOVE, Control.LOOK));
@@ -80,9 +80,12 @@ public final class FamiliarCompanion extends Goal {
     public List<Identifier> items() { return items; }
     public GlobalPos home() { return home; }
     private ServerWorld world() { return (ServerWorld)fox.getWorld(); }
-    @Nullable public ServerPlayerEntity owner() { return world().getServer().getPlayerManager().getPlayer(fox.getOwnerUuid()); }
+    @Nullable public ServerPlayerEntity owner() {
+        UUID owner = fox.getOwnerUuid();
+        return owner != null && fox.getWorld() instanceof ServerWorld world ? world.getServer().getPlayerManager().getPlayer(owner) : null;
+    }
 
-    void setMovement(Movement next) {
+    public void applyMovement(Movement next) {
         if (movement == next) return;
         rest.wake();
         movement = next;
@@ -156,9 +159,7 @@ public final class FamiliarCompanion extends Goal {
     private boolean protectedTarget(ServerPlayerEntity owner, LivingEntity target) {
         return target == fox || WhitelistUtils.isProtectedByOwner(owner, target)
                 || target.isTeammate(owner) || target instanceof PlayerEntity other && !owner.shouldDamagePlayer(other)
-                || target instanceof TameableEntity tame && owner.getUuid().equals(tame.getOwnerUuid())
-                || target instanceof WitchFamiliarEntity otherFox && otherFox.isPlayerOwned()
-                        && owner.getUuid().equals(otherFox.getOwnerUuid());
+                || target instanceof TameableEntity tame && owner.getUuid().equals(tame.getOwnerUuid());
     }
 
     private boolean inAttackRange(ServerPlayerEntity owner, LivingEntity target) {
@@ -182,7 +183,7 @@ public final class FamiliarCompanion extends Goal {
     }
 
     private static boolean isHostile(LivingEntity target) {
-        return target instanceof Monster && !(target instanceof WitchFamiliarEntity other && other.isPlayerOwned());
+        return target instanceof Monster;
     }
 
     boolean atHome(BlockPos pos) {
@@ -231,7 +232,7 @@ public final class FamiliarCompanion extends Goal {
     @Override
     public void tick() {
         if (movement == Movement.HOME && home != null && FamiliarHome.loaded(world(), home.getPos()) && !hasBed()) {
-            setMovement(Movement.STAY);
+            fox.setMovement(Movement.STAY);
             FamiliarNetworking.refresh(fox);
         }
         ServerPlayerEntity owner = owner();
@@ -513,7 +514,8 @@ public final class FamiliarCompanion extends Goal {
     }
 
     public void read(NbtCompound tag) {
-        for (Movement mode : Movement.values()) if (mode.name().equals(tag.getString("Movement"))) movement = mode;
+        movement = fox.isSitting() ? Movement.STAY
+                : Movement.HOME.name().equals(tag.getString("Movement")) ? Movement.HOME : Movement.FOLLOW;
         for (Combat mode : Combat.values()) if (mode.name().equals(tag.getString("Combat"))) combat = mode;
         fetch = tag.getBoolean("Fetch");
         announced = tag.getBoolean("Announced");

@@ -1,12 +1,22 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
 import net.minecraft.entity.Entity;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.VehicleMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.VehicleMoveS2CPacket;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.network.ServerPlayerInteractionManager;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.world.World;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,6 +32,26 @@ public abstract class DomainNetworkBoundaryMixin {
 	@Shadow private Vec3d requestedTeleportPos;
 	@Shadow private Entity topmostRiddenEntity;
 	@Shadow public abstract void requestTeleport(double x, double y, double z, float yaw, float pitch);
+
+	@WrapOperation(method = "onPlayerInteractBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerInteractionManager;interactBlock(Lnet/minecraft/server/network/ServerPlayerEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/Hand;Lnet/minecraft/util/hit/BlockHitResult;)Lnet/minecraft/util/ActionResult;"))
+	private ActionResult ssca$phaseBlockUse(ServerPlayerInteractionManager manager, ServerPlayerEntity player,
+			World world, ItemStack stack, Hand hand, BlockHitResult hit, Operation<ActionResult> original) {
+		if (!Banishment.activeOnServer()) return original.call(manager, player, world, stack, hand, hit);
+		return BanishmentInteractions.fromActor(player, () -> original.call(manager, player, world, stack, hand, hit));
+	}
+
+	@WrapOperation(method = "onPlayerInteractItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerInteractionManager;interactItem(Lnet/minecraft/server/network/ServerPlayerEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/Hand;)Lnet/minecraft/util/ActionResult;"))
+	private ActionResult ssca$phaseItemUse(ServerPlayerInteractionManager manager, ServerPlayerEntity player,
+			World world, ItemStack stack, Hand hand, Operation<ActionResult> original) {
+		if (!Banishment.activeOnServer()) return original.call(manager, player, world, stack, hand);
+		return BanishmentInteractions.fromActor(player, () -> original.call(manager, player, world, stack, hand));
+	}
+
+	@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerEntity;playerTick()V"))
+	private void ssca$phasePlayerTick(ServerPlayerEntity player, Operation<Void> original) {
+		if (Banishment.activeOnServer()) BanishmentInteractions.withActor(player, () -> original.call(player));
+		else original.call(player);
+	}
 
 	@Inject(method = "onPlayerMove", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/server/network/ServerPlayNetworkHandler;isMovementInvalid(DDDFF)Z"), cancellable = true)

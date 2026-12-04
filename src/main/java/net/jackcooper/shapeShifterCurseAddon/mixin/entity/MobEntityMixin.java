@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 
 import net.minecraft.entity.EntityGroup;
 import net.minecraft.entity.LivingEntity;
@@ -13,6 +14,7 @@ import net.minecraft.entity.raid.RaiderEntity;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAggroTracker;
 import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.UndeadNeutralState;
@@ -62,6 +64,10 @@ public abstract class MobEntityMixin {
 	@Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
 	private void ssc_addon$onSetTarget(LivingEntity target, CallbackInfo ci) {
 		MobEntity self = (MobEntity) (Object) this;
+		if (Banishment.separated(self, target)) {
+			ci.cancel();
+			return;
+		}
 		// 契灵：mob 自然丢失目标（vanilla setTarget(null)），清除激怒记录 → "逃离重置"
 		if (target == null) {
 			LivingEntity prev = self.getTarget();
@@ -105,19 +111,19 @@ public abstract class MobEntityMixin {
 			}
 			// 劫掠阵营不攻击女巫使魔
 			if ((self instanceof RaiderEntity || self instanceof VexEntity)
-					&& target instanceof WitchFamiliarEntity fox && !fox.isPlayerOwned()) {
+					&& target instanceof WitchFamiliarEntity) {
 				ci.cancel();
 				return;
 			}
 			// 女巫使魔不攻击劫掠阵营
-			if (self instanceof WitchFamiliarEntity fox && !fox.isPlayerOwned()
+			if (self instanceof WitchFamiliarEntity
 					&& (target instanceof RaiderEntity || target instanceof VexEntity
-					|| target instanceof WitchFamiliarEntity other && !other.isPlayerOwned())) {
+					|| target instanceof WitchFamiliarEntity)) {
 				ci.cancel();
 				return;
 			}
-			if (self instanceof IronGolemEntity && target instanceof WitchFamiliarEntity fox
-					&& fox.isPlayerOwned() && self.getAttacker() != fox) {
+			if (self instanceof IronGolemEntity && target instanceof TamedFamiliarEntity fox
+					&& self.getAttacker() != fox) {
 				ci.cancel();
 				return;
 			}
@@ -167,7 +173,7 @@ public abstract class MobEntityMixin {
 		}
 
 		// 2. 真隐身脱战
-		if (target.hasStatusEffect(SscAddon.TRUE_INVISIBILITY)) {
+		if (target.hasStatusEffect(SscAddon.TRUE_INVISIBILITY) || Banishment.separated(mob, target)) {
 			mob.setTarget(null);
 			return;
 		}

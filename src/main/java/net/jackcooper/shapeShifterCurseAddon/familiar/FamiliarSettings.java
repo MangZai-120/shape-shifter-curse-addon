@@ -1,6 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.familiar;
 
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.minecraft.text.Text;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
@@ -46,7 +46,7 @@ public final class FamiliarSettings {
 
     static Result execute(ServerPlayerEntity owner, UUID familiarId, Command command) {
         Objects.requireNonNull(command, "familiar command");
-        if (!(owner.getServerWorld().getEntity(familiarId) instanceof WitchFamiliarEntity fox)
+        if (!(owner.getServerWorld().getEntity(familiarId) instanceof TamedFamiliarEntity fox)
                 || owner.squaredDistanceTo(fox) > 64.0 || !fox.isAlive() || !owner.isAlive() || owner.isSpectator()) {
             return new Result(Status.UNAVAILABLE, null);
         }
@@ -57,7 +57,7 @@ public final class FamiliarSettings {
         return new Result(status, inspect(fox));
     }
 
-    private static Status apply(ServerPlayerEntity owner, WitchFamiliarEntity fox, Command command) {
+    private static Status apply(ServerPlayerEntity owner, TamedFamiliarEntity fox, Command command) {
         FamiliarCompanion pet = fox.companion();
         if (command == Simple.INSPECT) return Status.OK;
         if (command == Simple.SET_HOME) {
@@ -72,7 +72,7 @@ public final class FamiliarSettings {
                 if (!FamiliarHome.loaded((ServerWorld)fox.getWorld(), pet.home().getPos())) return Status.UNAVAILABLE;
                 if (!pet.hasBed()) return Status.HOME_MISSING;
             }
-            pet.setMovement(move.mode());
+            fox.setMovement(move.mode());
         } else if (command instanceof Fight fight) {
             pet.setCombat(fight.mode());
         } else if (command instanceof Fetch fetch) {
@@ -88,7 +88,7 @@ public final class FamiliarSettings {
         return Status.OK;
     }
 
-    static View inspect(WitchFamiliarEntity fox) {
+    static View inspect(TamedFamiliarEntity fox) {
         FamiliarCompanion pet = fox.companion();
         Text name = fox.getCustomName();
         return new View(fox.getUuid(), name != null ? name : Text.translatable("familiar.ssc_addon.title"),

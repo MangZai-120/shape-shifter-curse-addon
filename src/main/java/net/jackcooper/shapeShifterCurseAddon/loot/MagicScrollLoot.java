@@ -42,6 +42,7 @@ public final class MagicScrollLoot {
 			new Drop("dread_whisper", 10), new Drop("wrath_mark", 8), new Drop("corrupt_mist", 8), new Drop("summon_lunar_spirit", 6),
 			new Drop("companion_resonance", 10), new Drop("void_devour", 10), new Drop("void_erosion", 8),
 			new Drop("space_blink", 10), new Drop("space_stride", 8), new Drop("space_recall", 6),
+			new Drop("banishment", 6),
 			new Drop("pocket_space", 6), new Drop("beep_sheep", 8), new Drop("false_witchcraft", 8),
 			new Drop("calamity_pact", 8)
 	};

@@ -57,7 +57,7 @@ public final class WitchFamiliarSpawnHandler {
 				if (familiar == null) continue;
 
 				// 设置主人为该女巫
-				familiar.setOwnerUuid(witch.getUuid());
+				familiar.bindToWitch(witch.getUuid());
 
 				double offsetX = (witch.getRandom().nextDouble() - 0.5) * 3.0;
 				double offsetZ = (witch.getRandom().nextDouble() - 0.5) * 3.0;

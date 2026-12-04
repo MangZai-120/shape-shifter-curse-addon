@@ -17,6 +17,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.JsonSnapshotSync;
 import net.jackcooper.shapeShifterCurseAddon.network.JsonSnapshotWire;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.BeepSheepSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.BanishmentSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.CalamityPactSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.CompanionResonanceSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.CorruptMistSpell;
@@ -165,6 +166,7 @@ public final class SpellRegistry implements SimpleSynchronousResourceReloadListe
 		register(new SpaceRecallSpell());     // 空间归途
 		register(new PocketSpaceSpell());     // 随身空间
 		register(new DomainSpell());
+		register(new BanishmentSpell());
 	}
 
 	// ---- datapack reload（服务端 / 单人；客机走 applyClientSync 镜像）----

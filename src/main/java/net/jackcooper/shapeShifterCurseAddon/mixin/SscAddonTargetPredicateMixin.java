@@ -12,9 +12,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(TargetPredicate.class)
 public class SscAddonTargetPredicateMixin {
+	@Inject(method = "test", at = @At("HEAD"), cancellable = true)
+	private void ssca$phaseTarget(LivingEntity source, LivingEntity target, CallbackInfoReturnable<Boolean> result) {
+		if (Banishment.separated(source, target)) result.setReturnValue(false);
+	}
 
 	// 缓存 Identifier，避免 AI 索敌高频路径每次 new Identifier 分配。
 	private static final Identifier SSCA_FOX_SP_VISIBILITY = FormIdentifiers.FAMILIAR_FOX_VISIBILITY;

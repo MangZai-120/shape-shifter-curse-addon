@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -35,6 +37,12 @@ public abstract class DomainExplosionBoundaryMixin {
 	@Inject(method = "collectBlocksAndDamageEntities", at = @At("TAIL"))
 	private void ssca$filterCrossBoundaryBlocks(CallbackInfo ci) {
 		if (!(world instanceof ServerWorld serverWorld)) return;
+		Explosion explosion = (Explosion) (Object) this;
+		if (Banishment.phase(explosion.getEntity()) != null || Banishment.phase(explosion.getCausingEntity()) != null
+				|| Banishment.phase(BanishmentInteractions.actor()) != null) {
+			explosion.getAffectedBlocks().clear();
+			return;
+		}
 		Vec3d center = new Vec3d(x, y, z);
 		((Explosion) (Object) this).getAffectedBlocks()
 				.removeIf(pos -> DomainManager.blocksCrossBoundary(serverWorld, center, Vec3d.ofCenter(pos)));

@@ -2,7 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
 import net.jackcooper.shapeShifterCurseAddon.client.model.WitchFamiliarModel;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.layer.WitchFamiliarEyesLayer;
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Posture;
 import net.jackcooper.shapeShifterCurseAddon.util.WeakEntityStateMap;
 import net.minecraft.client.render.RenderLayer;
@@ -27,7 +27,7 @@ import software.bernie.geckolib.renderer.DynamicGeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 import software.bernie.geckolib.util.RenderUtils;
 
-public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamiliarEntity> {
+public class WitchFamiliarRenderer<T extends MobEntity & FamiliarEntity> extends DynamicGeoEntityRenderer<T> {
 	private static final Identifier RED_COLLAR = new Identifier("ssc_addon", "textures/entity/familiar_collar_red.png");
 	private static final Identifier PURPLE_COLLAR = new Identifier("ssc_addon", "textures/entity/familiar_collar_purple.png");
 	private static final float MODEL_SCALE = 0.55f;
@@ -36,24 +36,24 @@ public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamilia
 			{"tail_l_0", "tail_l_1", "tail_l_2", "tail_l_3", "tail_l_4"}
 	};
 	private static final String[] EARS = {"ear_a_0", "ear_b_0"};
-	private final WeakEntityStateMap<WitchFamiliarEntity, FormTailDrag> tailStates = new WeakEntityStateMap<>();
+	private final WeakEntityStateMap<T, FormTailDrag> tailStates = new WeakEntityStateMap<>();
 	private final Vector3f renderedKnot = new Vector3f();
-	private WitchFamiliarEntity knotOwner;
+	private T knotOwner;
 
 	public WitchFamiliarRenderer(EntityRendererFactory.Context ctx) {
-		super(ctx, new WitchFamiliarModel());
+		super(ctx, new WitchFamiliarModel<>());
 		this.shadowRadius = 0.2f;
 		// 蜘蛛式发光眼睛渲染层
-		addRenderLayer(new WitchFamiliarEyesLayer(this));
-		addRenderLayer(new BlockAndItemGeoLayer<WitchFamiliarEntity>(this,
+		addRenderLayer(new WitchFamiliarEyesLayer<>(this));
+		addRenderLayer(new BlockAndItemGeoLayer<T>(this,
 				(bone, fox) -> bone.getName().equals("mouth") && !fox.mouth().isEmpty() ? fox.mouth() : null,
 				(bone, fox) -> null) {
 			@Override
-			protected ModelTransformationMode getTransformTypeForStack(GeoBone bone, ItemStack stack, WitchFamiliarEntity fox) {
+			protected ModelTransformationMode getTransformTypeForStack(GeoBone bone, ItemStack stack, T fox) {
 				return ModelTransformationMode.GROUND;
 			}
 			@Override
-			protected void renderStackForBone(MatrixStack pose, GeoBone bone, ItemStack stack, WitchFamiliarEntity fox,
+			protected void renderStackForBone(MatrixStack pose, GeoBone bone, ItemStack stack, T fox,
 			                                  VertexConsumerProvider buffers, float tick, int light, int overlay) {
 				pose.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(50));
 				pose.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-24));
@@ -64,13 +64,13 @@ public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamilia
 	}
 
 	@Override
-	protected Identifier getTextureOverrideForBone(GeoBone bone, WitchFamiliarEntity fox, float partialTick) {
+	protected Identifier getTextureOverrideForBone(GeoBone bone, T fox, float partialTick) {
 		if (!bone.getName().equals("collar")) return null;
 		return fox.isPlayerOwned() ? RED_COLLAR : PURPLE_COLLAR;
 	}
 
 	@Override
-	protected void applyRotations(WitchFamiliarEntity animatable, MatrixStack poseStack,
+	protected void applyRotations(T animatable, MatrixStack poseStack,
 	                              float ageInTicks, float rotationYaw, float partialTick) {
 		super.applyRotations(animatable, poseStack, ageInTicks, rotationYaw, partialTick);
 		// 基岩版模型面朝+Z，追加Ry(180°)修正朝向
@@ -78,12 +78,12 @@ public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamilia
 	}
 
 	@Override
-	public boolean isShaking(WitchFamiliarEntity fox) {
+	public boolean isShaking(T fox) {
 		return super.isShaking(fox) || fox.isConverting();
 	}
 
 	@Override
-	public void preRender(MatrixStack poseStack, WitchFamiliarEntity animatable, BakedGeoModel model,
+	public void preRender(MatrixStack poseStack, T animatable, BakedGeoModel model,
 	                      VertexConsumerProvider bufferSource, VertexConsumer buffer,
 	                      boolean isReRender, float partialTick, int packedLight,
 	                      int packedOverlay, float red, float green, float blue, float alpha) {
@@ -98,7 +98,7 @@ public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamilia
 	}
 
 	@Override
-	public void renderRecursively(MatrixStack pose, WitchFamiliarEntity fox, GeoBone bone, RenderLayer layer,
+	public void renderRecursively(MatrixStack pose, T fox, GeoBone bone, RenderLayer layer,
 	                              VertexConsumerProvider buffers, VertexConsumer buffer, boolean reRender,
 	                              float partialTick, int light, int overlay, float r, float g, float b, float a) {
 		// GeckoLib applies animations after preRender. Pose the active baked model before its root is drawn.
@@ -119,25 +119,26 @@ public class WitchFamiliarRenderer extends DynamicGeoEntityRenderer<WitchFamilia
 	@Override
 	public <E extends Entity, M extends MobEntity> void renderLeash(M mob, float tickDelta, MatrixStack pose,
 	                                                              VertexConsumerProvider buffers, E holder) {
-		if (!(mob instanceof WitchFamiliarEntity fox) || knotOwner != fox) {
+		T fox = knotOwner;
+		if (fox == null || mob != fox) {
 			super.renderLeash(mob, tickDelta, pose, buffers, holder);
 			return;
 		}
 		// Gecko's leash consumes a body-relative offset. Undo its yaw once, using the same interpolation.
 		Vector3f offset = new Matrix4f(pose.peek().getPositionMatrix()).invert().transformPosition(renderedKnot);
 		float yaw = MathHelper.lerp(tickDelta, fox.prevBodyYaw, fox.bodyYaw) * MathHelper.RADIANS_PER_DEGREE;
-		fox.setRenderedLeashOffset(new Vec3d(offset.x, offset.y, offset.z).rotateY(yaw));
+		fox.body().setRenderedLeashOffset(new Vec3d(offset.x, offset.y, offset.z).rotateY(yaw));
 		try {
 			super.renderLeash(mob, tickDelta, pose, buffers, holder);
 		} finally {
-			fox.setRenderedLeashOffset(null);
+			fox.body().setRenderedLeashOffset(null);
 			knotOwner = null;
 		}
 	}
 
 	/** SSC's feral player clips already pose the trunk and four legs. The gaze pivot shares
 	 * the head socket and stays level when the separate torso bone leans forward. */
-	private void applyLookAndTailMotion(WitchFamiliarEntity fox, float tickDelta) {
+	private void applyLookAndTailMotion(T fox, float tickDelta) {
 		float head = MathHelper.lerpAngleDegrees(tickDelta, fox.prevHeadYaw, fox.headYaw);
 		float body = MathHelper.lerpAngleDegrees(tickDelta, fox.prevBodyYaw, fox.bodyYaw);
 		float relativeYaw = MathHelper.wrapDegrees(head - body);

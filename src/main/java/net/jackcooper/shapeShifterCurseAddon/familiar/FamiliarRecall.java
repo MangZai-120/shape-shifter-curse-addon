@@ -1,7 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.familiar;
 
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.minecraft.entity.ai.pathing.LandPathNodeMaker;
 import net.minecraft.entity.ai.pathing.Path;
 import net.minecraft.entity.ai.pathing.PathNodeType;
@@ -24,7 +24,7 @@ final class FamiliarRecall {
     private FamiliarRecall() {}
 
     /** Check navigation from the landing spot in the actual direction of travel, including drops. */
-    static boolean start(WitchFamiliarEntity fox, ServerPlayerEntity owner) {
+    static boolean start(TamedFamiliarEntity fox, ServerPlayerEntity owner) {
         ServerWorld world = owner.getServerWorld();
         Vec3d facing = Vec3d.fromPolar(0, owner.getYaw());
         List<Candidate> candidates = new ArrayList<>();
@@ -51,7 +51,7 @@ final class FamiliarRecall {
         }
         candidates.sort(Comparator.comparingInt(Candidate::watchers).thenComparing(c -> !c.behind()).thenComparingDouble(Candidate::distance));
         if (candidates.isEmpty()) return false;
-        WitchFamiliarEntity probe = SscAddon.WITCH_FAMILIAR_ENTITY.create(world);
+        TamedFamiliarEntity probe = SscAddon.TAMED_FAMILIAR_ENTITY.create(world);
         if (probe == null) return false;
         // A detached mob uses vanilla's node maker with the familiar's collision box and step height.
         for (Candidate candidate : candidates) {
@@ -71,7 +71,7 @@ final class FamiliarRecall {
         return false;
     }
 
-    @Nullable static Path route(WitchFamiliarEntity pet, ServerPlayerEntity owner) {
+    @Nullable static Path route(TamedFamiliarEntity pet, ServerPlayerEntity owner) {
         Path path = pet.getNavigation().findPathTo(owner.getBlockPos(), 1, 64);
         if (path == null || !path.reachesTarget()) return null;
         for (int i = 0; i < path.getLength(); i++) {

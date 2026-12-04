@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarSoulEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSoul.Phase;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.entity.ItemEntity;
@@ -44,7 +44,7 @@ public final class FamiliarSouls extends PersistentState {
                 FamiliarSouls::read, FamiliarSouls::new, "ssc_addon_familiar_souls");
     }
 
-    public static boolean safeForFamiliar(ServerWorld world, WitchFamiliarEntity fox) {
+    public static boolean safeForFamiliar(ServerWorld world, TamedFamiliarEntity fox) {
         BlockPos support = BlockPos.ofFloored(fox.getX(), fox.getY() - 0.05, fox.getZ());
         return !fox.isTouchingWater() && !fox.isInLava() && !FamiliarSoulSearch.hazard(world.getBlockState(support))
                 && !FamiliarSoulSearch.hazard(world.getBlockState(fox.getBlockPos()));
@@ -66,7 +66,7 @@ public final class FamiliarSouls extends PersistentState {
         ServerTickEvents.END_SERVER_TICK.register(server -> get(server.getOverworld()).tick(server));
     }
 
-    public void died(WitchFamiliarEntity fox, ServerWorld world, @Nullable BlockPos lastSafe) {
+    public void died(TamedFamiliarEntity fox, ServerWorld world, @Nullable BlockPos lastSafe) {
         BlockPos death = fox.getBlockPos();
         boolean voidDeath = death.getY() < world.getBottomY();
         boolean returning = voidDeath || fox.isInLava() || world.getStatesInBoxIfLoaded(fox.getBoundingBox()).anyMatch(FamiliarSoulSearch::destroysItem)
@@ -256,7 +256,7 @@ public final class FamiliarSouls extends PersistentState {
         for (ServerWorld dimension : world.getServer().getWorlds()) {
             if (dimension.getEntity(soul.pet.getUuid("UUID")) != null) return false;
         }
-        WitchFamiliarEntity fox = SscAddon.WITCH_FAMILIAR_ENTITY.create(world);
+        TamedFamiliarEntity fox = SscAddon.TAMED_FAMILIAR_ENTITY.create(world);
         if (fox == null) return false;
         // The nest's cushion is two model pixels tall. A full block immediately above must not trap the pet.
         Vec3d at = Vec3d.ofBottomCenter(nest).add(0, 0.1875, 0);

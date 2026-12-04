@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.action;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
 
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
@@ -105,6 +106,10 @@ public class SscAddonActions {
 	}
 
 	public static void register() {
+		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "purify_across_phases"),
+				new SerializableData().add("entity_action", ApoliDataTypes.ENTITY_ACTION),
+				(data, entity) -> BanishmentInteractions.purifyAcrossPhases(
+						() -> data.<Consumer<Entity>>get("entity_action").accept(entity))));
 		registerBiEntity(BatEchoFeedback.factory());
 		BatEchoFeedback.registerLifecycle();
 		registerSkillLifecycle("skill_begin", SkillCooldowns::begin);

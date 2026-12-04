@@ -1,0 +1,21 @@
+{
+  "element": "space",
+  "debuff": true,
+  "projectile": false,
+  "spell_tier": "intermediate_1",
+  "interrupt_mode": 3,
+  "base_damage": 0,
+  "base_cast_time_ticks": 30,
+  "base_cooldown_ticks": 1800,
+  "mana_cost": 60,
+  "solo_cooldown_multiplier": 2.0,
+  "solo_cast_time_multiplier": 2.0,
+  "exp_mode": 0,
+  "levels": [
+    { "rarity": "white" },
+    { "rarity": "green", "cooldown_multiplier": 0.8888889 },
+    { "rarity": "blue", "cooldown_multiplier": 0.7777778 },
+    { "rarity": "purple", "cooldown_multiplier": 0.6666667 },
+    { "rarity": "orange", "cooldown_multiplier": 0.5555556 }
+  ]
+}

@@ -26,6 +26,7 @@
     "ssc_addon:void_erosion": [190, 225, 260, 295, 330],
     "ssc_addon:death_finale": [500],
     "ssc_addon:space_blink": [0, 0, 0, 0, 0],
+    "ssc_addon:banishment": [0, 0, 0, 0, 0],
     "ssc_addon:space_stride": [0, 0, 0, 0, 0],
     "ssc_addon:space_recall": [0, 0, 0, 0, 0],
     "ssc_addon:pocket_space": [0, 0, 0, 0, 0],

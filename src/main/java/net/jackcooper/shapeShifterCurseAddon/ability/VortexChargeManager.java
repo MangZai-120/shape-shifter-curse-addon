@@ -168,7 +168,7 @@ public final class VortexChargeManager {
 		ChargeState s = CHARGING.get(player.getUuid());
 		if (s == null) return;
 		if (player.hasStatusEffect(SscAddon.PURIFIED)) {
-			onPurified(player);
+			interruptWithFullCooldown(player);
 			return;
 		}
 		if (player.isDead() || !FormUtils.isAxolotlSP(player)) {
@@ -219,7 +219,7 @@ public final class VortexChargeManager {
 	/** 客户端发「释放」包 或 自动释放时调用。 */
 	public static void release(ServerPlayerEntity player) {
 		if (player.hasStatusEffect(SscAddon.PURIFIED)) {
-			onPurified(player);
+			interruptWithFullCooldown(player);
 			return;
 		}
 		ChargeState s = CHARGING.remove(player.getUuid());
@@ -267,8 +267,8 @@ public final class VortexChargeManager {
 		}
 	}
 
-	/** 净化立即撤销蓄力，不产生冲击，并从当前时刻起进入完整技能 CD。 */
-	public static void onPurified(ServerPlayerEntity player) {
+	/** 装死或净化打断当前蓄力，从打断时刻起进入完整冷却。 */
+	public static void interruptWithFullCooldown(ServerPlayerEntity player) {
 		ChargeState s = CHARGING.remove(player.getUuid());
 		if (s == null) return;
 		PowerUtils.setResourceValueAndSync(player, VORTEX_STATE, 0);

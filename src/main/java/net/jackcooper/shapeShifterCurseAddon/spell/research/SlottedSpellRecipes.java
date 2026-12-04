@@ -37,6 +37,7 @@ public final class SlottedSpellRecipes {
             new Recipe("void_erosion",5,RuneRole.GAIN,RuneRole.CONVERT),
             new Recipe("false_witchcraft",5,RuneRole.RECOVER,RuneRole.STORE),
             new Recipe("space_blink",6,RuneRole.BRIDGE,RuneRole.SOURCE),
+            new Recipe("banishment",6,RuneRole.BRIDGE,RuneRole.CONVERT),
             new Recipe("space_stride",6,RuneRole.BRIDGE,RuneRole.STABLE),
             new Recipe("space_recall",6,RuneRole.BRIDGE,RuneRole.INSIGHT),
             new Recipe("pocket_space",6,RuneRole.BRIDGE,RuneRole.STORE));

@@ -75,6 +75,7 @@ public class SscAddonClient implements ClientModInitializer {
 		FrozenAnimationState.init();
 		AnomalyClient.init();
 		WrathMarkClient.init();
+		BanishmentClient.register();
 		DeathDomainOutlineClient.register();
 		WorldRenderEvents.AFTER_ENTITIES.register(AnomalyBadgeRenderer::render);
 		FirstPersonParticles.init();

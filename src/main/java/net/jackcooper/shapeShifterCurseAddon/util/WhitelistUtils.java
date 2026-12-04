@@ -10,6 +10,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 
 import java.util.Set;
 import java.util.UUID;
@@ -179,6 +180,7 @@ public class WhitelistUtils {
      */
     public static boolean isBuffTarget(ServerPlayerEntity caster, LivingEntity target) {
         if (target == caster) return true;
+        if (Banishment.separated(caster, target)) return false;
 
         if (!SSCAddonConfig.server().whitelistEnabled) {
             return !isHostileOrMonster(target);
