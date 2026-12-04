@@ -1,9 +1,11 @@
 {
-  "parent": "minecraft:block/block",
+  "parent": "ssc_addon:block/familiar_nest_material",
+  "texture_size": [
+    64,
+    64
+  ],
   "textures": {
-    "particle": "ssc_addon:block/familiar_nest_wicker",
-    "weave": "ssc_addon:block/familiar_nest_wicker",
-    "pad": "ssc_addon:block/familiar_nest_cushion"
+    "nest": "ssc_addon:block/familiar_nest"
   },
   "elements": [
     {
@@ -21,57 +23,57 @@
       "faces": {
         "down": {
           "uv": [
-            0,
-            0,
-            16,
-            16
+            8.0,
+            0.0,
+            12.0,
+            4.0
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "up": {
           "uv": [
-            0,
-            0,
-            16,
-            16
+            4.0,
+            4.0,
+            8.0,
+            0.0
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            0,
-            15,
-            16,
-            16
+            8.0,
+            4.0,
+            4.0,
+            4.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            0,
-            15,
-            16,
-            16
+            16.0,
+            4.0,
+            12.0,
+            4.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "west": {
           "uv": [
-            0,
-            15,
-            16,
-            16
+            4.0,
+            4.0,
+            0.0,
+            4.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "east": {
           "uv": [
-            0,
-            15,
-            16,
-            16
+            12.0,
+            4.0,
+            8.0,
+            4.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         }
       }
     },
@@ -90,48 +92,48 @@
       "faces": {
         "up": {
           "uv": [
-            2,
-            2,
-            14,
-            14
+            6.0,
+            7.5,
+            3.0,
+            4.5
           ],
-          "texture": "#pad"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            2,
-            13,
-            14,
-            15
+            3.0,
+            7.5,
+            6.0,
+            8.0
           ],
-          "texture": "#pad"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            2,
-            13,
-            14,
-            15
+            9.0,
+            7.5,
+            12.0,
+            8.0
           ],
-          "texture": "#pad"
+          "texture": "#nest"
         },
         "west": {
           "uv": [
-            2,
-            13,
-            14,
-            15
+            6.0,
+            7.5,
+            9.0,
+            8.0
           ],
-          "texture": "#pad"
+          "texture": "#nest"
         },
         "east": {
           "uv": [
-            2,
-            13,
-            14,
-            15
+            0.0,
+            7.5,
+            3.0,
+            8.0
           ],
-          "texture": "#pad"
+          "texture": "#nest"
         }
       }
     },
@@ -150,48 +152,48 @@
       "faces": {
         "up": {
           "uv": [
-            0,
-            0,
-            2,
-            16
+            4.5,
+            12.5,
+            4.0,
+            8.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            14,
-            11,
-            16,
-            15
+            4.0,
+            12.5,
+            4.5,
+            13.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            0,
-            11,
-            2,
-            15
+            8.5,
+            12.5,
+            9.0,
+            13.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "west": {
           "uv": [
-            0,
-            11,
-            16,
-            15
+            4.5,
+            12.5,
+            8.5,
+            13.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "east": {
           "uv": [
-            0,
-            11,
-            16,
-            15
+            0.0,
+            12.5,
+            4.0,
+            13.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         }
       }
     },
@@ -210,48 +212,48 @@
       "faces": {
         "up": {
           "uv": [
-            14,
-            0,
-            16,
-            16
+            11.25,
+            13.75,
+            10.75,
+            9.75
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            0,
-            11,
-            2,
-            15
+            10.75,
+            13.75,
+            11.25,
+            14.75
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            14,
-            11,
-            16,
-            15
+            15.25,
+            13.75,
+            15.75,
+            14.75
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "west": {
           "uv": [
-            0,
-            11,
-            16,
-            15
+            11.25,
+            13.75,
+            15.25,
+            14.75
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "east": {
           "uv": [
-            0,
-            11,
-            16,
-            15
+            6.75,
+            13.75,
+            10.75,
+            14.75
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         }
       }
     },
@@ -270,30 +272,48 @@
       "faces": {
         "up": {
           "uv": [
-            2,
-            14,
-            14,
-            16
+            12.5,
+            5.0,
+            9.5,
+            4.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            2,
-            10,
-            14,
-            15
+            9.5,
+            5.0,
+            12.5,
+            6.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            2,
-            10,
-            14,
-            15
+            13.0,
+            5.0,
+            16.0,
+            6.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
+        },
+        "east": {
+          "uv": [
+            9.0,
+            5.0,
+            9.5,
+            6.25
+          ],
+          "texture": "#nest"
+        },
+        "west": {
+          "uv": [
+            12.5,
+            5.0,
+            13.0,
+            6.25
+          ],
+          "texture": "#nest"
         }
       }
     },
@@ -312,39 +332,39 @@
       "faces": {
         "up": {
           "uv": [
-            2,
-            0,
-            5,
-            2
+            1.25,
+            9.25,
+            0.5,
+            8.75
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            11,
-            12,
-            14,
-            15
+            0.5,
+            9.25,
+            1.25,
+            10.0
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            2,
-            12,
-            5,
-            15
+            1.75,
+            9.25,
+            2.5,
+            10.0
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "east": {
           "uv": [
-            14,
-            12,
-            16,
-            15
+            0.0,
+            9.25,
+            0.5,
+            10.0
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         }
       }
     },
@@ -363,39 +383,39 @@
       "faces": {
         "up": {
           "uv": [
-            11,
-            0,
-            14,
-            2
+            1.25,
+            10.75,
+            0.5,
+            10.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            2,
-            12,
-            5,
-            15
+            0.5,
+            10.75,
+            1.25,
+            11.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            11,
-            12,
-            14,
-            15
+            1.75,
+            10.75,
+            2.5,
+            11.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "west": {
           "uv": [
-            0,
-            12,
-            2,
-            15
+            1.25,
+            10.75,
+            1.75,
+            11.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         }
       }
     },
@@ -414,30 +434,30 @@
       "faces": {
         "up": {
           "uv": [
-            5,
-            0,
-            11,
-            2
+            7.25,
+            12.0,
+            5.75,
+            11.5
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "north": {
           "uv": [
-            5,
-            14,
-            11,
-            15
+            5.75,
+            12.0,
+            7.25,
+            12.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         },
         "south": {
           "uv": [
-            5,
-            14,
-            11,
-            15
+            7.75,
+            12.0,
+            9.25,
+            12.25
           ],
-          "texture": "#weave"
+          "texture": "#nest"
         }
       }
     }

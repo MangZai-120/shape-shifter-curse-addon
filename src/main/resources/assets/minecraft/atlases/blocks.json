@@ -3,6 +3,15 @@
     {
       "type": "minecraft:single",
       "resource": "ssc_addon:entity/familiar_spirit"
+    },
+    {
+      "type": "minecraft:unstitch",
+      "resource": "ssc_addon:block/familiar_nest",
+      "divisor_x": 64,
+      "divisor_y": 64,
+      "regions": [
+        { "sprite": "ssc_addon:block/familiar_nest_particle", "x": 32, "y": 0, "width": 16, "height": 16 }
+      ]
     }
   ]
 }
