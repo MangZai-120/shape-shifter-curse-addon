@@ -24,6 +24,7 @@
         "entity.BoughEffectTickMixin",
         "entity.BoughBurnTimeMixin",
         "entity.BoughFireContactMixin",
+        "entity.BoughEndermanGazeMixin",
         "entity.BoughFireBlockAccessor",
         "entity.BoughUseMixin",
         "entity.BoughShotMixin",
@@ -184,6 +185,7 @@
     ],
     "client": [
         "client.BoughAttackInputMixin",
+        "client.BoughBindingRootsRenderMixin",
         "client.AbilityEffectSyncMixin",
         "client.BoughTravelPoseMixin",
         "client.BoughHeldItemsMixin",

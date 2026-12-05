@@ -16,6 +16,9 @@ public final class RegAddonEffects {
 
 	private RegAddonEffects() {}
 
+	public static final StatusEffect BOUGH_BINDING_ROOTS = Registry.register(Registries.STATUS_EFFECT,
+			new Identifier("ssc_addon", "bough_binding_roots"), new BoughBindingRootsEffect());
+
 	/** 蛛网缠身：月织蛛减速蛛网踩踏施加的减速 debuff（防牛奶、任何形态不免疫）。 */
 	public static final StatusEffect SPIDER_WEB_BOUND = Registry.register(
 			Registries.STATUS_EFFECT,

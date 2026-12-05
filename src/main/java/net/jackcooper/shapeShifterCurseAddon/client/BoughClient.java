@@ -33,6 +33,7 @@ public final class BoughClient {
                 .registerReloadListener(BoughAttachments.INSTANCE);
         FormRenderUtils.register_MAS(BoughForm.ID, BoughAnimation::new);
         ClientTickEvents.END_WORLD_TICK.register(BoughAnimation::tickMotion);
+        ClientTickEvents.END_WORLD_TICK.register(BoughBindingRootsRenderer::tickParticles);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (lastAttacker != client.player) lastAttacker = null;
             boolean down = client.player != null && client.currentScreen == null && BoughStance.isBough(client.player)

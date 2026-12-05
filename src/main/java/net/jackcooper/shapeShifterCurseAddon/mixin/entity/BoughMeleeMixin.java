@@ -78,6 +78,6 @@ abstract class BoughMeleeMixin {
     @Unique
     private float ssca$weaponHit(float original) {
         PlayerEntity player = (PlayerEntity)(Object)this;
-        return BoughWeapons.penalized(player, player.getMainHandStack()) ? original * BoughWeapons.DAMAGE_FACTOR : original;
+        return original * BoughWeapons.handling(player, player.getMainHandStack()).damageFactor;
     }
 }

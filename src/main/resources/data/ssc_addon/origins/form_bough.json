@@ -1,7 +1,11 @@
 {
   "powers": [
     "ssc_addon:bough_body",
-    "ssc_addon:bough_diet"
+    "ssc_addon:bough_diet",
+    "ssc_addon:bough_take_root",
+    "ssc_addon:bough_binding_roots",
+    "ssc_addon:bough_life_tree_gift",
+    "ssc_addon:bough_eyeless"
   ],
   "icon": {
     "item": "minecraft:oak_sapling"

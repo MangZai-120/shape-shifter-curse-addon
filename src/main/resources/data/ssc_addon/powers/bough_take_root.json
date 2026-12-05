@@ -1,0 +1,7 @@
+{
+  "type": "ssc_addon:bough_take_root",
+  "condition": {
+    "type": "apoli:power_active",
+    "power": "ssc_addon:bough_upright_speed"
+  }
+}

@@ -77,7 +77,6 @@ abstract class BoughUseMixin {
     private float ssca$shotDamage(float damage, DamageSource source) {
         if (source.isIn(DamageTypeTags.IS_FIRE) && (Object)this instanceof PlayerEntity player && BoughStance.isBough(player))
             damage *= 1.5f;
-        return source.getSource() instanceof BoughWeapons.Shot shot && shot.ssca$isFeralShot()
-                ? damage * BoughWeapons.DAMAGE_FACTOR : damage;
+        return source.getSource() instanceof BoughWeapons.Shot shot ? damage * shot.ssca$weaponHandling().damageFactor : damage;
     }
 }

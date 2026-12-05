@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:tools",
+    "#shape-shifter-curse:tools",
+    "#shape-shifter-curse:melee_weapons",
+    "#shape-shifter-curse:ranged_weapons",
+    "#ssc_addon:bough_weapons",
+    "minecraft:shears",
+    "minecraft:fishing_rod",
+    "minecraft:flint_and_steel",
+    "minecraft:brush",
+    "minecraft:shield",
+    {
+      "id": "#c:tools",
+      "required": false
+    },
+    {
+      "id": "#forge:tools",
+      "required": false
+    }
+  ]
+}

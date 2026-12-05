@@ -1,0 +1,36 @@
+{
+  "type": "apoli:action_on_hit",
+  "cooldown": 0,
+  "condition": {
+    "type": "apoli:power_active",
+    "power": "ssc_addon:bough_upright_speed"
+  },
+  "damage_condition": {
+    "type": "apoli:amount",
+    "comparison": ">",
+    "compare_to": 0
+  },
+  "bientity_condition": {
+    "type": "apoli:and",
+    "conditions": [
+      { "type": "ssc_addon:not_actor_whitelisted" },
+      {
+        "type": "apoli:target_condition",
+        "condition": { "type": "ssc_addon:in_bough_root_reach" }
+      }
+    ]
+  },
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:apply_effect",
+      "effect": {
+        "effect": "ssc_addon:bough_binding_roots",
+        "duration": 100,
+        "amplifier": 0,
+        "show_particles": false,
+        "show_icon": false
+      }
+    }
+  }
+}

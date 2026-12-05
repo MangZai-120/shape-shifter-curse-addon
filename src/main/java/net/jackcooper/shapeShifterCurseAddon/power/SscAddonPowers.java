@@ -6,6 +6,8 @@ import net.minecraft.registry.Registry;
 public class SscAddonPowers {
 	public static void register() {
 		SeedEnergyResourcePower.register();
+		var takeRoot = BoughTakeRootPower.createFactory();
+		Registry.register(ApoliRegistries.POWER_FACTORY, takeRoot.getSerializerId(), takeRoot);
 		var waterSpearCraft = WaterSpearCraftPower.createFactory();
 		Registry.register(ApoliRegistries.POWER_FACTORY, waterSpearCraft.getSerializerId(), waterSpearCraft);
 		var bloodThirst = BloodThirstResourcePower.createFactory();

@@ -25,6 +25,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkManager;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
 import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.jackcooper.shapeShifterCurseAddon.effect.BoughBindingRootsEffect;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.spell.UniversalFormationManager;
 import io.github.apace100.apoli.component.PowerHolderComponent;
@@ -45,6 +46,10 @@ public class SscAddonConditions {
 	}
 
 	public static void register() {
+		register(new ConditionFactory<>(new Identifier("ssc_addon", "in_bough_root_reach"),
+				new SerializableData(), (data, entity) -> entity instanceof LivingEntity target
+						&& Double.isFinite(BoughBindingRootsEffect.groundYInReach(target))));
+
 		// Gate intrinsic diets without granting the separate morph-scale food exemption.
 		register(new ConditionFactory<>(new Identifier("ssc_addon", "food_habit_enabled"),
 				new SerializableData(),

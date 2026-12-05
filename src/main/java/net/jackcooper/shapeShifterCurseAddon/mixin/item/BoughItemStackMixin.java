@@ -2,7 +2,10 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.item;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.jackcooper.shapeShifterCurseAddon.ability.*;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughEatingStack;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons.Launch;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWoodFood;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
@@ -31,7 +34,7 @@ abstract class BoughItemStackMixin implements BoughEatingStack {
             return BoughWoodFood.canEatAtTarget(player) && BoughWoodFood.start(player, hand)
                     ? TypedActionResult.consume(stack) : TypedActionResult.fail(stack);
         }
-        PlayerEntity previous = BoughWeapons.beginLaunch(player, stack);
+        Launch previous = BoughWeapons.beginLaunch(player, stack);
         TypedActionResult<ItemStack> result;
         try { result = vanilla.call(item, world, player, hand); }
         finally { BoughWeapons.endLaunch(previous); }
@@ -44,7 +47,7 @@ abstract class BoughItemStackMixin implements BoughEatingStack {
             target = "Lnet/minecraft/item/Item;onStoppedUsing(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/LivingEntity;I)V"))
     private void ssca$release(Item item, ItemStack stack, World world, LivingEntity user, int left, Operation<Void> vanilla) {
         if (ssca$eatingTicks > 0) return;
-        PlayerEntity previous = BoughWeapons.beginLaunch(user, stack);
+        Launch previous = BoughWeapons.beginLaunch(user, stack);
         try { vanilla.call(item, stack, world, user, left); }
         finally { BoughWeapons.endLaunch(previous); }
     }

@@ -4,45 +4,78 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.*;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.RangedWeaponItem;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolItem;
+import net.minecraft.item.TridentItem;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
 
 public final class BoughWeapons {
-    public static final float DAMAGE_FACTOR = 0.65f;
+    public enum Handling {
+        ORDINARY(1), UPRIGHT(1.2f), FERAL(0.65f);
+
+        public final float damageFactor;
+        Handling(float damageFactor) { this.damageFactor = damageFactor; }
+    }
+
+    public record Launch(PlayerEntity shooter, Handling handling) {}
     private static final Identifier FERAL_WEAPONS = new Identifier("ssc_addon", "bough_feral_weapons");
     private static final TagKey<Item> WEAPONS = TagKey.of(RegistryKeys.ITEM, new Identifier("ssc_addon", "bough_weapons"));
-    // Only projectiles spawned by the weapon's actual use/release belong to this attack.
-    private static final ThreadLocal<PlayerEntity> SHOOTER = new ThreadLocal<>();
+    private static final TagKey<Item> WEAPONS_AND_TOOLS = TagKey.of(RegistryKeys.ITEM,
+            new Identifier("ssc_addon", "bough_weapons_and_tools"));
+    // Snapshot the attack before release can consume the item or change hands.
+    private static final ThreadLocal<Launch> LAUNCH = new ThreadLocal<>();
     private BoughWeapons() {}
 
     public static boolean penalized(LivingEntity user, ItemStack stack) {
         if (!(user instanceof PlayerEntity player) || stack.isEmpty()) return false;
-        Item item = stack.getItem();
-        return (item instanceof SwordItem || item instanceof AxeItem || item instanceof RangedWeaponItem
-                || item instanceof TridentItem || stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)
-                || stack.isIn(WEAPONS)) && PowerTypeRegistry.contains(FERAL_WEAPONS)
+        return isWeapon(stack) && PowerTypeRegistry.contains(FERAL_WEAPONS)
                 && PowerHolderComponent.KEY.get(player).hasPower(PowerTypeRegistry.get(FERAL_WEAPONS));
     }
 
-    public static PlayerEntity launchOwner() { return SHOOTER.get(); }
+    private static boolean isWeapon(ItemStack stack) {
+        Item item = stack.getItem();
+        return item instanceof SwordItem || item instanceof AxeItem || item instanceof RangedWeaponItem
+                || item instanceof TridentItem || stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)
+                || stack.isIn(WEAPONS);
+    }
 
-    public static PlayerEntity beginLaunch(LivingEntity user, ItemStack stack) {
-        PlayerEntity previous = SHOOTER.get();
-        if (penalized(user, stack)) SHOOTER.set((PlayerEntity)user);
-        else if (previous != null) SHOOTER.remove();
+    public static Handling handling(LivingEntity user, ItemStack stack) {
+        if (!(user instanceof PlayerEntity player) || stack.isEmpty()) return Handling.ORDINARY;
+        if (BoughForm.isStanding(player) && (isWeapon(stack) || stack.getItem() instanceof ToolItem
+                || stack.isIn(WEAPONS_AND_TOOLS)
+                || stack.getAttributeModifiers(EquipmentSlot.MAINHAND).containsKey(EntityAttributes.GENERIC_ATTACK_DAMAGE))) {
+            return Handling.UPRIGHT;
+        }
+        return penalized(player, stack) ? Handling.FERAL : Handling.ORDINARY;
+    }
+
+    public static Launch currentLaunch() { return LAUNCH.get(); }
+
+    public static Launch beginLaunch(LivingEntity user, ItemStack stack) {
+        Launch previous = LAUNCH.get();
+        Handling handling = handling(user, stack);
+        if (handling != Handling.ORDINARY) LAUNCH.set(new Launch((PlayerEntity)user, handling));
+        else if (previous != null) LAUNCH.remove();
         return previous;
     }
 
-    public static void endLaunch(PlayerEntity previous) {
-        if (previous == null) SHOOTER.remove();
-        else SHOOTER.set(previous);
+    public static void endLaunch(Launch previous) {
+        if (previous == null) LAUNCH.remove();
+        else LAUNCH.set(previous);
     }
 
     public interface Shot {
-        void ssca$markFeralShot();
-        boolean ssca$isFeralShot();
+        void ssca$setWeaponHandling(Handling handling);
+        Handling ssca$weaponHandling();
     }
 }
