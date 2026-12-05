@@ -112,10 +112,9 @@ final class BoughFirstPersonTail {
         try {
             matrices.translate(pos.x, pos.y, pos.z);
             var texture = form.realModel.getTextureResource(form.realAnimatable);
-            var buffer = ctx.consumers().getBuffer(contactView ? BoughContactLayers.TAIL.apply(texture)
-                    : RenderLayer.getEntityTranslucent(texture));
+            var layer = contactView ? BoughContactLayers.TAIL.apply(texture) : RenderLayer.getEntityTranslucent(texture);
             int overlay = OverlayTexture.packUv(0, OverlayTexture.getV(player.hurtTime > 0));
-            rig.drawFirstPerson(strike, seconds, ROOT, form, matrices, buffer, renderer.getLight(player, ctx.tickDelta()), overlay);
+            rig.drawFirstPerson(strike, seconds, ROOT, form, ctx, player, layer, renderer.getLight(player, ctx.tickDelta()), overlay);
         } finally {
             form.clearPlayer();
             matrices.pop();

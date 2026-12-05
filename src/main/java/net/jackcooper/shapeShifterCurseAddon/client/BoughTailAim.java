@@ -1,8 +1,12 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
@@ -29,6 +33,7 @@ final class BoughTailAim {
     private final Vector3f axis = new Vector3f(), angles = new Vector3f();
     private final Vector3f bladeRoot = new Vector3f(), bladeTip = new Vector3f();
     private final Quaternionf parryBladeRoll = new Quaternionf();
+    private final Quaternionf swordRotation = new Quaternionf();
     private final Matrix4f boneMatrix = new Matrix4f();
     private final Matrix3f boneNormal = new Matrix3f();
     private final MatrixStack renderedBones = new MatrixStack();
@@ -77,7 +82,11 @@ final class BoughTailAim {
         }
         if (bladeTip.distanceSquared(bladeRoot) > 1e-8f) {
             // Present the flat cutting face to the owner. Rotating along the blade fixes both its socket and contact tip.
-            parryBladeRoll.rotationAxis(55f * MathHelper.RADIANS_PER_DEGREE, axis.set(bladeTip).sub(bladeRoot).normalize());
+            axis.set(bladeTip).sub(bladeRoot).normalize();
+            parryBladeRoll.rotationAxis(55f * MathHelper.RADIANS_PER_DEGREE, axis);
+            // Generated sword models run diagonally from pommel to point in their texture plane.
+            swordRotation.rotationTo(0, 1, 0, axis.x, axis.y, axis.z)
+                    .rotateY(90f * MathHelper.RADIANS_PER_DEGREE).rotateZ(45f * MathHelper.RADIANS_PER_DEGREE);
         }
         parry = new BoughParryRig(chain, offsets, tailStart, bladeTip);
     }
@@ -129,14 +138,38 @@ final class BoughTailAim {
         boneMatrix.transformPosition(bladeRoot, base);
     }
 
-    void drawFirstPerson(BoughClips.Clip strike, float seconds, Matrix4f root, FormRenderer renderer,
-                         MatrixStack matrices, VertexConsumer buffer, int light, int overlay) {
-        sampleTracks(strike, seconds, null, 0);
-        drawTail(trailPose, root, renderer, matrices, buffer, light, overlay, false);
+    void drawMountedSword(PlayerEntity player, MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay) {
+        if (!BoughWeapons.hasTailSword(player) || chain.length == 0) return;
+        matrices.push();
+        try {
+            // Same SSC pre-render origin as the axolotl's tail flint.
+            matrices.translate(0.5, 0.51, 0.5);
+            for (GeoBone bone : chain) RenderUtils.prepMatrixForBone(matrices, bone);
+            drawSwordAtTip(player, matrices, buffers, light, overlay);
+        } finally {
+            matrices.pop();
+        }
     }
 
-    void drawTail(float[] pose, Matrix4f root, FormRenderer renderer, MatrixStack matrices, VertexConsumer buffer,
-                  int light, int overlay, boolean parrying) {
+    private void drawSwordAtTip(PlayerEntity player, MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay) {
+        matrices.translate(bladeTip.x, bladeTip.y, bladeTip.z);
+        matrices.multiply(swordRotation);
+        // Seat the grip in the stinger so the pommel overlaps the last tail segment.
+        matrices.translate(0.19, 0.19, 0);
+        MinecraftClient.getInstance().getItemRenderer().renderItem(player.getMainHandStack(),
+                ModelTransformationMode.NONE, light, overlay, matrices, buffers, player.getWorld(), player.getId());
+    }
+
+    void drawFirstPerson(BoughClips.Clip strike, float seconds, Matrix4f root, FormRenderer renderer,
+                         WorldRenderContext ctx, PlayerEntity player, RenderLayer layer, int light, int overlay) {
+        sampleTracks(strike, seconds, null, 0);
+        drawTail(trailPose, root, renderer, ctx, player, layer, light, overlay, false);
+    }
+
+    void drawTail(float[] pose, Matrix4f root, FormRenderer renderer, WorldRenderContext ctx, PlayerEntity player,
+                  RenderLayer layer, int light, int overlay, boolean parrying) {
+        var matrices = ctx.matrixStack();
+        var buffer = ctx.consumers().getBuffer(layer);
         boneMatrix.set(root);
         for (int i = 0; i < chain.length; i++) {
             transformBone(i, pose);
@@ -148,6 +181,9 @@ final class BoughTailAim {
             matrices.multiplyPositionMatrix(boneMatrix);
             matrices.peek().getNormalMatrix().mul(boneMatrix.normal(boneNormal));
             renderer.renderCubesOfBone(matrices, chain[i], buffer, light, overlay, 1f, 1f, 1f, 1f);
+            if (i == chain.length - 1 && BoughWeapons.hasTailSword(player)) {
+                drawSwordAtTip(player, matrices, ctx.consumers(), light, overlay);
+            }
             matrices.pop();
         }
     }

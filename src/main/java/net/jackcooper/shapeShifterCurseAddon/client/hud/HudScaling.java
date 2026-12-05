@@ -47,9 +47,9 @@ public final class HudScaling {
             case 1: {var p=UIPositionUtils.getCorrectPosition(base.manaBarPosType,base.manaBarPosOffsetX,base.manaBarPosOffsetY);return new Box(p.getLeft()-6,p.getRight()-2,92,9);}
             case 2: {
                 var p=UIPositionUtils.getCorrectPosition(c.cdBarPosType,0,0);
-                int extras=SkillCooldownBarRenderer.currentExtraSkillCount();
-                var b=SkillCooldownBarRenderer.panelLayout(p.getLeft()+c.cdBarPosOffsetX,p.getRight()+c.cdBarPosOffsetY,c.cdMirrorRight,w,h,extras);
-                var extent=SkillHudLayout.bounds(extras,c.cdMirrorRight);
+                var panel=SkillCooldownBarRenderer.currentPanel();
+                var b=SkillCooldownBarRenderer.panelLayout(p.getLeft()+c.cdBarPosOffsetX,p.getRight()+c.cdBarPosOffsetY,c.cdMirrorRight,w,h,panel);
+                var extent=panel.bounds;
                 return new Box(b.primaryX()+extent.x(),b.primaryY()+extent.y(),extent.width(),extent.height());
             }
             case 3: {return SpellbookHudRenderer.scaleBounds();}
@@ -69,8 +69,13 @@ public final class HudScaling {
         // SSC deliberately draws the storage-slot border one pixel below the viewport.
         // At native size, preserve its coordinates instead of shifting the whole slot to fit.
         if(section==7 && scale==DEFAULT)return new View(source,source,1);
-        if(section==2)return SkillHudLayout.scaledView(source,scale,mc.getWindow().getScaledWidth(),mc.getWindow().getScaledHeight(),
-                rightAligned(section),SkillCooldownBarRenderer.currentExtraSkillCount());
+        if(section==2){
+            var config=SSCAddonConfig.client();
+            var anchor=UIPositionUtils.getCorrectPosition(config.cdBarPosType,0,0);
+            return SkillHudLayout.scaledView(source,scale,mc.getWindow().getScaledWidth(),mc.getWindow().getScaledHeight(),
+                    config.cdMirrorRight,SkillCooldownBarRenderer.currentPanel(),
+                    anchor.getLeft()+config.cdBarPosOffsetX,anchor.getRight()+config.cdBarPosOffsetY);
+        }
         return place(source,scale,mc.getWindow().getScaledWidth(),mc.getWindow().getScaledHeight(),rightAligned(section));
     }
     public static Box bounds(int section) {return view(section).bounds();}
@@ -111,11 +116,11 @@ public final class HudScaling {
     public static int[] offsets(int section,int left,int top) {
         var mc=MinecraftClient.getInstance();int w=mc.getWindow().getScaledWidth();var c=SSCAddonConfig.client();var base=ShapeShifterCurseFabric.clientConfig;
         var v=view(section);int rawX=rightAligned(section)?left+v.bounds().width()-v.source().width():left;
-        if(section==2){var extent=SkillHudLayout.bounds(SkillCooldownBarRenderer.currentExtraSkillCount(),c.cdMirrorRight);rawX-=extent.x();top-=(int)Math.floor(extent.y()*v.scale());}
+        if(section==2)top-=(int)Math.floor(SkillCooldownBarRenderer.currentPanel().topFromAnchor*v.scale());
         int type=switch(section){case 0->base.instinctBarPosType;case 1->base.manaBarPosType;case 2->c.cdBarPosType;case 3->c.spellbookHudPosType;case 4->c.chargeBarPosType;case 5->base.magicGUIPosType;case 7->base.itemStorePowerPosType;case 6->c.neoStabilityBarPosType; default->7;};
         var anchor=UIPositionUtils.getCorrectPosition(type,0,0);
         int x=rawX-anchor.getLeft(),y=top-anchor.getRight();
-        if(section==2 && c.cdMirrorRight)x=w-rawX-33-anchor.getLeft();
+        if(section==2 && c.cdMirrorRight)x=w-rawX-v.source().width()-anchor.getLeft();
         if(section==4 && c.chargeMirrorRight)x=w-rawX-14-anchor.getLeft();
         if(section==3){int[] p=SpellbookHudRenderer.hudAnchor();x-=v.source().x()-p[0];y-=v.source().y()-p[1];}
         if(section==0)y+=2;

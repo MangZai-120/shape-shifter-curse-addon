@@ -27,10 +27,12 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 
 import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import io.github.apace100.apoli.power.PowerType;
 import java.util.Objects;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillHudLayout.Panel;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.ErosionBrandClientState;
 import net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager;
@@ -49,9 +51,13 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 
 	private static final Identifier TEX_PANEL = new Identifier("ssc_addon", "textures/gui/skill_cd_panel.png");
 	private static final Identifier TEX_PANEL_RIGHT = new Identifier("ssc_addon", "textures/gui/skill_cd_panel_right.png");
-	// Complete authored variants include the small frames and the user's background edge edits.
-	private static final Identifier[] PANELS = {panelTexture("skill_cd_panel_2"), panelTexture("skill_cd_panel_3"), panelTexture("skill_cd_panel_4")};
-	private static final Identifier[] PANELS_RIGHT = {panelTexture("skill_cd_panel_2_right"), panelTexture("skill_cd_panel_3_right"), panelTexture("skill_cd_panel_4_right")};
+	private record PanelTextures(Identifier left, Identifier right) {}
+	private static final Map<Panel, PanelTextures> PANELS = new EnumMap<>(Panel.class);
+	static {
+		for (Panel panel : Panel.values()) {
+			PANELS.put(panel, new PanelTextures(panelTexture(panel.texture), panelTexture(panel.texture + "_right")));
+		}
+	}
 	private static Identifier panelTexture(String name) { return new Identifier("ssc_addon", "textures/gui/" + name + ".png"); }
 	private static final String SSCA_FORM_NAMESPACE = "ssc_addon";
 	public static final int ICON_SIZE = 20;
@@ -98,26 +104,27 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 
 	private void drawSkills(DrawContext context, PlayerEntity player, Identifier formId,
 	                        SSCAddonClientConfig config, List<SkillHudLayout.Entry<SkillHudCatalog.Skill>> skills) {
-		int extras = SkillHudLayout.extraCount(skills);
+		Panel panel = SkillHudLayout.panelFor(skills);
 		var anchor = UIPositionUtils
 				.getCorrectPosition(config.cdBarPosType, 0, 0);
 		int width = mc.getWindow().getScaledWidth();
 		int height = mc.getWindow().getScaledHeight();
 		Layout layout = panelLayout(anchor.getLeft() + config.cdBarPosOffsetX,
 				anchor.getRight() + config.cdBarPosOffsetY,
-				config.cdMirrorRight, width, height, extras);
-		drawPanel(context, layout.primaryX(), layout.primaryY(), config.cdMirrorRight, extras);
+				config.cdMirrorRight, width, height, panel);
+		drawPanel(context, layout.primaryX(), layout.primaryY(), config.cdMirrorRight, panel);
 		for (var entry : skills) {
 			var skill = entry.skill();
-			int x = skill.primary() ? layout.primaryX() : layout.secondaryX();
-			int y = skill.primary() ? layout.primaryY() : layout.secondaryY();
+			boolean topSlot = panel.mainSlots == 1 || entry.slot() == SkillHudLayout.Slot.PRIMARY;
+			int x = topSlot ? layout.primaryX() : layout.secondaryX();
+			int y = topSlot ? layout.primaryY() : layout.secondaryY();
 			Cooldown cooldown = readCooldown(player, skill.resolveCooldown(player), skill.cooldownTotalTicks(), true);
 			// 释放条件未满足 → 半透明黑色遮罩；遮罩期间跳过 CD 渐变阴影，只保留倒计时数字
 			boolean conditionBlocked = skill.condition() != null && !skill.condition().test(player);
 			if (entry.slot().extra()) {
 				drawExtraSlot(context, skill.resolveIcon(player),
-						layout.primaryX() + SkillHudLayout.extraX(entry.slot(), config.cdMirrorRight),
-						layout.primaryY() + SkillHudLayout.extraY(entry.slot()), cooldown,
+						layout.primaryX() + panel.extraX(entry.slot(), config.cdMirrorRight),
+						layout.primaryY() + panel.extraY(entry.slot()), cooldown,
 						config.showCdSeconds, conditionBlocked);
 				continue;
 			}
@@ -262,7 +269,7 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 			drawSkillSlot(context, skill.resolveIcon(player), x, y,
 					conditionBlocked ? 0 : cooldownShade,
 					cooldownSeconds,
-					internalReady, skill.primary(), config.showCdSeconds,
+					internalReady, topSlot, config.showCdSeconds,
 					config.cdMirrorRight, conditionBlocked, countdown);
 		}
 	}
@@ -309,15 +316,23 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 	}
 
 	public static Layout panelLayout(int x, int y, boolean mirrorRight, int width, int height, int extras) {
-		var p = SkillHudLayout.place(x, y, mirrorRight, width, height, extras);
+		return panelLayout(x, y, mirrorRight, width, height, SkillHudLayout.pair(extras));
+	}
+
+	public static Layout panelLayout(int x, int y, boolean mirrorRight, int width, int height, Panel panel) {
+		var p = SkillHudLayout.place(x, y, mirrorRight, width, height, panel);
 		return new Layout(p.x(), p.y(), p.x(), p.y() + SLOT_STEP);
 	}
 
 	public static int currentExtraSkillCount() {
-		if (mc.player == null || mc.world == null) return 0;
+		return currentPanel().extras;
+	}
+
+	public static Panel currentPanel() {
+		if (mc.player == null || mc.world == null) return Panel.PAIR;
 		IForm form = mc.player.getComponent(RegPlayerFormComponent.PLAYER_FORM).nowForm;
-		if (form == null || !SSCA_FORM_NAMESPACE.equals(form.getFormID().getNamespace())) return 0;
-		return SkillHudLayout.extraCount(SkillHudCatalog.entriesForHud(form.getFormID(), mc.player));
+		if (form == null || !SSCA_FORM_NAMESPACE.equals(form.getFormID().getNamespace())) return Panel.PAIR;
+		return SkillHudLayout.panelFor(SkillHudCatalog.entriesForHud(form.getFormID(), mc.player));
 	}
 
 	private record Cooldown(int remaining, double fraction) {}
@@ -360,13 +375,18 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 	}
 
 	public static void drawPanel(DrawContext context, int x, int y, boolean mirrorRight, int extras) {
-		var bounds = SkillHudLayout.bounds(extras, mirrorRight);
-		Identifier texture = (mirrorRight ? PANELS_RIGHT : PANELS)[Math.max(0, Math.min(2, extras))];
+		drawPanel(context, x, y, mirrorRight, SkillHudLayout.pair(extras));
+	}
+
+	public static void drawPanel(DrawContext context, int x, int y, boolean mirrorRight, Panel panel) {
+		var bounds = panel.bounds;
+		var textures = PANELS.get(panel);
+		Identifier texture = mirrorRight ? textures.right() : textures.left();
 		context.drawTexture(texture, x + bounds.x(), y + bounds.y(), 0, 0,
 				bounds.width(), bounds.height(), bounds.width(), bounds.height());
 		int barX = x + (mirrorRight ? 29 : 2);
-		context.fill(barX, y + 8, barX + 2, y + 32, 0xFF8B8B8B);
-		context.fill(barX, y + 36, barX + 2, y + 60, 0xFF8B8B8B);
+		if (panel.mainSlots >= 1) context.fill(barX, y + 8, barX + 2, y + 32, 0xFF8B8B8B);
+		if (panel.mainSlots == 2) context.fill(barX, y + 36, barX + 2, y + 60, 0xFF8B8B8B);
 	}
 
 	private static void drawExtraSlot(DrawContext context, Identifier icon, int x, int y, Cooldown cooldown,

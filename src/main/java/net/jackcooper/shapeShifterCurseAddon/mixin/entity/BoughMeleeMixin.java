@@ -21,6 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.Unique;
 
+import java.util.List;
+
 @Mixin(PlayerEntity.class)
 abstract class BoughMeleeMixin {
     @Inject(method = "getAttackCooldownProgressPerTick", at = @At("HEAD"), cancellable = true)
@@ -34,10 +36,28 @@ abstract class BoughMeleeMixin {
         if (BoughWeapons.penalized(player, player.getMainHandStack())) cir.setReturnValue(cir.getReturnValue() * 1.2f);
     }
 
+    @Inject(method = "getAttackCooldownProgress", at = @At("HEAD"), cancellable = true)
+    private void ssca$refreshedThrust(float baseTime, CallbackInfoReturnable<Float> cir) {
+        if (BoughStance.thrustReady((PlayerEntity)(Object)this)) cir.setReturnValue(1f);
+    }
+
+    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/PlayerEntity;getAttackCooldownProgress(F)F"))
+    private float ssca$tailSwordCharge(float ordinaryCharge) {
+        return BoughStance.swordContactCharge((PlayerEntity)(Object)this, ordinaryCharge);
+    }
+
+    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/World;getNonSpectatingEntities(Ljava/lang/Class;Lnet/minecraft/util/math/Box;)Ljava/util/List;"))
+    private List<LivingEntity> ssca$tailSwordSweep(List<LivingEntity> nearby) {
+        return BoughStance.swordSweepTargets((PlayerEntity)(Object)this, nearby);
+    }
+
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void ssca$windUpTail(Entity target, CallbackInfo ci, @Share("tailDamage") LocalFloatRef damage) {
         PlayerEntity player = (PlayerEntity) (Object) this;
-        if (!(target instanceof LivingEntity) || !BoughStance.hasTailAttack(player)) return;
+        if (!BoughStance.hasTailAttack(player)
+                || !(target instanceof LivingEntity) && player.getMainHandStack().isEmpty()) return;
         damage.set(BoughStance.impactDamage(player, target));
         if (damage.get() > 0) return;
         if (player instanceof ServerPlayerEntity serverPlayer) BoughStance.beginAttack(serverPlayer, target.getId());
@@ -60,7 +80,9 @@ abstract class BoughMeleeMixin {
     @ModifyArg(method = "attack", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"), index = 1)
     private float ssca$physicalDamage(float original, @Share("tailDamage") LocalFloatRef damage) {
-        return damage.get() > 0 ? damage.get() : ssca$weaponHit(original);
+        if (damage.get() <= 0) return ssca$weaponHit(original);
+        PlayerEntity player = (PlayerEntity)(Object)this;
+        return player.getMainHandStack().isEmpty() ? damage.get() : original + damage.get();
     }
 
     @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",

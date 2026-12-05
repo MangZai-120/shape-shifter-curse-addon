@@ -6,6 +6,8 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaPrimary;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaTeleport;
 import net.jackcooper.shapeShifterCurseAddon.evolution.AxolotlTree;
@@ -40,6 +42,14 @@ import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 
 @Environment(EnvType.CLIENT)
 public final class SkillHudCatalog {
+    private static final List<SkillHudLayout.Entry<Skill>> BOUGH_STANCE_BONUSES = List.of(
+            new SkillHudLayout.Entry<>(stanceBonus("jump_boost", BoughStance.POUNCE_COOLDOWN), SkillHudLayout.Slot.LOWER),
+            new SkillHudLayout.Entry<>(stanceBonus("speed", BoughStance.RISE_COOLDOWN), SkillHudLayout.Slot.UPPER));
+
+    private static Skill stanceBonus(String texture, String cooldown) {
+        return new Skill(new Identifier("minecraft", "textures/mob_effect/" + texture + ".png"),
+                new Identifier(cooldown), null, 0, null, false, null, null);
+    }
     private static final Identifier AXOLOTL_WATER_DASH_CD = new Identifier("ssc_addon", "form_upgrade_axolotl_dash_hud_water");
     private static final Identifier AXOLOTL_LAND_DASH_CD = new Identifier("ssc_addon", "form_upgrade_axolotl_dash_hud_land");
 
@@ -369,6 +379,7 @@ public final class SkillHudCatalog {
 
         public static List<SkillHudLayout.Entry<Skill>> entriesForHud(Identifier form, PlayerEntity player) {
                 if (form == null || player == null) return List.of();
+                if (BoughForm.ID.equals(form)) return BOUGH_STANCE_BONUSES;
                 if (player != hudCachePlayer || player.getWorld().getTime() != hudCacheTick) {
                         hudCachePlayer = player;
                         hudCacheTick = player.getWorld().getTime();

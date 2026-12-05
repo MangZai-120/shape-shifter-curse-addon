@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -42,6 +43,10 @@ abstract class BoughHeldItemsMixin {
     @Inject(method = "renderItemInMouth", at = @At("HEAD"), cancellable = true)
     private void ssca$boughMouth(MatrixStack matrices, VertexConsumerProvider buffers, int light,
                                  LivingEntity entity, ItemStack item, float yaw, float pitch, CallbackInfo ci) {
+        if (entity instanceof AbstractClientPlayerEntity player && BoughWeapons.hasTailSword(player)) {
+            ci.cancel();
+            return;
+        }
         if (!FeralRenderUtils.isFeralMouthItemBlackListed(item)
                 && ssca$draw(entity, item, matrices, buffers, light, true)) ci.cancel();
     }

@@ -6,7 +6,7 @@ import java.util.function.Predicate;
 
 import net.jackcooper.shapeShifterCurseAddon.client.hud.HudScaleGeometry.Box;
 
-/** User-approved offsets are relative to the unchanged 33x68 main panel. */
+/** Slot coordinates are relative to the anchor of the first large skill icon. */
 public final class SkillHudLayout {
     public static final int MAIN_WIDTH = 33, MAIN_HEIGHT = 68, MAIN_STEP = 34;
     public static final int EXTRA_SIZE = 18, EXTRA_ICON_SIZE = 14, PADDING = 8;
@@ -16,6 +16,60 @@ public final class SkillHudLayout {
     }
     public record Entry<T>(T skill, Slot slot) {}
     public record Origin(int x, int y) {}
+
+    public enum Panel {
+        SINGLE(1, 0, "skill_cd_panel_1"),
+        SINGLE_LOWER(1, 1, "skill_cd_panel_1_1"),
+        SINGLE_BOTH(1, 2, "skill_cd_panel_1_2"),
+        SMALL(0, 1, "skill_cd_panel_aux_1"),
+        SMALL_PAIR(0, 2, "skill_cd_panel_aux_2"),
+        PAIR(2, 0, "skill_cd_panel_2"),
+        PAIR_LOWER(2, 1, "skill_cd_panel_3"),
+        PAIR_BOTH(2, 2, "skill_cd_panel_4");
+
+        public final int mainSlots, extras;
+        public final String texture;
+        public final Box bounds;
+        /** Texture top relative to the original two-main-slot anchor. */
+        public final int topFromAnchor;
+
+        Panel(int mainSlots, int extras, String texture) {
+            this.mainSlots = mainSlots;
+            this.extras = extras;
+            this.texture = texture;
+            int top = mainSlots > 0 && extras == 2 ? -16 : 0;
+            int height = mainSlots == 0 ? 24 + (extras - 1) * 20 : 12 + mainSlots * 28 + extras * 16;
+            bounds = new Box(0, top, mainSlots > 0 ? MAIN_WIDTH : 22, height);
+            int coreHeight = mainSlots == 0 ? height : 12 + mainSlots * 28;
+            topFromAnchor = (MAIN_HEIGHT - coreHeight) / 2 + top;
+        }
+
+        public int extraX(Slot slot, boolean right) {
+            if (!slot.extra()) throw new IllegalArgumentException("Expected an extra-skill slot");
+            // The original four-slot artwork has its upper frame one pixel farther left.
+            int x = this == PAIR_BOTH && slot == Slot.UPPER ? UPPER_X : LOWER_X;
+            return right ? bounds.width() - x - EXTRA_SIZE : x;
+        }
+
+        public int extraY(Slot slot) {
+            if (!slot.extra()) throw new IllegalArgumentException("Expected an extra-skill slot");
+            if (mainSlots == 0) return slot == Slot.LOWER && extras == 2 ? 23 : 3;
+            return slot == Slot.UPPER ? UPPER_Y : LOWER_Y - (2 - mainSlots) * 28;
+        }
+    }
+
+    public static Panel panelFor(List<? extends Entry<?>> entries) {
+        int small = extraCount(entries);
+        return switch (entries.size() - small) {
+            case 0 -> small == 0 ? Panel.PAIR : small == 1 ? Panel.SMALL : Panel.SMALL_PAIR;
+            case 1 -> small == 0 ? Panel.SINGLE : small == 1 ? Panel.SINGLE_LOWER : Panel.SINGLE_BOTH;
+            default -> pair(small);
+        };
+    }
+
+    static Panel pair(int extras) {
+        return extras <= 0 ? Panel.PAIR : extras == 1 ? Panel.PAIR_LOWER : Panel.PAIR_BOTH;
+    }
 
     private SkillHudLayout() {}
 
@@ -48,35 +102,38 @@ public final class SkillHudLayout {
     }
 
     public static Box bounds(int extras, boolean right) {
-        var background = backgroundBounds(extras, right);
-        return new Box(0, background.y(), MAIN_WIDTH, background.height());
+        return pair(extras).bounds;
     }
 
     public static Box backgroundBounds(int extras, boolean right) {
-        int top = extras >= 2 ? -16 : 0;
-        int height = extras >= 2 ? 100 : extras == 1 ? 84 : 68;
-        return new Box(right ? MAIN_WIDTH - 14 : 0, top, 14, height);
+        var extent = pair(extras).bounds;
+        return new Box(right ? MAIN_WIDTH - 14 : 0, extent.y(), 14, extent.height());
     }
 
     public static int extraX(Slot slot, boolean right) {
-        if (!slot.extra()) throw new IllegalArgumentException("Expected an extra-skill slot");
-        int x = slot == Slot.LOWER ? LOWER_X : UPPER_X;
-        return right ? MAIN_WIDTH - x - EXTRA_SIZE : x;
+        return Panel.PAIR_BOTH.extraX(slot, right);
     }
 
     public static int extraY(Slot slot) {
-        if (!slot.extra()) throw new IllegalArgumentException("Expected an extra-skill slot");
-        return slot == Slot.LOWER ? LOWER_Y : UPPER_Y;
+        return Panel.PAIR_BOTH.extraY(slot);
     }
 
     /** Growing above the pair must not change its scale pivot when a Perk is learned. */
     public static HudScaleGeometry.View scaledView(Box source, int percent, int width, int height, boolean right, int extras) {
+        return scaledView(source, percent, width, height, right, pair(extras));
+    }
+
+    public static HudScaleGeometry.View scaledView(Box source, int percent, int width, int height, boolean right, Panel panel) {
+        int x = right ? width - source.x() - source.width() : source.x();
+        return scaledView(source, percent, width, height, right, panel, x, source.y() - panel.topFromAnchor);
+    }
+
+    static HudScaleGeometry.View scaledView(Box source, int percent, int width, int height, boolean right,
+                                            Panel panel, int anchorX, int anchorY) {
         var fitted = HudScaleGeometry.place(source, percent, width, height, right);
-        var extent = bounds(extras, right);
         float scale = fitted.scale();
-        int x = right ? source.x() + source.width() - fitted.bounds().width()
-                : source.x() - extent.x() + (int) Math.floor(extent.x() * scale);
-        int y = source.y() - extent.y() + (int) Math.floor(extent.y() * scale);
+        int x = right ? width - anchorX - fitted.bounds().width() : anchorX;
+        int y = anchorY + (int) Math.floor(panel.topFromAnchor * scale);
         x = Math.max(0, Math.min(Math.max(0, width - fitted.bounds().width()), x));
         y = Math.max(0, Math.min(Math.max(0, height - fitted.bounds().height()), y));
         return new HudScaleGeometry.View(source, new Box(x, y, fitted.bounds().width(), fitted.bounds().height()), scale);
@@ -84,11 +141,15 @@ public final class SkillHudLayout {
 
     /** Clamp the complete panel while preserving the old main-panel anchor and mirroring rule. */
     public static Origin place(int x, int y, boolean right, int width, int height, int extras) {
-        x = Math.max(0, Math.min(Math.max(0, width - MAIN_WIDTH), x));
-        if (right) x = Math.max(0, width - x - MAIN_WIDTH);
-        Box b = bounds(extras, right);
+        return place(x, y, right, width, height, pair(extras));
+    }
+
+    public static Origin place(int x, int y, boolean right, int width, int height, Panel panel) {
+        Box b = panel.bounds;
+        x = Math.max(0, Math.min(Math.max(0, width - b.width()), x));
+        if (right) x = Math.max(0, width - x - b.width());
         int left = Math.max(0, Math.min(Math.max(0, width - b.width()), x + b.x()));
-        int top = Math.max(0, Math.min(Math.max(0, height - b.height()), y + b.y()));
+        int top = Math.max(0, Math.min(Math.max(0, height - b.height()), y + panel.topFromAnchor));
         return new Origin(left - b.x(), top - b.y());
     }
 }

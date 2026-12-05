@@ -42,6 +42,14 @@ public final class BoughClient {
             if (down && !stanceKeyDown) ClientPlayNetworking.send(BoughStance.TOGGLE, PacketByteBufs.empty());
             stanceKeyDown = down;
         });
+        ClientPlayNetworking.registerGlobalReceiver(BoughStance.STANCE_CHANGED, (client, handler, buf, sender) -> {
+            boolean prone = buf.readBoolean();
+            client.execute(() -> {
+                if (client.getNetworkHandler() != handler || client.player == null) return;
+                BoughStance.stanceChanged(client.player, prone);
+                lastAttacker = null;
+            });
+        });
         registerAnimation(BoughStance.ANIMATE, false);
         registerAnimation(BoughStance.ANIMATED_TRAIL, true);
     }
@@ -55,6 +63,7 @@ public final class BoughClient {
                 if (client.world == null || !(client.world.getEntityById(id) instanceof PlayerEntity player)
                         || attack < 1 || attack > BoughStance.HAND_3) return;
                 if (player == client.player && attack <= 3) {
+                    BoughStance.consumeThrust(player);
                     lastAttacker = player;
                     nextTailAttack = player.age + BoughStance.TAIL_RECOVERY_TICKS;
                 }

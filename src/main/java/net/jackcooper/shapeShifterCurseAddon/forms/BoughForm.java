@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.forms;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -68,6 +69,7 @@ public final class BoughForm extends NormalForm {
         next.applyScale(player);
         next.afterApplyLayer(player);
         component.sync();
+        BoughStance.stanceChanged(player, prone);
     }
 
     @Override public void afterApplyLayer(PlayerEntity player) {

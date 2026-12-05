@@ -4,7 +4,9 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonPart;
 import net.minecraft.entity.player.PlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.particle.DefaultParticleType;
@@ -28,6 +30,7 @@ import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public final class BoughTailStrike {
     public static final float THRUST_CONTACT = 0.30f;
@@ -75,7 +78,7 @@ public final class BoughTailStrike {
         return hit.getType() == HitResult.Type.MISS ? end : hit.getPos();
     }
 
-    private static boolean targetable(PlayerEntity player, LivingEntity target) {
+    private static boolean targetable(PlayerEntity player, Entity target) {
         return target != player && target.isAlive() && target.isAttackable() && target.canHit() && !target.isSpectator()
                 && !player.isConnectedThroughVehicle(target)
                 && (!(target instanceof PlayerEntity other) || player.shouldDamagePlayer(other));
@@ -107,6 +110,22 @@ public final class BoughTailStrike {
         return unobstructed(p, origin, point).squaredDistanceTo(point) < 1e-8;
     }
 
+    private static List<? extends Entity> contactTargets(PlayerEntity player, int originalId, Box bounds, Predicate<Box> touches) {
+        var living = player.getWorld().getEntitiesByClass(LivingEntity.class, bounds, target ->
+                targetable(player, target) && (target.getId() == originalId || !player.isTeammate(target))
+                        && touches.test(target.getBoundingBox()));
+        if (originalId < 0 || !(player.getWorld() instanceof ServerWorld world) || !BoughWeapons.hasTailSword(player)) return living;
+        // Boats and dragon parts can be clicked with a sword but do not appear in a living-entity query.
+        Entity clicked = world.getDragonPart(originalId);
+        if (clicked == null || clicked instanceof LivingEntity || !targetable(player, clicked)
+                || !bounds.intersects(clicked.getBoundingBox()) || !touches.test(clicked.getBoundingBox())) return living;
+        List<Entity> targets = new ArrayList<>(living.size() + 1);
+        targets.add(clicked);
+        if (clicked instanceof EnderDragonPart part) living.remove(part.owner);
+        targets.addAll(living);
+        return targets;
+    }
+
     private record Thrust(Vec3d origin, Vec3d end, Blade blade) {
         static Thrust aimed(PlayerEntity player) {
             Vec3d origin = player.getEyePos();
@@ -115,13 +134,10 @@ public final class BoughTailStrike {
             return new Thrust(origin, end, Blade.between(origin, aim, origin.distanceTo(end)));
         }
 
-        List<LivingEntity> targets(PlayerEntity player, int originalTarget) {
+        List<? extends Entity> targets(PlayerEntity player, int originalTarget) {
             Box bounds = new Box(origin, end).expand(Math.sqrt(2) * HALF_WIDTH + 1e-6);
-            return player.getWorld().getEntitiesByClass(LivingEntity.class, bounds, target -> {
-                Box box = target.getBoundingBox();
-                return targetable(player, target) && (target.getId() == originalTarget || !player.isTeammate(target))
-                        && blade.intersects(box) && visible(player, origin, nearest(box, origin));
-            });
+            return contactTargets(player, originalTarget, bounds,
+                    box -> blade.intersects(box) && visible(player, origin, nearest(box, origin)));
         }
     }
 
@@ -205,7 +221,7 @@ public final class BoughTailStrike {
             AddonSoundRange.play(world, null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT,
                     SoundCategory.PLAYERS, .8f, 1f);
             Thrust thrust = Thrust.aimed(player);
-            for (LivingEntity target : thrust.targets(player, originalTarget)) damage(player, target, originalTarget, 8f, hits);
+            damage(player, thrust.targets(player, originalTarget), originalTarget, 8f, hits);
             BoughPotions.transfer(player, hits);
             Vec3d travel = thrust.end.subtract(origin);
             if (travel.lengthSquared() > 1e-4) {
@@ -217,11 +233,11 @@ public final class BoughTailStrike {
         Vec3d facing = Vec3d.fromPolar(sweepPitch, yaw).normalize();
         Vec3d side = new Vec3d(facing.z, 0, -facing.x).normalize();
         Sweep sweep = new Sweep(origin, facing, side, player.getBoundingBox().minY);
-        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, sweep.bounds(),
-                e -> targetable(player, e) && (e.getId() == originalTarget || !player.isTeammate(e)))) {
-            Vec3d contact = sweep.contact(target.getBoundingBox());
-            if (contact != null && visible(player, origin, contact)) damage(player, target, originalTarget, 3f, hits);
-        }
+        var targets = contactTargets(player, originalTarget, sweep.bounds(), box -> {
+            Vec3d contact = sweep.contact(box);
+            return contact != null && visible(player, origin, contact);
+        });
+        damage(player, targets, originalTarget, 3f, hits);
         BoughPotions.transfer(player, hits);
         // The sign selects left/right; its magnitude carries pitch. Level swings retain the old ±1 encoding.
         sendTrail(player, attack, origin, new Vec3d(facing.x, (attack == 1 ? 1 : -1) * (1 + facing.y), facing.z));
@@ -250,10 +266,14 @@ public final class BoughTailStrike {
         }
     }
 
-    private static void damage(ServerPlayerEntity player, LivingEntity target, int originalTarget, float amount, List<LivingEntity> hits) {
-        // Vanilla entity-click packets already ran the attack callback for that target.
-        if (target.getId() != originalTarget && AttackEntityCallback.EVENT.invoker().interact(player, player.getWorld(),
-                Hand.MAIN_HAND, target, null) != ActionResult.PASS) return;
-        if (BoughStance.hitAtContact(player, target, amount) && target.isAlive()) hits.add(target);
+    private static void damage(ServerPlayerEntity player, List<? extends Entity> targets, int originalTarget, float amount, List<LivingEntity> hits) {
+        for (Entity target : targets) {
+            // Vanilla entity-click packets already ran the attack callback for that target.
+            if (target.getId() != originalTarget && AttackEntityCallback.EVENT.invoker().interact(player, player.getWorld(),
+                    Hand.MAIN_HAND, target, null) != ActionResult.PASS) continue;
+            if (BoughStance.hitAtContact(player, target, amount, targets) && target instanceof LivingEntity living && living.isAlive()) {
+                hits.add(living);
+            }
+        }
     }
 }

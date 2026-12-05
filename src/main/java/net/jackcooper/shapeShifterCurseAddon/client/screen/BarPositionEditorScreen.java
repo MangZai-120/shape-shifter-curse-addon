@@ -30,7 +30,6 @@ import java.util.function.IntConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
-import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillHudLayout;
 import net.minecraft.nbt.NbtCompound;
 
 /**
@@ -65,7 +64,6 @@ public class BarPositionEditorScreen extends Screen {
     private static final int DEF_CD_TYPE = SSCAddonClientConfig.DEFAULT_CD_TYPE;
     private static final int DEF_CD_X = SSCAddonClientConfig.DEFAULT_CD_X;
     private static final int DEF_CD_Y = SSCAddonClientConfig.DEFAULT_CD_Y;
-    private static final int CD_W = SkillCooldownBarRenderer.SLOT_WIDTH;
     // 新默认位置居于独立玻璃条下方；已有配置保留，重置才应用新默认值。
     private static final int DEF_SB_TYPE = 7, DEF_SB_X = SpellbookHudRenderer.DEFAULT_X, DEF_SB_Y = SpellbookHudRenderer.DEFAULT_Y;
     // 书栏只包括三槽和魔法名，稳定度条使用自己的独立包围盒。
@@ -822,7 +820,8 @@ public class BarPositionEditorScreen extends Screen {
      * @return [吸附后起始坐标, 参考线坐标(无则 Integer.MIN_VALUE)]
      */
     private int[] snapAxis(int scr, boolean mana, boolean cd, boolean horizontal) {
-        int size = horizontal ? (cd ? CD_W : BAR_W) : (cd ? SkillCooldownBarRenderer.PANEL_HEIGHT : BAR_H);
+        var cdBounds = SkillCooldownBarRenderer.currentPanel().bounds;
+        int size = horizontal ? (cd ? cdBounds.width() : BAR_W) : (cd ? cdBounds.height() : BAR_H);
         int screenLen = horizontal ? this.width : this.height;
         // 另外两条已存在 bar 的起始坐标（作为吸附参考）
         List<Integer> others = new ArrayList<>();
@@ -902,15 +901,14 @@ public class BarPositionEditorScreen extends Screen {
     /** CD 条（主技能左侧）屏幕坐标。 */
     private Pair<Integer, Integer> cdBarPos() {
         var layout = cdLayout();
-        var extent = SkillHudLayout.bounds(
-                SkillCooldownBarRenderer.currentExtraSkillCount(), cdRight);
+        var extent = SkillCooldownBarRenderer.currentPanel().bounds;
         return new Pair<>(layout.primaryX() + extent.x(), layout.primaryY() + extent.y());
     }
 
     private SkillCooldownBarRenderer.Layout cdLayout() {
         var anchor = UIPositionUtils.getCorrectPosition(cdType, 0, 0);
         return SkillCooldownBarRenderer.panelLayout(anchor.getLeft() + cdX, anchor.getRight() + cdY,
-                cdRight, width, height, SkillCooldownBarRenderer.currentExtraSkillCount());
+                cdRight, width, height, SkillCooldownBarRenderer.currentPanel());
     }
 
     // ====== 渲染 ======
@@ -1058,11 +1056,11 @@ public class BarPositionEditorScreen extends Screen {
         Pair<Integer, Integer> pos = cdBarPos();
         int x = pos.getLeft();
         int y = pos.getRight();
-        var extent = SkillHudLayout.bounds(
-                SkillCooldownBarRenderer.currentExtraSkillCount(), cdRight);
+        var panel = SkillCooldownBarRenderer.currentPanel();
+        var extent = panel.bounds;
         int columnHeight = extent.height(), columnWidth = extent.width();
         if (client == null || client.world == null || client.player == null) {
-            SkillCooldownBarRenderer.drawPanel(ctx, x, y, cdRight);
+            SkillCooldownBarRenderer.drawPanel(ctx, x, y, cdRight, panel);
         }
         // 主条半透明绿色示意
         ctx.fill(x, y, x + columnWidth, y + columnHeight, 0x1800FF00);

@@ -155,9 +155,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         try {
             matrices.translate(pos.x, pos.y, pos.z);
             var texture = form.realModel.getTextureResource(form.realAnimatable);
-            var buffer = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucent(texture));
             int overlay = OverlayTexture.packUv(0, OverlayTexture.getV(player.hurtTime > 0));
-            animation.tailAim.drawTail(motion.pose, stroke.root, form, matrices, buffer,
+            animation.tailAim.drawTail(motion.pose, stroke.root, form, ctx, player, RenderLayer.getEntityTranslucent(texture),
                     renderer.getLight(player, dt), overlay, true);
         } finally {
             form.clearPlayer();
@@ -228,6 +227,9 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
                             float delta, float progress, float headYaw, float headPitch) {
         Motion motion = PLAYERS.get(player);
         if (motion != null && motion.trail != null && tailAim != null) motion.trail.captureBlade(tailAim, player, delta);
+        if (tailAim != null && hiddenTail == null) {
+            tailAim.drawMountedSword(player, matrices, buffers, light, OverlayTexture.DEFAULT_UV);
+        }
         if (hiddenHead != null) {
             hiddenHead.setHidden(false);
             hiddenHead = null;

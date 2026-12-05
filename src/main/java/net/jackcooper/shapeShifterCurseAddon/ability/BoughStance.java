@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.registry.RegistryKey;
@@ -32,7 +33,10 @@ import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 
 public final class BoughStance {
+    public static final String POUNCE_COOLDOWN = "ssc_addon:bough_pounce";
+    public static final String RISE_COOLDOWN = "ssc_addon:bough_rising_stride";
     public static final Identifier TOGGLE = new Identifier("ssc_addon", "bough_toggle");
+    public static final Identifier STANCE_CHANGED = new Identifier("ssc_addon", "bough_stance_changed");
     public static final Identifier MISS = new Identifier("ssc_addon", "bough_tail_miss");
     public static final Identifier ANIMATE = new Identifier("ssc_addon", "bough_tail_attack");
     public static final Identifier ANIMATED_TRAIL = new Identifier("ssc_addon", "bough_animated_trail");
@@ -60,6 +64,7 @@ public final class BoughStance {
     // Respawn reuses the numeric entity ID. Swing and toggle timers belong to this player's lifetime.
     private static final Map<PlayerEntity, CombatState> states = new MapMaker().weakKeys().makeMap();
     private static final class CombatState {
+        final BoughStanceMovement movement = new BoughStanceMovement();
         int lastSwing = -1;
         int nextAttack;
         long nextBlock;
@@ -78,9 +83,14 @@ public final class BoughStance {
         float sweepPitch;
         long impactTick;
         RegistryKey<World> attackWorld;
-        LivingEntity impactTarget;
+        Entity impactTarget;
         float impactDamage;
         boolean impactLanded;
+        boolean refreshedThrust;
+        ItemStack sword;
+        float swordCharge;
+        List<? extends Entity> directTargets;
+        boolean swordSwept;
     }
 
     private BoughStance() {}
@@ -90,7 +100,7 @@ public final class BoughStance {
     }
 
     public static boolean hasTailAttack(PlayerEntity player) {
-        return player.getMainHandStack().isEmpty() && isFeral(player);
+        return (player.getMainHandStack().isEmpty() || BoughWeapons.isSword(player.getMainHandStack())) && isFeral(player);
     }
 
     public static boolean isBough(PlayerEntity player) {
@@ -121,10 +131,14 @@ public final class BoughStance {
             guards.swinging.remove(player);
             CombatState state = states.get(player);
             if (state != null) {
+                state.movement.clear(player);
                 if (state.parry != null && state.parry.reachable) guards.reserved.remove(state.parry.targetId);
                 state.parry = null;
                 state.ribbon = null;
                 state.guardPos = state.previousGuardPos = null;
+                state.refreshedThrust = false;
+                state.pendingAttack = 0;
+                state.sword = null;
                 if (state.seen != null) state.seen.clear();
             }
             return;
@@ -172,11 +186,6 @@ public final class BoughStance {
                     if (player.age - state.lastToggle < 4) return;
                     BoughForm.setProne(player, !isFeral(player));
                     state.lastToggle = player.age;
-                    state.secondSlash = false;
-                    state.secondHand = false;
-                    state.lastHandClick = -100;
-                    state.quickIntervals = state.nextRapidAnimation = 0;
-                    state.pendingAttack = 0;
                 }));
         ServerPlayNetworking.registerGlobalReceiver(HAND_SWING, (server, player, handler, buf, sender) ->
                 server.execute(() -> handSwing(player)));
@@ -186,21 +195,62 @@ public final class BoughStance {
             for (ServerPlayerEntity player : world.getPlayers()) {
                 BoughFire.tick(player);
                 CombatState state = states.get(player);
+                if (state != null) state.movement.tick(player);
                 if (state != null && state.guardPos != null) {
                     state.previousGuardPos = state.guardPos;
                     state.guardPos = player.getPos();
                 }
                 if (state == null || state.pendingAttack == 0) continue;
-                if (!world.getRegistryKey().equals(state.attackWorld) || !canAct(player) || player.isSleeping() || !hasTailAttack(player)) {
+                if (!world.getRegistryKey().equals(state.attackWorld) || !canAct(player) || player.isSleeping()
+                        || !isFeral(player) || !sameTailWeapon(player, state)) {
                     state.pendingAttack = 0;
+                    state.sword = null;
                     continue;
                 }
                 if (world.getTime() < state.impactTick) continue;
                 int attack = state.pendingAttack;
                 state.pendingAttack = 0;
-                BoughTailStrike.resolve(player, attack, state.originalTarget, state.sweepPitch);
+                try {
+                    BoughTailStrike.resolve(player, attack, state.originalTarget, state.sweepPitch);
+                } finally {
+                    state.sword = null;
+                }
             }
         });
+    }
+
+    public static void stanceChanged(PlayerEntity player, boolean prone) {
+        CombatState state = states.computeIfAbsent(player, ignored -> new CombatState());
+        state.refreshedThrust = prone;
+        state.nextAttack = 0;
+        state.pendingAttack = 0;
+        state.sword = null;
+        state.secondSlash = state.secondHand = false;
+        state.lastHandClick = -100;
+        state.quickIntervals = state.nextRapidAnimation = 0;
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            state.movement.change(serverPlayer, prone);
+            if (ServerPlayNetworking.canSend(serverPlayer, STANCE_CHANGED)) {
+                var buf = PacketByteBufs.create();
+                buf.writeBoolean(prone);
+                ServerPlayNetworking.send(serverPlayer, STANCE_CHANGED, buf);
+            }
+        }
+    }
+
+    public static boolean thrustReady(PlayerEntity player) {
+        CombatState state = states.get(player);
+        return state != null && state.refreshedThrust && hasTailAttack(player);
+    }
+
+    public static void consumeThrust(PlayerEntity player) {
+        CombatState state = states.get(player);
+        if (state != null) state.refreshedThrust = false;
+    }
+
+    private static boolean sameTailWeapon(PlayerEntity player, CombatState state) {
+        return state.sword == null ? player.getMainHandStack().isEmpty()
+                : !state.sword.isEmpty() && state.sword == player.getMainHandStack();
     }
 
     private static CombatState state(ServerPlayerEntity player) {
@@ -229,9 +279,25 @@ public final class BoughStance {
         if (state != null && state.impactTarget == target) state.impactLanded = true;
     }
 
-    static boolean hitAtContact(ServerPlayerEntity player, LivingEntity target, float damage) {
+    public static float swordContactCharge(PlayerEntity player, float ordinaryCharge) {
+        var state = states.get(player);
+        return state != null && state.impactTarget != null && state.sword != null ? state.swordCharge : ordinaryCharge;
+    }
+
+    public static List<LivingEntity> swordSweepTargets(PlayerEntity player, List<LivingEntity> nearby) {
+        var state = states.get(player);
+        if (state == null || state.directTargets == null) return nearby;
+        // The tail resolves every direct contact itself. Apply vanilla sword collateral only once per stroke.
+        if (state.swordSwept) return List.of();
+        state.swordSwept = true;
+        return nearby.stream().filter(target -> !state.directTargets.contains(target)).toList();
+    }
+
+    static boolean hitAtContact(ServerPlayerEntity player, Entity target, float damage, List<? extends Entity> directTargets) {
         CombatState state = state(player);
+        if (!sameTailWeapon(player, state)) return false;
         state.impactTarget = target;
+        state.directTargets = state.sword != null ? directTargets : null;
         state.impactDamage = damage;
         state.impactLanded = false;
         try {
@@ -239,6 +305,7 @@ public final class BoughStance {
             return state.impactLanded;
         } finally {
             state.impactTarget = null;
+            state.directTargets = null;
             state.impactDamage = 0;
         }
     }
@@ -255,12 +322,16 @@ public final class BoughStance {
         if (state.seen != null) state.seen.clear();
         long now = player.getWorld().getTime();
         state.nextBlock = now + TAIL_RECOVERY_TICKS + POST_ATTACK_BLOCK_DELAY;
+        state.sword = player.getMainHandStack().isEmpty() ? null : player.getMainHandStack();
+        state.swordCharge = player.getAttackCooldownProgress(0.5f);
+        state.swordSwept = false;
         int attack = 3;
         if (player.getAttackCooldownProgress(0) < 1f) {
             attack = state.secondSlash ? 2 : 1;
             state.secondSlash = !state.secondSlash;
             state.sweepPitch = BoughTailStrike.sweepPitch(player.getPitch());
         }
+        state.refreshedThrust = false;
         state.pendingAttack = attack;
         state.originalTarget = targetId;
         state.attackWorld = player.getWorld().getRegistryKey();
