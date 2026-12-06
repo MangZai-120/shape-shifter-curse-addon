@@ -62,6 +62,8 @@ public final class AddonItemGroups {
 		entries.add(RegAddonItems.PORTABLE_FRIDGE);
 		entries.add(RegAddonItems.SNOWBALL_LAUNCHER);
 		entries.add(RegAddonItems.WATER_SPEAR);
+		RegAddonItems.TAIL_BLADES.forEach(entries::add);
+		entries.add(RegAddonItems.METEOR_HAMMER);
 		entries.add(RegAddonItems.CORAL_BALL);
 		entries.add(RegAddonItems.ACTIVE_CORAL_NECKLACE);
 		entries.add(RegAddonItems.SEA_CRYSTAL_PENDANT);

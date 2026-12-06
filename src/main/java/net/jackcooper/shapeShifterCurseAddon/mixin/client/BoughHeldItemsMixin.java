@@ -43,7 +43,7 @@ abstract class BoughHeldItemsMixin {
     @Inject(method = "renderItemInMouth", at = @At("HEAD"), cancellable = true)
     private void ssca$boughMouth(MatrixStack matrices, VertexConsumerProvider buffers, int light,
                                  LivingEntity entity, ItemStack item, float yaw, float pitch, CallbackInfo ci) {
-        if (entity instanceof AbstractClientPlayerEntity player && BoughWeapons.hasTailSword(player)) {
+        if (entity instanceof AbstractClientPlayerEntity player && BoughWeapons.mainHandOnTail(player)) {
             ci.cancel();
             return;
         }

@@ -27,7 +27,7 @@ abstract class BoughFeralViewMixin {
     private void ssca$hideMountedSword(MatrixStack matrices, VertexConsumerProvider buffers, int light,
                                        LivingEntity entity, float limb, float speed, float delta, float age,
                                        float yaw, float pitch, CallbackInfo ci) {
-        if (entity instanceof PlayerEntity player && BoughWeapons.hasTailSword(player)) ci.cancel();
+        if (entity instanceof PlayerEntity player && BoughWeapons.mainHandOnTail(player)) ci.cancel();
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", remap = true,

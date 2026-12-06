@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_copper_ingot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:copper_ingot"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "ssc_addon:copper_tail_blade" }
+    }
+  },
+  "requirements": [["has_copper_ingot", "has_the_recipe"]],
+  "rewards": { "recipes": ["ssc_addon:copper_tail_blade"] }
+}

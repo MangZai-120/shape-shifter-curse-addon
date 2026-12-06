@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ssc_addon:copper_tail_blade",
+    "ssc_addon:golden_tail_blade",
+    "ssc_addon:iron_tail_blade",
+    "ssc_addon:diamond_tail_blade",
+    "ssc_addon:netherite_tail_blade"
+  ]
+}

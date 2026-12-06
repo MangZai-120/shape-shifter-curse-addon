@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ssc_addon:item/meteor_hammer"
+  }
+}

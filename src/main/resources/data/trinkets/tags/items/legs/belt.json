@@ -2,6 +2,7 @@
   "values": [
     "ssc_addon:lifesaving_cat_tail",
     "ssc_addon:twin_pod",
-    "ssc_addon:portable_moisturizer"
+    "ssc_addon:portable_moisturizer",
+    "#ssc_addon:tail_weapons"
   ]
 }

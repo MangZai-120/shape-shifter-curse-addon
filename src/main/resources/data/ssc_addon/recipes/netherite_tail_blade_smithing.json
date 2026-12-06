@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "minecraft:netherite_upgrade_smithing_template" },
+  "base": { "item": "ssc_addon:diamond_tail_blade" },
+  "addition": { "item": "minecraft:netherite_ingot" },
+  "result": { "item": "ssc_addon:netherite_tail_blade" }
+}

@@ -71,7 +71,7 @@ final class BoughBladeParticle extends SpriteBillboardParticle {
         if (player != client.player && client.gameRenderer.getCamera().getPos().squaredDistanceTo(player.getPos()) > 32 * 32) return null;
         BoughStingerTrail trail = new BoughStingerTrail(action, started, pitch);
         var particle = new BoughBladeParticle(client.world, sprites, player.getX(), player.getEyeY(), player.getZ(),
-                Vec3d.ZERO, thrust ? 0 : action == BoughAction.SLASH_1 ? 1 : -1, trail);
+                Vec3d.ZERO, thrust ? 0 : action == BoughAction.SLASH_1 || action == BoughAction.HAMMER_LEFT ? 1 : -1, trail);
         particle.attacker = player;
         if (player == client.player) {
             trail.localBlade = particle;

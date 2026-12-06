@@ -31,7 +31,7 @@ public abstract class SpellCastFirstPersonMixin {
         if (hand == Hand.OFF_HAND && item.isOf(Items.FLINT_AND_STEEL) && AxolotlTailFlint.onTail(player)) {
             item = ItemStack.EMPTY;
         }
-        if (hand == Hand.MAIN_HAND && BoughWeapons.isSword(item) && BoughWeapons.hasTailSword(player)) {
+        if (hand == Hand.MAIN_HAND && BoughWeapons.isTailCompatible(item) && BoughWeapons.mainHandOnTail(player)) {
             item = ItemStack.EMPTY;
         }
         boolean spear = player != null && hand == Hand.MAIN_HAND

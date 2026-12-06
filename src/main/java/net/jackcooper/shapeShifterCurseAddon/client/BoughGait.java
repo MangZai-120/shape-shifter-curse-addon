@@ -38,10 +38,14 @@ final class BoughGait {
     }
 
     void sample(float clock, float[] pose, int offset, int channels) {
+        sample(clock, pose, offset, channels, 1f);
+    }
+
+    void sample(float clock, float[] pose, int offset, int channels, float rate) {
         var clip = BoughClips.INSTANCE.get(name);
-        float seconds = Math.max(0f, clock - started) / 20f;
+        float seconds = Math.max(0f, clock - started) * rate / 20f;
         var stride = stoppedStride();
-        if (stride != null) stride.sample(brakingPhase(clock) / 20f, pose, offset, channels, false);
+        if (stride != null) stride.sample(brakingPhase(clock) * rate / 20f, pose, offset, channels, false);
         clip.sample(name.equals("walk_ctrl") ? seconds * 1.2f : seconds, pose, offset, channels, stride != null);
     }
 }

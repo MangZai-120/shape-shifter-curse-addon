@@ -6,6 +6,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.entity.EquipmentSlot;
+import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.Item;
@@ -40,20 +41,29 @@ public final class BoughWeapons {
         return stack.getItem() instanceof SwordItem || stack.isIn(ItemTags.SWORDS);
     }
 
-    public static boolean hasTailSword(PlayerEntity player) {
-        return isSword(player.getMainHandStack()) && BoughForm.isProne(player);
+    public static boolean isTailCompatible(ItemStack stack) {
+        return isSword(stack) || stack.getItem() instanceof BoughTailWeaponItem;
+    }
+
+    public static boolean mainHandOnTail(PlayerEntity player) {
+        return isTailCompatible(player.getMainHandStack()) && BoughForm.isProne(player) && BoughTailWeaponItem.equipped(player).isEmpty();
+    }
+
+    public static boolean hasArmedTail(PlayerEntity player) {
+        return BoughForm.isProne(player) && (isTailCompatible(player.getMainHandStack()) || !BoughTailWeaponItem.equipped(player).isEmpty());
     }
 
     public static boolean penalized(LivingEntity user, ItemStack stack) {
         if (!(user instanceof PlayerEntity player) || stack.isEmpty()) return false;
-        if (stack == player.getMainHandStack() && hasTailSword(player)) return false;
+        if (BoughStance.contactAccessory(player) == stack
+                || stack == player.getMainHandStack() && mainHandOnTail(player)) return false;
         return isWeapon(stack) && PowerTypeRegistry.contains(FERAL_WEAPONS)
                 && PowerHolderComponent.KEY.get(player).hasPower(PowerTypeRegistry.get(FERAL_WEAPONS));
     }
 
     private static boolean isWeapon(ItemStack stack) {
         Item item = stack.getItem();
-        return isSword(stack) || item instanceof AxeItem || item instanceof RangedWeaponItem
+        return isTailCompatible(stack) || item instanceof AxeItem || item instanceof RangedWeaponItem
                 || item instanceof TridentItem || stack.isIn(ItemTags.AXES)
                 || stack.isIn(WEAPONS);
     }

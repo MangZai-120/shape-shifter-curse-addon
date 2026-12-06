@@ -23,6 +23,8 @@ import net.jackcooper.shapeShifterCurseAddon.item.SoulCompassItem;
 import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.item.SpawnEggItem;
+import net.minecraft.item.Item;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.potion.PotionUtil;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
@@ -75,7 +77,21 @@ final class AddonItemRendering {
 		}
 	}
 
-	static void registerModelsAndColors() {
+	private static void registerTailWeaponRenderers() {
+        if (!FabricLoader.getInstance().isModLoaded("accessories")) return;
+        // Accessories otherwise draws a second copy of the item on the belt of every form.
+        try {
+            var registry = Class.forName("io.wispforest.accessories.api.client.AccessoriesRendererRegistry");
+            var hideBelt = registry.getMethod("registerNoRenderer", Item.class);
+            for (var spear : RegAddonItems.TAIL_BLADES) hideBelt.invoke(null, spear);
+            hideBelt.invoke(null, RegAddonItems.METEOR_HAMMER);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not register SSCA tail weapons with AccessoriesRendererRegistry", e);
+        }
+    }
+
+    static void registerModelsAndColors() {
+        registerTailWeaponRenderers();
         ModelPredicateProviderRegistry.register(RegAddonItems.SOUL_COMPASS, new Identifier("angle"),
                 new CompassAnglePredicateProvider((world, stack, holder) -> SoulCompassItem.target(stack, holder)));
 		ColorProviderRegistry.ITEM.register(

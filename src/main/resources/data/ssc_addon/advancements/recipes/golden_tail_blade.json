@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_gold_ingot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:gold_ingot"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "ssc_addon:golden_tail_blade" }
+    }
+  },
+  "requirements": [["has_gold_ingot", "has_the_recipe"]],
+  "rewards": { "recipes": ["ssc_addon:golden_tail_blade"] }
+}

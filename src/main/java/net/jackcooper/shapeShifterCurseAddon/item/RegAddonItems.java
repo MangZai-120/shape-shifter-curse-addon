@@ -5,13 +5,26 @@ import net.jackcooper.shapeShifterCurseAddon.SpUpgradeItem;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.item.ToolMaterials;
 import net.minecraft.item.MusicDiscItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Rarity;
 
+import java.util.List;
+
 public final class RegAddonItems {
+    public static final BoughTailWeaponItem METEOR_HAMMER = new BoughTailWeaponItem("meteor_hammer",
+            BoughTailWeaponItem.Head.HAMMER, 13, ToolMaterials.IRON.getDurability(), ToolMaterials.IRON.getEnchantability(), Items.IRON_INGOT);
+    public static final List<BoughTailBladeItem> TAIL_BLADES = List.of(
+            new BoughTailBladeItem("copper", 4, 191, 14, Items.COPPER_INGOT),
+            new BoughTailBladeItem("golden", 3, ToolMaterials.GOLD, Items.GOLD_INGOT),
+            new BoughTailBladeItem("iron", 5, ToolMaterials.IRON, Items.IRON_INGOT),
+            new BoughTailBladeItem("diamond", 6, ToolMaterials.DIAMOND, Items.DIAMOND),
+            new BoughTailBladeItem("netherite", 7, ToolMaterials.NETHERITE, Items.NETHERITE_INGOT));
+
 	private RegAddonItems() {}
 
     public static final Item FAMILIAR_SOUL = new Item(new Item.Settings().maxCount(1));
@@ -143,6 +156,8 @@ public final class RegAddonItems {
 		registerItem("lifesaving_cat_tail", LIFESAVING_CAT_TAIL);
 		registerItem("phantom_bell", PHANTOM_BELL);
 		registerItem("water_spear", WATER_SPEAR);
+		for (var blade : TAIL_BLADES) registerItem(blade.path, blade);
+        registerItem(METEOR_HAMMER.path, METEOR_HAMMER);
 		registerItem("frost_thorn", FROST_THORN);
 		registerItem("potion_bag", POTION_BAG);
 		Registry.register(Registries.SCREEN_HANDLER, new Identifier("ssc_addon", "potion_bag"), SscAddon.POTION_BAG_SCREEN_HANDLER);

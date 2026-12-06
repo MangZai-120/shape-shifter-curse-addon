@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_netherite_ingot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:netherite_ingot"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "ssc_addon:netherite_tail_blade_smithing" }
+    }
+  },
+  "requirements": [["has_netherite_ingot", "has_the_recipe"]],
+  "rewards": { "recipes": ["ssc_addon:netherite_tail_blade_smithing"] }
+}

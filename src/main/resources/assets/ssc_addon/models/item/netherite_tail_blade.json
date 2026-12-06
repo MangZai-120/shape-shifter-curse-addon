@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ssc_addon:item/netherite_tail_blade"
+  }
+}

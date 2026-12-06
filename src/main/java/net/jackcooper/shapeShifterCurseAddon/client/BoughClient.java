@@ -12,6 +12,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.Direction;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -57,18 +59,19 @@ public final class BoughClient {
     private static void registerAnimation(Identifier channel, boolean animatedTrail) {
         ClientPlayNetworking.registerGlobalReceiver(channel, (client, handler, buf, sender) -> {
             int id = buf.readVarInt();
-            int attack = buf.readUnsignedByte();
+            int stroke = buf.readUnsignedByte();
             float sweepPitch = buf.readableBytes() >= Float.BYTES ? buf.readFloat() : 0f;
+            int attack = buf.isReadable() ? buf.readUnsignedByte() : stroke;
             client.execute(() -> {
                 if (client.world == null || !(client.world.getEntityById(id) instanceof PlayerEntity player)
-                        || attack < 1 || attack > BoughStance.HAND_3) return;
-                if (player == client.player && attack <= 3) {
+                        || attack < 1 || BoughAction.byId(attack) == null) return;
+                if (player == client.player && stroke <= 3) {
                     BoughStance.consumeThrust(player);
                     lastAttacker = player;
-                    nextTailAttack = player.age + BoughStance.TAIL_RECOVERY_TICKS;
+                    nextTailAttack = BoughStance.startRecovery(player, BoughStance.hammerSlash(attack) || attack == BoughStance.HAMMER_SLAM);
                 }
                 BoughAnimation.attack(player, attack, sweepPitch);
-                if (animatedTrail && attack <= 3) BoughAnimation.startTrail(player);
+                if (animatedTrail && stroke <= 3) BoughAnimation.startTrail(player);
             });
         });
     }
@@ -89,8 +92,13 @@ public final class BoughClient {
         HitResult target = client.crosshairTarget;
         if (target == null) return false;
         boolean beyondVanillaReach = target.getType() == HitResult.Type.BLOCK;
-        if (beyondVanillaReach && (client.player.getAttackCooldownProgress(0) < 1f || !BoughTailStrike.hasThrustTarget(client.player))) return false;
-        if (lastAttacker == client.player && client.player.age < nextTailAttack) return true;
+        if (beyondVanillaReach) {
+            if (client.player.getAttackCooldownProgress(0) < 1f) return false;
+            if (BoughStance.hammerMounted(client.player)) {
+                if (((BlockHitResult)target).getSide() != Direction.UP || !BoughTailStrike.canSlamAt(client.player, target.getPos())) return false;
+            } else if (!BoughTailStrike.hasThrustTarget(client.player)) return false;
+        }
+        if (lastAttacker == client.player && client.player.age < nextTailAttack || BoughStance.hammerRecovering(client.player)) return true;
         lastAttacker = client.player;
         // A click that reaches the server just before recovery ends can retry on the next input.
         // Only an accepted swing above starts the full local recovery.

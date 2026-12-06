@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_diamond": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:diamond"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "ssc_addon:diamond_tail_blade" }
+    }
+  },
+  "requirements": [["has_diamond", "has_the_recipe"]],
+  "rewards": { "recipes": ["ssc_addon:diamond_tail_blade"] }
+}

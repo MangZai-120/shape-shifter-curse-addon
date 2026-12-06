@@ -13,6 +13,9 @@ enum BoughAction {
     SLASH_1("tail_attack_1", Kind.TAIL),
     SLASH_2("tail_attack_2", Kind.TAIL),
     THRUST("tail_attack_3", Kind.TAIL),
+    HAMMER_LEFT("tail_hammer_sweep_left", Kind.TAIL),
+    HAMMER_RIGHT("tail_hammer_sweep_right", Kind.TAIL),
+    SLAM("tail_hammer_slam", Kind.TAIL),
     FRONT("tail_block_front", Kind.BLOCK),
     RIGHT("tail_block_right", Kind.BLOCK),
     LEFT("tail_block_left", Kind.BLOCK),
@@ -40,6 +43,9 @@ enum BoughAction {
             case 1 -> SLASH_1;
             case 2 -> SLASH_2;
             case 3 -> THRUST;
+            case BoughStance.HAMMER_LEFT -> HAMMER_LEFT;
+            case BoughStance.HAMMER_RIGHT -> HAMMER_RIGHT;
+            case BoughStance.HAMMER_SLAM -> SLAM;
             case BoughStance.TAIL_BLOCK_FRONT -> FRONT;
             case BoughStance.TAIL_BLOCK_RIGHT -> RIGHT;
             case BoughStance.TAIL_BLOCK_LEFT -> LEFT;
@@ -50,6 +56,10 @@ enum BoughAction {
             default -> null;
         };
     }
+
+    boolean hammerSlash() { return this == HAMMER_LEFT || this == HAMMER_RIGHT; }
+
+    boolean isHammer() { return hammerSlash() || this == SLAM; }
 
     boolean isHand() { return kind == Kind.HAND; }
 

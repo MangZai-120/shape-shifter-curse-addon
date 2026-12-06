@@ -20,6 +20,9 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -114,7 +117,7 @@ public final class BoughTailStrike {
         var living = player.getWorld().getEntitiesByClass(LivingEntity.class, bounds, target ->
                 targetable(player, target) && (target.getId() == originalId || !player.isTeammate(target))
                         && touches.test(target.getBoundingBox()));
-        if (originalId < 0 || !(player.getWorld() instanceof ServerWorld world) || !BoughWeapons.hasTailSword(player)) return living;
+        if (originalId < 0 || !(player.getWorld() instanceof ServerWorld world) || !BoughWeapons.hasArmedTail(player)) return living;
         // Boats and dragon parts can be clicked with a sword but do not appear in a living-entity query.
         Entity clicked = world.getDragonPart(originalId);
         if (clicked == null || clicked instanceof LivingEntity || !targetable(player, clicked)
@@ -210,13 +213,56 @@ public final class BoughTailStrike {
         }
     }
 
+    private static final double SLAM_RANGE = 2.0;
+    private static final double SLAM_RADIUS = 2.0;
+
+    private static BlockHitResult slamSurface(PlayerEntity player) {
+        Vec3d eye = player.getEyePos();
+        Vec3d forward = Vec3d.fromPolar(0, player.bodyYaw);
+        Vec3d end = unobstructed(player, eye, eye.add(forward.multiply(SLAM_RANGE))).subtract(forward.multiply(.025));
+        Vec3d top = end.add(0, .02, 0);
+        return player.getWorld().raycast(new RaycastContext(top, new Vec3d(top.x, player.getY() - 1.25, top.z),
+                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+    }
+
+    public static boolean canSlamAt(PlayerEntity player, Vec3d aimed) {
+        var surface = slamSurface(player);
+        return surface.getType() == HitResult.Type.BLOCK && surface.getPos().squaredDistanceTo(aimed) <= SLAM_RADIUS * SLAM_RADIUS;
+    }
+
+    private static void slam(ServerPlayerEntity player, int originalTarget) {
+        var surface = slamSurface(player);
+        if (surface.getType() != HitResult.Type.BLOCK) return;
+        Vec3d center = surface.getPos().add(0, .05, 0);
+        var world = player.getServerWorld();
+        var block = world.getBlockState(surface.getBlockPos());
+        AddonSoundRange.play(world, null, center.x, center.y, center.z, SoundEvents.BLOCK_ANVIL_LAND,
+                SoundCategory.PLAYERS, .75f, .72f);
+        world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, block),
+                center.x, center.y, center.z, 30, .55, .08, .55, .12);
+        Box bounds = new Box(center.x - SLAM_RADIUS, center.y - .35, center.z - SLAM_RADIUS,
+                center.x + SLAM_RADIUS, center.y + .95, center.z + SLAM_RADIUS);
+        var targets = contactTargets(player, originalTarget, bounds, box -> {
+            Vec3d point = nearest(box, center);
+            return MathHelper.square(point.x - center.x) + MathHelper.square(point.z - center.z) <= SLAM_RADIUS * SLAM_RADIUS
+                    && visible(player, center, point);
+        });
+        List<LivingEntity> hits = new ArrayList<>();
+        damage(player, targets, originalTarget, 8f, hits);
+        BoughPotions.transfer(player, hits);
+    }
+
     static void resolve(ServerPlayerEntity player, int attack, int originalTarget, float sweepPitch) {
+        if (attack == BoughStance.HAMMER_SLAM) {
+            slam(player, originalTarget);
+            return;
+        }
         ServerWorld world = player.getServerWorld();
         Vec3d origin = player.getEyePos();
         // Broadcast from the actual contact, even on a miss or in first person with no rendered model.
         List<LivingEntity> hits = new ArrayList<>();
         AddonSoundRange.play(world, null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
-                SoundCategory.PLAYERS, 1f, attack == 3 ? 1.14f : 1f);
+                SoundCategory.PLAYERS, 1f, BoughStance.hammerSlash(attack) ? .72f : attack == 3 ? 1.14f : 1f);
         if (attack == 3) {
             AddonSoundRange.play(world, null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT,
                     SoundCategory.PLAYERS, .8f, 1f);
@@ -240,7 +286,8 @@ public final class BoughTailStrike {
         damage(player, targets, originalTarget, 3f, hits);
         BoughPotions.transfer(player, hits);
         // The sign selects left/right; its magnitude carries pitch. Level swings retain the old ±1 encoding.
-        sendTrail(player, attack, origin, new Vec3d(facing.x, (attack == 1 ? 1 : -1) * (1 + facing.y), facing.z));
+        int slash = attack == 1 || attack == BoughStance.HAMMER_LEFT ? 1 : 2;
+        sendTrail(player, slash, origin, new Vec3d(facing.x, (slash == 1 ? 1 : -1) * (1 + facing.y), facing.z));
     }
 
     private static void sendTrail(ServerPlayerEntity attacker, int attack, Vec3d origin, Vec3d direction) {

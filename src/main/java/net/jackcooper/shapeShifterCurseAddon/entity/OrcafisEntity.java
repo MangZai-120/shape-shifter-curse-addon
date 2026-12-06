@@ -659,6 +659,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         super.takeKnockback(strength,x,z);
     }
     @Override public boolean damage(DamageSource source, float amount) {
+        if (source.isOf(DamageTypes.IN_WALL)) return false;
         if ((encounter.returning() || motion() == Motion.BURROW_ENTER || motion() == Motion.BURROW || (motion() == Motion.PLOW && motionTick(0) < 62) || (motion() == Motion.BREACH && motionTick(0)<19))
                 && !source.isOf(DamageTypes.OUT_OF_WORLD) && !source.isOf(DamageTypes.GENERIC_KILL)) return false;
         boolean hit = super.damage(source, amount);
