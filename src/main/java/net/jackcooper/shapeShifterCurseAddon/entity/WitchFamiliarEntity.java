@@ -101,6 +101,8 @@ public class WitchFamiliarEntity extends HostileEntity implements FamiliarEntity
 
     @Override
     protected ActionResult interactMob(PlayerEntity player, Hand hand) {
+        ActionResult feeding = body.feedCatalyst(player, hand);
+        if (feeding.isAccepted()) return feeding;
         ItemStack stack = player.getStackInHand(hand);
         if (!stack.isOf(RegCustomItem.POWERFUL_INHIBITOR)) return super.interactMob(player, hand);
         if (getWorld().isClient) return ActionResult.SUCCESS;

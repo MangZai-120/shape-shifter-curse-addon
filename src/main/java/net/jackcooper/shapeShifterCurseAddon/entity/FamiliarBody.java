@@ -9,9 +9,17 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemUsage;
+import net.minecraft.item.Items;
 import net.minecraft.potion.PotionUtil;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -46,6 +54,25 @@ public final class FamiliarBody<T extends MobEntity & FamiliarEntity> {
     }
 
     AnimatableInstanceCache animations() { return animations; }
+
+    ActionResult feedCatalyst(PlayerEntity player, Hand hand) {
+        // An empty main hand would otherwise open the pet controls before the off hand is tried.
+        Hand feedingHand = hand == Hand.MAIN_HAND && player.getMainHandStack().isEmpty() ? Hand.OFF_HAND : hand;
+        ItemStack stack = player.getStackInHand(feedingHand);
+        int healing;
+        if (stack.isOf(RegCustomItem.CATALYST)) healing = 5;
+        else if (stack.isOf(RegCustomItem.POWERFUL_CATALYST)) healing = 20;
+        else return ActionResult.PASS;
+
+        if (!fox.getWorld().isClient && fox.isAlive() && fox.getHealth() < fox.getMaxHealth()) {
+            fox.heal(healing);
+            if (!player.getAbilities().creativeMode) {
+                player.setStackInHand(feedingHand, ItemUsage.exchangeStack(stack, player, new ItemStack(Items.BOWL)));
+            }
+            fox.playSound(SoundEvents.ENTITY_FOX_EAT, 1f, 1f);
+        }
+        return ActionResult.success(fox.getWorld().isClient);
+    }
 
     void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<T>(fox, "movement", 2,

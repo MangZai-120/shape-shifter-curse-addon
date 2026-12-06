@@ -24,6 +24,7 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -130,16 +131,21 @@ public final class TamedFamiliarEntity extends TameableEntity implements Familia
     @Override public Vec3d getLeashOffset() { return body.leashOffset(super.getLeashOffset()); }
 
     public static void registerInteractions() {
-        // Vanilla would detach the lead before the empty-hand pet controls receive this click.
+        // Vanilla detaches the lead before interactMob can handle feeding or empty-hand pet controls.
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (!(entity instanceof TamedFamiliarEntity pet) || player.isSpectator() || !pet.isOwner(player)
-                    || pet.getHoldingEntity() != player || !player.getStackInHand(hand).isEmpty()
+            if (player.isSpectator() || !(entity instanceof FamiliarEntity familiar)
+                    || !(entity instanceof MobEntity mob) || mob.getHoldingEntity() != player) return ActionResult.PASS;
+            ActionResult feeding = familiar.body().feedCatalyst(player, hand);
+            if (feeding.isAccepted()) return feeding;
+            if (!(entity instanceof TamedFamiliarEntity pet) || !pet.isOwner(player) || !player.getStackInHand(hand).isEmpty()
                     || (!player.isSneaking() && pet.mouth().isEmpty() && pet.posture() != Posture.SLEEPING)) return ActionResult.PASS;
             return pet.interactMob(player, hand);
         });
     }
 
     @Override public ActionResult interactMob(PlayerEntity player, Hand hand) {
+        ActionResult feeding = body.feedCatalyst(player, hand);
+        if (feeding.isAccepted()) return feeding;
         if (!isPlayerOwned() || !player.getStackInHand(hand).isEmpty()) return super.interactMob(player, hand);
         if (player instanceof ServerPlayerEntity owner && isOwner(owner)) {
             if (owner.isSneaking()) FamiliarNetworking.open(owner, this);
