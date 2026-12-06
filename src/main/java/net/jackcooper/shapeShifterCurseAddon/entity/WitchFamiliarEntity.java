@@ -56,7 +56,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldEvents;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
 
 /** Hostile wild or witch-bound familiar, including the 15-second conversion. */
 public class WitchFamiliarEntity extends HostileEntity implements FamiliarEntity {
