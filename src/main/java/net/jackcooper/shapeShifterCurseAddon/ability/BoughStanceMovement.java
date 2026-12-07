@@ -1,11 +1,14 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.network.packet.s2c.play.PositionFlag;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.Set;
@@ -33,11 +36,18 @@ final class BoughStanceMovement {
             player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).addTemporaryModifier(RISE_SPEED);
             speedUntil = player.age + SPEED_TICKS;
             SkillCooldowns.force(player, cooldown, COOLDOWN_TICKS);
+            AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, .9f, 1.3f);
         } else if (!player.hasVehicle() && !player.isSleeping()) {
             step = player.getRotationVec(1f).multiply(3.0 / POUNCE_TICKS);
             nextPosition = player.getPos().add(step);
             remainingPushes = POUNCE_TICKS;
-            if (push(player)) SkillCooldowns.force(player, cooldown, COOLDOWN_TICKS);
+            if (push(player)) {
+                SkillCooldowns.force(player, cooldown, COOLDOWN_TICKS);
+                AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, .85f, .8f);
+                BoughStance.sendAnimation(player, BoughStance.POUNCE);
+            }
         }
     }
 

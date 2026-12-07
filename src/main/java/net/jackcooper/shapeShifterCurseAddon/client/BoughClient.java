@@ -63,8 +63,13 @@ public final class BoughClient {
             float sweepPitch = buf.readableBytes() >= Float.BYTES ? buf.readFloat() : 0f;
             int attack = buf.isReadable() ? buf.readUnsignedByte() : stroke;
             client.execute(() -> {
-                if (client.world == null || !(client.world.getEntityById(id) instanceof PlayerEntity player)
-                        || attack < 1 || BoughAction.byId(attack) == null) return;
+                if (client.getNetworkHandler() != handler || client.world == null
+                        || !(client.world.getEntityById(id) instanceof PlayerEntity player)) return;
+                if (attack == BoughStance.POUNCE) {
+                    BoughAnimation.pounce(player);
+                    return;
+                }
+                if (attack < 1 || BoughAction.byId(attack) == null) return;
                 if (player == client.player && stroke <= 3) {
                     BoughStance.consumeThrust(player);
                     lastAttacker = player;
