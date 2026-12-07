@@ -19,7 +19,9 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.util.Arm;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
@@ -221,12 +223,33 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return BoughStance.isFeral(player) || player.isInSneakingPose() ? 1.05 : 0.68;
     }
 
-    public static void alignStandingHeldItem(MatrixStack matrices, LivingEntity entity) {
-        if (entity instanceof PlayerEntity player && BoughForm.isStanding(player)
-                && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
-            // The player's hand feature uses vanilla axes. SSC turns the form model 180° around X first.
-            matrices.translate(0, 0, firstPersonBodyDistance(player));
-        }
+    public static boolean alignStandingGrip(MatrixStack matrices, LivingEntity entity, Arm side) {
+        if (!(entity instanceof AbstractClientPlayerEntity player) || !BoughForm.isStanding(player)) return false;
+        var client = MinecraftClient.getInstance();
+        if (!(client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerEntityRenderer renderer)) return false;
+        var form = FormRenderUtils.searchFirstRenderer(player, f -> f.realModel.AnimationSystem instanceof BoughAnimation);
+        if (form == null) return false;
+        float delta = client.getTickDelta();
+        var animation = (BoughAnimation)form.realModel.AnimationSystem;
+        var palm = animation.attachmentTransform(form, renderer, player, player.limbAnimator.getSpeed(delta), delta, gripBone(side));
+        if (palm == null) return false;
+
+        // Same origin as SSC's rendered geometry, including the optional first-person body displacement.
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
+        matrices.translate(0, -1.5, 0);
+        if (LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) offsetFirstPersonBody(matrices, player);
+        matrices.translate(palm.m30() / 16f, palm.m31() / 16f, palm.m32() / 16f);
+        matrices.multiply(palm.getUnnormalizedRotation(new Quaternionf()).normalize());
+        // Both idle claws turn inward by 45 degrees. The two-handed aiming pose already uses vanilla axes.
+        if (!animation.sampledVanillaArms) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side == Arm.RIGHT ? -45f : 45f));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
+        // The remaining vanilla hand transform expects the shoulder; its grip is nine pixels below it.
+        matrices.translate((side == Arm.RIGHT ? 1f : -1f) / 16f, -9f / 16f, 0);
+        return true;
+    }
+
+    private static String gripBone(Arm side) {
+        return side == Arm.RIGHT ? "Leg_Hand_Right_main" : "Leg_Hand_Left_main";
     }
 
     private static GeoBone hideVisibleBone(FormModel model, String name) {
@@ -651,6 +674,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             if (dragWeight > 0 && !motion.layers[TAIL].playingAction)
                 tailAim.sampleHammerGait(motion.gait, clock, dragWeight, basePose);
             motion.jump.overlay(jumpPose, basePose, now, false);
+            if (!feral && !transforming && !p.isSleeping() && !vanillaWeapon && action == null)
+                applyHeldSwing(model, p, delta);
         }
         switch (base) {
             case "elytra_glide", "jump_up", "jump_fall", "idle", "idle_ctrl", "walk", "walk_ctrl",
@@ -748,6 +773,21 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         sampledFirstPersonTail = firstPersonTail;
         sampledInventory = ClientUtils.isOpenInventoryScreen;
         return socket;
+    }
+
+    private void applyHeldSwing(FormModel model, PlayerEntity player, float delta) {
+        float progress = player.getHandSwingProgress(delta);
+        Hand hand = player.preferredHand == Hand.OFF_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        if (progress <= 0 || player.getStackInHand(hand).isEmpty()) return;
+        Arm side = hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+        var swing = CLIPS.get(side == Arm.RIGHT ? BoughAction.HAND_1.clip : BoughAction.HAND_2.clip);
+        if (swing == null) return;
+        // Apply the striking claw's motion relative to its gait; the other claw keeps carrying its item.
+        GeoBone shoulders = model.getCachedGeoBone("BipedArms");
+        for (GeoBone bone = model.getCachedGeoBone(gripBone(side)); bone != null && bone != shoulders; bone = bone.getParent()) {
+            Integer offset = boneOffsets.get(bone);
+            if (offset != null) swing.sample(progress * swing.length, basePose, offset, BoughClips.STRIDE, true);
+        }
     }
 
     private static void applyWeaponArms(FormModel model, PlayerEntityRenderer renderer) {
