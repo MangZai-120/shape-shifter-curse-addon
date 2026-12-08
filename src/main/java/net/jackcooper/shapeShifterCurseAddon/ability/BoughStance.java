@@ -39,6 +39,7 @@ public final class BoughStance {
     public static final String RISE_COOLDOWN = "ssc_addon:bough_rising_stride";
     public static final Identifier TOGGLE = new Identifier("ssc_addon", "bough_toggle");
     public static final Identifier STANCE_CHANGED = new Identifier("ssc_addon", "bough_stance_changed");
+    public static final Identifier POUNCE_STEP = new Identifier("ssc_addon", "bough_pounce_step");
     public static final Identifier MISS = new Identifier("ssc_addon", "bough_tail_miss");
     public static final Identifier ANIMATE = new Identifier("ssc_addon", "bough_tail_attack");
     public static final Identifier ANIMATED_TRAIL = new Identifier("ssc_addon", "bough_animated_trail");

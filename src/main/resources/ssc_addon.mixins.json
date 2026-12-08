@@ -189,6 +189,7 @@
     ],
     "client": [
         "client.BoughAttackInputMixin",
+        "client.BoughPouncePositionMixin",
         "client.BoughBindingRootsRenderMixin",
         "client.AbilityEffectSyncMixin",
         "client.BoughTravelPoseMixin",

@@ -29,6 +29,7 @@ public final class BoughClient {
     public static void register() {
         BoughBladeParticle.register();
         BoughParryVisual.register();
+        BoughPounceMovement.register();
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)
                 .registerReloadListener(BoughClips.INSTANCE);
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)

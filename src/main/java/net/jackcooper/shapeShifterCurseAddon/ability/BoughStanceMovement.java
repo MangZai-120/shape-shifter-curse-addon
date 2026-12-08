@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.MovementType;
@@ -39,7 +41,10 @@ final class BoughStanceMovement {
             AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, .9f, 1.3f);
         } else if (!player.hasVehicle() && !player.isSleeping()) {
-            step = player.getRotationVec(1f).multiply(3.0 / POUNCE_TICKS);
+            // On the ground a downward gaze aims along the floor. In the air it still aims down.
+            float pitch = player.getPitch();
+            if (player.isOnGround()) pitch = Math.min(pitch, 0f);
+            step = Vec3d.fromPolar(pitch, player.getYaw()).multiply(3.0 / POUNCE_TICKS);
             nextPosition = player.getPos().add(step);
             remainingPushes = POUNCE_TICKS;
             if (push(player)) {
@@ -68,6 +73,11 @@ final class BoughStanceMovement {
         Vec3d before = player.getPos();
         player.move(MovementType.SELF, movement);
         player.setVelocity(Vec3d.ZERO);
+        if (ServerPlayNetworking.canSend(player, BoughStance.POUNCE_STEP)) {
+            var stepPacket = PacketByteBufs.create();
+            stepPacket.writeDouble(player.getX()).writeDouble(player.getY()).writeDouble(player.getZ());
+            ServerPlayNetworking.send(player, BoughStance.POUNCE_STEP, stepPacket);
+        }
         player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch(),
                 Set.of(PositionFlag.X_ROT, PositionFlag.Y_ROT));
         lastPush = player.getWorld().getTime();
