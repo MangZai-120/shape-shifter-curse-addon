@@ -240,6 +240,11 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         setPersistent();
     }
 
+    @Override
+    public int getXpToDrop() {
+        return 500;
+    }
+
     public static DefaultAttributeContainer.Builder attributes() {
         return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, MAX_HEALTH)
                 .add(EntityAttributes.GENERIC_ARMOR, ARMOR)

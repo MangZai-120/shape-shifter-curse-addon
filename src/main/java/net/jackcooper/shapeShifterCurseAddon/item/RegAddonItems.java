@@ -4,6 +4,8 @@ import net.jackcooper.shapeShifterCurseAddon.EvolutionStoneItem;
 import net.jackcooper.shapeShifterCurseAddon.SpUpgradeItem;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.FoodComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.item.ToolMaterials;
@@ -26,6 +28,24 @@ public final class RegAddonItems {
             new BoughTailBladeItem("netherite", 7, ToolMaterials.NETHERITE, Items.NETHERITE_INGOT));
 
 	private RegAddonItems() {}
+
+	public static final Item FORM_MEMORY_SHARD = new Item(new Item.Settings());
+	public static final Item EVOLUTION_MEMORY_STONE = new Item(new Item.Settings());
+	public static final Item MOONMARROW_MEMORY_RING = new Item(new Item.Settings());
+
+	public static final Item ORCAFIS_HEART = new Item(new Item.Settings());
+	public static final Item ORCAFIS_SPINE = new Item(new Item.Settings());
+	public static final Item ORCAFIS_MEAT = new Item(new Item.Settings().food(
+			new FoodComponent.Builder().hunger(6).saturationModifier(0.25F).meat().build()));
+	public static final Item COOKED_ORCAFIS_MEAT = new Item(new Item.Settings().food(
+			new FoodComponent.Builder().hunger(12).saturationModifier(0.5F).meat().build()));
+	public static final Item ORCAFIS_SCALE = new Item(new Item.Settings());
+	static final OrcafisScaleUpgradeTemplateItem ORCAFIS_SCALE_UPGRADE_TEMPLATE = new OrcafisScaleUpgradeTemplateItem();
+	public static final Item ORCAFIS_HEAD = new Item(new Item.Settings());
+	public static final Item ORCAFIS_SCALE_HELMET = new OrcafisScaleArmorItem(ArmorItem.Type.HELMET);
+	public static final Item ORCAFIS_SCALE_CHESTPLATE = new OrcafisScaleArmorItem(ArmorItem.Type.CHESTPLATE);
+	public static final Item ORCAFIS_SCALE_LEGGINGS = new OrcafisScaleArmorItem(ArmorItem.Type.LEGGINGS);
+	public static final Item ORCAFIS_SCALE_BOOTS = new OrcafisScaleArmorItem(ArmorItem.Type.BOOTS);
 
     public static final Item FAMILIAR_SOUL = new Item(new Item.Settings().maxCount(1));
     public static final Item SOUL_COMPASS = new SoulCompassItem(new Item.Settings().maxCount(1));
@@ -179,6 +199,9 @@ public final class RegAddonItems {
 		registerItem("formation_ink_space", FORMATION_INK_SPACE);
 		Registry.register(Registries.SCREEN_HANDLER, new Identifier("ssc_addon", "spellbook"), SscAddon.SPELLBOOK_SCREEN_HANDLER);
 		registerItem("evolution_stone", EVOLUTION_STONE);
+		registerItem("form_memory_shard", FORM_MEMORY_SHARD);
+		registerItem("evolution_memory_stone", EVOLUTION_MEMORY_STONE);
+		registerItem("moonmarrow_memory_ring", MOONMARROW_MEMORY_RING);
 		registerItem("psionic_orb", PSIONIC_ORB);
 		registerItem("coral_ball", CORAL_BALL);
 		registerItem("active_coral_necklace", ACTIVE_CORAL_NECKLACE);
@@ -205,6 +228,18 @@ public final class RegAddonItems {
 		registerItem("witch_familiar_spawn_egg", SscAddon.WITCH_FAMILIAR_SPAWN_EGG);
 		registerItem("axolotl_shifter_spawn_egg", SscAddon.AXOLOTL_SHIFTER_SPAWN_EGG);
 		registerItem("orcafis_spawn_egg", SscAddon.ORCAFIS_SPAWN_EGG);
+		registerItem("orcafis_heart", ORCAFIS_HEART);
+		registerItem("orcafis_spine", ORCAFIS_SPINE);
+		registerItem("orcafis_meat", ORCAFIS_MEAT);
+		registerItem("cooked_orcafis_meat", COOKED_ORCAFIS_MEAT);
+		registerItem("orcafis_scale", ORCAFIS_SCALE);
+		registerItem("orcafis_scale_upgrade_smithing_template", ORCAFIS_SCALE_UPGRADE_TEMPLATE);
+		ORCAFIS_SCALE_UPGRADE_TEMPLATE.registerBuriedTreasureLoot();
+		registerItem("orcafis_head", ORCAFIS_HEAD);
+		registerItem("orcafis_scale_helmet", ORCAFIS_SCALE_HELMET);
+		registerItem("orcafis_scale_chestplate", ORCAFIS_SCALE_CHESTPLATE);
+		registerItem("orcafis_scale_leggings", ORCAFIS_SCALE_LEGGINGS);
+		registerItem("orcafis_scale_boots", ORCAFIS_SCALE_BOOTS);
 		AddonItemGroups.registerOrcafisSpawnEgg();
 		registerItem("infinite_energy_potion", INFINITE_ENERGY_POTION);
 		registerItem("infinite_energy_potion_splash", INFINITE_ENERGY_POTION_SPLASH);

@@ -180,6 +180,7 @@
         "player.WrathCriticalHitMixin",
         "SscAddonTargetPredicateMixin",
         "effect.SscAddonTravelMixin",
+        "player.OrcafisSwimmingMixin",
         "player.SscPlayerMixin",
         "effect.StunnedJumpMixin",
         "item.TransformRelatedItemsMixin",

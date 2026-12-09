@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_orcafis_meat": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["ssc_addon:orcafis_meat"] }] }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ssc_addon:cooked_orcafis_meat",
+      "ssc_addon:cooked_orcafis_meat_from_smoking",
+      "ssc_addon:cooked_orcafis_meat_from_campfire_cooking"
+    ]
+  }
+}

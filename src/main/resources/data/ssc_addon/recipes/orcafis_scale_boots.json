@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "ssc_addon:orcafis_scale_upgrade_smithing_template" },
+  "base": { "item": "minecraft:netherite_boots" },
+  "addition": { "item": "ssc_addon:orcafis_scale" },
+  "result": { "item": "ssc_addon:orcafis_scale_boots" }
+}

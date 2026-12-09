@@ -67,6 +67,7 @@ import net.jackcooper.shapeShifterCurseAddon.compat.MoistureWaterRecovery;
 import net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.effect.SheepFormRestoreHandler;
 import net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetwork;
+import net.jackcooper.shapeShifterCurseAddon.item.OrcafisScaleArmorItem;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.screen.ScreenHandler;
 
@@ -112,6 +113,7 @@ public final class SscAddonServerEvents {
 			// 冻雪智被动「寒棘护体」反刺层过期清理（世界级，每 tick 轻量）
 			FrostArmorManager.tick(world);
 			for (ServerPlayerEntity player : world.getPlayers()) {
+				OrcafisScaleArmorItem.tickSetBonus(player);
 				// 修复局域网多人游戏中远程玩家的自定义可食用物品Map未在服务端刷新的问题
 				// 原版mod在集成服务器(EnvType.CLIENT)环境下跳过了OnServerTick，导致非主机玩家无法食用自定义食物（如悦灵吃紫水晶）
 				if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT

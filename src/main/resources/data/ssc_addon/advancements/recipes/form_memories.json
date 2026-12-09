@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{
+          "items": [
+            "ssc_addon:form_memory_shard", "ssc_addon:orcafis_heart", "ssc_addon:orcafis_spine",
+            "ssc_addon:evolution_stone", "ssc_addon:sp_upgrade_thing"
+          ]
+        }]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ssc_addon:evolution_memory_stone_from_orcafis",
+      "ssc_addon:evolution_memory_stone_from_shards",
+      "ssc_addon:moonmarrow_memory_ring_from_orcafis",
+      "ssc_addon:moonmarrow_memory_ring_from_shards"
+    ]
+  }
+}

@@ -94,6 +94,11 @@ public final class FrostSpikeManager {
 		return s != null && s.charging;
 	}
 
+	public static boolean hasActiveCharge(ServerPlayerEntity player) {
+		State s = STATES.get(player.getUuid());
+		return s != null && (s.charging || s.secondaryCharging);
+	}
+
 	/** 客户端「点按」→ 按生成顺序（最旧优先）发射一根冰锥。 */
 	public static void fire(ServerPlayerEntity player) {
 		if (!isFrostspine(player)) return;

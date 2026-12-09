@@ -1,0 +1,275 @@
+package net.jackcooper.shapeShifterCurseAddon.client.screen;
+
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillHudCatalog;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillHudCatalog.Skill;
+import net.jackcooper.shapeShifterCurseAddon.client.tutorial.FormTutorialKeys;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillsHandler;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.Items;
+import net.minecraft.screen.ScreenTexts;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
+import net.onixary.shapeShifterCurseFabric.custom_ui.BookOfShapeShifterScreenV2_P1;
+import org.jetbrains.annotations.Nullable;
+
+public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
+    private static final Identifier PANEL = new Identifier("minecraft", "textures/gui/demo_background.png");
+    private static final Identifier BUTTONS = new Identifier("minecraft", "textures/gui/widgets.png");
+    private static final Identifier SWITCH = new Identifier("ssc_addon", "textures/gui/form_skills_switch.png");
+    private static final int INK = 0x404040, PAPER = 0xC6C6C6;
+    private final Screen parent;
+    private final Skill[] skills = new Skill[2];
+    private final SkillButton[] slots = new SkillButton[2];
+    private final SkillButton[] choices = new SkillButton[2];
+    private int selectedSlot;
+
+    public FormSkillsScreen(FormSkillsHandler handler, PlayerInventory inventory, Text title) {
+        super(handler, inventory, title);
+        Screen previous = MinecraftClient.getInstance().currentScreen;
+        parent = previous instanceof BookOfShapeShifterScreenV2_P1 ? previous : null;
+    }
+
+    public static void register() {
+        HandledScreens.register(FormSkills.SCREEN, FormSkillsScreen::new);
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (!(screen instanceof BookOfShapeShifterScreenV2_P1 book) || client.player == null
+                    || book.currentPlayer != client.player || !ClientPlayNetworking.canSend(FormSkills.ID)) return;
+            int scale = ShapeShifterCurseFabric.clientConfig.newStartBookForBiggerScreen ? 2 : 1;
+            int left = width / 2 - BookOfShapeShifterScreenV2_P1.BookSizeX * scale / 2;
+            int top = height / 2 - BookOfShapeShifterScreenV2_P1.BookSizeY * scale / 2;
+            int size = 14 * scale;
+            int x = MathHelper.clamp(left + 35 * scale, 0, Math.max(0, width - size));
+            int y = MathHelper.clamp(top + 15 * scale, 0, Math.max(0, height - size));
+            ButtonWidget button = new ButtonWidget(x, y, size, size, tr("title"),
+                    b -> ClientPlayNetworking.send(FormSkills.ID, PacketByteBufs.empty()), label -> label.get()) {
+                @Override protected void renderButton(DrawContext ctx, int mouseX, int mouseY, float delta) {
+                    buttonFace(ctx, getX(), getY(), getWidth(), getHeight(), isSelected());
+                    int iconSize = 10 * scale;
+                    ctx.drawTexture(SWITCH, getX() + 2 * scale, getY() + 2 * scale, iconSize, iconSize, 0, 0, 10, 10, 10, 10);
+                }
+            };
+            button.setTooltip(Tooltip.of(tr("title")));
+            Screens.getButtons(screen).add(button);
+        });
+    }
+
+    @Override protected void init() {
+        backgroundWidth = Math.min(264, Math.max(120, width - 10));
+        backgroundHeight = Math.min(178, Math.max(140, height - 8));
+        super.init();
+        if (FormSkillLoadout.initial(handler.form()) != null) {
+            int slotWidth = (backgroundWidth - 22) / 2;
+            int slotHeight = backgroundHeight < 160 ? 25 : 32;
+            int rowHeight = Math.min(22, (backgroundHeight - 39 - bodyTop()) / 2 - 1);
+            for (int i = 0; i < 2; i++) {
+                slots[i] = addDrawableChild(new SkillButton(x + 9 + i * (slotWidth + 4), y + 26, slotWidth, slotHeight, i, true));
+                choices[i] = addDrawableChild(new SkillButton(x + 10, y + bodyTop() + 1 + i * (rowHeight + 1),
+                        listWidth() - 2, rowHeight, i, false));
+            }
+            refreshSkills();
+        }
+        addDrawableChild(ButtonWidget.builder(ScreenTexts.BACK, button -> close())
+                .dimensions(x + backgroundWidth - 55, y + backgroundHeight - 25, 46, 17).build());
+    }
+
+    private int listWidth() { return (backgroundWidth - 22) / 2; }
+    private int bodyTop() { return backgroundHeight < 160 ? 67 : 78; }
+    private static Text tr(String suffix, Object... args) { return Text.translatable("gui.ssc_addon.form_skills." + suffix, args); }
+    private static Text slotName(int slot) { return tr(slot == 0 ? "primary" : "secondary"); }
+
+    private void refreshSkills() {
+        List<Skill> available = SkillHudCatalog.forForm(handler.form(), client.player);
+        skills[0] = available.stream().filter(Skill::primary).findFirst().orElse(null);
+        skills[1] = available.stream().filter(skill -> !skill.primary()).findFirst().orElse(null);
+        for (int i = 0; i < 2; i++) {
+            slots[i].describe(tr("slot_skill", slotName(i), skillName(skills[sourceAt(i)])),
+                    tr("slot_binding", FormTutorialKeys.slotKey(handler.form(), i == 0)));
+            choices[i].describe(skillName(skills[i]), skills[i] == null ? ScreenTexts.EMPTY : description(skills[i]));
+            choices[i].active = skills[i] != null && handler.lock() == FormSkillsHandler.READY;
+        }
+    }
+
+    private int sourceAt(int slot) {
+        return FormSkillLoadout.isReversed(client.player, handler.form()) ? 1 - slot : slot;
+    }
+
+    private static String skillId(Skill skill) {
+        String path = skill.icon().getPath();
+        return path.substring(path.lastIndexOf('/') + 1, path.length() - ".png".length());
+    }
+
+    private static Text skillName(@Nullable Skill skill) {
+        return skill == null ? ScreenTexts.EMPTY : tr("skill." + skillId(skill));
+    }
+
+    private static Text description(Skill skill) { return tr("skill." + skillId(skill) + ".desc"); }
+
+    private void press(int index, boolean isSlot) {
+        if (isSlot) {
+            selectedSlot = index;
+        } else if (client.interactionManager != null && handler.lock() == FormSkillsHandler.READY
+                && index != sourceAt(selectedSlot)) {
+            client.interactionManager.clickButton(handler.syncId, index * 2 + selectedSlot);
+        }
+    }
+
+    @Override protected void handledScreenTick() {
+        super.handledScreenTick();
+        if (slots[0] != null) refreshSkills();
+    }
+
+    @Override protected void drawBackground(DrawContext ctx, float delta, int mouseX, int mouseY) {
+        ctx.drawNineSlicedTexture(PANEL, x, y, backgroundWidth, backgroundHeight, 4, 248, 166, 0, 0);
+        insetRule(ctx, x + 8, y + 21, backgroundWidth - 16);
+        insetRule(ctx, x + 8, y + backgroundHeight - 30, backgroundWidth - 16);
+        if (slots[0] == null) {
+            ctx.drawItem(Items.BOOK.getDefaultStack(), x + backgroundWidth / 2 - 8, y + backgroundHeight / 2 - 17);
+            ctx.drawCenteredTextWithShadow(textRenderer, tr("empty"), x + backgroundWidth / 2, y + backgroundHeight / 2 + 9, 0xFFFFFF);
+            return;
+        }
+        int top = y + bodyTop(), bottom = y + backgroundHeight - 37;
+        well(ctx, x + 9, top, listWidth(), bottom - top, 0xFF555555);
+        int dx = x + listWidth() + 17;
+        int dw = backgroundWidth - listWidth() - 26;
+        well(ctx, dx, top, dw, bottom - top, 0xFFC0BDB5);
+        Skill detail = skills[sourceAt(selectedSlot)];
+        for (int i = 0; i < choices.length; i++) {
+            if (choices[i].isFocused()) detail = skills[i];
+        }
+        for (int i = 0; i < choices.length; i++) {
+            SkillButton row = choices[i];
+            if (mouseX >= row.getX() && mouseX < row.getX() + row.getWidth() && mouseY >= row.getY()
+                    && mouseY < row.getY() + row.getHeight()) detail = skills[i];
+        }
+        if (detail != null) {
+            ctx.drawTexture(detail.resolveIcon(client.player), dx + 6, top + 5, 14, 14, 0, 0, 16, 16, 16, 16);
+            fit(ctx, skillName(detail), dx + 24, top + 8, dw - 29, INK, false);
+            int ty = top + 24;
+            for (OrderedText line : textRenderer.wrapLines(description(detail), dw - 12)) {
+                if (ty + textRenderer.fontHeight > bottom - 2) break;
+                ctx.drawText(textRenderer, line, dx + 6, ty, INK, false);
+                ty += textRenderer.fontHeight + 1;
+            }
+        }
+    }
+
+    @Override protected void drawForeground(DrawContext ctx, int mouseX, int mouseY) {
+        ctx.drawText(textRenderer, title, 9, 8, INK, false);
+        if (handler.form() != null) {
+            String key = "codex.form." + handler.form().toTranslationKey() + ".name";
+            if (I18n.hasTranslation(key)) {
+                String name = textRenderer.trimToWidth(I18n.translate(key), backgroundWidth - textRenderer.getWidth(title) - 28);
+                ctx.drawText(textRenderer, name, backgroundWidth - 9 - textRenderer.getWidth(name), 8, 0x555555, false);
+            }
+        }
+        if (slots[0] != null) {
+            ctx.drawText(textRenderer, tr("learned"), 10, bodyTop() - 13, INK, false);
+            ctx.drawText(textRenderer, tr("details"), listWidth() + 18, bodyTop() - 13, INK, false);
+            Text help = switch (handler.lock()) {
+                case FormSkillsHandler.IN_COMBAT -> tr("combat");
+                case FormSkillsHandler.USING_SKILL -> tr("casting");
+                default -> tr("choose", slotName(selectedSlot));
+            };
+            fit(ctx, help, 10, backgroundHeight - 20, backgroundWidth - 70,
+                    handler.lock() == FormSkillsHandler.READY ? INK : 0x8A2626, false);
+        }
+    }
+
+    @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        renderBackground(ctx);
+        super.render(ctx, mouseX, mouseY, delta);
+    }
+
+    @Override public void close() {
+        super.close();
+        if (parent != null && client.player != null && client.player.isAlive()) client.setScreen(parent);
+    }
+
+    private void fit(DrawContext ctx, Text text, int left, int top, int maxWidth, int color, boolean shadow) {
+        if (maxWidth <= 0) return;
+        String full = text.getString();
+        String visible = textRenderer.getWidth(full) <= maxWidth ? full
+                : textRenderer.trimToWidth(full, Math.max(0, maxWidth - textRenderer.getWidth("…"))) + "…";
+        ctx.drawText(textRenderer, visible, left, top, color, shadow);
+    }
+
+    private static void insetRule(DrawContext ctx, int left, int top, int width) {
+        ctx.fill(left, top, left + width, top + 1, 0xFF898989);
+        ctx.fill(left, top + 1, left + width, top + 2, 0xFFFFFFFF);
+    }
+
+    private static void well(DrawContext ctx, int left, int top, int width, int height, int fill) {
+        ctx.fill(left, top, left + width, top + height, 0xFFFFFFFF);
+        ctx.fill(left, top, left + width - 1, top + height - 1, 0xFF373737);
+        ctx.fill(left + 1, top + 1, left + width - 1, top + height - 1, fill);
+    }
+
+    private static void buttonFace(DrawContext ctx, int left, int top, int width, int height, boolean hover) {
+        ctx.drawNineSlicedTexture(BUTTONS, left, top, width, height, 2, 200, 20, 0, hover ? 86 : 66);
+    }
+
+    private final class SkillButton extends ButtonWidget {
+        private final int index;
+        private final boolean slot;
+        private Text tip;
+
+        SkillButton(int x, int y, int width, int height, int index, boolean slot) {
+            super(x, y, width, height, Text.empty(), button -> press(index, slot), DEFAULT_NARRATION_SUPPLIER);
+            this.index = index;
+            this.slot = slot;
+            setTooltipDelay(650);
+        }
+
+        private void describe(Text name, Text tooltip) {
+            if (!name.equals(getMessage())) setMessage(name);
+            if (!tooltip.equals(tip)) {
+                tip = tooltip;
+                setTooltip(Tooltip.of(tooltip));
+            }
+        }
+
+        @Override protected void renderButton(DrawContext ctx, int mouseX, int mouseY, float delta) {
+            int left = getX(), top = getY();
+            int nativeSkill = slot ? sourceAt(index) : index;
+            Skill skill = skills[nativeSkill];
+            boolean marked = slot ? selectedSlot == index : sourceAt(selectedSlot) == index;
+            buttonFace(ctx, left, top, width, height, isSelected() && active);
+            if (marked) ctx.drawBorder(left, top, width, height, slot ? 0xFFFFDF76 : 0xFFB4CB8A);
+            int size = Math.min(slot ? 20 : 16, height - 4);
+            int ix = left + 4, iy = top + (height - size) / 2;
+            well(ctx, ix, iy, size, size, 0xFF8B8B8B);
+            if (skill != null) {
+                ctx.drawTexture(skill.resolveIcon(client.player), ix + 1, iy + 1, size - 2, size - 2, 0, 0, 16, 16, 16, 16);
+            }
+            int tx = ix + size + 4, room = left + width - tx - 4;
+            if (slot) {
+                ctx.drawTextWithShadow(textRenderer, slotName(index), tx, top + (height - 21) / 2, marked ? 0xFFFFA0 : 0xDADADA);
+                fit(ctx, skillName(skill), tx, top + (height - 21) / 2 + 12, room, 0xFFFFFF, true);
+            } else {
+                Text badge = tr(sourceAt(0) == index ? "primary_short" : "secondary_short");
+                int bw = textRenderer.getWidth(badge);
+                int textY = top + (height - 8) / 2;
+                fit(ctx, skillName(skill), tx, textY, room - bw - 6, active ? 0xFFFFFF : 0xB0B0B0, true);
+                ctx.drawTextWithShadow(textRenderer, badge, left + width - bw - 5, textY, 0xE2DFB4);
+            }
+        }
+    }
+}

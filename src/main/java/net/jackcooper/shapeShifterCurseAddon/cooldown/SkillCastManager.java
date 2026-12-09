@@ -350,6 +350,13 @@ public class SkillCastManager extends PersistentState {
         return List.copyOf(activeCasts.values());
     }
 
+    public boolean hasActiveCast(UUID player) {
+        for (Cast cast : activeCasts.values()) {
+            if (cast.playerId.equals(player)) return true;
+        }
+        return false;
+    }
+
     /** 二次操作（关环/引爆/断丝等）：不新建施放，返回进行中 cast 供控制（§4.1）。 */
     public Cast control(UUID player, String skillId) {
         return activeCasts.get(key(player, skillId));

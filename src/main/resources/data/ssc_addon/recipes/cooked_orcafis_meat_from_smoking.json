@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": { "item": "ssc_addon:orcafis_meat" },
+  "result": "ssc_addon:cooked_orcafis_meat",
+  "experience": 0.35,
+  "cookingtime": 100
+}

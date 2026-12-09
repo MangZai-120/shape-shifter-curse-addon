@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_scale_or_template": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["ssc_addon:orcafis_scale", "ssc_addon:orcafis_scale_upgrade_smithing_template"] }] }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ssc_addon:orcafis_scale_helmet",
+      "ssc_addon:orcafis_scale_chestplate",
+      "ssc_addon:orcafis_scale_leggings",
+      "ssc_addon:orcafis_scale_boots"
+    ]
+  }
+}

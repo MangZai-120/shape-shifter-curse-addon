@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ssc_addon:orcafis_scale_helmet",
+    "ssc_addon:orcafis_scale_chestplate",
+    "ssc_addon:orcafis_scale_leggings",
+    "ssc_addon:orcafis_scale_boots"
+  ]
+}

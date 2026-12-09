@@ -52,6 +52,9 @@ public final class AddonItemGroups {
 		entries.add(RegAddonItems.FORMATION_INK_SPACE);
 		entries.add(RegAddonItems.BLANK_FORMATION_PAPER);
 		entries.add(RegAddonItems.EVOLUTION_STONE);
+		entries.add(RegAddonItems.FORM_MEMORY_SHARD);
+		entries.add(RegAddonItems.EVOLUTION_MEMORY_STONE);
+		entries.add(RegAddonItems.MOONMARROW_MEMORY_RING);
 		entries.add(RegAddonItems.PSIONIC_ORB);
 		entries.add(RegAddonItems.LIFESAVING_CAT_TAIL);
 		entries.add(RegAddonItems.PHANTOM_BELL);
@@ -89,6 +92,17 @@ public final class AddonItemGroups {
 		entries.add(SscAddon.WITCH_FAMILIAR_SPAWN_EGG);
 		entries.add(SscAddon.AXOLOTL_SHIFTER_SPAWN_EGG);
 		entries.add(SscAddon.ORCAFIS_SPAWN_EGG);
+		entries.add(RegAddonItems.ORCAFIS_HEART);
+		entries.add(RegAddonItems.ORCAFIS_SPINE);
+		entries.add(RegAddonItems.ORCAFIS_MEAT);
+		entries.add(RegAddonItems.COOKED_ORCAFIS_MEAT);
+		entries.add(RegAddonItems.ORCAFIS_SCALE);
+		entries.add(RegAddonItems.ORCAFIS_SCALE_UPGRADE_TEMPLATE);
+		entries.add(RegAddonItems.ORCAFIS_HEAD);
+		entries.add(RegAddonItems.ORCAFIS_SCALE_HELMET);
+		entries.add(RegAddonItems.ORCAFIS_SCALE_CHESTPLATE);
+		entries.add(RegAddonItems.ORCAFIS_SCALE_LEGGINGS);
+		entries.add(RegAddonItems.ORCAFIS_SCALE_BOOTS);
 		entries.add(RegAddonItems.INFINITE_ENERGY_POTION);
 		entries.add(RegAddonItems.INFINITE_ENERGY_POTION_SPLASH);
 		entries.add(RegAddonItems.INFINITE_ENERGY_POTION_LINGERING);

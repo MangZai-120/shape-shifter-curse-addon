@@ -17,6 +17,7 @@ import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorPreviewTextures;
 import net.jackcooper.shapeShifterCurseAddon.client.evolution.EvolutionArtwork;
 import net.jackcooper.shapeShifterCurseAddon.client.evolution.EvolutionBookHook;
+import net.jackcooper.shapeShifterCurseAddon.client.screen.FormSkillsScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.evolution.SscaStartBookHook;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillCooldownBarRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.mana.AllaySPManaBar;
@@ -175,6 +176,7 @@ public class SscAddonClient implements ClientModInitializer {
 		ClientLaserBeams.register();
 
 		EvolutionBookHook.register();
+		FormSkillsScreen.register();
 		FormTutorialClient.register();
 		SscaStartBookHook.register();
 		BarPositionEditorScreen.registerEntry();

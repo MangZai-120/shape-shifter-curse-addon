@@ -140,6 +140,7 @@ import net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem;
 import net.jackcooper.shapeShifterCurseAddon.item.WaterSpearEntity;
 import net.jackcooper.shapeShifterCurseAddon.item.WitheredSandRingItem;
 import net.jackcooper.shapeShifterCurseAddon.loot.EvolutionItemsLoot;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import net.jackcooper.shapeShifterCurseAddon.loot.FormationLoot;
 import net.jackcooper.shapeShifterCurseAddon.loot.MagicScrollLoot;
 import net.jackcooper.shapeShifterCurseAddon.loot.StoryBookLoot;
@@ -548,6 +549,7 @@ public class SscAddon implements ModInitializer {
 	private void registerGameplayHandlers() {
 		SscAddonNetworking.registerServerReceivers();
 		FormTutorialManager.register();
+		FormSkills.register();
 		FormationResearchNetworking.register();
 		StoryBookLoot.init();
 		AllaySPTotem.init();

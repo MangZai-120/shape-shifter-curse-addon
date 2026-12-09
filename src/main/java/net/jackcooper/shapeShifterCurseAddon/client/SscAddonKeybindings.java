@@ -3,6 +3,8 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.magic.MagicUtils;
 import net.onixary.shapeShifterCurseFabric.magic.PressKeyMagic;
@@ -105,8 +107,8 @@ public class SscAddonKeybindings {
 		getSecondaryKey();
 	}
 
-	/** 取得当前客户端玩家所处形态的 path（无则 null）。 */
-	private static String getCurrentFormPath() {
+	/** 取得当前客户端玩家的 SSCA 形态（无则 null）。 */
+	private static Identifier getCurrentFormId() {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc.player == null) {
 			return null;
@@ -118,7 +120,7 @@ public class SscAddonKeybindings {
 			}
 			// These path-keyed settings belong to SSCA; another addon may reuse the same path.
 			if (!"ssc_addon".equals(form.getFormID().getNamespace())) return null;
-			return FormIdMigration.canonical(form.getFormID()).getPath();
+			return FormIdMigration.canonical(form.getFormID());
 		} catch (Throwable t) {
 			return null;
 		}
@@ -145,17 +147,19 @@ public class SscAddonKeybindings {
 			if (!primary) AxolotlSecondaryInput.reset();
 			return false;
 		}
-		String formPath = getCurrentFormPath();
+		Identifier form = getCurrentFormId();
+		String formPath = form == null ? null : form.getPath();
+		boolean primarySlot = primary != FormSkillLoadout.isReversed(MinecraftClient.getInstance().player, form);
 		if (formPath != null) {
 			SSCAddonClientConfig cfg = SSCAddonConfig.client();
 			SSCAddonClientConfig.FormKeybind entry = cfg.getFormKeybind(formPath);
 			if (entry != null && entry.enabled) {
 				// 启用自定义：只认自定义键（G 在此形态被自动屏蔽）
-				return settleSecondary(primary, formPath, isPhysicalKeyDown(primary ? entry.primaryKey : entry.secondaryKey));
+				return settleSecondary(primary, formPath, isPhysicalKeyDown(primarySlot ? entry.primaryKey : entry.secondaryKey));
 			}
 		}
 		// 同步 SSC：跟随原版主动技能键（active_skill_1/2）
-		KeyBinding sscKey = getSscSkillKey(primary);
+		KeyBinding sscKey = getSscSkillKey(primarySlot);
 		return settleSecondary(primary, formPath, sscKey != null && sscKey.isPressed());
 	}
 
@@ -201,15 +205,17 @@ public class SscAddonKeybindings {
 		if (MinecraftClient.getInstance().currentScreen != null) {
 			return false;
 		}
-		String formPath = getCurrentFormPath();
+		Identifier form = getCurrentFormId();
+		String formPath = form == null ? null : form.getPath();
+		boolean primarySlot = FormSkillLoadout.isReversed(MinecraftClient.getInstance().player, form);
 		if (formPath != null) {
 			SSCAddonClientConfig cfg = SSCAddonConfig.client();
 			SSCAddonClientConfig.FormKeybind entry = cfg.getFormKeybind(formPath);
 			if (entry != null && entry.enabled) {
-				return isPhysicalKeyDown(entry.secondaryKey);
+				return isPhysicalKeyDown(primarySlot ? entry.primaryKey : entry.secondaryKey);
 			}
 		}
-		KeyBinding ssc = getSscSkillKey(false);
+		KeyBinding ssc = getSscSkillKey(primarySlot);
 		if (ssc == null) return false;
 		if (isPhysicalKeyDown(ssc.getBoundKeyTranslationKey())) return true;
 		// SSC can invoke an unbound skill through the selected spell-bar slot (normally G).
