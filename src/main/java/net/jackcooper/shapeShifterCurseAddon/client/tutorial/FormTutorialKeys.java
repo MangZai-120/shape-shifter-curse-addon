@@ -18,6 +18,7 @@ final class FormTutorialKeys {
         return switch (token) {
             case "primary" -> skillKey(form, true);
             case "secondary" -> skillKey(form, false);
+            case "tertiary" -> sscSkillKey(ShapeShifterCurseFabricClient.useActiveSkill3PowerKeybind);
             case "sneak" -> keyName(client.options.sneakKey);
             case "attack" -> keyName(client.options.attackKey);
             case "use" -> keyName(client.options.useKey);
@@ -36,8 +37,11 @@ final class FormTutorialKeys {
             try { return InputUtil.fromTranslationKey(name).getLocalizedText(); }
             catch (IllegalArgumentException invalidKey) { return FormTutorialScreen.text("unbound"); }
         }
-        KeyBinding direct = primary ? ShapeShifterCurseFabricClient.useActiveSkill1PowerKeybind
-                : ShapeShifterCurseFabricClient.useActiveSkill2PowerKeybind;
+        return sscSkillKey(primary ? ShapeShifterCurseFabricClient.useActiveSkill1PowerKeybind
+                : ShapeShifterCurseFabricClient.useActiveSkill2PowerKeybind);
+    }
+
+    private static Text sscSkillKey(KeyBinding direct) {
         KeyBinding toolbar = ShapeShifterCurseFabricClient.activeSkillKeybind;
         if (direct != null && !direct.isUnbound()) {
             return toolbar != null && !toolbar.isUnbound()

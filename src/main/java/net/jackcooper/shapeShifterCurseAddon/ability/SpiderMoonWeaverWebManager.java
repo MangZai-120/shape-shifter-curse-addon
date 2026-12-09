@@ -33,7 +33,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
  *
  * <p>单主技能键（sp_primary），客户端边沿检测发包驱动：
  * <ul>
- *   <li><b>潜行双击主键</b> → {@link #toggleMode} 切换 搭路 / 攻击 模式（客户端手势判定，蓄力中禁止切换）。</li>
+ *   <li><b>主动能力（3）</b> → {@link #toggleMode} 切换搭路 / 攻击模式，蓄力中禁止切换。</li>
  *   <li><b>按住主键蓄力 → 松开</b> → {@link #start} / {@link #release} 发动当前模式：</li>
  *   <ul>
  *     <li>搭路模式：不潜行 → 发射附属 {@link BridgeWebBullet} 蛛丝弹（命中方块建蛛丝梯，梯块可替代减速网膜；
@@ -124,7 +124,7 @@ public final class SpiderMoonWeaverWebManager {
 		return RegSpiderMoonWeaverStateComponent.SPIDER_MOON_WEAVER_STATE.get(player).getMode();
 	}
 
-	/** 潜行双击主键：切换 搭路 / 攻击 模式（客户端手势判定，蓄力中禁止切换）。 */
+	/** 主动能力（3）切换搭路 / 攻击模式，蓄力中禁止切换。 */
 	public static void toggleMode(ServerPlayerEntity player) {
 		if (!isSpiderMoonWeaver(player)) return;
 		if (CHARGING.containsKey(player.getUuid())) return;

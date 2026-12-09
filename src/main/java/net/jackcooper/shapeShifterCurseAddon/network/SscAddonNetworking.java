@@ -119,7 +119,7 @@ public class SscAddonNetworking {
 	public static final Identifier PACKET_SPELL_SET_CAST_LEVEL = new Identifier("ssc_addon", "spell_set_cast_level");
 	/** C2S：月尘魔法书 - 法力不足三连击触发的临时降档施放（自动选付得起的最高档，本次 CD ×1.2）。payload: varint slot。 */
 	public static final Identifier PACKET_SPELL_CAST_DOWNGRADED = new Identifier("ssc_addon", "spell_cast_downgraded");
-	/** C2S：月织蛛织网术 - 潜行双击主键切换 搭路/攻击 模式。无 payload。 */
+	/** C2S：月织蛛主动能力（3）切换织网模式。无 payload。 */
 	public static final Identifier PACKET_SPIDER_MOON_WEAVER_TOGGLE = new Identifier("ssc_addon", "spider_moon_weaver_toggle");
 	/** C2S：月织蛛织网术 - 主键按下开始蓄力。无 payload。 */
 	public static final Identifier PACKET_SPIDER_MOON_WEAVER_CHARGE_START = new Identifier("ssc_addon", "spider_moon_weaver_charge_start");

@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 
 /** One illustrated mechanic per page, with contents navigation and the player's real key names. */
 public final class FormTutorialScreen extends Screen {
-    private static final Pattern KEY_TOKEN = Pattern.compile("\\{(primary|secondary|sneak|attack|use|jump|sprint)\\}");
+    private static final Pattern KEY_TOKEN = Pattern.compile("\\{(primary|secondary|tertiary|sneak|attack|use|jump|sprint)\\}");
     private final Screen book;
     private final Identifier form;
     private final Runnable onShown;
