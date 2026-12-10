@@ -200,9 +200,13 @@ public final class FormSpellStyle {
     }
     /** 一次施法只搜一次；用夹角余弦排序，距离只用于并列时决胜。 */
     public static LivingEntity findTarget(ServerPlayerEntity player,double range) {
+        return findTarget(player, range, BAL.d("homing_cone_degrees",15));
+    }
+
+    public static LivingEntity findTarget(ServerPlayerEntity player, double range, double coneDegrees) {
         if(!Double.isFinite(range)||range<=0)return null;
         Vec3d eye=player.getEyePos(),look=player.getRotationVec(1).normalize();
-        double bestCos=Math.cos(Math.toRadians(BAL.d("homing_cone_degrees",15))),bestDistance=Double.MAX_VALUE;
+        double bestCos=Math.cos(Math.toRadians(coneDegrees)),bestDistance=Double.MAX_VALUE;
         LivingEntity best=null;
         for(var candidate:player.getWorld().getEntitiesByClass(LivingEntity.class,new Box(eye,eye).expand(range),
                 e->legalTarget(player,e))) {

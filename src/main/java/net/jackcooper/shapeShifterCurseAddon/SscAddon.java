@@ -85,6 +85,10 @@ import net.jackcooper.shapeShifterCurseAddon.entity.AllayFriendMarkerEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.AxolotlShifterEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.BeepSheepEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FoxFireballEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.GuardianFoxfireEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.SoulLanternEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitLife;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostBallEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostStormEntity;
@@ -348,6 +352,12 @@ public class SscAddon implements ModInitializer {
     public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "familiar_spirit_mote"), FabricParticleTypes.simple());
 	// red 狐火火球投射物
+    public static final EntityType<GuardianFoxfireEntity> GUARDIAN_FOXFIRE_ENTITY =
+            registerEntity("guardian_foxfire", SpawnGroup.MISC, GuardianFoxfireEntity::new, 0.22F, 0.22F, 64, 3);
+    public static final EntityType<SoulLanternEntity> SOUL_LANTERN_ENTITY =
+            registerEntity("soul_lantern", SpawnGroup.MISC, SoulLanternEntity::new, 0.66F, 1.0F, 48, 10);
+    public static final EntityType<BrainFruitEntity> BRAIN_FRUIT_ENTITY =
+            registerEntity("brain_fruit", SpawnGroup.MISC, BrainFruitEntity::new, 1.4F, 1.6F, 64, 3);
 	public static final EntityType<FoxFireballEntity> FOX_FIREBALL_ENTITY =
 			registerEntity("fox_fireball", SpawnGroup.MISC, FoxFireballEntity::new, 0.25f, 0.25f, 64, 2);
 	// 寄生果蝠「感染孢子炸弹」投掷物
@@ -437,6 +447,7 @@ public class SscAddon implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		BoughStance.register();
+		BrainFruitLife.register();
 		SnowFoxMotion.register();
 		DualAccessoryEquipment.init();
 		NetworkCompatibility.init();
@@ -527,6 +538,8 @@ public class SscAddon implements ModInitializer {
 		FabricDefaultAttributeRegistry.register(TAMED_FAMILIAR_ENTITY, WitchFamiliarEntity.createWitchFamiliarAttributes());
 		FabricDefaultAttributeRegistry.register(AXOLOTL_SHIFTER_ENTITY, AxolotlShifterEntity.createAxolotlShifterAttributes());
 		FabricDefaultAttributeRegistry.register(GHOST_CAT_ENTITY, GhostCatEntity.createGhostCatAttributes());
+        FabricDefaultAttributeRegistry.register(SOUL_LANTERN_ENTITY, SoulLanternEntity.attributes());
+        FabricDefaultAttributeRegistry.register(BRAIN_FRUIT_ENTITY, BrainFruitEntity.attributes());
 		FabricDefaultAttributeRegistry.register(LUNAR_SPIRIT_ENTITY, LunarSpiritEntity.createLunarSpiritAttributes());
 	}
 

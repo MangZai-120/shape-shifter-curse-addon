@@ -21,10 +21,31 @@ public final class RegAddonSounds {
 	public static final SoundEvent EXPLOSION_THEME_EVENT = SoundEvent.of(EXPLOSION_THEME_ID);
 	public static final SoundEvent FALSE_WITCHCRAFT_REFRESH_EVENT = SoundEvent.of(new Identifier("ssc_addon", "false_witchcraft_refresh"));
 
-    public static final SoundEvent FAMILIAR_SOUL_SIGNAL = SoundEvent.of(new Identifier("ssc_addon", "familiar_soul_signal"), 8.0F);
+    public static final SoundEvent FAMILIAR_SOUL_SIGNAL = SoundEvent.of(new Identifier("ssc_addon", "familiar_soul_signal"), 12.0F);
+
+    public static final SoundEvent BRAIN_FRUIT_DIG_IN = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.dig_in"));
+    public static final SoundEvent BRAIN_FRUIT_OUTER_OPEN = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.outer_open"));
+    public static final SoundEvent BRAIN_FRUIT_INNER_OPEN = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.inner_open"));
+    public static final SoundEvent BRAIN_FRUIT_INNER_CLOSE = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.inner_close"));
+    public static final SoundEvent BRAIN_FRUIT_OUTER_CLOSE = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.outer_close"));
+    public static final SoundEvent BRAIN_FRUIT_MOVE = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.move"));
+    public static final SoundEvent BRAIN_FRUIT_BREAK_GROUND = SoundEvent.of(new Identifier("ssc_addon", "brain_fruit.break_ground"));
+    public static final SoundEvent SOUL_LANTERN_KINDLE = SoundEvent.of(new Identifier("ssc_addon", "soul_lantern.kindle"));
+    public static final SoundEvent SOUL_LANTERN_AMBIENCE = SoundEvent.of(new Identifier("ssc_addon", "soul_lantern.ambience"));
+    public static final SoundEvent SOUL_LANTERN_FADE = SoundEvent.of(new Identifier("ssc_addon", "soul_lantern.fade"));
 
 	public static void register() {
+        register(BRAIN_FRUIT_DIG_IN);
+        register(BRAIN_FRUIT_OUTER_OPEN);
+        register(BRAIN_FRUIT_INNER_OPEN);
+        register(BRAIN_FRUIT_INNER_CLOSE);
+        register(BRAIN_FRUIT_OUTER_CLOSE);
+        register(BRAIN_FRUIT_MOVE);
+        register(BRAIN_FRUIT_BREAK_GROUND);
         register(FAMILIAR_SOUL_SIGNAL);
+        register(SOUL_LANTERN_KINDLE);
+        register(SOUL_LANTERN_AMBIENCE);
+        register(SOUL_LANTERN_FADE);
 		register(ALLAY_HEAL_MUSIC_EVENT);
 		register(ALLAY_SPEED_MUSIC_EVENT);
 		register(SHAPE_SHIFTERS_DREAM_EVENT);

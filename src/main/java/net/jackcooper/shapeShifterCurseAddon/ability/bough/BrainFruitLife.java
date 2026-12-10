@@ -1,0 +1,417 @@
+package net.jackcooper.shapeShifterCurseAddon.ability.bough;
+
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.item.ItemStack;
+import net.minecraft.inventory.SimpleInventory;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.GameRules;
+import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+
+public final class BrainFruitLife {
+    private static final int REGROW_TICKS = 15 * 20;
+    private static final int RECOVER_ITEMS_TICKS = 5 * 60 * 20;
+
+    private BrainFruitLife() {}
+
+    public static void register() {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (!(entity instanceof ServerPlayerEntity owner)) return true;
+            var link = links(owner).find(owner.getUuid());
+            return link == null || link.emergeAt == 0 || link.destroyed;
+        });
+        ServerLivingEntityEvents.ALLOW_DEATH.register(BrainFruitLife::allowDeath);
+        ServerPlayerEvents.AFTER_RESPAWN.register(BrainFruitLife::respawn);
+        EntitySleepEvents.ALLOW_SETTING_SPAWN.register((player, pos) -> !(player instanceof ServerPlayerEntity owner && isBough(owner)));
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (!(entity instanceof ItemEntity item) || !item.getStack().isOf(RegAddonItems.BRAIN_FRUIT)) return;
+            item.setNeverDespawn();
+            var tag = item.getStack().getNbt();
+            if (tag == null || !tag.containsUuid("FruitOwner") || !tag.containsUuid("Fruit")) return;
+            var state = BrainFruitLinks.get(world.getServer());
+            var link = state.find(tag.getUuid("FruitOwner"));
+            if (link != null && link.fruit.equals(tag.getUuid("Fruit"))) {
+                link.droppedItem = item.getUuid();
+                link.dropDimension = world.getRegistryKey();
+                state.markDirty();
+            } else {
+                // A previous life's drop may only become visible when its chunk loads again.
+                world.getServer().execute(() -> retireDrop(item));
+            }
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (entity instanceof ItemEntity item && item.getRemovalReason() == Entity.RemovalReason.KILLED) lostItem(item);
+            if (entity instanceof BrainFruitEntity fruit && fruit.getRemovalReason() != null && fruit.getRemovalReason().shouldDestroy())
+                destroyed(fruit);
+        });
+        SSCEvent.FORM_CHANGE_END.register((player, previous, next) -> {
+            if (!(player instanceof ServerPlayerEntity owner)) return;
+            if (previous instanceof BoughForm && !(next instanceof BoughForm)) {
+                BrainFruitProjection.end(owner);
+                BrainFruitLinks.Link link = links(owner).find(owner.getUuid());
+                if (link != null && link.emergeAt != 0) {
+                    restoreMode(owner, link);
+                    BrainFruitEntity fruit = loaded(owner, link);
+                    if (fruit != null) fruit.requestClose();
+                    links(owner).markDirty();
+                }
+            }
+            if (!(previous instanceof BoughForm) && next instanceof BoughForm) plantFirst(owner);
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+                BrainFruitLinks.Link link = links(player).find(player.getUuid());
+                if (link != null && (link.destroyed || link.emergeAt != 0)) tickLife(player, link);
+                else if (link == null && player.age % 20 == 0 && player.isOnGround() && isBough(player)) plantFirst(player);
+            }
+            BrainFruitProjection.tick(server);
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BrainFruitProjection.end(handler.player));
+        BrainFruitInteraction.register();
+    }
+
+    public static boolean isBough(ServerPlayerEntity owner) { return FormUtils.getPlayerForm(owner) instanceof BoughForm; }
+    static BrainFruitLinks links(ServerPlayerEntity player) { return BrainFruitLinks.get(player.getServer()); }
+    static long time(ServerPlayerEntity player) { return player.getServer().getOverworld().getTime(); }
+
+    private static void plantFirst(ServerPlayerEntity owner) { plantFirst(owner, false); }
+
+    private static void plantFirst(ServerPlayerEntity owner, boolean birth) {
+        if (!owner.isAlive() || owner.isSpectator() || links(owner).find(owner.getUuid()) != null) return;
+        ServerWorld world = owner.getServerWorld();
+        BrainFruitEntity fruit = SscAddon.BRAIN_FRUIT_ENTITY.create(world);
+        if (fruit == null) return;
+        Vec3d at = owner.getPos();
+        if (!birth && !fruit.canRootAt(at)) return;
+        fruit.bind(owner.getUuid());
+        fruit.setPosition(at);
+        if (world.spawnEntity(fruit)) {
+            links(owner).put(owner.getUuid(), new BrainFruitLinks.Link(fruit.getUuid(), world, fruit.getBlockPos()));
+            if (birth) fruit.startBirth(owner, BrainFruitOccupant.BIRTH);
+            owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.rooted"), false);
+        }
+    }
+
+    static BrainFruitEntity loaded(ServerPlayerEntity owner, BrainFruitLinks.Link link) {
+        ServerWorld world = owner.getServer().getWorld(link.dimension);
+        return world != null && world.getEntity(link.fruit) instanceof BrainFruitEntity fruit && fruit.isAlive() ? fruit : null;
+    }
+
+    public static boolean isCurrent(BrainFruitEntity fruit) {
+        BrainFruitLinks.Link link = BrainFruitLinks.get(fruit.getServer()).find(fruit.owner());
+        return link != null && !link.carried && !link.destroyed && link.fruit.equals(fruit.getUuid());
+    }
+
+    public static void positionChanged(BrainFruitEntity fruit) {
+        if (fruit.owner() == null || !isCurrent(fruit)) return;
+        BrainFruitLinks state = BrainFruitLinks.get(fruit.getServer());
+        state.find(fruit.owner()).pos = fruit.getBlockPos();
+        state.markDirty();
+    }
+
+    public static void interact(ServerPlayerEntity player, BrainFruitEntity fruit) {
+        if (!player.getUuid().equals(fruit.owner()) || !isCurrent(fruit) || !isBough(player) || player.isSpectator()) return;
+        BrainFruitLinks.Link link = links(player).find(player.getUuid());
+        if (link.emergeAt != 0 || fruit.busy()) return;
+        if (player.isSneaking()) {
+            BrainFruitProjection.end(player);
+            fruit.startPacking();
+        } else {
+            fruit.tend();
+            BrainFruitInteraction.menu(player, fruit);
+        }
+    }
+
+    public static void finishPacking(BrainFruitEntity fruit) {
+        if (!isCurrent(fruit)) { fruit.discard(); return; }
+        ServerWorld world = (ServerWorld)fruit.getWorld();
+        BrainFruitLinks state = BrainFruitLinks.get(world.getServer());
+        BrainFruitLinks.Link link = state.find(fruit.owner());
+        ItemStack stack = RegAddonItems.BRAIN_FRUIT.getDefaultStack();
+        NbtCompound nbt = stack.getOrCreateNbt();
+        nbt.putUuid("FruitOwner", fruit.owner());
+        nbt.putUuid("Fruit", link.fruit);
+        fruit.saveContents(nbt);
+        ItemEntity drop = new ItemEntity(world, fruit.getX(), fruit.getY()+.12, fruit.getZ(), stack, 0, .13, 0);
+        drop.setNeverDespawn();
+        drop.setPickupDelay(30);
+        if (!world.spawnEntity(drop)) { fruit.retryPacking(); return; }
+        link.carried = true;
+        state.markDirty();
+        fruit.discard();
+    }
+
+    private static void retireDrop(ItemEntity item) {
+        if (!item.isAlive()) return;
+        var tag = item.getStack().getNbt();
+        if (tag != null) {
+            var storage = new SimpleInventory(27);
+            storage.readNbtList(tag.getList("Storage", NbtElement.COMPOUND_TYPE));
+            for (ItemStack stack : storage.clearToList()) item.dropStack(stack);
+        }
+        item.discard();
+    }
+
+    public static void lostItem(ItemEntity item) {
+        if (!(item.getWorld() instanceof ServerWorld world)) return;
+        NbtCompound tag = item.getStack().getNbt();
+        if (!item.getStack().isOf(RegAddonItems.BRAIN_FRUIT) || tag == null || !tag.containsUuid("FruitOwner") || !tag.containsUuid("Fruit")) return;
+        var state = BrainFruitLinks.get(world.getServer());
+        var link = state.find(tag.getUuid("FruitOwner"));
+        if (link == null || !link.carried || link.destroyed || !link.fruit.equals(tag.getUuid("Fruit"))) return;
+        link.destroyed = true;
+        state.markDirty();
+    }
+
+    public static BlockPos spawnPos(ServerPlayerEntity owner) {
+        var link = links(owner).find(owner.getUuid());
+        return link == null || link.destroyed || link.carried ? null : link.pos;
+    }
+
+    public static RegistryKey<World> spawnDimension(ServerPlayerEntity owner) {
+        var link = links(owner).find(owner.getUuid());
+        return link == null || link.destroyed || link.carried ? World.OVERWORLD : link.dimension;
+    }
+
+    private static void respawn(ServerPlayerEntity old, ServerPlayerEntity player, boolean alive) {
+        if (alive || !isBough(old)) return;
+        var state = links(player);
+        var previous = state.find(player.getUuid());
+        boolean prone = BoughForm.isProne(old);
+        if (!isBough(player)) FormUtils.setForm(player, RegPlayerForms.getPlayerForm(BoughForm.ID));
+        BoughForm.restorePosture(player, prone);
+        if (previous != null && !previous.carried && !previous.destroyed) {
+            BrainFruitEntity fruit = loaded(player, previous);
+            if (fruit != null) { fruit.startBirth(player, BrainFruitOccupant.BIRTH); return; }
+        }
+        if (previous != null && previous.droppedItem != null) {
+            ServerWorld dropWorld = player.getServer().getWorld(previous.dropDimension);
+            if (dropWorld != null && dropWorld.getEntity(previous.droppedItem) instanceof ItemEntity item) retireDrop(item);
+        }
+        state.remove(player.getUuid());
+        plantFirst(player, true);
+        var next = state.find(player.getUuid());
+        if (next != null && previous != null) {
+            next.belongings.addAll(previous.belongings);
+            BrainFruitEntity fruit = loaded(player, next);
+            // keepInventory may have carried the old core through actual death.
+            for (int i = 0; i < player.getInventory().size(); i++) {
+                var stack = player.getInventory().getStack(i);
+                var nbt = stack.getNbt();
+                if (stack.isOf(RegAddonItems.BRAIN_FRUIT) && nbt != null && nbt.containsUuid("Fruit")
+                        && previous.fruit.equals(nbt.getUuid("Fruit"))) {
+                    if (fruit != null) {
+                        fruit.restoreContents(nbt);
+                        fruit.setHealth(fruit.getMaxHealth());
+                    }
+                    player.getInventory().removeStack(i);
+                }
+            }
+            state.markDirty();
+        }
+    }
+
+    public static boolean replant(ServerPlayerEntity player, ItemStack stack, Vec3d at) {
+        BrainFruitLinks.Link link = links(player).find(player.getUuid());
+        NbtCompound nbt = stack.getNbt();
+        if (link == null || !link.carried || nbt == null || !nbt.containsUuid("FruitOwner") || !nbt.containsUuid("Fruit")
+                || !nbt.getUuid("FruitOwner").equals(player.getUuid()) || !nbt.getUuid("Fruit").equals(link.fruit) || !isBough(player)) return false;
+        BrainFruitEntity fruit = SscAddon.BRAIN_FRUIT_ENTITY.create(player.getServerWorld());
+        if (fruit == null || !fruit.canRootAt(at)) return false;
+        fruit.bind(player.getUuid());
+        fruit.restoreContents(nbt);
+        fruit.setPosition(at);
+        fruit.emerge();
+        if (!player.getServerWorld().spawnEntity(fruit)) return false;
+        link.fruit = fruit.getUuid();
+        link.pos = fruit.getBlockPos();
+        link.dimension = player.getWorld().getRegistryKey();
+        link.droppedItem = null;
+        link.dropDimension = null;
+        link.carried = false;
+        links(player).markDirty();
+        stack.decrement(1);
+        return true;
+    }
+
+    private static boolean allowDeath(LivingEntity entity, DamageSource source, float amount) {
+        if (!(entity instanceof ServerPlayerEntity player) || !isBough(player)) return true;
+        BrainFruitLinks.Link link = links(player).find(player.getUuid());
+        if (link == null || link.carried || link.destroyed) return true;
+        ServerWorld world = player.getServer().getWorld(link.dimension);
+        if (world == null) return true;
+        BrainFruitProjection.end(player);
+        if (link.emergeAt == 0) {
+            player.closeHandledScreen();
+            if (!player.getWorld().getGameRules().getBoolean(GameRules.KEEP_INVENTORY)) stashInventory(player, link);
+            link.previousMode = player.interactionManager.getGameMode().getId();
+            link.emergeAt = time(player) + REGROW_TICKS;
+            links(player).markDirty();
+        }
+        player.setHealth(1);
+        player.extinguish();
+        player.setFrozenTicks(0);
+        player.fallDistance = 0;
+        player.stopRiding();
+        player.changeGameMode(GameMode.SPECTATOR);
+        Vec3d at = Vec3d.ofBottomCenter(link.pos);
+        player.teleport(world, at.x, at.y, at.z, player.getYaw(), player.getPitch());
+        player.sendMessage(Text.translatable("brain_fruit.ssc_addon.regrowing"), false);
+        return false;
+    }
+
+    private static void stashInventory(ServerPlayerEntity player, BrainFruitLinks.Link link) {
+        NbtList stacks = new NbtList();
+        for (int slot = 0; slot < player.getInventory().size(); slot++) {
+            ItemStack stack = player.getInventory().removeStack(slot);
+            if (!stack.isEmpty()) {
+                NbtCompound item = stack.writeNbt(new NbtCompound());
+                item.putInt("InventorySlot", slot);
+                stacks.add(item);
+            }
+        }
+        if (!stacks.isEmpty()) {
+            NbtCompound bag = new NbtCompound();
+            bag.put("Items", stacks);
+            bag.putLong("Ready", time(player) + RECOVER_ITEMS_TICKS);
+            link.belongings.add(bag);
+        }
+        player.getInventory().markDirty();
+    }
+
+    static void recover(ServerPlayerEntity owner, BrainFruitLinks.Link link) {
+        boolean claimed = false;
+        long earliest = Long.MAX_VALUE;
+        for (int i = 0; i < link.belongings.size();) {
+            NbtCompound bag = link.belongings.getCompound(i);
+            if (bag.getLong("Ready") > time(owner)) {
+                earliest = Math.min(earliest, bag.getLong("Ready")); i++; continue;
+            }
+            NbtList stacks = bag.getList("Items", NbtElement.COMPOUND_TYPE);
+            for (int j = stacks.size() - 1; j >= 0; j--) {
+                NbtCompound item = stacks.getCompound(j);
+                int slot = item.getInt("InventorySlot");
+                ItemStack stack = ItemStack.fromNbt(item);
+                if (owner.getInventory().getStack(slot).isEmpty()) {
+                    owner.getInventory().setStack(slot, stack);
+                    stacks.remove(j);
+                    claimed = true;
+                } else {
+                    int before = stack.getCount();
+                    owner.getInventory().insertStack(stack);
+                    if (stack.isEmpty()) stacks.remove(j);
+                    else stack.writeNbt(item);
+                    claimed |= stack.getCount() != before;
+                }
+            }
+            if (stacks.isEmpty()) link.belongings.remove(i); else i++;
+        }
+        links(owner).markDirty();
+        owner.getInventory().markDirty();
+        if (claimed) owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.claimed"), true);
+        else if (earliest != Long.MAX_VALUE) owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.wait", (earliest-time(owner)+19)/20), true);
+        else owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.no_claim"), true);
+    }
+
+    private static void restoreMode(ServerPlayerEntity owner, BrainFruitLinks.Link link) {
+        restoreBody(owner, link);
+        link.emergeAt = 0;
+    }
+
+    private static void restoreBody(ServerPlayerEntity owner, BrainFruitLinks.Link link) {
+        if (link.previousMode >= 0 && owner.isSpectator()) owner.changeGameMode(GameMode.byId(link.previousMode));
+        link.previousMode = -1;
+        owner.setCameraEntity(owner);
+    }
+
+    private static void tickLife(ServerPlayerEntity owner, BrainFruitLinks.Link link) {
+        if (!owner.isAlive()) return;
+        ServerWorld world = owner.getServer().getWorld(link.dimension);
+        if (world == null) {
+            if (link.emergeAt != 0) {
+                restoreMode(owner, link);
+                links(owner).markDirty();
+            }
+            return;
+        }
+        if (link.destroyed) {
+            if (!isBough(owner)) {
+                links(owner).remove(owner.getUuid());
+                return;
+            }
+            restoreMode(owner, link);
+            // Let vanilla handle the real death, including keepInventory and hardcore.
+            Vec3d at = Vec3d.ofBottomCenter(link.pos);
+            if (!link.carried) owner.teleport(world, at.x, at.y, at.z, owner.getYaw(), owner.getPitch());
+            owner.kill();
+            return;
+        }
+        BrainFruitEntity fruit = loaded(owner, link);
+        Vec3d at = fruit == null ? Vec3d.ofBottomCenter(link.pos) : fruit.getPos();
+        if (owner.getWorld() != world || (fruit == null || owner.getVehicle() != fruit) && owner.squaredDistanceTo(at) > 1)
+            owner.teleport(world, at.x, at.y, at.z, owner.getYaw(), owner.getPitch());
+        if (fruit == null) return; // Teleport loads the chunk and its entity section.
+        long remaining = link.emergeAt - time(owner);
+        if (remaining > BrainFruitOccupant.BIRTH) {
+            if (!fruit.isMigrating()) fruit.grow();
+            if (owner.isSpectator() && owner.getCameraEntity() != fruit) owner.setCameraEntity(fruit);
+            return;
+        }
+        if (remaining > 0) {
+            if (link.previousMode >= 0) {
+                restoreBody(owner, link);
+                fruit.startBirth(owner, (int)remaining);
+                links(owner).markDirty();
+            } else if (owner.getVehicle() != fruit) owner.startRiding(fruit, true);
+            return;
+        }
+        restoreMode(owner, link);
+        fruit.finishBirth(owner);
+        owner.clearStatusEffects();
+        owner.setHealth(owner.getMaxHealth());
+        owner.getHungerManager().setFoodLevel(20);
+        links(owner).markDirty();
+    }
+
+    public static void destroyed(BrainFruitEntity fruit) {
+        UUID owner = fruit.owner();
+        if (owner == null || !isCurrent(fruit)) return;
+        BrainFruitLinks state = BrainFruitLinks.get(fruit.getServer());
+        BrainFruitLinks.Link link = state.find(owner);
+        link.destroyed = true;
+        link.pos = fruit.getBlockPos();
+        for (NbtElement entry : link.belongings) {
+            NbtList items = ((NbtCompound)entry).getList("Items", NbtElement.COMPOUND_TYPE);
+            for (NbtElement item : items) fruit.dropStack(ItemStack.fromNbt((NbtCompound)item));
+        }
+        link.belongings.clear();
+        state.markDirty();
+    }
+
+}

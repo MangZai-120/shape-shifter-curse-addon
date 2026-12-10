@@ -39,6 +39,7 @@ import net.jackcooper.shapeShifterCurseAddon.client.screen.PotionBagScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.SpellResearchTableScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.SpellbookScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.sound.OrcafisWallSound;
+import net.jackcooper.shapeShifterCurseAddon.client.sound.SoulLanternAmbience;
 import net.jackcooper.shapeShifterCurseAddon.client.tutorial.FormTutorialClient;
 import net.jackcooper.shapeShifterCurseAddon.compat.DualAccessoryEquipment;
 import net.jackcooper.shapeShifterCurseAddon.compat.OptionalAccessoryBridges;
@@ -56,6 +57,7 @@ public class SscAddonClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		BoughClient.register();
 		OrcafisWallSound.register();
+		SoulLanternAmbience.register();
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DualAccessoryEquipment.clearCache());
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			OptionalAccessoryBridges.register();
@@ -177,6 +179,7 @@ public class SscAddonClient implements ClientModInitializer {
 
 		EvolutionBookHook.register();
 		FormSkillsScreen.register();
+        FamiliarMemoryInput.register();
 		FormTutorialClient.register();
 		SscaStartBookHook.register();
 		BarPositionEditorScreen.registerEntry();

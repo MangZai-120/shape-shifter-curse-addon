@@ -165,7 +165,7 @@ for page,lesson in lessons_data['lessons'].items():
         key=f'tutorial.ssc_addon.form.lesson.{page}.{section}'
         assert key in zh and zh[key].strip() and key in en and en[key].strip(),key
         assert set(re.findall(r'\{(\w+)\}',zh[key]))==set(re.findall(r'\{(\w+)\}',en[key])),key
-        assert set(re.findall(r'\{(\w+)\}',zh[key]))<={'primary','secondary','sneak','attack','use','jump','sprint'},key
+        assert set(re.findall(r'\{(\w+)\}',zh[key]))<={'primary','secondary','tertiary','sneak','attack','use','jump','sprint'},key
         assert '\n' not in zh[key] and '\n' not in en[key],key
 print(f'Form tutorial review passed: {len(tutorial_forms)} playable forms, {len(used_lessons)} illustrated lessons, bilingual operation/effect/tip text; temporary sheep excluded.')
 

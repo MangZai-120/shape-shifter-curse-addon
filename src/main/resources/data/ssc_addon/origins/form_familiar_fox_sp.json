@@ -1,5 +1,7 @@
 {
     "powers": [
+        "ssc_addon:soul_lantern",
+        "ssc_addon:guardian_foxfire",
         "shape-shifter-curse:no_render_arm",
         "ssc_addon:form_familiar_fox_sp_scale",
         "shape-shifter-curse:form_familiar_fox_3_particle",

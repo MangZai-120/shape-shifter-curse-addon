@@ -28,6 +28,10 @@ public final class AddonEntityRenderers {
 		EntityRendererRegistry.register(SscAddon.FROST_THORN_ENTITY, FrostThornEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.FROST_ARRAY_ENTITY, FrostArrayRenderer::new);
 		EntityRendererRegistry.register(SscAddon.FROST_STORM_ENTITY, EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(SscAddon.GUARDIAN_FOXFIRE_ENTITY, GuardianFoxfireRenderer::new);
+        EntityRendererRegistry.register(SscAddon.SOUL_LANTERN_ENTITY, SoulLanternRenderer::new);
+        EntityRendererRegistry.register(SscAddon.BRAIN_FRUIT_ENTITY, BrainFruitRenderer::new);
+        BrainFruitRenderer.registerItemRenderer();
 		EntityRendererRegistry.register(SscAddon.FOX_FIREBALL_ENTITY, ctx -> new FlyingItemEntityRenderer<>(ctx, 1F, true));
 		EntityRendererRegistry.register(SscAddon.FRIEND_MARKER_ENTITY_TYPE, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.CLEAR_MARKER_ENTITY_TYPE, FlyingItemEntityRenderer::new);

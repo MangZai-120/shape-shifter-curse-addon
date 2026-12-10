@@ -509,6 +509,10 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     }
 
     private void tickBehavior(boolean frozen, Vec3d beforeStep) {
+        if (solo == null && getTarget() instanceof SoulLanternEntity lamp) {
+            if (!frozen) attackLantern(lamp);
+            return;
+        }
         if (solo == null && encounter.tick(frozen)) return;
         if (frozen) return;
         if (dataTracker.get(START) < 0) startSequence();
@@ -533,6 +537,25 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
             return;
         }
         OrcafisSounds.tick(this, motion, elapsed, solo == Motion.WALK || beforeStep.squaredDistanceTo(getPos()) > .0001);
+    }
+
+    private void attackLantern(SoulLanternEntity lamp) {
+        Vec3d delta = lamp.getPos().subtract(getPos());
+        boolean wet = waterAtFeet();
+        Motion bite = wet ? Motion.WATER_BITE : Motion.LAND_BITE;
+        face(delta, 24);
+        if (motion() == bite && motionTick(0) < bite.ticks) {
+            if ((int)motionTick(0) == OrcafisHuntingAttack.BITE_IMPACT && canSee(lamp)
+                    && delta.lengthSquared() <= OrcafisHuntingAttack.BITE_REACH * OrcafisHuntingAttack.BITE_REACH) {
+                lamp.damage(getDamageSources().mobAttack(this), 1);
+            }
+        } else if (delta.lengthSquared() > 16) {
+            idleMotion(wet ? Motion.SWIM : Motion.WALK);
+            if (wet) swimTowards(lamp.getPos(), 0.2);
+            else move(MovementType.SELF, delta.multiply(1, 0, 1).normalize().multiply(0.16));
+        } else if (!begin(bite)) {
+            idleMotion(wet ? Motion.SWIM : Motion.REST);
+        }
     }
 
     boolean belowGround() {

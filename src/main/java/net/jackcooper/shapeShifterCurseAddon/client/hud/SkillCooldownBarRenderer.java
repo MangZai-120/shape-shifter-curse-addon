@@ -19,6 +19,7 @@ import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 import net.jackcooper.shapeShifterCurseAddon.client.SkillCooldownClient;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerCast;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerState;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkClientState;
@@ -232,7 +233,9 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				}
 			}
 			boolean empowerForm = formId.equals(FormIdentifiers.FAMILIAR_FOX_SP) || formId.equals(FormIdentifiers.FAMILIAR_FOX_RED);
-			if (empowerForm) {
+			if (skill == SkillHudCatalog.GUARDIAN_FOXFIRE) {
+                internalReady = FormSkills.FLAMES.get(player).remaining() / 3.0;
+            } else if (empowerForm && skill != SkillHudCatalog.SOUL_LANTERN) {
 				int empowerState = PowerUtils.getClientResourceValue(player, FormIdentifiers.EMPOWER_STATE);
 				boolean empowered = (empowerState & KillEmpowerManager.STATE_READY) != 0;
 				boolean empowerRing = (empowerState & KillEmpowerManager.STATE_RING) != 0;

@@ -311,7 +311,7 @@ public final class VortexChargeManager {
 	 * </ul>
 	 * 吸附与击退共用此系数，保证两处力度口径一致。伤害不走此系数（由调用方按「伤害正常」满额结算）。
 	 */
-	private static double getMovementForceScale(LivingEntity living) {
+	public static double getMovementForceScale(LivingEntity living) {
 		if (isVortexImmune(living)) return 0.0;
 		int level = (int) Math.ceil(getKnockbackResistance(living) / 0.2); // 0→0, 0.2→1 ... 1.0→5
 		if (level > 5) level = 5;

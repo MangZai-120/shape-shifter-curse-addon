@@ -18,16 +18,23 @@ import net.minecraft.registry.Registry;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import org.jetbrains.annotations.Nullable;
+import net.jackcooper.shapeShifterCurseAddon.ability.FamiliarMemorySkills;
 import net.minecraft.util.Identifier;
 
 public final class FormSkills implements EntityComponentInitializer {
     public static final Identifier ID = new Identifier("ssc_addon", "form_skills");
     public static final ComponentKey<FormSkillLoadout> LOADOUT = ComponentRegistry.getOrCreate(ID, FormSkillLoadout.class);
+    public static final ComponentKey<FamiliarMemorySkills> FLAMES = ComponentRegistry.getOrCreate(
+            new Identifier("ssc_addon", "guardian_foxfire"), FamiliarMemorySkills.class);
     public static final ScreenHandlerType<FormSkillsHandler> SCREEN = new ExtendedScreenHandlerType<>(
-            (syncId, inventory, buf) -> new FormSkillsHandler(syncId, inventory.player, buf.readNullable(PacketByteBuf::readIdentifier)));
+            (syncId, inventory, buf) -> new FormSkillsHandler(syncId, inventory.player, buf.readNullable(PacketByteBuf::readIdentifier),
+                    buf.readNullable(b -> b.readEnumConstant(Hand.class))));
 
     @Override
     public void registerEntityComponentFactories(EntityComponentFactoryRegistry registry) {
+        registry.registerForPlayers(FLAMES, FamiliarMemorySkills::new, RespawnCopyStrategy.ALWAYS_COPY);
         registry.registerForPlayers(LOADOUT, FormSkillLoadout::new, RespawnCopyStrategy.ALWAYS_COPY);
     }
 
@@ -35,19 +42,25 @@ public final class FormSkills implements EntityComponentInitializer {
         Registry.register(Registries.SCREEN_HANDLER, ID, SCREEN);
         ServerPlayNetworking.registerGlobalReceiver(ID, (server, player, handler, buf, sender) -> {
             if (buf.isReadable()) return;
-            server.execute(() -> {
-                if (!player.isAlive() || player.currentScreenHandler != player.playerScreenHandler) return;
-                Identifier form = FormIdMigration.canonical(FormUtils.getCurrentFormId(player));
-                player.openHandledScreen(new ExtendedScreenHandlerFactory() {
-                    @Override public Text getDisplayName() { return Text.translatable("gui.ssc_addon.form_skills.title"); }
-                    @Override public FormSkillsHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity actor) {
-                        return new FormSkillsHandler(syncId, actor, form);
-                    }
-                    @Override public void writeScreenOpeningData(ServerPlayerEntity actor, PacketByteBuf data) {
-                        data.writeNullable(form, PacketByteBuf::writeIdentifier);
-                    }
-                });
-            });
+            server.execute(() -> open(player, null));
+        });
+        FamiliarMemorySkills.register();
+    }
+
+    public static void open(ServerPlayerEntity player, @Nullable Hand ringHand) {
+        if (!player.isAlive() || player.currentScreenHandler != player.playerScreenHandler) return;
+        Identifier form = FormIdMigration.canonical(FormUtils.getCurrentFormId(player));
+        player.openHandledScreen(new ExtendedScreenHandlerFactory() {
+            @Override public Text getDisplayName() {
+                return Text.translatable("gui.ssc_addon.form_skills." + (ringHand == null ? "title" : "learning"));
+            }
+            @Override public FormSkillsHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity actor) {
+                return new FormSkillsHandler(syncId, actor, form, ringHand);
+            }
+            @Override public void writeScreenOpeningData(ServerPlayerEntity actor, PacketByteBuf data) {
+                data.writeNullable(form, PacketByteBuf::writeIdentifier);
+                data.writeNullable(ringHand, PacketByteBuf::writeEnumConstant);
+            }
         });
     }
 }

@@ -139,6 +139,7 @@
                 {
                     "type": "ssc_addon:has_blue_fire_amulet"
                 },
+                { "type": "ssc_addon:equipped_familiar_ring" },
                 {
                     "type": "ssc_addon:not_empowered",
                     "primary": true

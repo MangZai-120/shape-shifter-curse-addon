@@ -91,6 +91,10 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 		this.dataTracker.set(TARGET_ID, target == null ? 0 : target.getId());
 	}
 
+    static Vec3d steer(Vec3d velocity, Vec3d desired, double turnRate, double speed) {
+        return velocity.normalize().multiply(1.0 - turnRate).add(desired.multiply(turnRate)).normalize().multiply(speed);
+    }
+
 	private LivingEntity resolveTarget() {
 		int id = this.dataTracker.get(TARGET_ID);
 		if (id == 0) {
@@ -114,10 +118,7 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 			double turnRate = BAL.d("turn_rate", TURN_RATE);
 			Vec3d desired = target.getPos().add(0, target.getHeight() * 0.6, 0)
 					.subtract(this.getPos()).normalize();
-			Vec3d current = velocity.normalize();
-			// 线性插值转向（夹角大时逐步收拢 → 弧线弹道）
-			Vec3d steered = current.multiply(1.0 - turnRate).add(desired.multiply(turnRate)).normalize();
-			velocity = steered.multiply(speed);
+			velocity = steer(velocity, desired, turnRate, speed);
 			this.setVelocity(velocity);
 		}
 

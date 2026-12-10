@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.sound.BrainFruitBurrowSound;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
@@ -27,6 +28,8 @@ public final class BoughClient {
     private BoughClient() {}
 
     public static void register() {
+        BrainFruitCamera.register();
+        BrainFruitBurrowSound.register();
         BoughBladeParticle.register();
         BoughParryVisual.register();
         BoughPounceMovement.register();

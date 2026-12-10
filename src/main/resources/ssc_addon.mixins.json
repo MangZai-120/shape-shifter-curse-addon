@@ -10,6 +10,9 @@
         "entity.PotionSwirlAccessor",
         "entity.BoughFoodPlayerMixin",
         "entity.BoughStoredEffectsMixin",
+        "player.BrainFruitSpawnMixin",
+        "player.BrainFruitDismountMixin",
+        "item.BrainFruitVoidMixin",
         "entity.AbilityEffectPacketMixin",
         "effect.PowerEffectApplicationMixin",
         "effect.ApoliStatusEffectPowerMixin",
@@ -160,6 +163,7 @@
         "item.PortableBeaconSlotMixin",
         "entity.MobEntityMixin",
         "entity.MobEntityGoalAccessor",
+        "entity.SoulLanternGoalPriorityMixin",
 
         "entity.EntityTrackerEntryEffectSyncMixin",
         "entity.IronGolemAllayFlowerMixin",
@@ -189,6 +193,8 @@
         "LibrarianTradeOfferListMixin"
     ],
     "client": [
+        "client.BrainFruitCameraLookMixin",
+        "client.BrainFruitKeyboardMixin",
         "client.BoughAttackInputMixin",
         "client.BoughPouncePositionMixin",
         "client.BoughBindingRootsRenderMixin",

@@ -5,16 +5,20 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 final class FamiliarSoulSound extends MovingSoundInstance {
+    private static final double RADIUS = RegAddonSounds.FAMILIAR_SOUL_SIGNAL.getDistanceToTravel(1.0F);
     private static final Map<UUID, FamiliarSoulSound> playing = new HashMap<>();
     private final ItemEntity item;
 
@@ -22,7 +26,6 @@ final class FamiliarSoulSound extends MovingSoundInstance {
         super(RegAddonSounds.FAMILIAR_SOUL_SIGNAL, SoundCategory.AMBIENT, SoundInstance.createRandom());
         this.item = item;
         repeat = true;
-        volume = 0.22F;
         position();
     }
 
@@ -30,8 +33,13 @@ final class FamiliarSoulSound extends MovingSoundInstance {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             playing.values().removeIf(FamiliarSoulSound::isDone);
             if (client.world == null || client.player == null || client.world.getTime() % 5 != 0) return;
-            for (ItemEntity item : client.world.getEntitiesByClass(ItemEntity.class, client.player.getBoundingBox().expand(8),
-                    nearby -> audible(client, nearby))) {
+            Camera camera = client.gameRenderer.getCamera();
+            if (!camera.isReady()) return;
+            Vec3d listener = camera.getPos();
+            double diameter = RADIUS * 2;
+            Box bounds = Box.of(listener, diameter, diameter, diameter);
+            for (ItemEntity item : client.world.getEntitiesByClass(ItemEntity.class, bounds,
+                    nearby -> audible(client, nearby, listener))) {
                 if (playing.containsKey(item.getUuid())) continue;
                 FamiliarSoulSound sound = new FamiliarSoulSound(item);
                 playing.put(item.getUuid(), sound);
@@ -44,12 +52,16 @@ final class FamiliarSoulSound extends MovingSoundInstance {
         });
     }
 
-    private static boolean audible(MinecraftClient client, ItemEntity item) {
+    private static boolean audible(MinecraftClient client, ItemEntity item, Vec3d listener) {
         return client.player != null && item.getWorld() == client.world && !item.isRemoved() && item.isOnGround()
-                && item.getStack().isOf(RegAddonItems.FAMILIAR_SOUL) && client.player.squaredDistanceTo(item) <= 64;
+                && item.getStack().isOf(RegAddonItems.FAMILIAR_SOUL)
+                && listener.squaredDistanceTo(item.getPos()) < RADIUS * RADIUS;
     }
+
     @Override public void tick() {
-        if (audible(MinecraftClient.getInstance(), item)) position();
+        MinecraftClient client = MinecraftClient.getInstance();
+        Camera camera = client.gameRenderer.getCamera();
+        if (camera.isReady() && audible(client, item, camera.getPos())) position();
         else setDone();
     }
     private void position() { x = item.getX(); y = item.getY(); z = item.getZ(); }

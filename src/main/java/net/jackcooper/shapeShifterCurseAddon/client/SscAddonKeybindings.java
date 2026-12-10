@@ -149,18 +149,23 @@ public class SscAddonKeybindings {
 		}
 		Identifier form = getCurrentFormId();
 		String formPath = form == null ? null : form.getPath();
-		boolean primarySlot = primary != FormSkillLoadout.isReversed(MinecraftClient.getInstance().player, form);
+		int slot = FormSkillLoadout.slotOf(MinecraftClient.getInstance().player, form, primary ? 0 : 1);
+        return settleSecondary(primary, formPath, slot >= 0 && slotPressed(formPath, slot == 0));
+    }
+
+    public static boolean slotPressed(String formPath, boolean primarySlot) {
+        if (MinecraftClient.getInstance().currentScreen != null || AbilityUseGuard.blocked(MinecraftClient.getInstance().player)) return false;
 		if (formPath != null) {
 			SSCAddonClientConfig cfg = SSCAddonConfig.client();
 			SSCAddonClientConfig.FormKeybind entry = cfg.getFormKeybind(formPath);
 			if (entry != null && entry.enabled) {
 				// 启用自定义：只认自定义键（G 在此形态被自动屏蔽）
-				return settleSecondary(primary, formPath, isPhysicalKeyDown(primarySlot ? entry.primaryKey : entry.secondaryKey));
+				return isPhysicalKeyDown(primarySlot ? entry.primaryKey : entry.secondaryKey);
 			}
 		}
 		// 同步 SSC：跟随原版主动技能键（active_skill_1/2）
 		KeyBinding sscKey = getSscSkillKey(primarySlot);
-		return settleSecondary(primary, formPath, sscKey != null && sscKey.isPressed());
+		return sscKey != null && sscKey.isPressed();
 	}
 
 	private static boolean settleSecondary(boolean primary, String form, boolean pressed) {
@@ -207,7 +212,9 @@ public class SscAddonKeybindings {
 		}
 		Identifier form = getCurrentFormId();
 		String formPath = form == null ? null : form.getPath();
-		boolean primarySlot = FormSkillLoadout.isReversed(MinecraftClient.getInstance().player, form);
+		int slot = FormSkillLoadout.slotOf(MinecraftClient.getInstance().player, form, 1);
+        if (slot < 0) return false;
+        boolean primarySlot = slot == 0;
 		if (formPath != null) {
 			SSCAddonClientConfig cfg = SSCAddonConfig.client();
 			SSCAddonClientConfig.FormKeybind entry = cfg.getFormKeybind(formPath);

@@ -66,13 +66,23 @@ public final class BoughForm extends NormalForm {
         var next = prone ? PRONE : STANDING;
         String cooldown = BoughStance.TOGGLE.toString();
         if (!ID.equals(component.nowFormID) || component.nowForm == next || SkillCooldowns.remaining(player, cooldown) > 0) return;
+        applyPosture(player, next, true);
+    }
+
+    public static void restorePosture(ServerPlayerEntity player, boolean prone) {
+        var next = prone ? PRONE : STANDING;
+        if (FormUtils.getPlayerForm(player) != next) applyPosture(player, next, false);
+    }
+
+    private static void applyPosture(ServerPlayerEntity player, BoughForm next, boolean manual) {
+        var component = PlayerFormComponent.COMPONENT.get(player);
         component.setForm(next);
         if (component.nowForm != next) return;
-        SkillCooldowns.force(player, cooldown, 30);
+        if (manual) SkillCooldowns.force(player, BoughStance.TOGGLE.toString(), 30);
         next.applyScale(player);
         next.afterApplyLayer(player);
         component.sync();
-        BoughStance.stanceChanged(player, prone);
+        BoughStance.stanceChanged(player, next == PRONE);
     }
 
     @Override public void afterApplyLayer(PlayerEntity player) {

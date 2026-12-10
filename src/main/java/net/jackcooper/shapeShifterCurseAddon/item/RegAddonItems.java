@@ -31,7 +31,7 @@ public final class RegAddonItems {
 
 	public static final Item FORM_MEMORY_SHARD = new Item(new Item.Settings());
 	public static final Item EVOLUTION_MEMORY_STONE = new Item(new Item.Settings());
-	public static final Item MOONMARROW_MEMORY_RING = new Item(new Item.Settings());
+	public static final Item MOONMARROW_MEMORY_RING = new MoonmarrowMemoryRingItem(new Item.Settings());
 
 	public static final Item ORCAFIS_HEART = new Item(new Item.Settings());
 	public static final Item ORCAFIS_SPINE = new Item(new Item.Settings());
@@ -48,6 +48,7 @@ public final class RegAddonItems {
 	public static final Item ORCAFIS_SCALE_BOOTS = new OrcafisScaleArmorItem(ArmorItem.Type.BOOTS);
 
     public static final Item FAMILIAR_SOUL = new Item(new Item.Settings().maxCount(1));
+    public static final Item BRAIN_FRUIT = new BrainFruitItem(new Item.Settings().maxCount(1));
     public static final Item SOUL_COMPASS = new SoulCompassItem(new Item.Settings().maxCount(1));
     public static final Item FAMILIAR_SOUL_BOTTLE = new FamiliarSoulBottleItem(new Item.Settings().maxCount(1));
     public static final Item FAMILIAR_MEATBALL = new Item(new Item.Settings().maxCount(1));
@@ -222,6 +223,7 @@ public final class RegAddonItems {
 		registerItem("friend_marker", FRIEND_MARKER);
 		registerItem("clear_friend_marker", CLEAR_FRIEND_MARKER);
         registerItem("familiar_soul", FAMILIAR_SOUL);
+        registerItem("brain_fruit", BRAIN_FRUIT);
         registerItem("soul_compass", SOUL_COMPASS);
         registerItem("familiar_soul_bottle", FAMILIAR_SOUL_BOTTLE);
         registerItem("familiar_meatball", FAMILIAR_MEATBALL);

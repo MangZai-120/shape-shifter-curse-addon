@@ -1,0 +1,21 @@
+package net.jackcooper.shapeShifterCurseAddon.client.model;
+
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.minecraft.util.Identifier;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.model.GeoModel;
+
+public final class BrainFruitModel extends GeoModel<BrainFruitEntity> {
+    private static final Identifier MODEL = new Identifier("ssc_addon", "geo/brain_fruit.geo.json");
+    private static final Identifier TEXTURE = new Identifier("ssc_addon", "textures/entity/brain_fruit.png");
+    private static final Identifier ANIMATION = new Identifier("ssc_addon", "animations/brain_fruit.animation.json");
+
+    @Override public void setCustomAnimations(BrainFruitEntity fruit, long id, AnimationState<BrainFruitEntity> state) {
+        var core = getAnimationProcessor().getBone("Brain_Fruit_Root");
+        if (core != null) core.setHidden(fruit.hideCore());
+    }
+
+    @Override public Identifier getModelResource(BrainFruitEntity fruit) { return MODEL; }
+    @Override public Identifier getTextureResource(BrainFruitEntity fruit) { return TEXTURE; }
+    @Override public Identifier getAnimationResource(BrainFruitEntity fruit) { return ANIMATION; }
+}

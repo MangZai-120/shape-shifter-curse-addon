@@ -30,7 +30,8 @@ public final class FormTutorialKeys {
     }
 
     private static Text skillKey(Identifier form, boolean primary) {
-        return slotKey(form, primary != FormSkillLoadout.isReversed(MinecraftClient.getInstance().player, form));
+        int slot = FormSkillLoadout.slotOf(MinecraftClient.getInstance().player, form, primary ? 0 : 1);
+        return slot < 0 ? FormTutorialScreen.text("unbound") : slotKey(form, slot == 0);
     }
 
     public static Text slotKey(Identifier form, boolean primary) {

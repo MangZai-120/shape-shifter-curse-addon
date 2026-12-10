@@ -10,6 +10,7 @@ import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.RotationAxis;
@@ -54,6 +55,7 @@ abstract class BoughHeldItemsMixin {
     @Unique
     private boolean ssca$draw(LivingEntity entity, ItemStack item, MatrixStack matrices,
                               VertexConsumerProvider buffers, int light, boolean mouth) {
+        if (entity.getVehicle() instanceof BrainFruitEntity) return true;
         if (!(entity instanceof AbstractClientPlayerEntity player) || !BoughStance.isFeral(player)) return false;
         var form = FormRenderUtils.searchFirstRenderer(player, r -> r.realModel.AnimationSystem instanceof BoughAnimation);
         if (form == null) return false;

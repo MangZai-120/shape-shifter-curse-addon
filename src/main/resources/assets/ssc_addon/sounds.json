@@ -1,7 +1,47 @@
 {
+  "brain_fruit.move": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.move",
+    "sounds": ["ssc_addon:brain_fruit/move"]
+  },
+  "brain_fruit.dig_in": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.dig_in",
+    "sounds": ["ssc_addon:brain_fruit/dig_in"]
+  },
+  "brain_fruit.break_ground": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.break_ground",
+    "sounds": ["ssc_addon:brain_fruit/break_ground"]
+  },
+  "brain_fruit.outer_open": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.petals_open",
+    "sounds": ["ssc_addon:brain_fruit/outer_open"]
+  },
+  "brain_fruit.inner_open": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.petals_open",
+    "sounds": ["ssc_addon:brain_fruit/inner_open"]
+  },
+  "brain_fruit.inner_close": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.petals_close",
+    "sounds": ["ssc_addon:brain_fruit/inner_close"]
+  },
+  "brain_fruit.outer_close": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.petals_close",
+    "sounds": ["ssc_addon:brain_fruit/outer_close"]
+  },
+  "soul_lantern.kindle": {
+    "subtitle": "subtitles.ssc_addon.soul_lantern.kindle",
+    "sounds": ["ssc_addon:soul_lantern/kindle"]
+  },
+  "soul_lantern.ambience": {
+    "subtitle": "subtitles.ssc_addon.soul_lantern.ambience",
+    "sounds": [{ "name": "ssc_addon:soul_lantern/ambience", "preload": true }]
+  },
+  "soul_lantern.fade": {
+    "subtitle": "subtitles.ssc_addon.soul_lantern.fade",
+    "sounds": ["ssc_addon:soul_lantern/fade"]
+  },
   "familiar_soul_signal": {
     "subtitle": "subtitles.ssc_addon.familiar_soul_signal",
-    "sounds": [{ "name": "ssc_addon:familiar_soul_signal", "attenuation_distance": 8, "stream": true }]
+    "sounds": [{ "name": "ssc_addon:familiar_soul_signal", "attenuation_distance": 12, "stream": true }]
   },
   "false_witchcraft_refresh": {
     "sounds": ["ssc_addon:false_witchcraft_refresh"]

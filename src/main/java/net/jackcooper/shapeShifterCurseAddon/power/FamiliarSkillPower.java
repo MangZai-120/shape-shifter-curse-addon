@@ -15,6 +15,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 
 /** 使魔主/副键技能：击杀赋能就绪时走赋能释放，否则按统一技能 power 处理（冷却字段同 fail_aware_active_self）。 */
 public final class FamiliarSkillPower extends FailAwareActiveSelfPower {
@@ -31,6 +33,7 @@ public final class FamiliarSkillPower extends FailAwareActiveSelfPower {
 	public void onUse() {
 		if (!(entity instanceof ServerPlayerEntity player) || !player.isAlive()
 				|| !BalanceIntegration.isPlayerReady(player) || !KillEmpowerManager.isEmpowerForm(player)) return;
+		if (FormSkillLoadout.slotOf(player, FormUtils.getCurrentFormId(player), primary ? 0 : 1) < 0) return;
 		if (KillEmpowerManager.readState(player).usesEmpoweredSkill(primary)) {
 			if (primary) KillEmpowerCast.tryCastRing(player);
 			else KillEmpowerCast.tryCastBreath(player);

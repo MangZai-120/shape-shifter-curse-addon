@@ -46,11 +46,15 @@ public final class OrcafisBurrowProfile {
     }
 
     public static Box collision(Vec3d origin, float yaw, float age, float strength) {
+        return collision(origin, yaw, age, strength, 1.0f);
+    }
+
+    public static Box collision(Vec3d origin, float yaw, float age, float strength, float footprintScale) {
         double angle = yaw * MathHelper.RADIANS_PER_DEGREE;
         double sin = Math.sin(angle), cos = Math.cos(angle);
         // An ellipse inside the sloped shoulders gives a low, forgiving axis-aligned obstruction.
-        double x = Math.hypot(1.10*cos, 2.08*sin);
-        double z = Math.hypot(1.10*sin, 2.08*cos);
+        double x = Math.hypot(1.10*cos, 2.08*sin) * footprintScale;
+        double z = Math.hypot(1.10*sin, 2.08*cos) * footprintScale;
         double top = lift(0,0,age,strength)*.86;
         return new Box(origin.x-x,origin.y,origin.z-z,origin.x+x,origin.y+top,origin.z+z);
     }

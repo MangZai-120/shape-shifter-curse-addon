@@ -13,6 +13,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.minecraft.util.Pair;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
@@ -209,6 +211,9 @@ public class SscAddonConditions {
 					return true; // Non-player entities not blocked
 				}));
 
+        register(new ConditionFactory<>(new Identifier("ssc_addon", "equipped_familiar_ring"),
+                new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
+                        && FormSkillLoadout.slotOf(player, FormUtils.getCurrentFormId(player), 0) >= 0));
 		register(new ConditionFactory<>(new Identifier("ssc_addon", "not_empowered"),
 				new SerializableData().add("primary", SerializableDataTypes.BOOLEAN, false),
 				(data, entity) -> {

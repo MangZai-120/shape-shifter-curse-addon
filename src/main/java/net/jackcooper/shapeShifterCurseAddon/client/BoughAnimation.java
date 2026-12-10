@@ -18,6 +18,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
@@ -84,7 +85,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     // Line up the chest with the player's physical box in both ground stances.
     static float torsoOffset(PlayerEntity player) {
-        if (player.getVehicle() instanceof BoatEntity) return 0f;
+        if (player.getVehicle() instanceof BoatEntity || player.getVehicle() instanceof BrainFruitEntity) return 0f;
         return switch (player.getPose()) {
             case STANDING, CROUCHING -> 8f / 16f;
             default -> 0f;
@@ -102,7 +103,13 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     public static void scaleModel(MatrixStack matrices, PlayerEntity player, float delta) {
         // SSC's familiar-calibrated first-person item pass is already relative to its
         // own camera. Scaling it about the feet moves the mouth-held item out of view.
-        if (BoughStance.isBough(player) && !LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
+        if (!BoughStance.isBough(player)) return;
+        if (player.getVehicle() instanceof BrainFruitEntity fruit) {
+            float scale = VISUAL_SCALE * fruit.occupantScale(delta);
+            matrices.scale(scale, scale, scale);
+            return;
+        }
+        if (!LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
             float seat = boatSeatOffset(player, delta);
             if (seat != 0f) matrices.translate(0, -seat / (.9375f * ScaleUtils.getModelHeightScale(player, delta)), 0);
             matrices.scale(VISUAL_SCALE, VISUAL_SCALE, VISUAL_SCALE);
@@ -220,6 +227,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     }
 
     private static double firstPersonBodyDistance(PlayerEntity player) {
+        if (player.getVehicle() instanceof BrainFruitEntity) return 0;
         return BoughStance.isFeral(player) || player.isInSneakingPose() ? 1.05 : 0.68;
     }
 
@@ -449,6 +457,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     @Override public void loadConfig(JsonObject config) {}
 
     private static String specialLocomotion(PlayerEntity p) {
+        if (p.getVehicle() instanceof BrainFruitEntity fruit) return fruit.occupant().clip(fruit.occupantAge(0));
         if (p.isSleeping()) return "sleep";
         if (p.hasVehicle()) return p.getVehicle() instanceof BoatEntity ? "sit_ctrl" : "ride";
         if (p.isFallFlying()) return "elytra_glide";
@@ -502,6 +511,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float distance = p.limbAnimator.getSpeed();
         int transformAge = p.age - motion.humanTransformStart - StaticParams.TRANSFORM_FX_DURATION_IN;
         boolean transforming = motion.humanTransformStart >= 0 && transformAge < StaticParams.TRANSFORM_FX_DURATION_OUT;
+        if (p.getVehicle() instanceof BrainFruitEntity) transforming = false;
         String base = transforming ? TRANSFORM_FROM_HUMAN : specialLocomotion(p);
         motion.hammer.tick(p, base == null && !p.isInLava() && !p.isTouchingWater());
         if (feral && base == null && p.isSneaking() && p.isOnGround() && p.isAlive() && !p.isSpectator()
@@ -539,6 +549,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             }
         }
         if (CLIPS.get(base) == null) base = feral ? "idle_ctrl" : "idle";
+        if (p.getVehicle() instanceof BrainFruitEntity fruit) clipAge = fruit.occupant().clipTicks(fruit.occupantAge(0));
         motion.gait.select(base, now, motion.jump.clock(now), clipAge);
     }
 
@@ -627,7 +638,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         if (motion.gait.name == null) updateLocomotion(p, motion);
         String base = motion.gait.name;
         boolean transforming = TRANSFORM_FROM_HUMAN.equals(base);
-        boolean vanillaWeapon = usesVanillaWeaponArms(p, renderer.getModel());
+        boolean curled = p.getVehicle() instanceof BrainFruitEntity;
+        boolean vanillaWeapon = !curled && usesVanillaWeaponArms(p, renderer.getModel());
         boolean firstPersonTail = motion.attack != null && motion.attack.isTailStrike()
                 && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(p);
         if (inPlayerRender && sampledPass == renderPass && sampledMotion == motion && sampledAge == p.age
@@ -649,10 +661,10 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             if (vanillaWeapon) applyWeaponArms(model, renderer);
             return socket;
         }
-        if (transforming || p.isSleeping() || vanillaWeapon || motion.attack != null && (motion.attack.isHand() ? feral || !p.getMainHandStack().isEmpty() : !feral)) {
+        if (curled || transforming || p.isSleeping() || vanillaWeapon || motion.attack != null && (motion.attack.isHand() ? feral || !p.getMainHandStack().isEmpty() : !feral)) {
             motion.attack = null;
         }
-        if (transforming || p.isSleeping() || !feral) {
+        if (curled || transforming || p.isSleeping() || !feral) {
             motion.block = null;
             motion.parry = null;
         }
@@ -696,7 +708,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             if (dragWeight > 0 && !motion.layers[TAIL].playingAction)
                 tailAim.sampleHammerGait(motion.gait, clock, dragWeight, basePose);
             motion.jump.overlay(jumpPose, basePose, now, false);
-            if (!feral && !transforming && !p.isSleeping() && !vanillaWeapon && action == null)
+            if (!curled && !feral && !transforming && !p.isSleeping() && !vanillaWeapon && action == null)
                 applyHeldSwing(model, p, delta);
         }
         switch (base) {
@@ -772,6 +784,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
                     + StaticParams.TRANSFORM_FX_DURATION_OUT - now;
             lookWeight *= smooth(1f - remaining / 10f);
         }
+        if (curled) lookWeight = 0;
         float pitchFraction = 1f;
         if (p.isFallFlying()) {
             float roll = p.getRoll() + delta;

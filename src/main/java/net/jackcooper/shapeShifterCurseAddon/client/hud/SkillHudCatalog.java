@@ -38,6 +38,8 @@ import net.jackcooper.shapeShifterCurseAddon.client.ClientTickCache;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.state.RegParasiticFruitStateComponent;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
+import java.util.Objects;
 import net.minecraft.client.MinecraftClient;
 import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 
@@ -357,6 +359,15 @@ public final class SkillHudCatalog {
         return FORMS.getOrDefault(resourcePath, List.of());
     }
 
+    public static final Skill SOUL_LANTERN = skill("soul_lantern", "soul_lantern", false);
+    public static final Skill GUARDIAN_FOXFIRE = skill("guardian_foxfire", "guardian_foxfire", false);
+
+    public static Skill selectedSkill(String id, FormSkillLoadout.Pair basic, Skill first, Skill second) {
+        if (FormSkillLoadout.LANTERN.equals(id)) return SOUL_LANTERN;
+        if (FormSkillLoadout.GUARDIAN.equals(id)) return GUARDIAN_FOXFIRE;
+        return basic.primary().equals(id) ? first : second;
+    }
+
     public static boolean isAvailable(Skill skill, PlayerEntity player) {
         if (skill.talent() == null) return true;
         if ("spark".equals(skill.talent()) && EvolutionTalents.isActive(player, "fire_ring")) return false;
@@ -364,7 +375,7 @@ public final class SkillHudCatalog {
     }
 
         // forHud 按 (formId, tick) 缓存：结果只在形态/解锁/护符变化时变，每 tick 重算一次、帧间直读。
-        private record CachedHud(boolean reversed, List<SkillHudLayout.Entry<Skill>> entries) {}
+        private record CachedHud(FormSkillLoadout.Pair equipped, List<SkillHudLayout.Entry<Skill>> entries) {}
         private static final Map<Identifier, CachedHud> HUD_CACHE = new HashMap<>();
         private static long hudCacheTick = Long.MIN_VALUE;
         private static PlayerEntity hudCachePlayer;
@@ -387,9 +398,9 @@ public final class SkillHudCatalog {
                         hudCacheTick = player.getWorld().getTime();
                         HUD_CACHE.clear();
                 }
-                boolean reversed = FormSkillLoadout.isReversed(player, form);
+                FormSkillLoadout.Pair equipped = FormSkills.LOADOUT.get(player).equipped(form);
                 var cached = HUD_CACHE.get(form);
-                if (cached != null && cached.reversed() == reversed) return cached.entries();
+                if (cached != null && Objects.equals(cached.equipped(), equipped)) return cached.entries();
                 List<Skill> unlocked = forForm(form, player).stream().filter(skill -> isAvailable(skill, player)).toList();
                 var holder = PowerHolderComponent.KEY.get(player);
                 var component = RegPlayerFormComponent.PLAYER_FORM.get(player);
@@ -407,14 +418,15 @@ public final class SkillHudCatalog {
                         learned = List.copyOf(extras);
                 }
                 var value = SkillHudLayout.select(unlocked, Skill::primary, ignored -> true, learned);
-                if (reversed && value.size() >= 2
+                FormSkillLoadout.Pair basic = FormSkillLoadout.initial(form);
+                if (equipped != null && !equipped.equals(basic) && value.size() >= 2
                         && value.get(0).slot() == SkillHudLayout.Slot.PRIMARY && value.get(1).slot() == SkillHudLayout.Slot.SECONDARY) {
                         var placed = new ArrayList<>(value);
-                        placed.set(0, new SkillHudLayout.Entry<>(value.get(1).skill(), SkillHudLayout.Slot.PRIMARY));
-                        placed.set(1, new SkillHudLayout.Entry<>(value.get(0).skill(), SkillHudLayout.Slot.SECONDARY));
+                        placed.set(0, new SkillHudLayout.Entry<>(selectedSkill(equipped.primary(), basic, value.get(0).skill(), value.get(1).skill()), SkillHudLayout.Slot.PRIMARY));
+                        placed.set(1, new SkillHudLayout.Entry<>(selectedSkill(equipped.secondary(), basic, value.get(0).skill(), value.get(1).skill()), SkillHudLayout.Slot.SECONDARY));
                         value = List.copyOf(placed);
                 }
-                HUD_CACHE.put(form, new CachedHud(reversed, value));
+                HUD_CACHE.put(form, new CachedHud(equipped, value));
                 return value;
         }
 

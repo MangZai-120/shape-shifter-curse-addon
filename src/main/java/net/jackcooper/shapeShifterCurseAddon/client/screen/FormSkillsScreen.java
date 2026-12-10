@@ -36,13 +36,18 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     private static final Identifier SWITCH = new Identifier("ssc_addon", "textures/gui/form_skills_switch.png");
     private static final int INK = 0x404040, PAPER = 0xC6C6C6;
     private final Screen parent;
-    private final Skill[] skills = new Skill[2];
+    private final Skill[] skills;
     private final SkillButton[] slots = new SkillButton[2];
-    private final SkillButton[] choices = new SkillButton[2];
+    private final SkillButton[] choices;
+    private int study = -1;
+    private ButtonWidget learn;
     private int selectedSlot;
 
     public FormSkillsScreen(FormSkillsHandler handler, PlayerInventory inventory, Text title) {
         super(handler, inventory, title);
+        int count = FormSkillLoadout.poolSize(handler.form());
+        skills = new Skill[count];
+        choices = new SkillButton[count];
         Screen previous = MinecraftClient.getInstance().currentScreen;
         parent = previous instanceof BookOfShapeShifterScreenV2_P1 ? previous : null;
     }
@@ -73,16 +78,23 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
 
     @Override protected void init() {
         backgroundWidth = Math.min(264, Math.max(120, width - 10));
-        backgroundHeight = Math.min(178, Math.max(140, height - 8));
+        backgroundHeight = Math.min(skills.length > 2 ? 212 : 178, Math.max(skills.length > 2 ? 181 : 140, height - 8));
         super.init();
         if (FormSkillLoadout.initial(handler.form()) != null) {
             int slotWidth = (backgroundWidth - 22) / 2;
             int slotHeight = backgroundHeight < 160 ? 25 : 32;
-            int rowHeight = Math.min(22, (backgroundHeight - 39 - bodyTop()) / 2 - 1);
+            int rowHeight = Math.min(22, (backgroundHeight - 39 - bodyTop()) / choices.length - 1);
             for (int i = 0; i < 2; i++) {
                 slots[i] = addDrawableChild(new SkillButton(x + 9 + i * (slotWidth + 4), y + 26, slotWidth, slotHeight, i, true));
+            }
+            for (int i = 0; i < choices.length; i++) {
                 choices[i] = addDrawableChild(new SkillButton(x + 10, y + bodyTop() + 1 + i * (rowHeight + 1),
                         listWidth() - 2, rowHeight, i, false));
+            }
+            if (handler.learning()) {
+                learn = addDrawableChild(ButtonWidget.builder(tr("learn"), b -> {
+                    if (study >= 2 && handler.holdsRing() && !known(study)) client.interactionManager.clickButton(handler.syncId, FormSkillsHandler.LEARN + study);
+                }).dimensions(x + backgroundWidth - 115, y + backgroundHeight - 25, 56, 17).build());
             }
             refreshSkills();
         }
@@ -99,17 +111,29 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
         List<Skill> available = SkillHudCatalog.forForm(handler.form(), client.player);
         skills[0] = available.stream().filter(Skill::primary).findFirst().orElse(null);
         skills[1] = available.stream().filter(skill -> !skill.primary()).findFirst().orElse(null);
+        if (skills.length == 4) {
+            skills[2] = SkillHudCatalog.SOUL_LANTERN;
+            skills[3] = SkillHudCatalog.GUARDIAN_FOXFIRE;
+        }
+        if (study >= 0 && known(study)) study = -1;
+        if (learn != null) learn.active = study >= 2 && handler.holdsRing() && !known(study);
         for (int i = 0; i < 2; i++) {
             slots[i].describe(tr("slot_skill", slotName(i), skillName(skills[sourceAt(i)])),
                     tr("slot_binding", FormTutorialKeys.slotKey(handler.form(), i == 0)));
+        }
+        for (int i = 0; i < skills.length; i++) {
             choices[i].describe(skillName(skills[i]), skills[i] == null ? ScreenTexts.EMPTY : description(skills[i]));
-            choices[i].active = skills[i] != null && handler.lock() == FormSkillsHandler.READY;
+            choices[i].active = skills[i] != null && (known(i) ? handler.lock() == FormSkillsHandler.READY : handler.learning() && handler.holdsRing());
         }
     }
 
     private int sourceAt(int slot) {
-        return FormSkillLoadout.isReversed(client.player, handler.form()) ? 1 - slot : slot;
+        String id = FormSkills.LOADOUT.get(client.player).equipped(handler.form()).slot(slot == 0);
+        for (int i = 0; i < skills.length; i++) if (FormSkillLoadout.skill(handler.form(), i).equals(id)) return i;
+        return slot;
     }
+
+    private boolean known(int i) { return FormSkills.LOADOUT.get(client.player).knows(handler.form(), i); }
 
     private static String skillId(Skill skill) {
         String path = skill.icon().getPath();
@@ -125,6 +149,10 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     private void press(int index, boolean isSlot) {
         if (isSlot) {
             selectedSlot = index;
+            study = -1;
+        } else if (!known(index)) {
+            study = index;
+            refreshSkills();
         } else if (client.interactionManager != null && handler.lock() == FormSkillsHandler.READY
                 && index != sourceAt(selectedSlot)) {
             client.interactionManager.clickButton(handler.syncId, index * 2 + selectedSlot);
@@ -150,7 +178,7 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
         int dx = x + listWidth() + 17;
         int dw = backgroundWidth - listWidth() - 26;
         well(ctx, dx, top, dw, bottom - top, 0xFFC0BDB5);
-        Skill detail = skills[sourceAt(selectedSlot)];
+        Skill detail = skills[study >= 0 ? study : sourceAt(selectedSlot)];
         for (int i = 0; i < choices.length; i++) {
             if (choices[i].isFocused()) detail = skills[i];
         }
@@ -181,14 +209,14 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             }
         }
         if (slots[0] != null) {
-            ctx.drawText(textRenderer, tr("learned"), 10, bodyTop() - 13, INK, false);
+            ctx.drawText(textRenderer, tr(skills.length > 2 ? "catalog" : "learned"), 10, bodyTop() - 13, INK, false);
             ctx.drawText(textRenderer, tr("details"), listWidth() + 18, bodyTop() - 13, INK, false);
             Text help = switch (handler.lock()) {
                 case FormSkillsHandler.IN_COMBAT -> tr("combat");
                 case FormSkillsHandler.USING_SKILL -> tr("casting");
-                default -> tr("choose", slotName(selectedSlot));
+                default -> study >= 0 ? tr("confirm_ring") : handler.learning() && handler.holdsRing() ? tr("pick_memory") : tr("choose", slotName(selectedSlot));
             };
-            fit(ctx, help, 10, backgroundHeight - 20, backgroundWidth - 70,
+            fit(ctx, help, 10, backgroundHeight - 20, backgroundWidth - (learn != null ? 131 : 70),
                     handler.lock() == FormSkillsHandler.READY ? INK : 0x8A2626, false);
         }
     }
@@ -250,7 +278,7 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             int left = getX(), top = getY();
             int nativeSkill = slot ? sourceAt(index) : index;
             Skill skill = skills[nativeSkill];
-            boolean marked = slot ? selectedSlot == index : sourceAt(selectedSlot) == index;
+            boolean marked = slot ? selectedSlot == index : (study >= 0 ? study : sourceAt(selectedSlot)) == index;
             buttonFace(ctx, left, top, width, height, isSelected() && active);
             if (marked) ctx.drawBorder(left, top, width, height, slot ? 0xFFFFDF76 : 0xFFB4CB8A);
             int size = Math.min(slot ? 20 : 16, height - 4);
@@ -264,7 +292,7 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
                 ctx.drawTextWithShadow(textRenderer, slotName(index), tx, top + (height - 21) / 2, marked ? 0xFFFFA0 : 0xDADADA);
                 fit(ctx, skillName(skill), tx, top + (height - 21) / 2 + 12, room, 0xFFFFFF, true);
             } else {
-                Text badge = tr(sourceAt(0) == index ? "primary_short" : "secondary_short");
+                Text badge = !known(index) ? tr("unlearned") : sourceAt(0) == index ? tr("primary_short") : sourceAt(1) == index ? tr("secondary_short") : ScreenTexts.EMPTY;
                 int bw = textRenderer.getWidth(badge);
                 int textY = top + (height - 8) / 2;
                 fit(ctx, skillName(skill), tx, textY, room - bw - 6, active ? 0xFFFFFF : 0xB0B0B0, true);

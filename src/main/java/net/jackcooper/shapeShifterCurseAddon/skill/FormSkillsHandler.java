@@ -8,6 +8,9 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.text.Text;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.screen.Property;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -17,18 +20,33 @@ import org.jetbrains.annotations.Nullable;
 public final class FormSkillsHandler extends ScreenHandler {
     public static final int READY = 0, IN_COMBAT = 1, USING_SKILL = 2;
     private final PlayerEntity owner;
+    public static final int LEARN = 16;
     private final Identifier form;
+    private final Hand ringHand;
     private final Property lock = Property.create();
+    private final Property hasRing = Property.create();
 
     public FormSkillsHandler(int syncId, PlayerEntity owner, @Nullable Identifier form) {
+        this(syncId, owner, form, null);
+    }
+
+    public FormSkillsHandler(int syncId, PlayerEntity owner, @Nullable Identifier form, @Nullable Hand ringHand) {
         super(FormSkills.SCREEN, syncId);
+        this.ringHand = ringHand;
         this.owner = owner;
         this.form = form;
         addProperty(lock);
-        if (owner instanceof ServerPlayerEntity player) lock.set(lockReason(player));
+        addProperty(hasRing);
+        if (owner instanceof ServerPlayerEntity player) {
+            lock.set(lockReason(player));
+            hasRing.set(ringInHand() ? 1 : 0);
+        }
     }
 
     public @Nullable Identifier form() { return form; }
+    public boolean learning() { return ringHand != null; }
+    private boolean ringInHand() { return learning() && owner.getStackInHand(ringHand).isOf(RegAddonItems.MOONMARROW_MEMORY_RING); }
+    public boolean holdsRing() { return owner instanceof ServerPlayerEntity ? ringInHand() : hasRing.get() != 0; }
     public int lock() { return lock.get(); }
 
     private static int lockReason(ServerPlayerEntity player) {
@@ -40,16 +58,34 @@ public final class FormSkillsHandler extends ScreenHandler {
     }
 
     @Override public void sendContentUpdates() {
-        if (owner instanceof ServerPlayerEntity player) lock.set(lockReason(player));
+        if (owner instanceof ServerPlayerEntity player) {
+            lock.set(lockReason(player));
+            hasRing.set(ringInHand() ? 1 : 0);
+        }
         super.sendContentUpdates();
     }
 
     @Override public boolean onButtonClick(PlayerEntity actor, int button) {
-        if (!(actor instanceof ServerPlayerEntity player) || actor != owner || !canUse(actor)
-                || FormSkillLoadout.initial(form) == null || button < 0 || button >= 4) return false;
+        if (!(actor instanceof ServerPlayerEntity player) || !canUse(actor)) return false;
+        FormSkillLoadout loadout = FormSkills.LOADOUT.get(player);
+        if (button >= LEARN) {
+            if (!holdsRing() || !loadout.learn(form, button - LEARN)) return false;
+            if (!player.getAbilities().creativeMode) player.getStackInHand(ringHand).decrement(1);
+            player.playerScreenHandler.sendContentUpdates();
+            return true;
+        }
+        if (button < 0 || !loadout.knows(form, button / 2)) return false;
         lock.set(lockReason(player));
         if (lock.get() != READY) return false;
-        FormSkills.LOADOUT.get(player).equip(form, button % 2 == 0, button / 2);
+        boolean primary = button % 2 == 0;
+        String selected = FormSkillLoadout.skill(form, button / 2);
+        FormSkillLoadout.Pair old = loadout.equipped(form);
+        if (FormSkillLoadout.GUARDIAN.equals(old.slot(primary)) && !selected.equals(old.slot(!primary))
+                && !selected.equals(old.slot(primary)) && FormSkills.FLAMES.get(player).remaining() > 0) {
+            player.sendMessage(Text.translatable("gui.ssc_addon.form_skills.expend_foxfire"), true);
+            return false;
+        }
+        loadout.equip(form, primary, button / 2);
         return true;
     }
 

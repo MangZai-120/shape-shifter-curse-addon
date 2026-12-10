@@ -32,7 +32,7 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
     private final OrcafisWaterPoseBlend waterPose = new OrcafisWaterPoseBlend();
     private final Matrix4f renderInverse = new Matrix4f();
     private Vec3d upperLip, lowerLip;
-    private static final Identifier WAKE = texture("ground_wake");
+    static final Identifier WAKE = texture("ground_wake");
     private static final Identifier RING = texture("impact_ring");
     static final Identifier WALL = texture("tidal_wall");
 

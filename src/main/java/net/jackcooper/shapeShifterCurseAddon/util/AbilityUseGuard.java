@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.minecraft.entity.LivingEntity;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 
@@ -13,7 +14,7 @@ public final class AbilityUseGuard {
     }
 
     public static boolean fullyControlled(LivingEntity entity) {
-        return entity != null && (entity.hasStatusEffect(SscAddon.STUN)
+        return entity != null && (BrainFruitEntity.locksControls(entity) || entity.hasStatusEffect(SscAddon.STUN)
                 || entity.hasStatusEffect(SscAddon.FROZEN)
                 || entity.hasStatusEffect(SscAddon.PLAYING_DEAD)
                 || entity.hasStatusEffect(RegOtherStatusEffects.ENTANGLED_FULL_EFFECT));

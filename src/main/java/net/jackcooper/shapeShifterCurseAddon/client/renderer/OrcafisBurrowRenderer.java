@@ -5,6 +5,7 @@ import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBurrowProfile;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -26,31 +27,37 @@ final class OrcafisBurrowRenderer {
 
     static void render(OrcafisEntity boss, MatrixStack matrices, VertexConsumerProvider buffers,
                        Identifier wake, float age, float partial, float frame, int light) {
+        render(boss, matrices, buffers, wake, age, partial, frame, light, boss.burrowYaw(partial), boss.moundStrength(age), 1f);
+    }
+
+    static void render(Entity entity, MatrixStack matrices, VertexConsumerProvider buffers,
+                       Identifier wake, float age, float partial, float frame, int light,
+                       float yaw, float strength, float footprintScale) {
         MinecraftClient client = MinecraftClient.getInstance();
-        Vec3d origin = boss.getLerpedPos(partial);
-        Vec3d forward = Vec3d.fromPolar(0,boss.burrowYaw(partial));
+        Vec3d origin = entity.getLerpedPos(partial);
+        Vec3d forward = Vec3d.fromPolar(0,yaw);
+        float radius = OrcafisBurrowProfile.HALF_LENGTH * footprintScale;
         VertexConsumer terrain = buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE));
         List<Ripple> ripples = new ArrayList<>();
-        float strength = boss.moundStrength(age);
-        int xStart = MathHelper.floor(origin.x - OrcafisBurrowProfile.HALF_LENGTH);
-        int zStart = MathHelper.floor(origin.z - OrcafisBurrowProfile.HALF_LENGTH);
-        for (int z = zStart; z <= MathHelper.floor(origin.z + OrcafisBurrowProfile.HALF_LENGTH); z++) {
-            for (int x = xStart; x <= MathHelper.floor(origin.x + OrcafisBurrowProfile.HALF_LENGTH); x++) {
-                var surface = OrcafisBurrowProfile.surface(boss.getWorld(),x+.5,z+.5,origin.y);
+        int xStart = MathHelper.floor(origin.x - radius);
+        int zStart = MathHelper.floor(origin.z - radius);
+        for (int z = zStart; z <= MathHelper.floor(origin.z + radius); z++) {
+            for (int x = xStart; x <= MathHelper.floor(origin.x + radius); x++) {
+                var surface = OrcafisBurrowProfile.surface(entity.getWorld(),x+.5,z+.5,origin.y);
                 if (surface == null) continue;
                 var model = client.getBlockRenderManager().getModel(surface.state());
                 List<BakedQuad> top = model.getQuads(surface.state(),Direction.UP,Random.create(17));
                 BakedQuad cap = top.isEmpty() ? null : top.get(0);
                 Sprite sprite = cap == null ? model.getParticleSprite() : cap.getSprite();
                 int color = cap != null && cap.hasColor() ? client.getBlockColors()
-                        .getColor(surface.state(),boss.getWorld(),surface.block(),cap.getColorIndex()) : 0xffffff;
+                        .getColor(surface.state(),entity.getWorld(),surface.block(),cap.getColorIndex()) : 0xffffff;
                 float y = surface.y() - (float)origin.y;
                 for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
                     float u = column*.5f, v = row*.5f;
-                    Point a = point(x+u,z+v,origin,forward,age,strength);
-                    Point b = point(x+u,z+v+.5,origin,forward,age,strength);
-                    Point c = point(x+u+.5,z+v+.5,origin,forward,age,strength);
-                    Point d = point(x+u+.5,z+v,origin,forward,age,strength);
+                    Point a = point(x+u,z+v,origin,forward,age,strength,footprintScale);
+                    Point b = point(x+u,z+v+.5,origin,forward,age,strength,footprintScale);
+                    Point c = point(x+u+.5,z+v+.5,origin,forward,age,strength,footprintScale);
+                    Point d = point(x+u+.5,z+v,origin,forward,age,strength,footprintScale);
                     float rise = Math.max(Math.max(a.rise,b.rise),Math.max(c.rise,d.rise));
                     // Trim the shoulders in proportion to the mound, including its last emergence frame.
                     if (rise <= .035f * strength) continue;
@@ -73,9 +80,9 @@ final class OrcafisBurrowRenderer {
         }
     }
 
-    private static Point point(double x, double z, Vec3d origin, Vec3d forward, float age, float strength) {
+    private static Point point(double x, double z, Vec3d origin, Vec3d forward, float age, float strength, float footprintScale) {
         float dx = (float)(x-origin.x), dz = (float)(z-origin.z);
-        float right = (float)(dx*forward.z-dz*forward.x), along = (float)(dx*forward.x+dz*forward.z);
+        float right = (float)(dx*forward.z-dz*forward.x) / footprintScale, along = (float)(dx*forward.x+dz*forward.z) / footprintScale;
         return new Point(dx,dz,OrcafisBurrowProfile.lift(right,along,age,strength),
                 .5f+right/(2*OrcafisBurrowProfile.HALF_WIDTH),.5f-along/(2*OrcafisBurrowProfile.HALF_LENGTH));
     }
