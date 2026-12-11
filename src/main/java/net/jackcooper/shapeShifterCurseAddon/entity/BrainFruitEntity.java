@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import java.util.Optional;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitLife;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitInteraction;
@@ -9,6 +10,7 @@ import net.minecraft.entity.MovementType;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -45,7 +47,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> PHASE = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final int ROOTED = 0, OPEN = 1, CLOSE = 2, BURROW = 3, TRAVEL = 4, SURFACE = 5, GROW = 6, EMPTY = 7, SHRINK = 8, CLOSE_AFTER_BIRTH = 9, NEST_CLOSE = 10;
+    private static final int ROOTED = 0, OPEN = 1, CLOSE = 2, BURROW = 3, TRAVEL = 4, SURFACE = 5, GROW = 6, EMPTY = 7, SHRINK = 8, CLOSE_AFTER_BIRTH = 9, NEST_CLOSE = 10, WITHER = 11;
     private static final int OPEN_TICKS = BrainFruitOccupant.OPEN, CLOSE_TICKS = BrainFruitOccupant.CLOSE, SHRINK_TICKS = 26;
     private static final TrackedData<Byte> OCCUPANT = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.BYTE);
     private static final TrackedData<Long> OCCUPANT_START = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.LONG);
@@ -68,10 +70,10 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     private final SimpleInventory storage = new SimpleInventory(27) {
         @Override public void onClose(PlayerEntity player) { requestClose(); }
         @Override public boolean canPlayerUse(PlayerEntity player) {
-            return isAlive() && player.getUuid().equals(owner) && squaredDistanceTo(player) <= 64 && !isMigrating();
+            return isAlive() && player.getUuid().equals(owner()) && squaredDistanceTo(player) <= 64 && !isMigrating();
         }
     };
-    private UUID owner;
+    private static final TrackedData<Optional<UUID>> OWNER = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
     private int ticksLeft;
     private Vec3d destination;
     private long nextMeal;
@@ -97,6 +99,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     @Override protected void initDataTracker() {
         super.initDataTracker();
         dataTracker.startTracking(PHASE, ROOTED);
+        dataTracker.startTracking(OWNER, Optional.empty());
         dataTracker.startTracking(SHRINK_TIME, 0L);
         dataTracker.startTracking(OCCUPANT, (byte)0);
         dataTracker.startTracking(OCCUPANT_START, 0L);
@@ -109,14 +112,14 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     public float occupantAge(float delta) { return Math.max(0, getWorld().getTime() - dataTracker.get(OCCUPANT_START) + delta); }
     public float occupantScale(float delta) { return occupant().scale(occupantAge(delta)); }
     public static boolean locksControls(Entity entity) {
-        return entity != null && entity.getVehicle() instanceof BrainFruitEntity fruit && fruit.occupant().locked();
+        return entity != null && entity.getVehicle() instanceof BrainFruitEntity fruit && (fruit.occupant().locked() || fruit.occupant() == BrainFruitOccupant.RESTING);
     }
     private void setOccupant(BrainFruitOccupant state, long started) {
         dataTracker.set(OCCUPANT, (byte)state.ordinal());
         dataTracker.set(OCCUPANT_START, started);
     }
-    public UUID owner() { return owner; }
-    public void bind(UUID player) { owner = player; }
+    public UUID owner() { return dataTracker.get(OWNER).orElse(null); }
+    public void bind(UUID player) { dataTracker.set(OWNER, Optional.ofNullable(player)); }
     public SimpleInventory storage() { return storage; }
     public long nextMeal() { return nextMeal; }
     public void fed(long next) { nextMeal = next; }
@@ -142,13 +145,26 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     }
 
     @Override public boolean isCollidable() { return isAlive() && (waitingForDeparture() || moundStrength(0) > 0); }
-    public boolean shrinking() { return dataTracker.get(PHASE) == SHRINK; }
+    public boolean regrowing() { return dataTracker.get(PHASE) == GROW; }
+    private boolean withering() { return dataTracker.get(PHASE) == WITHER; }
+    public boolean shrinking() { return dataTracker.get(PHASE) == SHRINK || withering(); }
+    public void wither() {
+        if (withering()) return;
+        removeAllPassengers();
+        setOccupant(BrainFruitOccupant.NONE, getWorld().getTime());
+        dataTracker.set(WAIT_FOR_DEPARTURE, false);
+        destination = null;
+        packing = false;
+        dataTracker.set(SHRINK_TIME, getWorld().getTime());
+        phase(WITHER, SHRINK_TICKS);
+        scatterStorage();
+    }
     public float packScale(float delta) {
         if (!shrinking()) return 1;
         float t = MathHelper.clamp((getWorld().getTime() - dataTracker.get(SHRINK_TIME) + delta) / SHRINK_TICKS, 0, 1);
-        return 1 - .86f * t * t * (3 - 2*t);
+        return 1 - (withering() ? 1f : .86f) * t * t * (3 - 2*t);
     }
-    public void grow() { if (!packing) phase(GROW, 0); }
+    public void grow() { if (!packing && !regrowing()) phase(GROW, 0); }
     public void bloom() {
         if (busy()) return;
         if (dataTracker.get(PHASE) != OPEN) phase(OPEN, OPEN_TICKS + 60);
@@ -156,13 +172,11 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     public void tend() { bloom(); tending = true; }
 
     public void enter(ServerPlayerEntity player) {
-        if (!player.getUuid().equals(owner) || player.getVehicle() == this) return;
+        if (!player.getUuid().equals(owner()) || player.getVehicle() == this) return;
         dataTracker.set(WAIT_FOR_DEPARTURE, false);
         tend();
         setOccupant(BrainFruitOccupant.WAITING_TO_ENTER, getWorld().getTime());
     }
-
-    public void project() { setOccupant(BrainFruitOccupant.PROJECTING, getWorld().getTime()); }
 
     public void requestClose() {
         tending = false;
@@ -197,7 +211,11 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     @Override public double getMountedHeightOffset() {
         // Vanilla adds a -0.35 riding offset. Lift the full-sized body above the open corolla.
         float fraction = (1 - occupantScale(0)) / (1 - BrainFruitOccupant.REST_SCALE);
-        return .35 + MathHelper.lerp(fraction, 1.15, .69);
+        double height = MathHelper.lerp(fraction, 1.15, .69);
+        if (occupant().birthing()) {
+            height = MathHelper.lerp(BrainFruitOccupant.unfoldProgress(occupantAge(0)), height, FLOWER_BED_HEIGHT + .002);
+        }
+        return .35 + height;
     }
 
     private boolean withinPetals(PlayerEntity player) {
@@ -212,11 +230,11 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     private void tickOccupant(ServerWorld world) {
         BrainFruitOccupant state = occupant();
         if (state == BrainFruitOccupant.NONE && !waitingForDeparture()) {
-            if (getFirstPassenger() instanceof ServerPlayerEntity rider && rider.getUuid().equals(owner))
+            if (getFirstPassenger() instanceof ServerPlayerEntity rider && rider.getUuid().equals(owner()))
                 setOccupant(BrainFruitOccupant.RESTING, world.getTime());
             return;
         }
-        var player = owner == null ? null : world.getServer().getPlayerManager().getPlayer(owner);
+        var player = owner() == null ? null : world.getServer().getPlayerManager().getPlayer(owner());
         long now = world.getTime();
         if (state == BrainFruitOccupant.WAITING_TO_ENTER) {
             if (player == null || player.getWorld() != world || !player.isAlive() || player.isSpectator()
@@ -246,11 +264,13 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         }
     }
 
+    public double flowerBedY() { return getY() + FLOWER_BED_HEIGHT + .002; }
+
     public void finishBirth(ServerPlayerEntity player) {
         if (!occupant().birthing()) return;
         setOccupant(BrainFruitOccupant.NONE, getWorld().getTime());
         if (player.getVehicle() == this) player.stopRiding();
-        player.teleport((ServerWorld)getWorld(), getX(), getY()+FLOWER_BED_HEIGHT+.002, getZ(), player.getYaw(), player.getPitch());
+        player.teleport((ServerWorld)getWorld(), getX(), flowerBedY(), getZ(), player.getYaw(), player.getPitch());
     }
 
     private void phase(int value, int ticks) {
@@ -333,13 +353,9 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         super.tick();
         if (isMigrating()) setBoundingBox(calculateBoundingBox());
         if (!(getWorld() instanceof ServerWorld world) || !isAlive()) return;
-        if (owner != null && age % 20 == 1 && !BrainFruitLife.isCurrent(this)) {
-            scatterStorage();
-            discard();
-            return;
-        }
+        if (owner() != null && !withering() && age % 20 == 1 && !BrainFruitLife.isCurrent(this)) wither();
         if (tending && age % 20 == 0) {
-            var keeper = world.getServer().getPlayerManager().getPlayer(owner);
+            var keeper = world.getServer().getPlayerManager().getPlayer(owner());
             if (keeper == null || keeper.getWorld() != world || squaredDistanceTo(keeper) > 64 || !keeper.isAlive())
                 requestClose();
         }
@@ -348,7 +364,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         playPetalSounds(current, world.getTime() - dataTracker.get(PHASE_START));
         if (current == OPEN && ticksLeft == 1 && !packing) {
             if (tending || waitingForDeparture() || occupant().locked()) return;
-            if (owner != null && withinPetals(world.getServer().getPlayerManager().getPlayer(owner))) return;
+            if (owner() != null && withinPetals(world.getServer().getPlayerManager().getPlayer(owner()))) return;
         }
         if (ticksLeft > 0 && --ticksLeft == 0) {
             switch (current) {
@@ -356,7 +372,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
                 case BURROW -> phase(TRAVEL, 0);
                 case CLOSE, CLOSE_AFTER_BIRTH, NEST_CLOSE, SURFACE -> { if (packing) shrink(); else phase(ROOTED, 0); }
                 case SHRINK -> BrainFruitLife.finishPacking(this);
-                case EMPTY -> discard();
+                case EMPTY, WITHER -> discard();
             }
         } else if (current == TRAVEL) {
             if (destination == null) { emerge(); return; }
@@ -398,7 +414,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
 
     @Override public ActionResult interactMob(PlayerEntity player, Hand hand) {
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
-        if (!getWorld().isClient && owner == null) return ActionResult.PASS;
+        if (!getWorld().isClient && owner() == null) return ActionResult.PASS;
         if (player instanceof ServerPlayerEntity serverPlayer) BrainFruitLife.interact(serverPlayer, this);
         return ActionResult.success(getWorld().isClient);
     }
@@ -413,6 +429,10 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
             BrainFruitLife.destroyed(this);
         }
         super.onDeath(source);
+    }
+
+    @Override public boolean isInvulnerableTo(DamageSource source) {
+        return source.isOf(DamageTypes.IN_WALL) || withering() || super.isInvulnerableTo(source);
     }
 
     @Override public boolean isPushable() { return false; }
@@ -436,7 +456,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
 
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
-        if (owner != null) nbt.putUuid("FruitOwner", owner);
+        if (owner() != null) nbt.putUuid("FruitOwner", owner());
         saveContents(nbt);
         nbt.putBoolean("Packing", packing);
         nbt.putByte("Occupant", dataTracker.get(OCCUPANT));
@@ -454,7 +474,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
 
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        owner = nbt.containsUuid("FruitOwner") ? nbt.getUuid("FruitOwner") : null;
+        bind(nbt.containsUuid("FruitOwner") ? nbt.getUuid("FruitOwner") : null);
         restoreContents(nbt);
         phase(nbt.getInt("Phase"), nbt.getInt("TicksLeft"));
         packing = nbt.getBoolean("Packing");

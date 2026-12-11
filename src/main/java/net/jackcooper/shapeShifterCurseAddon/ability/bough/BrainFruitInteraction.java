@@ -64,7 +64,8 @@ public final class BrainFruitInteraction {
     }
 
     private static ActionResult lockResult(PlayerEntity player) {
-        return BrainFruitEntity.locksControls(player) ? ActionResult.FAIL : ActionResult.PASS;
+        return BrainFruitEntity.locksControls(player) || player instanceof ServerPlayerEntity owner && BrainFruitProjection.controlling(owner)
+                ? ActionResult.FAIL : ActionResult.PASS;
     }
 
     static void menu(ServerPlayerEntity player, BrainFruitEntity fruit) {

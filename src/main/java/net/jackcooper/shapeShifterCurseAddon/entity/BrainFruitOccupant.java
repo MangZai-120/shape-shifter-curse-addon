@@ -53,6 +53,8 @@ public enum BrainFruitOccupant {
         return ticks;
     }
 
+    public static float unfoldProgress(float ticks) { return ease((ticks - FULL_SIZE) / UNFOLD); }
+
     private static float ease(float t) {
         t = MathHelper.clamp(t, 0, 1);
         return t*t*(3 - 2*t);

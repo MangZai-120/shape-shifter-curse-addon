@@ -2,6 +2,8 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitInteraction;
@@ -54,7 +56,11 @@ public final class BrainFruitCamera extends Entity {
                 client.setCameraEntity(active);
             });
         });
-        ClientTickEvents.START_CLIENT_TICK.register(client -> { if (active != null) active.fly(client); });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> BrainFruitView.clear(client));
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            if (active != null) active.fly(client);
+            else BrainFruitView.holdBody(client);
+        });
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             if (active == null || active.lastLanding == null || context.consumers() == null) return;
             Vec3d point = active.lastLanding.subtract(context.camera().getPos()).add(0,.015,0);
@@ -82,10 +88,13 @@ public final class BrainFruitCamera extends Entity {
     }
 
     public static void suppressBodyInput(Input input) {
-        if (active == null && !BrainFruitEntity.locksControls(MinecraftClient.getInstance().player)) return;
+        var player = MinecraftClient.getInstance().player;
+        if (active == null && !BrainFruitView.watching() && !BrainFruitEntity.locksControls(player)) return;
         input.movementForward = input.movementSideways = 0;
         input.pressingForward = input.pressingBack = input.pressingLeft = input.pressingRight = false;
-        input.jumping = input.sneaking = false;
+        input.jumping = false;
+        if (active != null || player == null || !(player.getVehicle() instanceof BrainFruitEntity ridden)
+                || ridden.occupant() != BrainFruitOccupant.RESTING) input.sneaking = false;
     }
 
     public static boolean choose() {

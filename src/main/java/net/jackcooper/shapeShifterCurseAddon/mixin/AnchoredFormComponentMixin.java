@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import net.jackcooper.shapeShifterCurseAddon.util.InstinctAnchors;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitLife;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -20,16 +22,18 @@ public abstract class AnchoredFormComponentMixin {
 
     @Inject(target = @Desc(value = "setForm", args = IForm.class), at = @At("HEAD"), cancellable = true)
     private void ssca$keepOwnedForm(IForm form, CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity && InstinctAnchors.locked(player)) ci.cancel();
+        if (player instanceof ServerPlayerEntity && (InstinctAnchors.locked(player)
+                || !(form instanceof BoughForm) && BrainFruitLife.regrowing(player))) ci.cancel();
     }
 
     @Inject(target = @Desc(value = "setForm", args = Identifier.class), at = @At("HEAD"), cancellable = true)
     private void ssca$keepOwnedIdentifier(Identifier form, CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity && InstinctAnchors.locked(player)) ci.cancel();
+        if (player instanceof ServerPlayerEntity && (InstinctAnchors.locked(player)
+                || !BoughForm.ID.equals(form) && BrainFruitLife.regrowing(player))) ci.cancel();
     }
 
     @Inject(method = "clear", at = @At("HEAD"), cancellable = true)
     private void ssca$keepOwnedState(CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity && InstinctAnchors.locked(player)) ci.cancel();
+        if (player instanceof ServerPlayerEntity && (InstinctAnchors.locked(player) || BrainFruitLife.regrowing(player))) ci.cancel();
     }
 }

@@ -2,7 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitCamera;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitView;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,6 +14,6 @@ abstract class BrainFruitCameraLookMixin {
     @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
     private void ssca$lookFromFruit(double dx, double dy, CallbackInfo ci) {
         if ((Object)this instanceof ClientPlayerEntity player
-                && (BrainFruitEntity.locksControls(player) || BrainFruitCamera.look(dx, dy))) ci.cancel();
+                && (BrainFruitView.look(dx, dy) || BrainFruitCamera.look(dx, dy))) ci.cancel();
     }
 }

@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.jackcooper.shapeShifterCurseAddon.client.SnowFoxEvolutionClient;
+import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitView;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,6 @@ abstract class SnowFoxRollingHandMixin {
             target = "Lnet/minecraft/client/option/Perspective;isFirstPerson()Z"))
     private boolean ssca$showHandWhenCameraReturns(boolean firstPerson) {
         var mc = MinecraftClient.getInstance();
-        return firstPerson && !(SnowFoxEvolutionClient.controlsCamera(mc.player) && mc.gameRenderer.getCamera().isThirdPerson());
+        return firstPerson && !((SnowFoxEvolutionClient.controlsCamera(mc.player) || BrainFruitView.watching()) && mc.gameRenderer.getCamera().isThirdPerson());
     }
 }

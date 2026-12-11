@@ -194,6 +194,7 @@
     ],
     "client": [
         "client.BrainFruitCameraLookMixin",
+        "client.BrainFruitViewMixin",
         "client.BrainFruitKeyboardMixin",
         "client.BoughAttackInputMixin",
         "client.BoughPouncePositionMixin",

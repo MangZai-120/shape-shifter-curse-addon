@@ -62,14 +62,18 @@ public final class BrainFruitProjection {
         return new Vec3d(hit.getPos().x, hit.getPos().y, hit.getPos().z);
     }
 
+    public static boolean controlling(ServerPlayerEntity player) {
+        return sessions.containsKey(player.getUuid());
+    }
+
     private static boolean valid(ServerPlayerEntity player, BrainFruitEntity fruit) {
-        return player.isAlive() && !player.isSpectator() && player.getVehicle() == fruit && fruit.isAlive()
+        return player.isAlive() && !player.isSpectator() && !player.hasVehicle() && player.getWorld() == fruit.getWorld()
+                && player.squaredDistanceTo(fruit) <= 36 && fruit.isAlive()
                 && !fruit.busy() && BrainFruitLife.isCurrent(fruit) && BrainFruitLife.isBough(player);
     }
 
     static void begin(ServerPlayerEntity player, BrainFruitEntity fruit) {
-        if (player.getVehicle() != fruit && !player.startRiding(fruit, true)) return;
-        fruit.project();
+        if (!valid(player, fruit)) return;
         sessions.put(player.getUuid(), fruit);
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(fruit.getId());
@@ -79,7 +83,6 @@ public final class BrainFruitProjection {
     public static void end(ServerPlayerEntity player) {
         BrainFruitEntity fruit = sessions.remove(player.getUuid());
         if (fruit == null) return;
-        if (player.getVehicle() == fruit) player.stopRiding();
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(-1);
         ServerPlayNetworking.send(player, VIEW, buf);
