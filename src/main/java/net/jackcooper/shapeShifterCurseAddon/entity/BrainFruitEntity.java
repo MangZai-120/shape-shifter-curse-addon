@@ -127,7 +127,8 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     public boolean busy() { return packing || occupant().locked() || occupant() == BrainFruitOccupant.WAITING_TO_ENTER || isMigrating() || dataTracker.get(PHASE) == EMPTY; }
     private boolean waitingForDeparture() { return dataTracker.get(WAIT_FOR_DEPARTURE); }
     public boolean hideCore() {
-        return hasPassengers() || waitingForDeparture() || dataTracker.get(PHASE) == CLOSE_AFTER_BIRTH;
+        int phase = dataTracker.get(PHASE);
+        return hasPassengers() || waitingForDeparture() || phase == CLOSE_AFTER_BIRTH || phase == EMPTY;
     }
 
     @Override protected Box calculateBoundingBox() {

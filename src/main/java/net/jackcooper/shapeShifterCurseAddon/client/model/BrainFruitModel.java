@@ -11,8 +11,8 @@ public final class BrainFruitModel extends GeoModel<BrainFruitEntity> {
     private static final Identifier ANIMATION = new Identifier("ssc_addon", "animations/brain_fruit.animation.json");
 
     @Override public void setCustomAnimations(BrainFruitEntity fruit, long id, AnimationState<BrainFruitEntity> state) {
-        var core = getAnimationProcessor().getBone("Brain_Fruit_Root");
-        if (core != null) core.setHidden(fruit.hideCore());
+        var innerStem = getAnimationProcessor().getBone("Brain_Fruit_Inner_Stem");
+        if (innerStem != null) innerStem.setHidden(fruit.hideCore());
     }
 
     @Override public Identifier getModelResource(BrainFruitEntity fruit) { return MODEL; }
