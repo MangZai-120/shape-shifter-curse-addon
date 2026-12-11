@@ -709,7 +709,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
                 tailAim.sampleHammerGait(motion.gait, clock, dragWeight, basePose);
             motion.jump.overlay(jumpPose, basePose, now, false);
             if (!curled && !feral && !transforming && !p.isSleeping() && !vanillaWeapon && action == null)
-                applyHeldSwing(model, p, delta);
+                applyHandSwing(model, p, delta);
         }
         switch (base) {
             case "elytra_glide", "jump_up", "jump_fall", "idle", "idle_ctrl", "walk", "walk_ctrl",
@@ -810,11 +810,14 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return socket;
     }
 
-    private void applyHeldSwing(FormModel model, PlayerEntity player, float delta) {
+    private void applyHandSwing(FormModel model, PlayerEntity player, float delta) {
         float progress = player.getHandSwingProgress(delta);
+        if (progress <= 0) return;
         Hand hand = player.preferredHand == Hand.OFF_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
-        if (progress <= 0 || player.getStackInHand(hand).isEmpty()) return;
-        Arm side = hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+        boolean bareHand = player.getStackInHand(hand).isEmpty();
+        if (hand == Hand.OFF_HAND && bareHand) return;
+        // Mining still sends a main-hand swing when the player is empty-handed.
+        Arm side = bareHand ? Arm.RIGHT : hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         var swing = CLIPS.get(side == Arm.RIGHT ? BoughAction.HAND_1.clip : BoughAction.HAND_2.clip);
         if (swing == null) return;
         // Apply the striking claw's motion relative to its gait; the other claw keeps carrying its item.

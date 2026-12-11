@@ -82,7 +82,9 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     private long openedAt;
     private static final TrackedData<Boolean> WAIT_FOR_DEPARTURE =
             DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final double FLOWER_BED_HEIGHT = .92;
+    // The gold petals slope up from the center. Use their height at the rider's feet.
+    private static final double FLOWER_BED_HEIGHT = .60;
+    private static final double CURLED_RIDER_HEIGHT = .69;
 
     public BrainFruitEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -209,14 +211,12 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         setOccupant(BoughForm.isProne(player) ? BrainFruitOccupant.BIRTH_PRONE : BrainFruitOccupant.BIRTH_STANDING, started);
     }
 
-    @Override public double getMountedHeightOffset() {
-        // Vanilla adds a -0.35 riding offset. Lift the full-sized body above the open corolla.
-        float fraction = (1 - occupantScale(0)) / (1 - BrainFruitOccupant.REST_SCALE);
-        double height = MathHelper.lerp(fraction, 1.15, .69);
-        if (occupant().birthing()) {
-            height = MathHelper.lerp(BrainFruitOccupant.unfoldProgress(occupantAge(0)), height, FLOWER_BED_HEIGHT + .002);
-        }
-        return .35 + height;
+    @Override protected void updatePassengerPosition(Entity passenger, PositionUpdater updater) {
+        if (!hasPassenger(passenger)) return;
+        float curl = (1 - occupantScale(0)) / (1 - BrainFruitOccupant.REST_SCALE);
+        // A fixed contact point on the flower also works when the prone stance changes the rider's scale.
+        double y = MathHelper.lerp(curl, flowerBedY(), getY() + CURLED_RIDER_HEIGHT);
+        updater.accept(passenger, getX(), y, getZ());
     }
 
     private boolean withinPetals(PlayerEntity player) {
