@@ -7,13 +7,17 @@ import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitInteraction;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitPath;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitProjection;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.BrainFruitScreen;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.minecraft.client.MinecraftClient;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Box;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.option.Perspective;
@@ -28,9 +32,12 @@ public final class BrainFruitCamera extends Entity {
     private static BrainFruitCamera active;
     private final BrainFruitEntity fruit;
     private final Perspective previous;
-    private Vec3d lastLanding;
+    private BrainFruitPath.Selection selection;
+    private Vec3d lastHit, previewEye;
+    private float previewYaw, previewPitch;
+    private Text hint = Text.translatable("brain_fruit.ssc_addon.camera_search");
     private int flightTicks;
-    private boolean validLanding;
+    private int sampledTick = -1;
 
     private BrainFruitCamera(MinecraftClient client, BrainFruitEntity fruit) {
         super(EntityType.SNOWBALL, fruit.getWorld());
@@ -56,28 +63,70 @@ public final class BrainFruitCamera extends Entity {
                 client.setCameraEntity(active);
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> BrainFruitView.clear(client));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            stop(client);
+            BrainFruitView.clear(client);
+        });
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (active != null) active.fly(client);
             else BrainFruitView.holdBody(client);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
-            if (active == null || active.lastLanding == null || context.consumers() == null) return;
-            Vec3d point = active.lastLanding.subtract(context.camera().getPos()).add(0,.015,0);
+            if (active == null) return;
+            active.preview(context.camera());
+            if (active.selection.landing() == null || context.consumers() == null) return;
+            Vec3d camera = context.camera().getPos();
+            Vec3d point = active.selection.landing().subtract(camera).add(0,.015,0);
             Box footprint = new Box(point.x-.7, point.y, point.z-.7, point.x+.7, point.y+.035, point.z+.7);
-            WorldRenderer.drawBox(context.matrixStack(), context.consumers().getBuffer(RenderLayer.getLines()), footprint,
-                    active.validLanding ? .48f : 1f, active.validLanding ? 1f : .35f, .36f, .95f);
+            var path = active.selection.path();
+            var lines = context.consumers().getBuffer(RenderLayer.getLines());
+            WorldRenderer.drawBox(context.matrixStack(), lines, footprint, path == null ? 1f : .48f,
+                    path == null ? .35f : 1f, .36f, .95f);
+            if (path == null) return;
+            var entry = context.matrixStack().peek();
+            var steps = path.steps();
+            for (int i = 1; i < steps.size(); i++) {
+                if (steps.get(i).throughWall()) continue;
+                Vec3d a = steps.get(i - 1).pos().subtract(camera).add(0, .075, 0);
+                Vec3d b = steps.get(i).pos().subtract(camera).add(0, .075, 0);
+                line(lines, entry, a, b, false);
+                Vec3d dir = b.subtract(a).normalize();
+                if (dir.horizontalLengthSquared() < .01) continue;
+                for (double d = 1.3; d < a.distanceTo(b); d += 2.5) {
+                    Vec3d tip = a.add(dir.multiply(d));
+                    Vec3d base = tip.subtract(dir.multiply(.25));
+                    line(lines, entry, base.add(dir.z*.14, 0, -dir.x*.14), tip, false);
+                    line(lines, entry, base.add(-dir.z*.14, 0, dir.x*.14), tip, false);
+                }
+            }
+            for (int i = 1; i < steps.size(); i++) {
+                if (!steps.get(i).throughWall()) continue;
+                var tunnel = context.consumers().getBuffer(BoughContactLayers.TUNNEL);
+                Vec3d a = steps.get(i - 1).pos().subtract(camera).add(0, .075, 0);
+                Vec3d b = steps.get(i).pos().subtract(camera).add(0, .075, 0);
+                double length = a.distanceTo(b);
+                for (double d = 0; d < length; d += .32)
+                    line(tunnel, entry, a.lerp(b, d / length), a.lerp(b, Math.min(1, (d + .2) / length)), true);
+            }
         });
         HudRenderCallback.EVENT.register((context, delta) -> {
             if (active == null) return;
             MinecraftClient client = MinecraftClient.getInstance();
             int cx = client.getWindow().getScaledWidth()/2, cy = client.getWindow().getScaledHeight()/2;
-            int color = active.validLanding ? 0xffa8e29c : 0xffdfab83;
+            int color = active.selection != null && active.selection.path() != null ? 0xffa8e29c : 0xffff8978;
             context.fill(cx-2, cy-2, cx+2, cy+2, color);
-            context.drawCenteredTextWithShadow(client.textRenderer, Text.translatable(active.validLanding
-                    ? "brain_fruit.ssc_addon.camera_ready" : "brain_fruit.ssc_addon.camera_search"),
+            context.drawCenteredTextWithShadow(client.textRenderer, active.hint,
                     cx, client.getWindow().getScaledHeight()-55, color);
         });
+    }
+
+    private static void line(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d a, Vec3d b, boolean tunnel) {
+        Vec3d axis = b.subtract(a).normalize();
+        int red = tunnel ? 255 : 102, green = tunnel ? 194 : 255, blue = tunnel ? 42 : 115;
+        buffer.vertex(entry.getPositionMatrix(), (float)a.x, (float)a.y, (float)a.z).color(red, green, blue, 255)
+                .normal(entry.getNormalMatrix(), (float)axis.x, (float)axis.y, (float)axis.z).next();
+        buffer.vertex(entry.getPositionMatrix(), (float)b.x, (float)b.y, (float)b.z).color(red, green, blue, 255)
+                .normal(entry.getNormalMatrix(), (float)axis.x, (float)axis.y, (float)axis.z).next();
     }
 
     public static boolean controlling() { return active != null; }
@@ -99,7 +148,7 @@ public final class BrainFruitCamera extends Entity {
 
     public static boolean choose() {
         if (active == null) return false;
-        active.send(true);
+        if (active.previewEye != null) active.send(true);
         return true;
     }
 
@@ -108,9 +157,9 @@ public final class BrainFruitCamera extends Entity {
         buf.writeVarInt(fruit.getId());
         buf.writeBoolean(confirm);
         if (confirm) {
-            Vec3d eye = getEyePos();
-            buf.writeDouble(eye.x); buf.writeDouble(eye.y); buf.writeDouble(eye.z);
-            buf.writeFloat(getYaw()); buf.writeFloat(getPitch());
+            // Confirm the ray that produced the visible marker, even during a fast camera turn.
+            buf.writeDouble(previewEye.x); buf.writeDouble(previewEye.y); buf.writeDouble(previewEye.z);
+            buf.writeFloat(previewYaw); buf.writeFloat(previewPitch);
         }
         ClientPlayNetworking.send(BrainFruitProjection.SELECT, buf);
     }
@@ -140,12 +189,23 @@ public final class BrainFruitCamera extends Entity {
                 .normalize().multiply(keys.sprintKey.isPressed() ? .65 : .35);
         if (getPos().add(motion).distanceTo(fruit.getPos()) <= BrainFruitProjection.RANGE)
             move(MovementType.SELF, motion);
-        Vec3d landing = BrainFruitProjection.landing(BrainFruitProjection.ray(fruit, getEyePos(), getYaw(), getPitch()));
-        if (landing == null) validLanding = false;
-        else if (lastLanding == null || lastLanding.squaredDistanceTo(landing) > .0025 || flightTicks % 4 == 0)
-            validLanding = fruit.canMigrateTo(landing);
-        lastLanding = landing;
         flightTicks++;
+    }
+
+    private void preview(Camera camera) {
+        // The render camera interpolates both position and eye height. Its focus is the player
+        // for body rendering, so the projection entity's own eye is not the crosshair origin.
+        if (sampledTick == flightTicks) return;
+        sampledTick = flightTicks;
+        previewEye = camera.getPos();
+        previewYaw = camera.getYaw();
+        previewPitch = camera.getPitch();
+        Vec3d hit = BrainFruitProjection.landing(BrainFruitProjection.ray(fruit, previewEye, previewYaw, previewPitch));
+        if (flightTicks % 4 != 0 && selection != null && (hit == null ? lastHit == null : hit.equals(lastHit))) return;
+        lastHit = hit;
+        selection = BrainFruitPath.select(fruit, hit);
+        hint = selection.path() == null ? Text.translatable("brain_fruit.ssc_addon." + selection.failure())
+                : Text.translatable("brain_fruit.ssc_addon.camera_ready", Math.round(selection.path().length() * 10) / 10d);
     }
 
     @Override protected void initDataTracker() {}

@@ -3,6 +3,8 @@ package net.jackcooper.shapeShifterCurseAddon.client.screen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitInteraction;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitProjection;
+import net.jackcooper.shapeShifterCurseAddon.client.SkillCooldownClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -14,6 +16,8 @@ public final class BrainFruitScreen extends Screen {
     private static final int PANEL_WIDTH = 212, PANEL_HEIGHT = 76;
     private final int fruitId;
     private boolean chosen;
+    private ButtonWidget movement;
+    private int displayedSeconds;
 
     public BrainFruitScreen(int fruitId) {
         super(Text.translatable("entity.ssc_addon.brain_fruit"));
@@ -25,12 +29,30 @@ public final class BrainFruitScreen extends Screen {
         String[] actions = {"store", "recover", "rest", "move"};
         for (int i = 0; i < actions.length; i++) {
             String action = actions[i];
-            addDrawableChild(ButtonWidget.builder(Text.translatable("brain_fruit.ssc_addon." + action), button -> {
+            var widget = addDrawableChild(ButtonWidget.builder(Text.translatable("brain_fruit.ssc_addon." + action), button -> {
                 chosen = true;
                 send(action);
                 close();
             }).dimensions(x + i % 2 * 100, y + i / 2 * 24, 96, 20).build());
+            if (action.equals("move")) movement = widget;
         }
+        displayedSeconds = -1;
+        updateCooldown();
+    }
+
+    @Override public void tick() {
+        super.tick();
+        updateCooldown();
+    }
+
+    private void updateCooldown() {
+        var state = SkillCooldownClient.get(BrainFruitProjection.MOVEMENT, true);
+        int seconds = state == null ? 0 : (state.remainingNow(SkillCooldownClient.now()) + 19) / 20;
+        if (seconds == displayedSeconds) return;
+        displayedSeconds = seconds;
+        movement.active = seconds == 0;
+        movement.setMessage(movement.active ? Text.translatable("brain_fruit.ssc_addon.move")
+                : Text.translatable("brain_fruit.ssc_addon.move_cooldown", seconds));
     }
 
     private void send(String action) {

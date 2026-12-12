@@ -4,6 +4,10 @@ import java.util.Optional;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitLife;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitInteraction;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitJourney;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitPath;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitProjection;
+import net.jackcooper.shapeShifterCurseAddon.client.model.BrainFruitPetals;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MovementType;
@@ -31,17 +35,14 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Direction;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.Animation.LoopType;
-import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
@@ -75,13 +76,14 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     };
     private static final TrackedData<Optional<UUID>> OWNER = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
     private int ticksLeft;
-    private Vec3d destination;
+    private BrainFruitJourney journey;
     private long nextMeal;
     private boolean packing;
     private boolean tending;
     private long openedAt;
     private static final TrackedData<Boolean> WAIT_FOR_DEPARTURE =
             DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Direction> BURROW_FACE = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.FACING);
     // The gold petals slope up from the center. Use their height at the rider's feet.
     private static final double FLOWER_BED_HEIGHT = .60;
     private static final double CURLED_RIDER_HEIGHT = .69;
@@ -108,6 +110,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         dataTracker.startTracking(PHASE_START, 0L);
         dataTracker.startTracking(BURROW_YAW, 0f);
         dataTracker.startTracking(WAIT_FOR_DEPARTURE, false);
+        dataTracker.startTracking(BURROW_FACE, Direction.UP);
     }
 
     public BrainFruitOccupant occupant() { return BrainFruitOccupant.fromId(dataTracker.get(OCCUPANT)); }
@@ -156,7 +159,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         removeAllPassengers();
         setOccupant(BrainFruitOccupant.NONE, getWorld().getTime());
         dataTracker.set(WAIT_FOR_DEPARTURE, false);
-        destination = null;
+        journey = null;
         packing = false;
         dataTracker.set(SHRINK_TIME, getWorld().getTime());
         phase(WITHER, SHRINK_TICKS);
@@ -282,32 +285,6 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         if (value == OPEN) openedAt = getWorld().getTime();
     }
 
-    public boolean canMigrateTo(Vec3d end) {
-        Vec3d start = getPos();
-        double distance = start.distanceTo(end);
-        if (distance < 0.5 || distance > 48 || !canRootAt(end)) return false;
-        int steps = Math.max(1, (int)Math.ceil(distance * 3));
-        Vec3d previous = start;
-        for (int i = 1; i <= steps; i++) {
-            Vec3d sample = start.lerp(end, (double)i / steps);
-            previous = groundStep(previous, sample.x, sample.z);
-            if (previous == null) return false;
-        }
-        return Math.abs(previous.y-end.y) < 0.08;
-    }
-
-    private Vec3d groundStep(Vec3d previous, double x, double z) {
-        Vec3d top = new Vec3d(x, previous.y + 1.01, z);
-        var hit = getWorld().raycast(new RaycastContext(top, top.add(0,-2.05,0),
-                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
-        if (hit.getType() == HitResult.Type.MISS || hit.isInsideBlock() || hit.getSide() != Direction.UP) return null;
-        Vec3d point = new Vec3d(x, hit.getPos().y, z);
-        // Only the underground stem travels. The full spread of the petals needs clearance at the destination.
-        var overhead = getWorld().raycast(new RaycastContext(point.add(0,.018,0), point.add(0,1.0,0),
-                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
-        return overhead.getType() == HitResult.Type.MISS ? point : null;
-    }
-
     private boolean clearAt(Vec3d point) {
         Box body = getDimensions(getPose()).getBoxAt(point).contract(0.015);
         BlockPos pos = BlockPos.ofFloored(point);
@@ -321,20 +298,66 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
                 new Box(feet.minX, feet.minY - 0.05, feet.minZ, feet.maxX, feet.minY, feet.maxZ)).isPresent();
     }
 
-    public void migrate(Vec3d end) {
-        destination = end;
-        Vec3d direction = end.subtract(getPos());
-        dataTracker.set(BURROW_YAW, (float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
+    public void migrate(BrainFruitPath route) {
+        journey = new BrainFruitJourney(route);
+        faceRoute();
         dataTracker.set(WAIT_FOR_DEPARTURE, false);
         phase(BURROW, 20);
         AddonSoundRange.play(this, RegAddonSounds.BRAIN_FRUIT_DIG_IN, .84f, 1f);
     }
+
+    private void faceRoute() {
+        Vec3d direction = journey.heading(getPos());
+        if (Math.abs(direction.y) > 1e-6) {
+            dataTracker.set(BURROW_FACE, wallFace(direction.y));
+            return;
+        }
+        dataTracker.set(BURROW_FACE, Direction.UP);
+        if (direction.horizontalLengthSquared() < 1e-10) return;
+        float yaw = (float)Math.toDegrees(Math.atan2(-direction.x, direction.z));
+        if (Math.abs(MathHelper.wrapDegrees(yaw - burrowYaw())) > .01f) dataTracker.set(BURROW_YAW, yaw);
+    }
+
+    private Direction wallFace(double vertical) {
+        // On an oblique approach use the grid edge being crossed, even if the other
+        // component of motion is larger. Descending exposes the opposite face.
+        Vec3d outward = Vec3d.fromPolar(0, burrowYaw()).multiply(vertical > 0 ? -1 : 1);
+        boolean edgeX = Math.abs(getX() - Math.rint(getX())) < 1e-5 && Math.abs(outward.x) > 1e-5;
+        boolean edgeZ = Math.abs(getZ() - Math.rint(getZ())) < 1e-5 && Math.abs(outward.z) > 1e-5;
+        if (edgeX == edgeZ) return Direction.getFacing(outward.x, 0, outward.z);
+        if (edgeX) return outward.x > 0 ? Direction.EAST : Direction.WEST;
+        return outward.z > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    private void finishJourney() {
+        if (journey == null) return;
+        journey = null;
+        BrainFruitLife.positionChanged(this);
+        BrainFruitProjection.landed(this);
+    }
+
+    public boolean stopForRegrowth() {
+        if (journey == null) return true;
+        if (!journey.retreat(this)) return false;
+        finishJourney();
+        phase(ROOTED, 0);
+        return true;
+    }
+
     public static final float MOUND_SCALE = .53f;
     public boolean hasBurrowSound() {
         return underground() || dataTracker.get(PHASE) == BURROW && getWorld().getTime() - dataTracker.get(PHASE_START) >= 9;
     }
 
     public boolean underground() { return dataTracker.get(PHASE) == TRAVEL; }
+    public Direction burrowFace() {
+        if (!underground()) return Direction.UP;
+        Direction face = dataTracker.get(BURROW_FACE);
+        // The tracked turn can arrive a few frames before position interpolation reaches the ledge.
+        if (face == Direction.UP && getWorld().isClient && Math.abs(getY() - prevY) > 1e-5)
+            return wallFace(getY() - prevY);
+        return face;
+    }
     public float burrowYaw() { return dataTracker.get(BURROW_YAW); }
     public float moundStrength(float delta) {
         float age = getWorld().getTime() - dataTracker.get(PHASE_START) + delta;
@@ -371,27 +394,35 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
             switch (current) {
                 case OPEN -> phase(CLOSE, CLOSE_TICKS);
                 case BURROW -> phase(TRAVEL, 0);
-                case CLOSE, CLOSE_AFTER_BIRTH, NEST_CLOSE, SURFACE -> { if (packing) shrink(); else phase(ROOTED, 0); }
+                case SURFACE -> {
+                    if (journey != null && !journey.retreat(this)) { ticksLeft = 10; return; }
+                    finishJourney();
+                    phase(ROOTED, 0);
+                }
+                case CLOSE, CLOSE_AFTER_BIRTH, NEST_CLOSE -> { if (packing) shrink(); else phase(ROOTED, 0); }
                 case SHRINK -> BrainFruitLife.finishPacking(this);
                 case EMPTY, WITHER -> discard();
             }
         } else if (current == TRAVEL) {
-            if (destination == null) { emerge(); return; }
-            Vec3d delta = destination.subtract(getPos()).multiply(1, 0, 1);
-            boolean arrived = delta.lengthSquared() <= 0.1 * 0.1;
-            Vec3d next = arrived ? destination : getPos().add(delta.normalize().multiply(0.1));
-            next = groundStep(getPos(), next.x, next.z);
-            if (next == null) { destination = null; emerge(); return; }
+            if (journey == null) { emerge(); return; }
             BlockPos previous = getBlockPos();
-            setPosition(next);
+            boolean arrived = journey.advance(this);
+            if (!arrived) faceRoute();
             if (!previous.equals(getBlockPos()) || arrived) BrainFruitLife.positionChanged(this);
             long movingTicks = world.getTime() - dataTracker.get(PHASE_START);
-            if (movingTicks % 5 == 0) {
+            if (movingTicks % 5 == 0 && burrowFace() != Direction.UP) {
+                Direction face = burrowFace();
+                int dx = face.getOffsetX(), dz = face.getOffsetZ();
+                var wall = world.getBlockState(BlockPos.ofFloored(getX() - dx * .02, getY(), getZ() - dz * .02));
+                if (!wall.isAir()) world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, wall),
+                        getX() + dx * .24, getY(), getZ() + dz * .24, 3, .09 + Math.abs(dz) * .16, .20,
+                        .09 + Math.abs(dx) * .16, .035);
+            } else if (movingTicks % 5 == 0) {
                 var surface = OrcafisBurrowProfile.surface(world, getX(), getZ(), getY());
                 if (surface != null) world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, surface.state()),
                         getX(), surface.y()+.20, getZ(), 3, .25, .08, .25, .035);
             }
-            if (arrived) { destination = null; emerge(); }
+            if (arrived) emerge();
         }
     }
 
@@ -468,9 +499,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         nbt.putLong("OpenedAt", openedAt);
         nbt.putInt("Phase", dataTracker.get(PHASE));
         nbt.putInt("TicksLeft", ticksLeft);
-        if (destination != null) {
-            nbt.putDouble("DestX", destination.x); nbt.putDouble("DestY", destination.y); nbt.putDouble("DestZ", destination.z);
-        }
+        if (journey != null) journey.save(nbt);
     }
 
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
@@ -489,13 +518,18 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         dataTracker.set(BURROW_YAW, nbt.getFloat("BurrowYaw"));
         openedAt = nbt.getLong("OpenedAt");
         if (shrinking()) dataTracker.set(SHRINK_TIME, getWorld().getTime() - SHRINK_TICKS + ticksLeft);
-        if (nbt.contains("DestX")) destination = new Vec3d(nbt.getDouble("DestX"), nbt.getDouble("DestY"), nbt.getDouble("DestZ"));
+        journey = isMigrating() && nbt.contains("DestX") ? new BrainFruitJourney(nbt) : null;
+        if (journey != null) faceRoute();
         setAiDisabled(true);
         setNoGravity(true);
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "petals", 0, state -> state.setAndContinue(switch (dataTracker.get(PHASE)) {
+        controllers.add(new BrainFruitPetals(this));
+    }
+
+    public RawAnimation petalAnimation() {
+        return switch (dataTracker.get(PHASE)) {
             case OPEN -> BLOOM;
             case CLOSE, CLOSE_AFTER_BIRTH -> FOLD;
             case NEST_CLOSE -> NEST_FOLD;
@@ -504,7 +538,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
             case GROW -> GROWING;
             case EMPTY -> EMPTY_PETALS;
             default -> IDLE;
-        })));
+        };
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }

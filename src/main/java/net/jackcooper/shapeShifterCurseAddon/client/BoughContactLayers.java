@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.lwjgl.opengl.GL11;
 
+import java.util.OptionalDouble;
 import java.util.function.Function;
 
 /** Draw the local attack in front of a creature touching the eye, preserving the world's depth buffer. */
@@ -22,6 +23,10 @@ abstract class BoughContactLayers extends RenderLayer {
             contactLayer("bough_contact_tail", texture, ENTITY_TRANSLUCENT_PROGRAM));
     static final RenderLayer TRAIL = contactLayer("bough_contact_trail", SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE,
             ENTITY_TRANSLUCENT_EMISSIVE_PROGRAM);
+    static final RenderLayer TUNNEL = of("brain_fruit_tunnel", VertexFormats.LINES, VertexFormat.DrawMode.LINES,
+            1024, false, false, MultiPhaseParameters.builder().program(LINES_PROGRAM).transparency(TRANSLUCENT_TRANSPARENCY)
+            .lineWidth(new LineWidth(OptionalDouble.of(3))).cull(DISABLE_CULLING)
+            .writeMaskState(COLOR_MASK).layering(CONTACT_DEPTH).build(false));
 
     private static RenderLayer contactLayer(String name, Identifier texture, ShaderProgram program) {
         return of(name, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS,

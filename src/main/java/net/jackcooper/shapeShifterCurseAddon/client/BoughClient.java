@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.client.sound.BrainFruitBurrowSound;
+import net.jackcooper.shapeShifterCurseAddon.client.model.BoughGeometry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
@@ -37,6 +38,8 @@ public final class BoughClient {
                 .registerReloadListener(BoughClips.INSTANCE);
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)
                 .registerReloadListener(BoughAttachments.INSTANCE);
+        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)
+                .registerReloadListener(BoughGeometry.INSTANCE);
         FormRenderUtils.register_MAS(BoughForm.ID, BoughAnimation::new);
         ClientTickEvents.END_WORLD_TICK.register(BoughAnimation::tickMotion);
         ClientTickEvents.END_WORLD_TICK.register(BoughBindingRootsRenderer::tickParticles);

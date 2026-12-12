@@ -280,7 +280,7 @@ public final class BrainFruitLife {
         BoughForm.restorePosture(player, prone);
         if (previous != null && canUseAnchor(previous)) {
             BrainFruitEntity fruit = loaded(player, previous);
-            if (fruit != null) { fruit.startBirth(player, BrainFruitOccupant.BIRTH); return; }
+            if (fruit != null && fruit.stopForRegrowth()) { fruit.startBirth(player, BrainFruitOccupant.BIRTH); return; }
         }
         if (previous != null && previous.droppedItem != null) {
             ServerWorld dropWorld = player.getServer().getWorld(previous.dropDimension);
@@ -339,6 +339,8 @@ public final class BrainFruitLife {
         ServerWorld world = player.getServer().getWorld(link.dimension);
         if (world == null) return true;
         BrainFruitProjection.end(player);
+        BrainFruitEntity fruit = loaded(player, link);
+        if (fruit != null && !fruit.stopForRegrowth()) return true;
         if (link.emergeAt == 0) {
             player.closeHandledScreen();
             if (!player.getWorld().getGameRules().getBoolean(GameRules.KEEP_INVENTORY)) stashInventory(player, link);
@@ -352,7 +354,7 @@ public final class BrainFruitLife {
         player.fallDistance = 0;
         player.stopRiding();
         player.changeGameMode(GameMode.SPECTATOR);
-        Vec3d at = Vec3d.ofBottomCenter(link.pos);
+        Vec3d at = fruit == null ? Vec3d.ofBottomCenter(link.pos) : fruit.getPos();
         player.teleport(world, at.x, at.y, at.z, player.getYaw(), player.getPitch());
         player.sendMessage(Text.translatable("brain_fruit.ssc_addon.regrowing"), false);
         return false;
@@ -450,6 +452,10 @@ public final class BrainFruitLife {
             return;
         }
         BrainFruitEntity fruit = repairMissingFruit(owner, link);
+        if (fruit != null && !fruit.stopForRegrowth()) {
+            finishRegrowth(owner, link, null);
+            return;
+        }
         if (fruit == null && link.awaitingReplant) {
             finishRegrowth(owner, link, null);
             return;

@@ -122,8 +122,11 @@ public class BoughTailWeaponItem extends AccessoryItem {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(Text.translatable(head == Head.HAMMER ? "item.ssc_addon.meteor_hammer.bonus" : "item.ssc_addon.tail_blade.bonus", bonusDamage).formatted(Formatting.DARK_GREEN));
-        tooltip.add(Text.translatable("item.ssc_addon.tail_blade.equipment").formatted(Formatting.GRAY));
+        boolean hammer = head == Head.HAMMER;
+        tooltip.add(Text.translatable(hammer ? "item.ssc_addon.meteor_hammer.bonus" : "item.ssc_addon.tail_blade.bonus",
+                bonusDamage).formatted(Formatting.DARK_GREEN));
+        tooltip.add(Text.translatable(hammer ? "item.ssc_addon.tail_blade.equipment" : "item.ssc_addon.tail_blade.sweep")
+                .formatted(Formatting.GRAY));
         super.appendTooltip(stack, world, tooltip, context);
     }
 }
