@@ -22,6 +22,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -45,6 +46,7 @@ import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyTeleportGuard;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellbookData;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -60,6 +62,8 @@ public final class PocketSpaceManager {
 			new Identifier("ssc_addon", "pocket_space"));
 	private static final Map<UUID, Channel> CHANNELS = new HashMap<>();
 	private static final Map<Integer, Generation> GENERATIONS = new HashMap<>();
+	private static final ChunkTicketType<UUID> BUILD_TICKET = ChunkTicketType.create("ssc_addon:pocket_build", UUID::compareTo, 60);
+	private static final ChunkTicketType<UUID> PORTAL_TICKET = ChunkTicketType.create("ssc_addon:pocket_portal", UUID::compareTo, 15);
 	private static final Map<UUID, PocketPortalGate> GATES = new HashMap<>();
 	/** 房间消除倒计时（槽位 → 剩余 tick）：房内有人时先屏幕中央提示 5 秒再送回。 */
 	private static final Map<Integer, Eviction> EVICTIONS = new HashMap<>();
@@ -97,7 +101,10 @@ public final class PocketSpaceManager {
 			speed.addTemporaryModifier(new EntityAttributeModifier(CHANNEL_SLOW_ID, "Pocket Space Channel",
 					PocketChannelRules.SPEED_MULTIPLIER - 1.0, EntityAttributeModifier.Operation.MULTIPLY_TOTAL));
 		}
-		if (!room.initialized()) GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
+		if (!room.initialized()) {
+			Generation generation = GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
+			generation.allowPreparation(player.getServer().getTicks(), ticks);
+		}
 		AddonSoundRange.play(player.getServerWorld(), null, player.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE,
 				SoundCategory.PLAYERS, 0.6f, 1.6f);
 	}
@@ -106,8 +113,32 @@ public final class PocketSpaceManager {
 		ensureServer(player.getServer());
 		PocketSpaceStorage.Room room = PocketSpaceStorage.findRoom(player.getServer(), scrollId);
 		if (room == null || room.collapsing) return false;
-		if (!room.initialized()) GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
-		return room.initialized() && !WIPES.containsKey(room.layout().index());
+		if (!room.initialized()) {
+			Generation generation = GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
+			var timing = SpellChannelManager.animationTiming(player);
+			if (timing != null) generation.allowPreparation(player.getServer().getTicks(), timing.duration());
+			return false;
+		}
+		if (WIPES.containsKey(room.layout().index())) return false;
+		// readyToRelease also runs during preparation. Keep the portal available until teleport;
+		// interrupted channels stop renewing and their tickets expire without a session tracker.
+		if (player.getServer().getTicks() % 10 == 0 && SpellChannelManager.isCasting(player)) {
+			ServerWorld pocket = player.getServer().getWorld(WORLD_KEY);
+			if (pocket != null) portalTickets(pocket, room.layout(), player.getUuid(), true);
+		}
+		return true;
+	}
+
+	private static void portalTickets(ServerWorld pocket, PocketSpaceLayout layout, UUID player, boolean add) {
+		int center = layout.centerX();
+		int minZ = layout.minZ();
+		for (int x = (center - 1) >> 4; x <= (center >> 4); x++) {
+			for (int z = (minZ - 3) >> 4; z <= ((minZ - 2) >> 4); z++) {
+				ChunkPos pos = new ChunkPos(x, z);
+				if (add) pocket.getChunkManager().addTicket(PORTAL_TICKET, pos, 0, player);
+				else pocket.getChunkManager().removeTicket(PORTAL_TICKET, pos, 0, player);
+			}
+		}
 	}
 
 	public static void enterNow(ServerPlayerEntity player, UUID scrollId) {
@@ -257,8 +288,10 @@ public final class PocketSpaceManager {
 			Iterator<Generation> builds = GENERATIONS.values().iterator();
 			while (builds.hasNext() && budget > 0) {
 				Generation generation = builds.next();
+				if (!generation.ready(pocket)) break;
 				budget -= generation.advance(pocket, budget);
 				if (generation.done()) {
+					generation.release(pocket);
 					generation.room.finishGeneration();
 					PocketSpaceStorage.registry(server).markDirty();
 					builds.remove();
@@ -451,7 +484,8 @@ public final class PocketSpaceManager {
 	private static void wipe(MinecraftServer server, ServerWorld pocket, PocketSpaceStorage.Room room) {
 		int slot = room.layout().index();
 		if (!PocketSpaceStorage.unbind(server, room)) return;
-		GENERATIONS.remove(slot);
+		Generation pending = GENERATIONS.remove(slot);
+		if (pending != null) pending.release(pocket);
 		WIPES.put(slot, new Wipe(server, slot, room.scrollId));
 		Box box = new Box(
 				PocketSpaceLayout.slotBoundsMinX(slot), PocketSpaceLayout.FLOOR_Y, PocketSpaceLayout.slotBoundsMinZ(slot),
@@ -487,8 +521,9 @@ public final class PocketSpaceManager {
 		if (AnomalyTeleportGuard.reject(player)) return;
 		PocketSpaceStorage.Visit visit = PocketSpaceStorage.visit(player);
 		visit.begin(channel.scrollId, channel.dimension, channel.position, channel.yaw, channel.pitch);
-		PocketSpaceStorage.save(player.getServer());
+		PocketSpaceStorage.saveVisit(player, visit);
 		teleportToPortal(player, pocket, room.layout());
+		portalTickets(pocket, room.layout(), player.getUuid(), false);
 		GATES.put(player.getUuid(), new PocketPortalGate());
 		message(player, "arrival");
 	}
@@ -546,7 +581,7 @@ public final class PocketSpaceManager {
 		player.setVelocity(Vec3d.ZERO);
 		player.fallDistance = 0;
 		visit.clear();
-		PocketSpaceStorage.save(player.getServer());
+		PocketSpaceStorage.saveVisit(player, visit);
 		AddonSoundRange.play(destination, null, player.getBlockPos(), SoundEvents.ENTITY_ENDERMAN_TELEPORT,
 				SoundCategory.PLAYERS, 0.7f, 1.0f);
 	}
@@ -662,6 +697,9 @@ public final class PocketSpaceManager {
 
 	private static final class Generation {
 		final PocketSpaceStorage.Room room;
+		final List<ChunkPos> chunks = new ArrayList<>();
+		int prepareUntil;
+		boolean requested;
 		/** 先清空槽位最大包围盒（覆盖旧世界残留/换级旧块），再生成外壳。 */
 		final int cleanMinX, cleanMinZ, cleanW, cleanD, cleanH;
 		int cleanCursor;
@@ -675,6 +713,38 @@ public final class PocketSpaceManager {
 			this.cleanW = PocketSpaceLayout.slotBoundsMaxX(slot) - cleanMinX + 1;
 			this.cleanD = PocketSpaceLayout.slotBoundsMaxZ(slot) - cleanMinZ + 1;
 			this.cleanH = PocketSpaceLayout.slotBoundsMaxY() - PocketSpaceLayout.FLOOR_Y + 1;
+			for (int z = cleanMinZ >> 4; z <= ((cleanMinZ + cleanD - 1) >> 4); z++) {
+				for (int x = cleanMinX >> 4; x <= ((cleanMinX + cleanW - 1) >> 4); x++) {
+					chunks.add(new ChunkPos(x, z));
+				}
+			}
+		}
+
+		void allowPreparation(int now, int duration) {
+			// Even a level-five room needs only 40 ticks at 4096 blocks/tick. Never extend an earlier deadline.
+			int deadline = now + Math.min(8, Math.max(0, duration - 40));
+			if (prepareUntil == 0 || deadline < prepareUntil) prepareUntil = deadline;
+		}
+
+		boolean ready(ServerWorld world) {
+			if (cleanCursor != 0 || world.getServer().getTicks() >= prepareUntil || GENERATIONS.size() > 1) return true;
+			var manager = world.getChunkManager();
+			if (!requested) {
+				// Radius zero requests FULL only, without block or entity ticking.
+				for (ChunkPos chunk : chunks) manager.addTicket(BUILD_TICKET, chunk, 0, room.scrollId);
+				requested = true;
+			}
+			for (ChunkPos chunk : chunks) {
+				if (manager.getWorldChunk(chunk.x, chunk.z) == null) return false;
+			}
+			return true;
+		}
+
+		void release(ServerWorld world) {
+			if (!requested) return;
+			for (ChunkPos chunk : chunks) {
+				world.getChunkManager().removeTicket(BUILD_TICKET, chunk, 0, room.scrollId);
+			}
 		}
 
 		boolean done() {
@@ -691,14 +761,15 @@ public final class PocketSpaceManager {
 			generating = true;
 			try {
 				BlockState air = Blocks.AIR.getDefaultState();
+				BlockPos.Mutable probe = new BlockPos.Mutable();
 				while (cleanCursor < cleanW * cleanD * cleanH && used < budget) {
 					int blockX = cleanMinX + cleanCursor % cleanW;
 					int blockZ = cleanMinZ + cleanCursor / cleanW % cleanD;
 					int blockY = PocketSpaceLayout.FLOOR_Y + cleanCursor / (cleanW * cleanD);
 					cleanCursor++;
 					used++;
-					BlockPos pos = new BlockPos(blockX, blockY, blockZ);
-					if (world.getBlockState(pos).isAir()) continue;
+					if (world.getBlockState(probe.set(blockX, blockY, blockZ)).isAir()) continue;
+					BlockPos pos = probe.toImmutable();
 					Clearable.clear(world.getBlockEntity(pos));
 					world.setBlockState(pos, air, Block.NOTIFY_LISTENERS | Block.SKIP_DROPS | Block.FORCE_STATE);
 				}

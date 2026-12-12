@@ -2,7 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
 import net.minecraft.client.render.VertexConsumer;
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
+import org.joml.Vector3f;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import java.lang.invoke.MethodHandle;
@@ -19,7 +19,7 @@ final class CircleVertexBatch {
     private static final ThreadLocal<Scratch> SCRATCH=ThreadLocal.withInitial(Scratch::new);
     private static final class Scratch {
         ByteBuffer buffer;
-        final Vector4f position=new Vector4f();
+        final Vector3f position=new Vector3f();
         final SpherePosition spherePosition=new SpherePosition();
         boolean busy;
         long reserve(int bytes) {
@@ -105,15 +105,18 @@ final class CircleVertexBatch {
                 var quad=mesh.quad(i,glow);
                 float opacity=alpha*quad.alpha();if(glow)opacity*=MagicCircleGeometry.GLOW_ALPHA;
                 int color=glow?glowColor:quad.color();
-                // 与 VertexConsumer.color(float,...) 完全相同的乘法、截断和字节布局。
-                int red=(int)((((color>>16)&255)/255F)*255F);
-                int green=(int)((((color>>8)&255)/255F)*255F);
-                int blue=(int)(((color&255)/255F)*255F);
-                int packed=(red&255)|((green&255)<<8)|((blue&255)<<16)|(((int)(opacity*255F)&255)<<24);
-                put(scratch,matrix,pointer,quad.x1(),quad.z1(),packed);pointer+=16;
-                put(scratch,matrix,pointer,quad.x2(),quad.z2(),packed);pointer+=16;
-                put(scratch,matrix,pointer,quad.x3(),quad.z3(),packed);pointer+=16;
-                put(scratch,matrix,pointer,quad.x4(),quad.z4(),packed);pointer+=16;
+                int packed=Integer.reverseBytes(color<<8)|((int)(opacity*255F)<<24);
+                if(mesh.joinsPrevious(i)) {
+                    // 圆弧交界处复用上一段的 2、3 号顶点，仍提交完整四边形供透明排序。
+                    MemoryUtil.memCopy(pointer-48,pointer,16);
+                    MemoryUtil.memCopy(pointer-32,pointer+48,16);
+                } else {
+                    put(scratch,matrix,pointer,quad.x1(),quad.z1(),packed);
+                    put(scratch,matrix,pointer+48,quad.x4(),quad.z4(),packed);
+                }
+                put(scratch,matrix,pointer+16,quad.x2(),quad.z2(),packed);
+                put(scratch,matrix,pointer+32,quad.x3(),quad.z3(),packed);
+                pointer+=64;
             }
             try(MemoryStack stack=MemoryStack.stackPush()) {
                 Sodium.PUSH.invokeExact(writer,stack,base,mesh.size()*4,Sodium.FORMAT);
@@ -124,8 +127,7 @@ final class CircleVertexBatch {
         finally {scratch.busy=false;}
     }
     private static void put(Scratch scratch,Matrix4f matrix,long pointer,float x,float z,int color) {
-        // 原 API 使用 matrix.transform(Vector4f)，复用向量而不改变变换的计算顺序。
-        Vector4f p=matrix.transform(scratch.position.set(x,0,z,1));
+        Vector3f p=matrix.transformPosition(x,0,z,scratch.position);
         MemoryUtil.memPutFloat(pointer,p.x());MemoryUtil.memPutFloat(pointer+4,p.y());
         MemoryUtil.memPutFloat(pointer+8,p.z());MemoryUtil.memPutInt(pointer+12,color);
     }

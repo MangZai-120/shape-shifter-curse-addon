@@ -40,6 +40,10 @@ public final class PocketSpaceStorage {
 		return server.getOverworld().getPersistentStateManager();
 	}
 
+	private static Path dataFile(MinecraftServer server, String key) {
+		return server.getSavePath(WorldSavePath.ROOT).resolve("data").resolve(key + ".dat");
+	}
+
 	public static Registry registry(MinecraftServer server) {
 		return states(server).getOrCreate(Registry::read, Registry::new, REGISTRY_KEY);
 	}
@@ -79,7 +83,7 @@ public final class PocketSpaceStorage {
 		registry.bySlot.put(slot, room);
 		registry.byScroll.put(scrollId, room);
 		registry.markDirty();
-		states(server).save();
+		registry.save(dataFile(server, REGISTRY_KEY).toFile());
 		nbt.putUuid(SCROLL_ID, scrollId);
 		LOGGER.info("卷轴绑定口袋空间：slot={} level={} scroll={}", slot, room.layout.level(), scrollId);
 		return scrollId;
@@ -110,8 +114,7 @@ public final class PocketSpaceStorage {
 	/** Report write failures to callers before any destructive task starts. */
 	static boolean persistRegistry(MinecraftServer server) {
 		try {
-			registry(server).writeAtomic(server.getSavePath(WorldSavePath.ROOT)
-					.resolve("data/" + REGISTRY_KEY + ".dat"));
+			registry(server).writeAtomic(dataFile(server, REGISTRY_KEY));
 			return true;
 		} catch (IOException error) {
 			LOGGER.error("Cannot persist pocket-room recovery; destructive cleanup is postponed", error);
@@ -119,9 +122,19 @@ public final class PocketSpaceStorage {
 		}
 	}
 
+	private static String visitKey(ServerPlayerEntity player) {
+		return "ssc_addon_pocket_visit_" + player.getUuid();
+	}
+
 	public static Visit visit(ServerPlayerEntity player) {
-		return states(player.getServer()).getOrCreate(Visit::read, Visit::new,
-				"ssc_addon_pocket_visit_" + player.getUuid());
+		return states(player.getServer()).getOrCreate(Visit::read, Visit::new, visitKey(player));
+	}
+
+	/** Persist the room and return location at the teleport boundary without flushing unrelated world data. */
+	static void saveVisit(ServerPlayerEntity player, Visit visit) {
+		MinecraftServer server = player.getServer();
+		registry(server).save(dataFile(server, REGISTRY_KEY).toFile());
+		visit.save(dataFile(server, visitKey(player)).toFile());
 	}
 
 	public static void save(MinecraftServer server) {

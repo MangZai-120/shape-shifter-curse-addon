@@ -228,6 +228,7 @@
         "client.FrozenGolemAnimationMixin",
         "client.FrozenModelPartMixin",
         "client.FrozenGeoMixin",
+        "render.FormCubeMixin",
         "client.FrozenFormRootBoneMixin",
         "client.FrozenScreenMixin",
         "client.SscHudScaleMixin",
