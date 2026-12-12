@@ -4,6 +4,7 @@ import com.google.common.collect.MapMaker;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.forms.FormBodyScales;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughParryStroke;
 import net.jackcooper.shapeShifterCurseAddon.client.model.BoughGeometry;
 import net.minecraft.client.MinecraftClient;
@@ -45,7 +46,7 @@ import net.minecraft.client.render.RenderLayer;
 
 public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_MAS {
     // Calibrated against SSC's permanent jackal in its four-legged idle pose.
-    private static final float VISUAL_SCALE = .85f;
+    private static final float VISUAL_SCALE = FormBodyScales.BOUGH_MODEL;
     private static final BoughClips CLIPS = BoughClips.INSTANCE;
     // The replacement player starts at age zero even when Minecraft reuses its entity ID.
     private static final Map<PlayerEntity, Motion> PLAYERS = new MapMaker().weakKeys().makeMap();
@@ -929,7 +930,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
                 (float) Math.atan2(-rotation.m02(), horizontal), (float) Math.atan2(sinZ, cosZ));
     }
 
-    private static void applyPose(GeoBone bone, float[] values, int offset) {
+    static void applyPose(GeoBone bone, float[] values, int offset) {
         var bind = bone.getInitialSnapshot();
         bone.updateRotation(bind.getRotX() - values[offset] * MathHelper.RADIANS_PER_DEGREE,
                 bind.getRotY() - values[offset + 1] * MathHelper.RADIANS_PER_DEGREE,

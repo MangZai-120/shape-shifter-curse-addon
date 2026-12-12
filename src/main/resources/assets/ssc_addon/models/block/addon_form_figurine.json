@@ -1,0 +1,8 @@
+{
+  "parent": "ssc_addon:block/form_figurine",
+  "textures": {
+    "trim": "ssc_addon:block/form_figurine/gold_trim",
+    "inlay": "ssc_addon:block/form_figurine/amethyst_inlay",
+    "velvet": "ssc_addon:block/form_figurine/star_velvet"
+  }
+}

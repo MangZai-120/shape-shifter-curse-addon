@@ -6,9 +6,9 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.core.animation.AnimationState;
 
 public final class OrcafisModel extends GeoModel<OrcafisEntity> {
-    private static final Identifier GEO = new Identifier("ssc_addon", "geo/orcafis.geo.json");
+    public static final Identifier GEO = new Identifier("ssc_addon", "geo/orcafis.geo.json");
     private static final Identifier SKIN = new Identifier("ssc_addon", "textures/entity/orcafis/orcafis_boss.png");
-    private static final Identifier LAND_SKIN = new Identifier("ssc_addon", "textures/entity/orcafis/orcafis_land.png");
+    public static final Identifier LAND_SKIN = new Identifier("ssc_addon", "textures/entity/orcafis/orcafis_land.png");
     private static final Identifier MOTION = new Identifier("ssc_addon", "animations/orcafis.animation.json");
 
     @Override public Identifier getModelResource(OrcafisEntity entity) { return GEO; }

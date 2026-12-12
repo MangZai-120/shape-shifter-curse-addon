@@ -87,6 +87,8 @@ public class SscAddonClient implements ClientModInitializer {
 		BalanceIntegration.initClient(SscBalanceSchema.create());
 		LOGGER.info("[SSC_ADDON] Registering Client KeyBindings...");
 		RegAddonBlocks.clientInit();
+		FigurineBoxModels.register();
+		FigurineRevealFocus.register();
 
 		DomainManager.clientBoundaryCheck = DomainRenderer::blocksCrossBoundaryClient;
 

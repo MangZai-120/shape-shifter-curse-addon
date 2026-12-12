@@ -41,6 +41,7 @@ public final class RegAddonBlockEntities {
 	public static ScreenHandlerType<SpellResearchTableScreenHandler> SPELL_RESEARCH_TABLE_SH;
 
     public static BlockEntityType<FamiliarNestBlockEntity> FAMILIAR_NEST;
+	public static BlockEntityType<OrcafisHeadBlockEntity> ORCAFIS_HEAD;
 
 	public static void register() {
         FAMILIAR_NEST = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "familiar_nest"),
@@ -100,5 +101,9 @@ public final class RegAddonBlockEntities {
 				Registries.SCREEN_HANDLER,
 				new Identifier(NAMESPACE, "spell_research_table"),
 				new ScreenHandlerType<>(SpellResearchTableScreenHandler::new, FeatureSet.empty()));
+
+		ORCAFIS_HEAD = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "orcafis_head"),
+				FabricBlockEntityTypeBuilder.create(OrcafisHeadBlockEntity::new,
+						RegAddonBlocks.ORCAFIS_HEAD, RegAddonBlocks.ORCAFIS_WALL_HEAD).build());
 	}
 }

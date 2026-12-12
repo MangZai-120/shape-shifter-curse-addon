@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.ErosionBrandClientState;
 import net.jackcooper.shapeShifterCurseAddon.ability.GoldenSandstormErosionBrand;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkClientState;
@@ -11,6 +12,7 @@ import net.jackcooper.shapeShifterCurseAddon.client.renderer.CurseMarkIconRender
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.TidalTetherBeamRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.WhitelistManageScreen;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpiderSwingBullet;
+import net.jackcooper.shapeShifterCurseAddon.network.FigurineRevealPacket;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import net.minecraft.network.PacketByteBuf;
@@ -199,6 +201,24 @@ final class AddonClientPackets {
 	}
 
 	static void registerScreenAndDebugPackets() {
+		ClientPlayNetworking.registerGlobalReceiver(FigurineRevealPacket.ID, (client, handler, buf, sender) -> {
+			FigurineRevealPacket packet = FigurineRevealPacket.read(buf);
+			if (packet == null) return;
+			var world = client.world;
+			var player = client.player;
+			client.execute(() -> {
+				if (client.getNetworkHandler() != handler || !handler.getConnection().isOpen()) return;
+				Runnable closed = () -> {
+					if (client.getNetworkHandler() != handler || !handler.getConnection().isOpen()) return;
+					PacketByteBuf receipt = PacketByteBufs.create();
+					receipt.writeUuid(packet.openingId());
+					sender.sendPacket(FigurineRevealPacket.CLOSED, receipt);
+				};
+				if (client.world != world || client.player != player) closed.run();
+				else FigurineRevealScreen.show(packet, closed);
+			});
+		});
+
 		// 注册白名单 GUI S2C 同步包接收器：收到后打开/刷新 WhitelistManageScreen
 		ClientPlayNetworking.registerGlobalReceiver(SscAddonNetworking.PACKET_WHITELIST_GUI_SYNC, (client, handler, buf, responseSender) -> {
 			boolean customMode = buf.readBoolean();

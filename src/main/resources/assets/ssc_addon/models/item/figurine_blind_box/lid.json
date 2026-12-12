@@ -1,0 +1,23 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "ssc_addon:item/figurine_blind_box/lid",
+    "side": "ssc_addon:item/figurine_blind_box/side",
+    "lid": "ssc_addon:item/figurine_blind_box/lid",
+    "trim": "ssc_addon:item/figurine_blind_box/trim"
+  },
+  "elements": [
+    {
+      "name": "Star lid",
+      "from": [2, 11.75, 2], "to": [14, 14.75, 14],
+      "faces": {
+        "north": {"uv": [0, 8, 16, 12], "texture": "#trim"},
+        "east": {"uv": [0, 12, 16, 16], "texture": "#trim"},
+        "south": {"uv": [0, 0, 16, 4], "texture": "#trim"},
+        "west": {"uv": [0, 4, 16, 8], "texture": "#trim"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#lid"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#side"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "ssc_addon:item/figurine_blind_box/front",
+		"front": "ssc_addon:item/figurine_blind_box/front",
+		"side": "ssc_addon:item/figurine_blind_box/side",
+		"lid": "ssc_addon:item/figurine_blind_box/lid",
+		"trim": "ssc_addon:item/figurine_blind_box/trim"
+	},
+	"elements": [
+		{
+			"name": "Mystery box",
+			"from": [2.5, 1.25, 2.5],
+			"to": [13.5, 11.75, 13.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 8]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#side"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#side"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#front"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#side"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#side"}
+			}
+		},
+		{
+			"name": "Star lid",
+			"from": [2, 11.75, 2],
+			"to": [14, 14.75, 14],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 8]},
+			"faces": {
+				"north": {"uv": [0, 8, 16, 12], "texture": "#trim"},
+				"east": {"uv": [0, 12, 16, 16], "texture": "#trim"},
+				"south": {"uv": [0, 0, 16, 4], "texture": "#trim"},
+				"west": {"uv": [0, 4, 16, 8], "texture": "#trim"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#lid"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#side"}
+			}
+		}
+	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [75, 30, 0],
+			"translation": [0, 4, 1],
+			"scale": [0.5, 0.5, 0.5]
+		},
+		"firstperson_righthand": {
+			"rotation": [16, -24, 0],
+			"translation": [-1, 3.25, -1.2],
+			"scale": [0.33, 0.33, 0.33]
+		}
+	}
+}

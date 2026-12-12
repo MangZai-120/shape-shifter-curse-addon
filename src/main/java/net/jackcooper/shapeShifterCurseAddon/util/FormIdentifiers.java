@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.util;
 import net.minecraft.util.Identifier;
 
 public class FormIdentifiers {
+	public static final Identifier BOUGH = new Identifier("ssc_addon", "bough");
 	// 羊形态（羊了个羊法术专属，2026-09-29 用户定稿）：空壳无 power 形态——变羊=切到它（技能/被动/魔法全失效），
 	// 渲染由 SheepFormRenderMixin 画原版羊模型；仅法术触发，不进选择菜单/进化链
 	public static final Identifier SHEEP_FORM = new Identifier("ssc_addon", "sheep_spell_form");

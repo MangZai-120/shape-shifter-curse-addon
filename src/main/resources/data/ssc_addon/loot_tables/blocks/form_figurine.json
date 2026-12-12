@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ssc_addon:form_figurine",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "ssc_addon:form_figurine",
+              "properties": ["form"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

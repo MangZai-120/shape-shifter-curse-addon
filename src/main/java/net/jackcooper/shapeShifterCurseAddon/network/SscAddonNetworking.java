@@ -511,6 +511,7 @@ public class SscAddonNetworking {
 
 	public static void registerServerReceivers() {
 		AbyssalExtinguish.registerServerReceiver();
+		FigurineRevealPacket.registerServerReceiver();
         registerEvolutionRouteSync();
         PlayerSessionCleanup.register((handler, server) -> {
             FORM_REPAIR_BUDGET.remove(handler);
