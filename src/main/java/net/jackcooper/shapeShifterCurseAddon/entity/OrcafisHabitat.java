@@ -16,6 +16,7 @@ import net.minecraft.world.Heightmap;
 /** The encounter boundary follows ocean biomes. Idle destinations depend on actual navigable water. */
 final class OrcafisHabitat {
     private static final int COAST_RANGE = 64, OPEN_RADIUS = 5, SEARCH_RANGE = 96;
+    private static final double PURSUIT_SPEED = .48;
     private BlockPos ocean, refuge, destination, marineHome, blockedSite;
     private BlockPos lastInlandCheck;
     private long retryAt, retryInlandAt, retryBlockedAt;
@@ -72,23 +73,28 @@ final class OrcafisHabitat {
         BlockPos.Mutable sample = new BlockPos.Mutable(x,y,z);
         if (!water(world,sample)) return null;
         if (seaOnly && !world.getBiome(sample.set(x,world.getSeaLevel(),z)).isIn(BiomeTags.IS_OCEAN)) return null;
-        for (int cx = (x-OPEN_RADIUS)>>4; cx <= (x+OPEN_RADIUS)>>4; cx++) {
-            for (int cz = (z-OPEN_RADIUS)>>4; cz <= (z+OPEN_RADIUS)>>4; cz++) {
-                if (!world.isChunkLoaded(cx,cz)) return null;
+        // All columns share three unobstructed layers, excluding isolated puddles and narrow channels.
+        return clearWater(world, x, y, z, OPEN_RADIUS, 3) ? new BlockPos(x,y-2,z) : null;
+    }
+
+    static boolean clearWater(ServerWorld world, int x, int y, int z, int radius, int layers) {
+        for (int cx = (x-radius)>>4; cx <= (x+radius)>>4; cx++) {
+            for (int cz = (z-radius)>>4; cz <= (z+radius)>>4; cz++) {
+                if (!world.isChunkLoaded(cx,cz)) return false;
             }
         }
-        // All columns share three unobstructed layers, excluding isolated puddles and narrow channels.
-        for (int bx = x-OPEN_RADIUS; bx <= x+OPEN_RADIUS; bx++) {
-            for (int bz = z-OPEN_RADIUS; bz <= z+OPEN_RADIUS; bz++) {
-                for (int depth = 0; depth < 3; depth++) {
-                    if (!water(world,sample.set(bx,y-depth,bz))) return null;
+        BlockPos.Mutable sample = new BlockPos.Mutable();
+        for (int bx = x-radius; bx <= x+radius; bx++) {
+            for (int bz = z-radius; bz <= z+radius; bz++) {
+                for (int depth = layers-1; depth >= 0; depth--) {
+                    if (!water(world,sample.set(bx,y-depth,bz))) return false;
                 }
             }
         }
-        return new BlockPos(x,y-2,z);
+        return true;
     }
 
-    private static boolean water(ServerWorld world, BlockPos pos) {
+    static boolean water(ServerWorld world, BlockPos pos) {
         var state = world.getBlockState(pos);
         return state.getFluidState().isIn(FluidTags.WATER) && state.getCollisionShape(world,pos).isEmpty();
     }
@@ -228,9 +234,21 @@ final class OrcafisHabitat {
         }
         pursuit = null;
         Vec3d before = boss.getPos();
-        boss.swimTowards(goal,.48);
-        if (now >= nextPursuitPath && before.squaredDistanceTo(goal)>4
-                && before.squaredDistanceTo(boss.getPos())<.025) {
+        boss.swimTowards(goal, PURSUIT_SPEED);
+        Vec3d after = boss.getPos();
+        double moved = before.squaredDistanceTo(after);
+        if (moved >= .025 || before.squaredDistanceTo(goal) <= 4) return;
+
+        // A rising seabed clips the horizontal step. Use the remaining swim distance to
+        // clear the ledge in water before asking the amphibious navigator for a detour.
+        if (boss.horizontalCollision && goal.y > after.y) {
+            double lift = Math.min(goal.y - after.y, PURSUIT_SPEED - Math.sqrt(moved));
+            if (water((ServerWorld)boss.getWorld(), BlockPos.ofFloored(after.x, after.y + lift, after.z))) {
+                boss.move(MovementType.SELF, new Vec3d(0, lift, 0));
+                if (boss.getY() > after.y) return;
+            }
+        }
+        if (now >= nextPursuitPath) {
             pursuit = boss.getNavigation().findPathTo(BlockPos.ofFloored(goal),1);
             nextPursuitPath = now + 25;
         }

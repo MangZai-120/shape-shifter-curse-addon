@@ -21,6 +21,7 @@ import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.client.FigurineModels;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.EnergyBottlerRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.EnergyStorageTankRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisBaitRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisHeadRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PocketPortalRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PotionStorageBoxRenderer;
@@ -128,6 +129,7 @@ public final class RegAddonBlocks {
 					.nonOpaque());
 
     public static final SoulLanternLightBlock SOUL_LANTERN_LIGHT = new SoulLanternLightBlock();
+	public static final Block ORCAFIS_BAIT = new OrcafisBaitBlock();
 	public static final Block ORCAFIS_HEAD = new OrcafisHeadBlock();
 	public static final Block ORCAFIS_WALL_HEAD = new OrcafisHeadBlock.Wall();
 	public static final FormFigurineBlock FORM_FIGURINE = new FormFigurineBlock();
@@ -158,6 +160,7 @@ public final class RegAddonBlocks {
 				}
 			});
 		}
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_bait"), ORCAFIS_BAIT);
 		// 两种摆法共用 RegAddonItems 中原有的蛇鲸龙头物品。
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_head"), ORCAFIS_HEAD);
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_wall_head"), ORCAFIS_WALL_HEAD);
@@ -190,6 +193,7 @@ public final class RegAddonBlocks {
 		// 口袋空间墙壁完全不可见，不注册墙面渲染器；传送台仍正常渲染。
 		PocketPortalRenderer.register();
 		OrcafisHeadRenderer.register();
+		OrcafisBaitRenderer.register();
 		FigurineModels.register(FORM_FIGURINE);
 		// 能量系统容器界面注册（汲取器/储罐无 GUI，右键走动作栏）
 		HandledScreens.register(

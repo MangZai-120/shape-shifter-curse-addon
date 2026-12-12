@@ -19,6 +19,7 @@ public final class OrcafisSounds {
     private static final SoundEvent SWEEP = event("sweep");
     private static final SoundEvent PLOW = event("plow");
     private static final SoundEvent RUSH = event("rush");
+    static final SoundEvent ROAR = event("roar");
     private static final SoundEvent BREACH = event("breach");
     private static final SoundEvent SPLASH = event("splash");
     private static final SoundEvent[] TIDE_BEATS = {event("slap"),event("slap_snap"),event("slap_double"),

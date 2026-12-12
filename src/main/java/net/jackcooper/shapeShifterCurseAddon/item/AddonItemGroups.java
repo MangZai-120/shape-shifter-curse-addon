@@ -92,6 +92,7 @@ public final class AddonItemGroups {
 		entries.add(SscAddon.WITCH_FAMILIAR_SPAWN_EGG);
 		entries.add(SscAddon.AXOLOTL_SHIFTER_SPAWN_EGG);
 		entries.add(SscAddon.ORCAFIS_SPAWN_EGG);
+		entries.add(RegAddonItems.ORCAFIS_BAIT);
 		entries.add(RegAddonItems.ORCAFIS_HEART);
 		entries.add(RegAddonItems.ORCAFIS_SPINE);
 		entries.add(RegAddonItems.ORCAFIS_MEAT);

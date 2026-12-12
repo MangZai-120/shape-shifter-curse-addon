@@ -37,6 +37,7 @@ public final class RegAddonItems {
 	public static final Item EVOLUTION_MEMORY_STONE = new Item(new Item.Settings());
 	public static final Item MOONMARROW_MEMORY_RING = new MoonmarrowMemoryRingItem(new Item.Settings());
 
+	public static final Item ORCAFIS_BAIT = new OrcafisBaitItem(new Item.Settings().maxCount(16));
 	public static final Item ORCAFIS_HEART = new Item(new Item.Settings());
 	public static final Item ORCAFIS_SPINE = new Item(new Item.Settings());
 	public static final Item ORCAFIS_MEAT = new Item(new Item.Settings().food(
@@ -236,6 +237,7 @@ public final class RegAddonItems {
 		registerItem("witch_familiar_spawn_egg", SscAddon.WITCH_FAMILIAR_SPAWN_EGG);
 		registerItem("axolotl_shifter_spawn_egg", SscAddon.AXOLOTL_SHIFTER_SPAWN_EGG);
 		registerItem("orcafis_spawn_egg", SscAddon.ORCAFIS_SPAWN_EGG);
+		registerItem("orcafis_bait", ORCAFIS_BAIT);
 		registerItem("orcafis_heart", ORCAFIS_HEART);
 		registerItem("orcafis_spine", ORCAFIS_SPINE);
 		registerItem("orcafis_meat", ORCAFIS_MEAT);

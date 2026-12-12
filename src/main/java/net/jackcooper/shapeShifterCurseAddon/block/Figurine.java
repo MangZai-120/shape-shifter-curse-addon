@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.block;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import net.jackcooper.shapeShifterCurseAddon.forms.FormBodyScales;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -76,6 +78,9 @@ public enum Figurine implements StringIdentifiable {
     public enum Family { ORIGINAL, BAT, AXOLOTL, OCELOT, FAMILIAR_FOX, SNOW_FOX, ANUBIS_WOLF, SPIDER, ALLAY, WILD_CAT, BOUGH }
 
     public static final Figurine DEFAULT = SNOW_FOX_3;
+    // Keep pre-book stacks and placed blocks readable, but retire them from new collections.
+    public static final List<Figurine> COLLECTION = Arrays.stream(values())
+            .filter(form -> form != ORIGINAL_BEFORE_ENABLE).toList();
     static final EnumProperty<Figurine> PROPERTY = EnumProperty.of("form", Figurine.class);
     private final Identifier formId;
     private final Family family;

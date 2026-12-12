@@ -1,6 +1,6 @@
 {
   "sources": [
-    { "type": "minecraft:single", "resource": "minecraft:entity/player/wide/alex" },
+    { "type": "minecraft:single", "resource": "shape-shifter-curse:entity/base_player/ssc_base_skin" },
     { "type": "minecraft:single", "resource": "minecraft:entity/player/wide/steve" },
     { "type": "minecraft:single", "resource": "shape-shifter-curse:form/form_allay_sp/form_allay_sp" },
     { "type": "minecraft:single", "resource": "shape-shifter-curse:form/form_allay_sp/form_allay_sp_overlay" },

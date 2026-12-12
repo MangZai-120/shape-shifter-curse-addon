@@ -55,7 +55,7 @@ public final class FormFigurineBlock extends HorizontalFacingBlock {
                 .icon(() -> stackFor(Figurine.DEFAULT))
                 .entries((context, entries) -> {
                     entries.add(RegAddonItems.FIGURINE_BLIND_BOX);
-                    for (Figurine form : Figurine.values()) entries.add(stackFor(form));
+                    for (Figurine form : Figurine.COLLECTION) entries.add(stackFor(form));
                 })
                 .build());
     }

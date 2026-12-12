@@ -242,6 +242,14 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         setPersistent();
     }
 
+    boolean idleForBait() {
+        return solo == null && !isAiDisabled() && !immobilizedByIce() && getTarget() == null && encounter.idle();
+    }
+
+    boolean followBait(PlayerEntity player, Vec3d bait) {
+        return encounter.followBait(player, bait);
+    }
+
     @Override
     public int getXpToDrop() {
         return 500;

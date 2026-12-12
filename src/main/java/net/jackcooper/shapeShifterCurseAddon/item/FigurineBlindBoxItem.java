@@ -21,8 +21,6 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 final class FigurineBlindBoxItem extends Item {
-    private static final Figurine[] FIGURINES = Figurine.values();
-
     FigurineBlindBoxItem(Settings settings) {
         super(settings);
     }
@@ -51,11 +49,11 @@ final class FigurineBlindBoxItem extends Item {
         stack.decrement(1);
         player.incrementStat(Stats.USED.getOrCreateStat(this));
         player.getItemCooldownManager().set(this, 4);
-        pending.open(player, Util.getRandom(FIGURINES, player.getRandom()), hand, stack.isEmpty());
+        pending.open(player, Util.getRandom(Figurine.COLLECTION, player.getRandom()), hand, stack.isEmpty());
         return stack.isEmpty() ? ItemStack.EMPTY : stack;
     }
 
     @Override public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(Text.translatable("item.ssc_addon.figurine_blind_box.tooltip", FIGURINES.length).formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("item.ssc_addon.figurine_blind_box.tooltip", Figurine.COLLECTION.size()).formatted(Formatting.GRAY));
     }
 }

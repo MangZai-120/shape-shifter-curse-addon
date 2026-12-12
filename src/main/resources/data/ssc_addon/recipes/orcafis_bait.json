@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "shape-shifter-curse:raw_fish"
+    },
+    {
+      "tag": "shape-shifter-curse:raw_fish"
+    },
+    {
+      "item": "minecraft:kelp"
+    },
+    {
+      "item": "minecraft:ink_sac"
+    }
+  ],
+  "result": {
+    "item": "ssc_addon:orcafis_bait"
+  }
+}

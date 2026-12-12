@@ -8,9 +8,11 @@ import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
@@ -20,16 +22,45 @@ import static net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
 final class OrcafisEncounter {
     private static final double INLAND_RANGE_SQUARED = 72 * 72;
     private static final int ATTACK_COOLDOWN = 8 * 20;
+    private static final ChunkTicketType<UUID> APPROACH = ChunkTicketType.create("ssc_addon:orcafis_approach", UUID::compareTo, 60);
     private final EnumMap<Motion,Long> lastAttack = new EnumMap<>(Motion.class);
     private final OrcafisEntity boss;
     private final OrcafisHabitat habitat = new OrcafisHabitat();
     private UUID opponent;
+    private Vec3d creativeBait;
+    private long approachUntil;
     private boolean retreat, inland, surfacingForJet, tideAfterUndertow;
     private int healIn;
 
     OrcafisEncounter(OrcafisEntity boss) { this.boss = boss; }
 
     boolean returning() { return retreat; }
+
+    boolean idle() {
+        return !retreat && opponent == null && creativeBait == null;
+    }
+
+    boolean followBait(PlayerEntity player, Vec3d bait) {
+        if (player.isCreative()) {
+            creativeBait = bait.add(0, -1, 0);
+            habitat.clearRoute();
+            boss.begin(boss.waterAtFeet() ? Motion.SWIM : Motion.BURROW);
+        } else {
+            if (!boss.canPursue(player) || !onCoast(player)) return false;
+            engage(player, false);
+            if (boss.getTarget() != player) return false;
+        }
+        approachUntil = boss.getWorld().getTime() + 400;
+        keepApproaching(bait);
+        return true;
+    }
+
+    // A loaded boss at the edge of the search radius can be outside simulation distance.
+    private void keepApproaching(Vec3d goal) {
+        if (boss.squaredDistanceTo(goal) <= 24 * 24) return;
+        ServerWorld world = (ServerWorld)boss.getWorld();
+        world.getChunkManager().addTicket(APPROACH, new ChunkPos(boss.getBlockPos()), 2, boss.getUuid());
+    }
 
     private boolean onCoast(PlayerEntity player) {
         return habitat.withinCoast((ServerWorld)boss.getWorld(), player.getBlockPos());
@@ -59,6 +90,7 @@ final class OrcafisEncounter {
     private void engage(PlayerEntity player, boolean inland) {
         boss.setTarget(player);
         if (boss.getTarget() != player) return;
+        creativeBait = null;
         this.inland = inland;
         tideAfterUndertow = false;
         opponent = player.getUuid();
@@ -103,6 +135,7 @@ final class OrcafisEncounter {
     }
 
     private void disengage() {
+        approachUntil = 0;
         tideAfterUndertow = false;
         surfacingForJet = false;
         opponent = null;
@@ -117,6 +150,20 @@ final class OrcafisEncounter {
         if (retreat) return reset(frozen);
         ServerWorld world = (ServerWorld)boss.getWorld();
         PlayerEntity target = opponent == null ? null : world.getPlayerByUuid(opponent);
+        if (creativeBait != null) {
+            if (world.getTime() >= approachUntil || boss.squaredDistanceTo(creativeBait) <= 16) {
+                creativeBait = null;
+                habitat.clearRoute();
+            } else {
+                if (frozen) return true;
+                if (boss.age % 20 == 0) keepApproaching(creativeBait);
+                boss.idleMotion(boss.waterAtFeet() ? Motion.SWIM : Motion.BURROW);
+                if (boss.waterAtFeet()) habitat.chaseSwimmer(boss, creativeBait);
+                else if (boss.motion() == Motion.BURROW) boss.burrowTowards(creativeBait, .58);
+                return true;
+            }
+        }
+        if (target != null && world.getTime() < approachUntil && boss.age % 20 == 0) keepApproaching(target.getPos());
         if (opponent != null && (target == null || !boss.canPursue(target))) {
             if (frozen) {
                 disengage();

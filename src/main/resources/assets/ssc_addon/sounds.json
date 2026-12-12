@@ -181,6 +181,12 @@
       }
     ]
   },
+  "orcafis.roar": {
+    "subtitle": "subtitles.ssc_addon.orcafis.roar",
+    "sounds": [
+      { "name": "ssc_addon:orcafis/roar", "attenuation_distance": 32 }
+    ]
+  },
   "orcafis.rush": {
     "subtitle": "subtitles.ssc_addon.orcafis.rush",
     "sounds": [

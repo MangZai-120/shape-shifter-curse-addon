@@ -49,6 +49,11 @@ final class OrcafisCollisionRig {
         for (int i = 0; i < bounds.length; i++) bounds[i] = new Bounds();
     }
 
+    // Build the shared bone/clip tables and the server thread's sampler before the first mob tick.
+    static void prepare() {
+        SAMPLER.get();
+    }
+
     record Pose(Box[] boxes, Vec3d mouth) {
         Box torso() { return boxes[Section.TORSO.ordinal()]; }
     }
