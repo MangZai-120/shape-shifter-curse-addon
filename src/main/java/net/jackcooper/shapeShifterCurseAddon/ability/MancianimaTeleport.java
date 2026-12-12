@@ -23,7 +23,6 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaComponent;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
-import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
@@ -34,7 +33,6 @@ import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.predicate.entity.EntityPredicates;
-import net.minecraft.util.Identifier;
 
 /**
  * 契灵 - 次要技能：瞬移
@@ -63,9 +61,6 @@ public final class MancianimaTeleport {
 	public static final double RED_MARK_DAMAGE_PERCENT = 0.50;
 	/** 传送后冻结自然回蓝的 tick 数（5 秒） */
 	public static final int MANA_REGEN_PAUSE_TICKS = 100;
-	/** sp_mana_regen 的暂停计时子资源（apoli:multiple 子键 → power_id + "_" + sub_key） */
-	private static final Identifier MANA_REGEN_PAUSE_RES =
-			new Identifier("ssc_addon", "form_familiar_fox_sp_mana_regen_regen_pause_timer");
 	// 阶段 5：运行时快照读取（abilities.mancianima_teleport；快照未初始化回退默认常量）。
 	// MANA_COST=5 与 RED_LINK_CD_TICKS=200 被 client/hud/SkillHudCatalog 引用——HUD 是展示阈值，
 	// 那两处保持常量引用不改；服务端消费一律走 BAL。
@@ -84,8 +79,7 @@ public final class MancianimaTeleport {
 
 	/** 模式 0 = RAYCAST，1 = PLATFORM。客户端发送，服务端只信任模式（看向矢量自行从玩家状态读取）。 */
 	public static boolean execute(ServerPlayerEntity player, byte mode) {
-		if (AnomalyTeleportGuard.reject(player)) return false;
-		if (!FormUtils.isForm(player, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA)) return false;
+		if (!MancianimaMemorySkills.equipped(player, 1) || AnomalyTeleportGuard.reject(player)) return false;
 		if (!SkillCooldowns.ready(player, SKILL_ID)) return false;
 
 		// 红标联动：如果准星在某个被本玩家红标的生物上，启动 1s 引导
@@ -173,7 +167,7 @@ public final class MancianimaTeleport {
 		}
 		SkillCooldowns.instant(player, SKILL_ID);
 		// 传送后冻结自然回蓝 3 秒（不影响主动回蓝技能/消耗）
-		PowerUtils.setResourceValueAndSync(player, MANA_REGEN_PAUSE_RES, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
+		PowerUtils.setResourceValueAndSync(player, FormIdentifiers.MANCIANIMA_REGEN_PAUSE, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
 		return true;
 	}
 
@@ -254,7 +248,7 @@ public final class MancianimaTeleport {
 		SkillCooldowns.completed(marker, SKILL_ID, castId);
 		PowerUtils.setResourceValueAndSync(marker, FormIdentifiers.MANCIANIMA_LINK_CD,
 				SkillCooldowns.extra(marker, SKILL_ID, "link"));
-		PowerUtils.setResourceValueAndSync(marker, MANA_REGEN_PAUSE_RES, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
+		PowerUtils.setResourceValueAndSync(marker, FormIdentifiers.MANCIANIMA_REGEN_PAUSE, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
 		// 击杀奖励：刷新两个 CD + 抗伤补满
 		if (wasAlive && !target.isAlive()) {
 			SkillCooldowns.reset(marker, MancianimaPrimary.SKILL_ID);

@@ -5,6 +5,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCastContext;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -16,6 +17,10 @@ public final class CalamityPactSpell extends Spell {
 
     @Override public boolean canCast(ServerPlayerEntity caster) {
         return CalamityPact.hasSummon(caster);
+    }
+
+    @Override public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
+        return canCast(caster);
     }
 
     @Override public Text getCastFailureMessage(ServerPlayerEntity caster) {

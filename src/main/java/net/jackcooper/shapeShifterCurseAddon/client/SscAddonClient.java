@@ -137,6 +137,7 @@ public class SscAddonClient implements ClientModInitializer {
 
 		MancianimaTeleportClient.register();
 		MancianimaPrimaryClient.register();
+		MancianimaSunsetClient.register();
 
 		HandledScreens.register(SscAddon.POTION_BAG_SCREEN_HANDLER, PotionBagScreen::new);
 		HandledScreens.register(SscAddon.SPELLBOOK_SCREEN_HANDLER, SpellbookScreen::new);

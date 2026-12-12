@@ -19,6 +19,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     public record Pair(String primary, String secondary) {
         public Pair reversed() { return new Pair(secondary, primary); }
         public String slot(boolean first) { return first ? primary : secondary; }
+        private boolean contains(String id) { return primary.equals(id) || secondary.equals(id); }
     }
 
     private static final Map<Identifier, Pair> INITIAL = Map.ofEntries(
@@ -41,6 +42,10 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
             Map.entry(FormIdentifiers.SPIDER_MOON_WEAVER, new Pair("moon_web", "web_swing")),
             Map.entry(FormIdentifiers.SPIDER_SALTICIDAE, new Pair("jump_kill", "venom_strike")));
     public static final String LANTERN = "soul_lantern", GUARDIAN = "guardian_foxfire";
+    public static final String SWAP = "mancianima_swap", SUNSET = "mancianima_sunset";
+    private static final Map<Identifier, Pair> MEMORIES = Map.of(
+            FormIdentifiers.FAMILIAR_FOX_SP, new Pair(LANTERN, GUARDIAN),
+            FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair(SWAP, SUNSET));
     private final Set<String> learned = new HashSet<>();
     private final PlayerEntity owner;
     private final Map<Identifier, Pair> equipped = new HashMap<>();
@@ -62,15 +67,20 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         return FormIdentifiers.FAMILIAR_FOX_SP.equals(family(form));
     }
 
-    public static int poolSize(Identifier form) { return familiar(form) ? 4 : initial(form) == null ? 0 : 2; }
+    public static boolean hasMemories(@Nullable Identifier form) {
+        return form != null && MEMORIES.containsKey(family(form));
+    }
+
+    public static int poolSize(@Nullable Identifier form) {
+        return hasMemories(form) ? 4 : initial(form) == null ? 0 : 2;
+    }
 
     public static String skill(Identifier form, int index) {
-        return switch (index) {
-            case 0, 1 -> initial(form).slot(index == 0);
-            case 2 -> LANTERN;
-            case 3 -> GUARDIAN;
-            default -> throw new IllegalArgumentException("Unknown skill index " + index);
-        };
+        Pair pair = index < 2 ? initial(form) : MEMORIES.get(family(form));
+        if (pair == null || index < 0 || index >= 4) {
+            throw new IllegalArgumentException("Unknown skill index " + index + " for form " + form);
+        }
+        return pair.slot(index == 0 || index == 2);
     }
 
     public Pair equipped(Identifier form) {
@@ -90,7 +100,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     }
 
     boolean learn(Identifier form, int index) {
-        if (!familiar(form) || index < 2 || index >= poolSize(form) || !learned.add(skill(form, index))) return false;
+        if (index < 2 || index >= poolSize(form) || !learned.add(skill(form, index))) return false;
         FormSkills.LOADOUT.sync(owner);
         return true;
     }
@@ -130,7 +140,10 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     public void readFromNbt(NbtCompound nbt) {
         learned.clear();
         NbtCompound knowledge = nbt.getCompound("familiarSkills");
-        for (String id : Set.of(LANTERN, GUARDIAN)) if (knowledge.getBoolean(id)) learned.add(id);
+        for (Pair memories : MEMORIES.values()) {
+            if (knowledge.getBoolean(memories.primary())) learned.add(memories.primary());
+            if (knowledge.getBoolean(memories.secondary())) learned.add(memories.secondary());
+        }
         equipped.clear();
         NbtCompound forms = nbt.getCompound("forms");
         for (String key : forms.getKeys()) {
@@ -139,10 +152,16 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
             if (initial == null || !forms.contains(key, NbtElement.COMPOUND_TYPE)) continue;
             NbtCompound slots = forms.getCompound(key);
             Pair saved = new Pair(slots.getString("primary"), slots.getString("secondary"));
-            Set<String> permitted = new HashSet<>(Set.of(initial.primary(), initial.secondary()));
-            if (familiar(form)) permitted.addAll(learned);
+            Identifier family = family(form);
+            Pair memories = MEMORIES.get(family);
             if (!saved.equals(initial) && !saved.primary().equals(saved.secondary())
-                    && permitted.contains(saved.primary()) && permitted.contains(saved.secondary())) equipped.put(family(form), saved);
+                    && canEquip(saved.primary(), initial, memories) && canEquip(saved.secondary(), initial, memories)) {
+                equipped.put(family, saved);
+            }
         }
+    }
+
+    private boolean canEquip(String id, Pair initial, @Nullable Pair memories) {
+        return initial.contains(id) || memories != null && memories.contains(id) && learned.contains(id);
     }
 }

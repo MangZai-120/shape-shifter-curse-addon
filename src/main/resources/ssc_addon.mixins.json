@@ -162,6 +162,7 @@
         "item.PortableBeaconInventoryMixin",
         "item.PortableBeaconSlotMixin",
         "entity.MobEntityMixin",
+        "entity.SunsetBrainMixin",
         "entity.MobEntityGoalAccessor",
         "entity.SoulLanternGoalPriorityMixin",
 

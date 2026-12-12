@@ -112,7 +112,7 @@ public final class DeathFinaleManager {
         // No falloff and no block explosion. Re-evaluate targets at completion, not at the start.
         for (LivingEntity target : s.world.getEntitiesByClass(LivingEntity.class,
                 Box.of(s.center(), s.radius * 2, s.radius * 2, s.radius * 2), e -> eligible(s, caster, e))) {
-            if (SpellHitHelper.projectileHit(caster, target, power, FormationElement.VOID, refundId, exp,s.anomaly)
+            if (SpellHitHelper.projectileHit(caster, target, power, FormationElement.VOID, refundId, exp, s.anomaly, s.center())
                     == SpellHitHelper.HitResult.HIT) exp = 0;
         }
         AddonSoundRange.play(s.world, null, s.center().x, s.center().y, s.center().z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM,

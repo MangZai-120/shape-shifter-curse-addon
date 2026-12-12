@@ -25,6 +25,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.InfectionSporeManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.LunarSpiritTargetLink;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaSunset;
 import net.jackcooper.shapeShifterCurseAddon.ability.NineLivesManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaSkillManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.ParasiticAbsorptionManager;
@@ -499,6 +500,7 @@ public class SscAddon implements ModInitializer {
 		AnubisWolfSpSoulEnergy.registerEvents();
 		GoldenSandstormRegen.init();
 		MancianimaMarkManager.register();
+		MancianimaSunset.register();
 		// SP便魔/红堕落「击杀赋能」被动（状态机+ 递减计时）
 		KillEmpowerManager.register();
 		MoonScarStoryManager.register();

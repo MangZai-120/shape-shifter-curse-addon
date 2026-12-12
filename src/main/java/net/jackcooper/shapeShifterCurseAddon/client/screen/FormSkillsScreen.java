@@ -111,9 +111,8 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
         List<Skill> available = SkillHudCatalog.forForm(handler.form(), client.player);
         skills[0] = available.stream().filter(Skill::primary).findFirst().orElse(null);
         skills[1] = available.stream().filter(skill -> !skill.primary()).findFirst().orElse(null);
-        if (skills.length == 4) {
-            skills[2] = SkillHudCatalog.SOUL_LANTERN;
-            skills[3] = SkillHudCatalog.GUARDIAN_FOXFIRE;
+        for (int i = 2; i < skills.length; i++) {
+            skills[i] = SkillHudCatalog.memorySkill(FormSkillLoadout.skill(handler.form(), i));
         }
         if (study >= 0 && known(study)) study = -1;
         if (learn != null) learn.active = study >= 2 && handler.holdsRing() && !known(study);

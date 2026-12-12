@@ -45,6 +45,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.DeathFinaleSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.DomainSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.ExplosionSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.LockedTargetSpell;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.ActionResult;
@@ -256,7 +257,10 @@ public final class SpellChannelManager {
 		double formationRange=equipped==null||equipped.isEmpty()?1:FormationData.sumSpaceRangeMultiplier(equipped,spell.getElement());
 		Vec3d initialTarget=null;
 		if (spell.requiresTargetBeforeChannel()) {
-			initialTarget=RuneCastContext.with(modifiers,formationRange,()->spell.captureCastTarget(player,level));
+			initialTarget = RuneCastContext.with(modifiers, formationRange, () ->
+					trigger != null && spell instanceof LockedTargetSpell locked
+							? locked.lockTarget(player, trigger.victim())
+							: spell.captureCastTarget(player, level));
 			if(initialTarget==null||spell.getCastingMode()!=SpellCastingRules.Mode.RELEASE) {
 				player.sendMessage(spell.getCastFailureMessage(player), true);
 				return false;

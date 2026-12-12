@@ -59,6 +59,8 @@
         "ssc_addon:form_sp_primary_cd_tick",
         "ssc_addon:form_familiar_fox_mancianima_contract_mark",
         "ssc_addon:form_familiar_fox_mancianima_soul_teleport",
+        "ssc_addon:mancianima_swap",
+        "ssc_addon:mancianima_sunset",
         "ssc_addon:form_sp_secondary_cd",
         "ssc_addon:form_sp_secondary_cd_tick",
         "ssc_addon:form_mancianima_resistance",

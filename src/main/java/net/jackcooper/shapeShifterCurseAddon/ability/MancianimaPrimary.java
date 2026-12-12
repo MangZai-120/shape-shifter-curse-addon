@@ -1,9 +1,13 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.entity.SoulLanternEntity;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -19,14 +23,12 @@ import net.minecraft.world.RaycastContext;
 import net.onixary.shapeShifterCurseFabric.mana.ManaComponent;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
-import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
-import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
-import net.minecraft.util.Identifier;
 
 /**
  * 契灵 - 主要技能：三段标记。
@@ -63,13 +65,11 @@ public final class MancianimaPrimary {
 	public static final float DAMAGE_MIN = 2.0f;
 	public static final float DAMAGE_CAP = 37.0f;
 	public static final int MANA_REGEN_PAUSE_TICKS = 100;    // 5s
-	private static final Identifier MANA_REGEN_PAUSE_RES =
-			new Identifier("ssc_addon", "form_familiar_fox_sp_mana_regen_regen_pause_timer");
 	// 阶段 5：运行时快照读取（abilities.mancianima_primary；快照未初始化回退默认常量）
 	private static final BalanceReader BAL = new BalanceReader("abilities.mancianima_primary");
 	/** 客户端按键调用的入口。 */
 	public static void execute(ServerPlayerEntity player) {
-		if (!FormUtils.isForm(player, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA)) return;
+		if (!MancianimaMemorySkills.equipped(player, 0)) return;
 		ServerWorld world = (ServerWorld) player.getWorld();
 		long now = world.getTime();
 
@@ -103,7 +103,7 @@ public final class MancianimaPrimary {
 		}
 
 		// 段 1/2：raycast 找目标
-		LivingEntity target = raycastLiving(player, BAL.d("mark_range", MARK_RANGE));
+		LivingEntity target = raycastLiving(player, markRange(), candidate -> !WhitelistUtils.isProtected(player, candidate));
 
 		// 段 2：橙标的同一目标
 		if (mark != null && mark.color == MancianimaMarkManager.MarkColor.ORANGE
@@ -205,7 +205,7 @@ public final class MancianimaPrimary {
 		float remainingHealth = target.getHealth();
 		float dmg = channelDamage(marker, target, remainingHealth);
 		// 伤害归属：使用 indirectMagic 以 marker 为攻击者（生物会什7并带 tag bypasses_armor不被护甲减免）
-		DamageSource src = world.getDamageSources().indirectMagic(marker, marker);
+		DamageSource src = ImpactDamageSource.fromCenter(world.getDamageSources().indirectMagic(marker, marker), target.getPos());
 		target.damage(src, dmg);
 
 		// AOE：以 target 为中心 3 格半径内的其他生物受到 50% 伤害（跳过 marker 自己 + 主目标 + 白名单）
@@ -259,7 +259,7 @@ public final class MancianimaPrimary {
 	// ============== Helpers ==============
 
 	private static void pauseManaRegen(ServerPlayerEntity player) {
-		PowerUtils.setResourceValueAndSync(player, MANA_REGEN_PAUSE_RES, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
+		PowerUtils.setResourceValueAndSync(player, FormIdentifiers.MANCIANIMA_REGEN_PAUSE, BAL.i("mana_regen_pause_ticks", MANA_REGEN_PAUSE_TICKS));
 	}
 
 	/** 标记失败提示音（仅 marker 自己听到，统一格式） */
@@ -268,11 +268,15 @@ public final class MancianimaPrimary {
 		MancianimaMarkManager.playSoundToPlayer(player, SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 0.5f, 0.6f);
 	}
 
-	/** 准星锥形索敌：在前方15度范围内寻找最近的可标记目标。 */
-	private static LivingEntity raycastLiving(ServerPlayerEntity player, double maxRange) {
+	public static double markRange() {
+		return BAL.d("mark_range", MARK_RANGE);
+	}
+
+	/** 烙印、落日和换位均在同一视锥里找最近的可见目标，各自决定是否允许友方。 */
+	public static LivingEntity raycastLiving(PlayerEntity player, double maxRange, Predicate<LivingEntity> eligible) {
 		Vec3d eye = player.getEyePos();
 		Vec3d look = player.getRotationVector().normalize();
-		ServerWorld world = (ServerWorld) player.getWorld();
+		var world = player.getWorld();
 
 		// 15° 锥形半角的余弦阈值（cos(7.5°)）
 		double cosHalfAngle = Math.cos(Math.toRadians(7.5));
@@ -286,19 +290,19 @@ public final class MancianimaPrimary {
 		LivingEntity best = null;
 
 		for (Entity e : world.getOtherEntities(player, searchBox, EntityPredicates.EXCEPT_SPECTATOR)) {
-			if (!(e instanceof LivingEntity le) || !le.isAlive()) continue;
-			if (DomainManager.blocksTargeting(player, le)) continue;
-
+			if (!(e instanceof LivingEntity le) || !le.isAlive() || le instanceof SoulLanternEntity) continue;
 			// 取实体中点
 			Vec3d entityCenter = le.getPos().add(0, le.getHeight() / 2.0, 0);
 			Vec3d toEntity = entityCenter.subtract(eye);
 			double dist = toEntity.length();
-			if (dist > maxRange) continue;
+			if (dist > maxRange || dist >= bestDist) continue;
 
 			// 15度锥形范围判定：方向向量与视线夹角 ≤ 7.5°
 			Vec3d toEntityNorm = toEntity.normalize();
 			double dot = look.dotProduct(toEntityNorm);
 			if (dot < cosHalfAngle) continue;
+			if (!world.isClient && DomainManager.blocksTargeting(player, le)) continue;
+			if (!eligible.test(le)) continue;
 
 			// 视野遮挡检查：从眼睛到实体中点做射线，看是否被方块挡在实体前
 			BlockHitResult blockHit = world.raycast(new RaycastContext(
@@ -312,13 +316,8 @@ public final class MancianimaPrimary {
 				if (blockDistSq + 0.5 < dist * dist) continue;
 			}
 
-			// 跳过白名单
-			if (WhitelistUtils.isProtected(player, le)) continue;
-
-			if (dist < bestDist) {
-				bestDist = dist;
-				best = le;
-			}
+			bestDist = dist;
+			best = le;
 		}
 		return best;
 	}

@@ -1,5 +1,5 @@
 {
-  "debuff": true,
+  "debuff": false,
   "projectile": false,
   "spell_tier": "instant",
   "interrupt_mode": 3,

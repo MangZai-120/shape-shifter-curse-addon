@@ -1,0 +1,10 @@
+{
+  "type": "ssc_addon:fail_aware_active_self",
+  "cooldown": 400,
+  "fail_cooldown": 0,
+  "cooldown_start": "on_cast",
+  "hidden": true,
+  "hud_render": {
+    "should_render": false
+  }
+}

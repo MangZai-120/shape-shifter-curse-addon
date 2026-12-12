@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.TaotieSovereignSpell;
@@ -228,7 +229,7 @@ public final class ExplosionManager {
 		ServerPlayerEntity owner = world.getServer().getPlayerManager().getPlayer(sequence.owner);
 		if (owner != null && owner.getWorld() != world) owner = null;
 		var source = owner == null ? SpellDamageSource.of(world.getDamageSources())
-				: SpellDamageSource.of(world.getDamageSources(), owner);
+				: ImpactDamageSource.fromCenter(SpellDamageSource.of(world.getDamageSources(), owner), center);
 		LivingEntity lastHit = null, killed = null;
 		boolean hitBurning = false;
 		int settle = Math.min(DAMAGE_BATCH, sequence.pendingTargets.size());

@@ -218,7 +218,7 @@ public final class SpellCastManager {
         int cooldown=modifiers.cooldown(SpellNumbers.finalCooldownTicks(spell,level,ratio,
                 hasBook?FormationData.sumCooldownMultiplier(book,FormationElement.CURSE):1,
                 hasBook?FormAffinity.cooldownMultiplier(player,FormationElement.CURSE):1));
-        var trigger=new SpiderSpellLink.Trigger(victim.getBoundingBox().getCenter(),free);
+        var trigger=new SpiderSpellLink.Trigger(victim,free);
         return SpellChannelManager.startTriggered(player,spell,scroll,level,!hasBook,normalCost,cooldown,
                 ()->free||getEquippedBook(player)==book&&ItemStack.areEqual(SpellbookData.getScroll(book,slot),scroll),
                 target->{if(hasBook)finishCast(player,book,scroll,spell,power,level,normalCost,0,target);

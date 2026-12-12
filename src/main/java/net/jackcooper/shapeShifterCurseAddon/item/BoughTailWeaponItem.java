@@ -85,6 +85,11 @@ public class BoughTailWeaponItem extends AccessoryItem {
         return stack.getItem() instanceof BoughTailWeaponItem weapon && weapon.head == Head.HAMMER;
     }
 
+    // Only the eligibility checks use sword rules. Enchantability and the actual item stay unchanged.
+    public static ItemStack enchantmentTarget(ItemStack stack) {
+        return stack.getItem() instanceof BoughTailWeaponItem ? Items.IRON_SWORD.getDefaultStack() : stack;
+    }
+
     @Override
     public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(EquipmentSlot slot) {
         return slot == EquipmentSlot.MAINHAND ? handAttributes : super.getAttributeModifiers(slot);

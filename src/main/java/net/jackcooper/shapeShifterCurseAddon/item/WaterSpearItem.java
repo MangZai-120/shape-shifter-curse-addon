@@ -24,6 +24,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
 import java.util.List;
 
@@ -100,7 +101,7 @@ public class WaterSpearItem extends TridentItem {
 			List<Entity> nearbyEntities = world.getOtherEntities(attacker, new Box(x - 1.5, y - 1.5, z - 1.5, x + 1.5, y + 1.5, z + 1.5));
 			for (Entity entity : nearbyEntities) {
 				if (entity instanceof LivingEntity living && entity != attacker && entity != target) {
-					living.damage(world.getDamageSources().mobAttack(attacker), 4.0f);
+					living.damage(ImpactDamageSource.fromCenter(world.getDamageSources().mobAttack(attacker), target.getPos()), 4.0f);
 				}
 			}
 

@@ -177,6 +177,12 @@ public final class SscBalanceSchema {
                 .doubleParam("red_mark_damage_min", 2.0, 0.0, 100.0, AB + "MancianimaTeleport", "RED_MARK_DAMAGE_MIN")
                 .doubleParam("red_mark_damage_percent", 0.50, 0.0, 1.0, AB + "MancianimaTeleport", "RED_MARK_DAMAGE_PERCENT")
                 .intParam("mana_regen_pause_ticks", 100, 0, 1200, AB + "MancianimaTeleport", "MANA_REGEN_PAUSE_TICKS");
+        b.scope("abilities.mancianima_swap")
+                .intParam("mana_cost", 10, 0, 100, AB + "MancianimaMemorySkills", "SWAP_MANA_COST")
+                .doubleParam("range", 16.0, 1.0, 64.0, AB + "MancianimaMemorySkills", "SWAP_RANGE");
+        b.scope("abilities.mancianima_sunset")
+                .intParam("mana_cost", 20, 0, 100, AB + "MancianimaMemorySkills", "SUNSET_MANA_COST")
+                .intParam("duration_ticks", 200, 1, 1200, AB + "MancianimaSunset", "DURATION_TICKS");
         // 吸血蝙蝠血渴资源（BatDesmodusBloodThirst；ATTACK_HIT_CD 去抖与阶段阈值不登记）
         b.scope("abilities.blood_thirst_resource")
                 .intParam("max_blood", 100, 20, 1000, AB + "BatDesmodusBloodThirst", "MAX_BLOOD")

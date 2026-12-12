@@ -68,6 +68,7 @@ public final class SoulLanternTaunt {
     }
 
     public static boolean claim(MobEntity mob, SoulLanternEntity lamp) {
+        if (MancianimaSunset.isActive(mob)) return false;
         SoulLanternEntity other = current(mob);
         boolean entered = other != lamp;
         if (entered && other != null && other.canLure(mob)) {

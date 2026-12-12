@@ -117,17 +117,19 @@ abstract class BoughMeleeMixin {
         return bonus;
     }
 
+    // Vanilla checks the item type, Forge checks SWORD_SWEEP. Only the first hand read
+    // feeds that decision; Forge reads the real stack again for the sweep hitbox.
     @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/item/ItemStack;getItem()Lnet/minecraft/item/Item;", ordinal = 0))
-    private Item ssca$allowBladeSweep(Item item, @Share("weakerSpearSweep") LocalBooleanRef weakerSweep) {
-        if (!(item instanceof BoughTailWeaponItem weapon)) return item;
+            target = "Lnet/minecraft/entity/player/PlayerEntity;getStackInHand(Lnet/minecraft/util/Hand;)Lnet/minecraft/item/ItemStack;", ordinal = 0))
+    private ItemStack ssca$allowBladeSweep(ItemStack stack, @Share("weakerSpearSweep") LocalBooleanRef weakerSweep) {
+        if (!(stack.getItem() instanceof BoughTailWeaponItem weapon)) return stack;
         PlayerEntity player = (PlayerEntity)(Object)this;
         if (weapon.head == BoughTailWeaponItem.Head.SPEAR) {
-            if (FormUtils.getPlayerForm(player).getFormGroup() == RegPlayerForms.BASE_FORM) return item;
+            if (FormUtils.getPlayerForm(player).getFormGroup() == RegPlayerForms.BASE_FORM) return stack;
             weakerSweep.set(!BoughStance.isBough(player));
-            return Items.IRON_SWORD;
+            return Items.IRON_SWORD.getDefaultStack();
         }
-        return BoughStance.hasTailAttack(player) ? Items.IRON_SWORD : item;
+        return BoughStance.hasTailAttack(player) ? Items.IRON_SWORD.getDefaultStack() : stack;
     }
 
     @WrapWithCondition(method = "attack", at = @At(value = "INVOKE",

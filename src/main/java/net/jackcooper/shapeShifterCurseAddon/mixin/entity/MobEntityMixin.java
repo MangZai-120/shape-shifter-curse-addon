@@ -16,6 +16,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaAggroTracker;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaSunset;
 import net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.TamedFamiliarEntity;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -77,7 +78,7 @@ public abstract class MobEntityMixin implements SoulLanternTaunt.Lured {
 	@Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
 	private void ssc_addon$onSetTarget(LivingEntity target, CallbackInfo ci) {
 		MobEntity self = (MobEntity) (Object) this;
-		if (Banishment.separated(self, target)) {
+		if ((target != null && MancianimaSunset.isActive(self)) || Banishment.separated(self, target)) {
 			ci.cancel();
 			return;
 		}

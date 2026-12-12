@@ -1,11 +1,16 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.TaotieSovereignSpell;
 
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
@@ -56,8 +61,14 @@ public final class SpellHitHelper {
     public static HitResult projectileHit(Entity owner, LivingEntity target, float damage,
             FormationElement element, UUID refundCastId, int expBounty,
             SpellAnomalyContext anomaly) {
+        return projectileHit(owner, target, damage, element, refundCastId, expBounty, anomaly, null);
+    }
+
+    public static HitResult projectileHit(Entity owner, LivingEntity target, float damage,
+            FormationElement element, UUID refundCastId, int expBounty,
+            SpellAnomalyContext anomaly, @Nullable Vec3d center) {
 		if (element == FormationElement.FIRE) damage = TaotieSovereignSpell.outgoingFire(AllaySpellLink.owner(owner), target, damage);
-		HitResult result = hitRaw(owner, target, damage, expBounty,anomaly);
+		HitResult result = hitRaw(owner, target, damage, expBounty, anomaly, center);
 		if (result != HitResult.HIT) return result;
 		owner=AllaySpellLink.owner(owner);
 		// 流派命中钩子（2026-09-17）：燎原/噬咒/噬梦按本次耗蓝返还；固定值类（审魂等）不依赖耗蓝
@@ -72,7 +83,8 @@ public final class SpellHitHelper {
 	 * 供需要聚合钩子的场合（FIRE 系击杀/燃烧判定）在循环内使用，钩子由调用方循环外聚合调用。
 	 */
 	public static HitResult hitFire(Entity owner, LivingEntity target, float damage, int expBounty) {
-		return hitRaw(owner, target, TaotieSovereignSpell.outgoingFire(AllaySpellLink.owner(owner), target, damage), expBounty);
+		return hitRaw(owner, target, TaotieSovereignSpell.outgoingFire(AllaySpellLink.owner(owner), target, damage),
+				expBounty, SpellAnomalyHits.context(owner), owner.getPos());
 	}
 
 	public static HitResult hitRaw(Entity owner, LivingEntity target, float damage, int expBounty) {
@@ -82,8 +94,14 @@ public final class SpellHitHelper {
 
     public static HitResult hitRaw(Entity owner, LivingEntity target, float damage, int expBounty,
             SpellAnomalyContext anomaly) {
+        return hitRaw(owner, target, damage, expBounty, anomaly, null);
+    }
+
+    private static HitResult hitRaw(Entity owner, LivingEntity target, float damage, int expBounty,
+            SpellAnomalyContext anomaly, @Nullable Vec3d center) {
         var link=AllaySpellLink.context(owner);
         var court=CourtSpellLink.of(owner);
+        Entity emitter = owner;
         owner=AllaySpellLink.owner(owner);
 		// 默认白名单：主人在线且目标受保护 → 不造成伤害、不产经验/返还
 		if (owner instanceof ServerPlayerEntity ownerPlayer && WhitelistUtils.isProtected(ownerPlayer, target)) {
@@ -93,7 +111,10 @@ public final class SpellHitHelper {
         float healthBefore=target.getHealth();
 		if (owner instanceof LivingEntity livingOwner) {
 			// 法术伤害专用类型（ssc_addon:spell_damage）：供法术抗性附魔精确识别（jackcooper）
-			damaged = CourtSpellLink.damage(court,owner,target,()->target.damage(SpellDamageSource.of(target.getWorld().getDamageSources(), livingOwner), damage));
+			DamageSource base = SpellDamageSource.of(target.getDamageSources(), livingOwner);
+			DamageSource source = center != null ? ImpactDamageSource.fromCenter(base, center)
+					: emitter instanceof ProjectileEntity projectile ? ImpactDamageSource.fromFlight(base, projectile.getVelocity()) : base;
+			damaged = CourtSpellLink.damage(court, owner, target, () -> target.damage(source, damage));
 		} else {
 			damaged = target.damage(SpellDamageSource.of(target.getWorld().getDamageSources()), damage);
 		}

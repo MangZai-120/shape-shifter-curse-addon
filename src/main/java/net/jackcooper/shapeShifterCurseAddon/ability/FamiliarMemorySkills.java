@@ -13,6 +13,7 @@ import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -29,6 +30,9 @@ import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 /** The player owns unspent charges; the orbiting entities only represent them in the current world. */
 public final class FamiliarMemorySkills implements AutoSyncedComponent {
     public static final Identifier INPUT = new Identifier("ssc_addon", "familiar_memory_input");
+    public static final int LANTERN_COST = 12, FOXFIRE_COST = 18;
+    private static final Identifier SP_REGEN_PAUSE = new Identifier("ssc_addon", "form_familiar_fox_sp_mana_regen_regen_pause_timer");
+    private static final Identifier RED_REGEN_PAUSE = new Identifier("ssc_addon", "form_familiar_fox_red_mana_regen_regen_pause_timer");
     private static final String FIRE = "ssc_addon:guardian_foxfire", LAMP = "ssc_addon:soul_lantern";
     private final PlayerEntity owner;
     private final GuardianFoxfireEntity[] orbit = new GuardianFoxfireEntity[3];
@@ -56,7 +60,8 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
 
     private static boolean available(ServerPlayerEntity player, int index) {
         Identifier form = FormUtils.getCurrentFormId(player);
-        return player.isAlive() && FormSkillLoadout.familiar(form) && FormSkillLoadout.slotOf(player, form, index) >= 0;
+        return player.isAlive() && !player.isSpectator() && FormSkillLoadout.familiar(form)
+                && FormSkillLoadout.slotOf(player, form, index) >= 0;
     }
 
     public void input(ServerPlayerEntity player, int index, boolean down) {
@@ -72,9 +77,9 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
         if (remaining > 0) {
             repeat = true;
             fire(player);
-        } else if (SkillCooldowns.ready(player, FIRE)) {
+        } else {
             KillEmpowerState state = KillEmpowerManager.readState(player);
-            if (!pay(player, state, 18)) return;
+            if (!canStart(player, FIRE, state) || !pay(player, state, FOXFIRE_COST)) return;
             empowered = state.hasReady();
             remaining = 3;
             nextShotMs = 0;
@@ -82,6 +87,11 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
             FormSkills.FLAMES.sync(player);
             player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.PLAYERS, 0.7F, 1.55F);
         }
+    }
+
+    private static boolean canStart(ServerPlayerEntity player, String skill, KillEmpowerState state) {
+        // An empowered cast leaves the ordinary cooldown running, just like an empowered breath.
+        return state.hasReady() ? SkillCooldowns.spec(player, skill) != null : SkillCooldowns.ready(player, skill);
     }
 
     private static boolean pay(ServerPlayerEntity player, KillEmpowerState state, int cost) {
@@ -93,22 +103,24 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
                 return false;
             }
             mana.consumeMana(cost);
+            PowerUtils.setResourceValueAndSync(player, FormUtils.isFamiliarFoxRed(player) ? RED_REGEN_PAUSE : SP_REGEN_PAUSE, 120);
         }
         return true;
     }
 
     private static void placeLamp(ServerPlayerEntity player) {
-        if (!SkillCooldowns.ready(player, LAMP)) return;
+        KillEmpowerState state = KillEmpowerManager.readState(player);
+        if (!canStart(player, LAMP, state)) return;
         HitResult hit = player.raycast(16, 1F, false);
         if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK || block.getSide() != Direction.UP) {
             player.sendMessage(Text.translatable("gui.ssc_addon.form_skills.aim_ground"), true);
             return;
         }
-        if (!pay(player, KillEmpowerManager.readState(player), 12)) return;
+        if (!pay(player, state, LANTERN_COST)) return;
         SoulLanternEntity lamp = new SoulLanternEntity(SscAddon.SOUL_LANTERN_ENTITY, player.getWorld());
         lamp.place(player, hit.getPos());
         player.getWorld().spawnEntity(lamp);
-        SkillCooldowns.force(player, LAMP, SkillCooldowns.cooldown(player, LAMP));
+        if (!state.hasReady()) SkillCooldowns.force(player, LAMP, SkillCooldowns.cooldown(player, LAMP));
     }
 
     private void fire(ServerPlayerEntity player) {
@@ -116,7 +128,7 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
         long now = tick * 50;
         if (remaining == 0 || now + 25 < nextShotMs || lastSearchTick == tick) return;
         lastSearchTick = tick;
-        LivingEntity target = FormSpellStyle.findTarget(player, 32, 30);
+        LivingEntity target = FormSpellStyle.findTarget(player, 32, 30, GuardianFoxfireEntity::canLockOn);
         if (target == null) return;
         restoreOrbit(player);
         GuardianFoxfireEntity shot = orbit[remaining - 1];
@@ -127,7 +139,7 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
         nextShotMs = (Math.abs(now - nextShotMs) <= 25 ? nextShotMs : now) + 330;
         if (remaining == 0) {
             repeat = false;
-            SkillCooldowns.force(player, FIRE, SkillCooldowns.cooldown(player, FIRE));
+            if (!empowered) SkillCooldowns.force(player, FIRE, SkillCooldowns.cooldown(player, FIRE));
         }
         FormSkills.FLAMES.sync(player);
         player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.PLAYERS, 0.35F, 1.8F);

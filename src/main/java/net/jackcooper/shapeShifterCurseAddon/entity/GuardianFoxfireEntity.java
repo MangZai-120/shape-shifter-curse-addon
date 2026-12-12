@@ -10,6 +10,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.particle.ParticleTypes;
@@ -47,6 +48,10 @@ public final class GuardianFoxfireEntity extends ProjectileEntity {
                 0.88 * Math.sin(angle));
     }
 
+    public static boolean canLockOn(LivingEntity target) {
+        return !(target instanceof SoulLanternEntity) && !(target instanceof PlayerEntity player && player.isCreative());
+    }
+
     public void launch(LivingEntity target, boolean freeCast) {
         empowered = freeCast;
         Vec3d aim = target.getBoundingBox().getCenter().subtract(getPos()).normalize();
@@ -72,7 +77,8 @@ public final class GuardianFoxfireEntity extends ProjectileEntity {
             if (!getWorld().isClient) discard();
             return;
         }
-        if (!getWorld().isClient && (!(getOwner() instanceof ServerPlayerEntity player) || !FormSpellStyle.legalTarget(player, target))) {
+        if (!getWorld().isClient && (!(getOwner() instanceof ServerPlayerEntity player)
+                || !canLockOn(target) || !FormSpellStyle.legalTarget(player, target))) {
             discard();
             return;
         }

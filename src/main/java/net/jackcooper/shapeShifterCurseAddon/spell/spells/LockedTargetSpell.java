@@ -76,8 +76,12 @@ public abstract class LockedTargetSpell extends Spell {
 
     @Override public double getCastingLockRange(ServerPlayerEntity caster, int level) { return range(); }
     @Override public Vec3d captureCastTarget(ServerPlayerEntity caster, int level) {
-        LivingEntity target = aimForCast(caster);
-        if (!eligible(caster, target)) {
+        return lockTarget(caster, aimForCast(caster));
+    }
+
+    public final Vec3d lockTarget(ServerPlayerEntity caster, LivingEntity target) {
+        if (!eligible(caster, target) || target.getWorld() != caster.getWorld()
+                || caster.squaredDistanceTo(target) > Math.pow(range(), 2)) {
             locks.remove(caster);
             return null;
         }

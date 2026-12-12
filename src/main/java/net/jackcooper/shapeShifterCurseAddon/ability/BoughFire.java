@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.BoughFireBlockAccessor;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.minecraft.block.AbstractFireBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -35,11 +36,12 @@ public final class BoughFire {
             for (LivingEntity other : world.getEntitiesByClass(LivingEntity.class, player.getBoundingBox().expand(.05),
                     // Fire protection can only shorten the vanilla contact duration.
                     e -> e != player && e.getFireTicks() < CONTACT_SECONDS * 20
-                            && e.isAlive() && !e.isSpectator() && !e.isFireImmune() && !e.isWet()))
+                            && e.isAlive() && !e.isSpectator() && !e.isFireImmune() && !e.isWet()
+                            && !Banishment.separated(player, e)))
                 other.setOnFireFor(CONTACT_SECONDS);
         }
         if (player.age % 20 != 0) return;
-        if (burning && !world.getGameRules().getBoolean(GameRules.DO_FIRE_TICK)) return;
+        if (burning && (Banishment.isReserved(player) || !world.getGameRules().getBoolean(GameRules.DO_FIRE_TICK))) return;
         if (player.getRandom().nextInt(3) != 0) return;
         Box body = player.getBoundingBox();
         Vec3d center = body.getCenter();

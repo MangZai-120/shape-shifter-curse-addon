@@ -77,6 +77,7 @@ public class FormIdentifiers {
 	public static final Identifier MANCIANIMA_IFRAMES = new Identifier("ssc_addon", "form_mancianima_iframes");
 	// 契灵 - 红标联动攻击独立 CD（10s；期间禁联动、普通闪现仍 3.5s）
 	public static final Identifier MANCIANIMA_LINK_CD = new Identifier("ssc_addon", "form_mancianima_link_cd");
+	public static final Identifier MANCIANIMA_REGEN_PAUSE = new Identifier("ssc_addon", "form_familiar_fox_mancianima_mana_regen_regen_pause_timer");
 	// SP使魔 / 红堕落使魔「击杀赋能」被动资源（KillEmpowerManager）。
 	// 注意：宿主 power 是 apoli:multiple（form_empower_state），子资源真实 ID = power_id + "_" + sub_key
 	public static final Identifier EMPOWER_STATE = new Identifier("ssc_addon", "form_empower_state_state");

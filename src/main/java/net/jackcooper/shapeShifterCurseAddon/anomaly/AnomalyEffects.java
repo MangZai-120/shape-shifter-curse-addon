@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.anomaly;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
@@ -107,7 +108,7 @@ public final class AnomalyEffects {
         registerBase("space", (target, context) -> apply(target, SPACE_BIND, 100, 0));
 
         registerReaction("fire", "ice", (target, context) -> area(target, context, 5, other -> {
-            reactionDamage(other, context, 8, false);
+            reactionDamage(other, context, 8, false, target.getPos());
             if (other.isAlive()) apply(other, FROST_SLOW, 100, 0);
         }));
         registerReaction("fire", "lunar", (target, context) -> apply(target, LUNAR_ECLIPSE, 120, 1));
@@ -404,11 +405,17 @@ public final class AnomalyEffects {
     }
 
     public static boolean reactionDamage(LivingEntity target, SpellAnomalyContext context, float amount, boolean fire) {
+        return reactionDamage(target, context, amount, fire, null);
+    }
+
+    private static boolean reactionDamage(LivingEntity target, SpellAnomalyContext context, float amount, boolean fire, Vec3d center) {
         if (!live(target) || amount <= 0) return false;
         ServerWorld world = (ServerWorld)target.getWorld();
         ServerPlayerEntity owner = context == null ? null : world.getServer().getPlayerManager().getPlayer(context.casterUUID());
         Entity attacker = owner != null && owner.getWorld() == world ? owner : null;
-        DamageSource source = world.getDamageSources().create(fire ? FIRE_DAMAGE : MAGIC_DAMAGE, attacker, attacker);
+        DamageSource source = ImpactDamageSource.fromCenter(
+                world.getDamageSources().create(fire ? FIRE_DAMAGE : MAGIC_DAMAGE, attacker, attacker),
+                center == null ? target.getPos() : center);
         boolean[] accepted = {false};
         int[] depth = REACTION_DEPTH.get(); depth[0]++;
         try {
@@ -506,7 +513,7 @@ public final class AnomalyEffects {
                     var access = (AnomalyEffectAccess)other;
                     long last = access.ssca$lastAnomalyZoneHitTick();
                     if (last != Long.MIN_VALUE && now >= last && now - last < 20) continue;
-                    if (reactionDamage(other, zone.context, 1, true)) access.ssca$lastAnomalyZoneHitTick(now);
+                    if (reactionDamage(other, zone.context, 1, true, zone.center)) access.ssca$lastAnomalyZoneHitTick(now);
                 }
             }
             if (zone.cancelled || now >= zone.until) iterator.remove();

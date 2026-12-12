@@ -24,7 +24,15 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.minecraft.block.AbstractCauldronBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.CakeBlock;
+import net.minecraft.block.CandleCakeBlock;
 import net.minecraft.block.EnderChestBlock;
+import net.minecraft.block.FlowerPotBlock;
+import net.minecraft.block.PumpkinBlock;
+import net.minecraft.block.TntBlock;
 import net.minecraft.entity.AreaEffectCloudEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -33,9 +41,11 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.item.BucketItem;
 import net.minecraft.item.BlockItem;
+import net.minecraft.item.BucketItem;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.item.SpawnEggItem;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -97,11 +107,21 @@ public final class Banishment {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> arena(player) == null);
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (arena(player) == null) return ActionResult.PASS;
-            var item = player.getStackInHand(hand).getItem();
-            var state = world.getBlockState(hit.getBlockPos());
-            return item instanceof BlockItem || item instanceof BucketItem || item instanceof SpawnEggItem
-                    || state.getBlock() instanceof EnderChestBlock
-                    || state.createScreenHandlerFactory(world, hit.getBlockPos()) != null
+            ItemStack stack = player.getStackInHand(hand);
+            Item item = stack.getItem();
+            BlockState state = world.getBlockState(hit.getBlockPos());
+            Block block = state.getBlock();
+            if (item instanceof BlockItem || item instanceof BucketItem || item instanceof SpawnEggItem
+                    || block instanceof EnderChestBlock || state.createScreenHandlerFactory(world, hit.getBlockPos()) != null) {
+                return ActionResult.FAIL;
+            }
+            // Sneaking with an item skips vanilla block use, so food and drinks still work.
+            if (!stack.isEmpty() && player.shouldCancelInteraction()) return ActionResult.PASS;
+            // Vanilla can grant items, feed players or spawn entities even when the block change fails.
+            return block instanceof FlowerPotBlock || block instanceof AbstractCauldronBlock
+                    || block instanceof CakeBlock || block instanceof CandleCakeBlock
+                    || (block instanceof PumpkinBlock && item == Items.SHEARS)
+                    || (block instanceof TntBlock && (item == Items.FLINT_AND_STEEL || item == Items.FIRE_CHARGE))
                     ? ActionResult.FAIL : ActionResult.PASS;
         });
         UseItemCallback.EVENT.register((player, world, hand) -> {

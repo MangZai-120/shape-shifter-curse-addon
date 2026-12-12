@@ -17,6 +17,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import io.github.apace100.apoli.component.PowerHolderComponent;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import net.jackcooper.shapeShifterCurseAddon.power.TrueInvisibilityAbilityPower;
 import net.minecraft.entity.Entity;
@@ -204,12 +205,17 @@ public final class FormSpellStyle {
     }
 
     public static LivingEntity findTarget(ServerPlayerEntity player, double range, double coneDegrees) {
+        return findTarget(player, range, coneDegrees, target -> true);
+    }
+
+    public static LivingEntity findTarget(ServerPlayerEntity player, double range, double coneDegrees,
+                                          Predicate<LivingEntity> filter) {
         if(!Double.isFinite(range)||range<=0)return null;
         Vec3d eye=player.getEyePos(),look=player.getRotationVec(1).normalize();
         double bestCos=Math.cos(Math.toRadians(coneDegrees)),bestDistance=Double.MAX_VALUE;
         LivingEntity best=null;
         for(var candidate:player.getWorld().getEntitiesByClass(LivingEntity.class,new Box(eye,eye).expand(range),
-                e->legalTarget(player,e))) {
+                e->filter.test(e) && legalTarget(player,e))) {
             Vec3d delta=candidate.getBoundingBox().getCenter().subtract(eye);
             double distance=delta.lengthSquared();
             if(distance<1e-8||distance>range*range)continue;

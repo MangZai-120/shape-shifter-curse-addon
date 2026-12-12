@@ -1,12 +1,14 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.TaotieSovereignSpell;
 
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.entity.*;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.*;
 import net.minecraft.entity.passive.WolfEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -181,7 +183,7 @@ public final class NeoEffects {
                 Vec3d center=endpoint.add(side.multiply(i-(plan.branches()-1)/2.0));
                 var list=effectTargets(p,a,center,plan.focused()?1:3);
                 if(list.isEmpty())measureBlock(p,a,center,budget/plan.branches());
-                else distribute(p,a,list,budget/plan.branches());
+                else distribute(p,a,list,budget/plan.branches(),center);
             }
             return true;
         }
@@ -234,21 +236,25 @@ public final class NeoEffects {
         if(lunar&&a.session.reversed&&p.squaredDistanceTo(center)<=radius*radius&&!list.contains(p))list.add(p);
         return list;
     }
-    private static void distribute(ServerPlayerEntity p,NeoRuntime.Active a,List<LivingEntity> targets,double budget) {
+    private static void distribute(ServerPlayerEntity p,NeoRuntime.Active a,List<LivingEntity> targets,double budget,Vec3d center) {
         if(targets.isEmpty())return;
-        double per=budget/targets.size();targets.forEach(e->affect(p,a,e,per));
+        DamageSource source=ImpactDamageSource.fromCenter(p.getDamageSources().indirectMagic(p,p),center);
+        double per=budget/targets.size();targets.forEach(e->affect(p,a,e,per,null,source));
     }
     private static void affect(ServerPlayerEntity p,NeoRuntime.Active a,LivingEntity target,double budget) {
-        affect(p,a,target,budget,null);
+        DamageSource source=p.getDamageSources().indirectMagic(p,p);
+        // 锁定术直接作用于目标，接触术则从施法者所在位置命中。
+        if(a.session.blueprint.carrier()==Carrier.LOCK)source=ImpactDamageSource.fromCenter(source,target.getPos());
+        affect(p,a,target,budget,null,source);
     }
     private static void affect(ServerPlayerEntity p,NeoRuntime.Active a,LivingEntity target,double budget,
-            SpiderSpellLink.Impact weave) {
+            SpiderSpellLink.Impact weave,DamageSource source) {
         if(a.session.blueprint.output()==Core.LUNAR&&!a.session.reversed&&a.style!=null&&a.style.healing!=null) {
-            a.style.healing.heal(target,budget,value->NightmareSpellLink.with(p,()->affectNow(p,a,target,value,weave)));
-        } else CourtSpellLink.with(a.style==null?null:a.style.court,()->NightmareSpellLink.with(p,()->affectNow(p,a,target,budget,weave)));
+            a.style.healing.heal(target,budget,value->NightmareSpellLink.with(p,()->affectNow(p,a,target,value,weave,source)));
+        } else CourtSpellLink.with(a.style==null?null:a.style.court,()->NightmareSpellLink.with(p,()->affectNow(p,a,target,budget,weave,source)));
     }
     private static boolean affectNow(ServerPlayerEntity p,NeoRuntime.Active a,LivingEntity target,double budget,
-            SpiderSpellLink.Impact weave) {
+            SpiderSpellLink.Impact weave,DamageSource source) {
         Core core=a.session.blueprint.output();boolean healing=core==Core.LUNAR&&!a.session.reversed;
         boolean invertedSelf=target==p&&core==Core.LUNAR&&a.session.reversed;
         if(!invertedSelf&&!allowed(p,target,!healing))return false;
@@ -258,11 +264,11 @@ public final class NeoEffects {
                 :FormCastingStyle.hasHarmfulEffect(target);
         boolean effective=false;
         switch(core) {
-            case LUNAR -> {if(healing)target.heal((float)budget);else effective=target.damage(invertedSelf?p.getDamageSources().magic():p.getDamageSources().indirectMagic(p,p),(float)budget);}
-            case THERMAL -> effective=target.damage(p.getDamageSources().indirectMagic(p,p), TaotieSovereignSpell.outgoingFire(p, target, (float)budget));
-            case FROST -> {if(effective=target.damage(p.getDamageSources().indirectMagic(p,p),(float)(budget*.5)))BatSpellLink.with(a.style==null?null:a.style.bat,()->target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,(int)(budget*12),Math.min(3,(int)(budget/6)))),p));}
-            case CURSE -> {if(effective=target.damage(p.getDamageSources().indirectMagic(p,p),(float)(budget*.4)))BatSpellLink.with(a.style==null?null:a.style.bat,()->target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS,Math.round((int)(budget*20)*a.curseDurationMultiplier),0)),p));}
-            case VOID -> {if(effective=target.damage(p.getDamageSources().indirectMagic(p,p),(float)(budget*.8)))target.setAbsorptionAmount(Math.max(0,target.getAbsorptionAmount()-(float)(budget*.2)));}
+            case LUNAR -> {if(healing)target.heal((float)budget);else effective=target.damage(invertedSelf?p.getDamageSources().magic():source,(float)budget);}
+            case THERMAL -> effective=target.damage(source, TaotieSovereignSpell.outgoingFire(p, target, (float)budget));
+            case FROST -> {if(effective=target.damage(source,(float)(budget*.5)))BatSpellLink.with(a.style==null?null:a.style.bat,()->target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,(int)(budget*12),Math.min(3,(int)(budget/6)))),p));}
+            case CURSE -> {if(effective=target.damage(source,(float)(budget*.4)))BatSpellLink.with(a.style==null?null:a.style.bat,()->target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.WEAKNESS,Math.round((int)(budget*20)*a.curseDurationMultiplier),0)),p));}
+            case VOID -> {if(effective=target.damage(source,(float)(budget*.8)))target.setAbsorptionAmount(Math.max(0,target.getAbsorptionAmount()-(float)(budget*.2)));}
             default -> { }
         }
         // Positive healing and collapse-inverted lunar damage never farm offensive resource refunds.
@@ -274,7 +280,8 @@ public final class NeoEffects {
             link.damage(p,target,Math.max(0,before-target.getHealth()));
             if(core==Core.CURSE&&Set.of(Carrier.CONTACT,Carrier.LOCK,Carrier.PROJECTILE).contains(a.session.blueprint.carrier())
                     &&(a.session.blueprint.carrier()!=Carrier.PROJECTILE||weave!=null))
-                link.chain(p,target,a.chainPrimaries,other->affectNow(p,a,other,budget,null));
+                link.chain(p,target,a.chainPrimaries,other->affectNow(p,a,other,budget,null,
+                        ImpactDamageSource.fromCenter(p.getDamageSources().indirectMagic(p,p),target.getPos())));
         }
         a.record.damage+=Math.max(0,before-target.getHealth());a.record.absorbed+=Math.max(0,absorption-target.getAbsorptionAmount());a.record.healing+=Math.max(0,target.getHealth()-before);
         if(a.record.measurements.size()<32)a.record.measurements.add(new NeoState.Measurement(target.getUuidAsString(),Registries.ENTITY_TYPE.getId(target.getType()).toString(),target.getPos().toString(),budget,before,target.getHealth(),absorption,target.getAbsorptionAmount()));
@@ -309,10 +316,16 @@ public final class NeoEffects {
             if(hit!=null||wall.getType()==HitResult.Type.BLOCK) {
                 healingBatch(bolt.active,()->{
                 Plan plan=bolt.active.session.quote.plan();boolean plain=plan.branches()==1&&!plan.focused();
-                if(hit!=null){bolt.weave.direct();affect(bolt.caster,bolt.active,hit,plain?bolt.budget*2/3:bolt.budget,bolt.weave);}
+                Vec3d center=hit==null?clipped:hit.getPos();
+                if(hit!=null){
+                    bolt.weave.direct();
+                    DamageSource source=bolt.caster.getDamageSources().indirectMagic(bolt.caster,bolt.caster);
+                    affect(bolt.caster,bolt.active,hit,plain?bolt.budget*2/3:bolt.budget,bolt.weave,
+                            ImpactDamageSource.fromFlight(source,bolt.velocity));
+                }
                 if(plain) {
-                    var nearby=effectTargets(bolt.caster,bolt.active,hit==null?clipped:hit.getPos(),2);
-                    nearby.remove(hit);distribute(bolt.caster,bolt.active,nearby,bolt.budget/3);
+                    var nearby=effectTargets(bolt.caster,bolt.active,center,2);
+                    nearby.remove(hit);distribute(bolt.caster,bolt.active,nearby,bolt.budget/3,center);
                 }
                 if(hit==null){measureBlock(bolt.caster,bolt.active,clipped,plain?bolt.budget*2/3:bolt.budget);bolt.weave.ground(bolt.caster,wall);}
                 return null;

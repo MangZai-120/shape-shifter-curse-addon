@@ -1,4 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaBackstab;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
 
@@ -54,6 +59,7 @@ import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.evolution.FamiliarFoxTree;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
@@ -97,6 +103,9 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LivingEntity.class)
 public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess, SheepFormRestoreHandler.MobSnapshotAccess, BatPoisonEffect.OwnerAccess {
+	@Shadow protected float lastDamageTaken;
+	@Unique private DamageSource ssca$sunsetBonus;
+
 	@Unique
 	private UUID ssca$batPoisonOwner;
 
@@ -1008,6 +1017,8 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	private void ssc_addon$mancianimaFearAmount(Args args) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		DamageSource source = args.get(0);
+		// 落日以实际损失为基准，首段已结算红标的攻防倍率。
+		if (source == ssca$sunsetBonus) return;
 		float amount = args.get(1);
 		Entity attacker = source.getAttacker();
 		// 攻击方为契灵：不再重置抗伤回复计时（15s 未受击即回复，主动攻击不打断）
@@ -1167,6 +1178,36 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (reduction > 0f) {
 			float amount = args.get(1);
 			args.set(1, amount * (1f - reduction));
+		}
+	}
+
+	// 两个原版受击分支都在此结算护甲、吸收和生命，早于不死图腾与死亡回调。
+	@WrapOperation(method = "damage", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/entity/LivingEntity;applyDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
+	private void ssca$observeSunsetHit(LivingEntity victim, DamageSource source, float amount,
+			Operation<Void> original, @Share("sunsetDamage") LocalFloatRef bonus) {
+		MancianimaBackstab hit = source == ssca$sunsetBonus ? null : MancianimaBackstab.capture(victim, source);
+		original.call(victim, source, amount);
+		if (hit != null) bonus.set(hit.finish(victim));
+	}
+
+	// 等首段完成后再追加，避免首段重复处理死亡或覆盖追击的伤害来源。
+	@Inject(method = "damage", at = @At("RETURN"))
+	private void ssca$dealSunsetBonus(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir,
+			@Share("sunsetDamage") LocalFloatRef bonus) {
+		if (bonus.get() <= 0 || !(source.getAttacker() instanceof ServerPlayerEntity caster)) return;
+		LivingEntity victim = (LivingEntity) (Object) this;
+		if (!victim.isAlive()) return;
+		int hurtWindow = victim.timeUntilRegen;
+		float previousDamage = lastDamageTaken;
+		ssca$sunsetBonus = SpellDamageSource.of(victim.getDamageSources(), caster);
+		try {
+			victim.timeUntilRegen = 0;
+			victim.damage(ssca$sunsetBonus, bonus.get());
+		} finally {
+			victim.timeUntilRegen = hurtWindow;
+			lastDamageTaken = previousDamage;
+			ssca$sunsetBonus = null;
 		}
 	}
 }

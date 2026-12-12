@@ -53,11 +53,11 @@ public final class WrathMarkClient {
     }
 
     public static float addonBlindnessStrength(Entity viewer) {
-        float wrath = blindnessStrength(viewer);
-        if (!(viewer instanceof LivingEntity living)) return wrath;
+        float strength = Math.max(blindnessStrength(viewer), MancianimaSunsetClient.blindnessStrength(viewer));
+        if (!(viewer instanceof LivingEntity living)) return strength;
         var sand = living.getStatusEffect(SscAddon.SAND_BLIND);
-        if (sand == null) return wrath;
-        return sand.isInfinite() ? 1f : Math.max(wrath, Math.min(1f, sand.getDuration() / 20f));
+        if (sand == null) return strength;
+        return sand.isInfinite() ? 1f : Math.max(strength, Math.min(1f, sand.getDuration() / 20f));
     }
 
     public static boolean hasOutline(Entity entity) {

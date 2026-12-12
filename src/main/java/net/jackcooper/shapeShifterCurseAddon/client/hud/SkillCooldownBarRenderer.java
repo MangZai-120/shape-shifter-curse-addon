@@ -233,9 +233,14 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				}
 			}
 			boolean empowerForm = formId.equals(FormIdentifiers.FAMILIAR_FOX_SP) || formId.equals(FormIdentifiers.FAMILIAR_FOX_RED);
-			if (skill == SkillHudCatalog.GUARDIAN_FOXFIRE) {
-                internalReady = FormSkills.FLAMES.get(player).remaining() / 3.0;
-            } else if (empowerForm && skill != SkillHudCatalog.SOUL_LANTERN) {
+			int charges = skill == SkillHudCatalog.GUARDIAN_FOXFIRE ? FormSkills.FLAMES.get(player).remaining() : 0;
+			if (charges > 0) {
+				// Firing an existing charge costs no mana, even while the previous volley is cooling down.
+				conditionBlocked = false;
+				cooldownShade = 0;
+				cooldownSeconds = 0;
+				internalReady = charges / 3.0;
+			} else if (empowerForm) {
 				int empowerState = PowerUtils.getClientResourceValue(player, FormIdentifiers.EMPOWER_STATE);
 				boolean empowered = (empowerState & KillEmpowerManager.STATE_READY) != 0;
 				boolean empowerRing = (empowerState & KillEmpowerManager.STATE_RING) != 0;

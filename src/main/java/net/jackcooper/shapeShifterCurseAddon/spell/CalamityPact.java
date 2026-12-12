@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritEntity;
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -78,7 +79,8 @@ public final class CalamityPact {
     private static Stream<LivingEntity> summons(ServerPlayerEntity caster) {
         UUID owner = caster.getUuid();
         return candidates.getOrDefault(caster.getServerWorld(), Set.of()).stream()
-                .filter(entity -> entity.isAlive() && !entity.isRemoved() && !entity.isInvulnerable() && ownedBy(entity, owner));
+                .filter(entity -> entity.isAlive() && !entity.isRemoved() && !entity.isInvulnerable()
+                        && ownedBy(entity, owner) && !Banishment.separated(caster, entity));
     }
 
     public static boolean hasSummon(ServerPlayerEntity caster) {

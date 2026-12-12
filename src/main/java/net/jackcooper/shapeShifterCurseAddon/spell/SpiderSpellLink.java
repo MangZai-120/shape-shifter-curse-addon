@@ -150,10 +150,11 @@ public final class SpiderSpellLink {
             ((WebProjectile)projectile).ssca$weave().hit(caster,target);
     }
     /** 本次被动的冷却和消耗乘区；aim仅在构造效果时临时使用，不移动玩家视角。 */
-    public record Trigger(Vec3d aim,boolean free) {
+    public record Trigger(LivingEntity victim,boolean free) {
         public double growth() {return free?0:BAL.d("salticidae_curse_collapse_multiplier",.2);}
         public int cooldown(int normal) {return Math.max(1,(int)Math.ceil(normal*BAL.d("salticidae_curse_cooldown_multiplier",.1)));}
         public void effect(ServerPlayerEntity p,Runnable action) {
+            Vec3d aim = victim.getBoundingBox().getCenter();
             float yaw=p.getYaw(),pitch=p.getPitch();Vec3d delta=NeoLegacyCasting.effectTarget(aim).subtract(p.getEyePos());
             if(delta.lengthSquared()>1e-8){p.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));p.setPitch((float)-Math.toDegrees(Math.atan2(delta.y,Math.hypot(delta.x,delta.z))));}
             try{action.run();}finally{p.setYaw(yaw);p.setPitch(pitch);}

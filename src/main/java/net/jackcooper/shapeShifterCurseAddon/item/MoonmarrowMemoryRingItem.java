@@ -17,7 +17,7 @@ final class MoonmarrowMemoryRingItem extends Item {
 
     @Override public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         if (user instanceof ServerPlayerEntity player) {
-            if (FormSkillLoadout.familiar(FormUtils.getCurrentFormId(player))) FormSkills.open(player, hand);
+            if (FormSkillLoadout.hasMemories(FormUtils.getCurrentFormId(player))) FormSkills.open(player, hand);
             else player.sendMessage(Text.translatable("gui.ssc_addon.form_skills.no_memories"), true);
         }
         return TypedActionResult.success(user.getStackInHand(hand), world.isClient);

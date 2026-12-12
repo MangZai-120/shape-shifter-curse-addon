@@ -5,6 +5,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellBacklash;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
@@ -123,7 +124,7 @@ public class VoidDevourSpell extends Spell {
 			// 公共命中结算（白名单豁免 → 法术伤害 → 经验补发 → 流派钩子逐目标；VOID 系无击杀分支）：见 SpellHitHelper
 			var hit = SpellHitHelper.projectileHit(
 					caster, target, power, FormationElement.VOID,
-					solo ? null : ssc_addon$getRefundCastId(), hitExpTen);
+					solo ? null : ssc_addon$getRefundCastId(), hitExpTen, SpellAnomalyHits.context(caster), impact);
 			if (hit != SpellHitHelper.HitResult.HIT) {
 				continue;
 			}

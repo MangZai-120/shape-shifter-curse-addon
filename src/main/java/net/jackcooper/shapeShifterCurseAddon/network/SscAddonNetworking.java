@@ -11,6 +11,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaTeleport;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaPrimary;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.block.InfusionAltarBlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
 import net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler;
@@ -80,6 +81,8 @@ public class SscAddonNetworking {
 	public static final Identifier PACKET_MANCIANIMA_TELEPORT = new Identifier("ssc_addon", "mancianima_teleport");
 	/** 契灵 - 主要技能：三段标记。无 payload，服务端根据当前状态分支。 */
 	public static final Identifier PACKET_MANCIANIMA_PRIMARY = new Identifier("ssc_addon", "mancianima_primary");
+	public static final Identifier PACKET_MANCIANIMA_MEMORY = new Identifier("ssc_addon", "mancianima_memory");
+	public static final Identifier PACKET_MANCIANIMA_AIM = new Identifier("ssc_addon", "mancianima_aim");
 	/** 风灵「疾风连爪」：C2S 上报左键按住(boolean)；S2C 同步爪击阶段(int)+准星条进度(float)。 */
 	public static final Identifier PACKET_CLAW_HOLD = new Identifier("ssc_addon", "claw_hold");
 	public static final Identifier PACKET_CLAW_STATE = new Identifier("ssc_addon", "claw_state");
@@ -527,12 +530,34 @@ public class SscAddonNetworking {
 		// 自身打断位取消当前施法（领域等读条法术会被打断），技能本身继续正常生效。
 		// 各技能 receiver 的 server.execute 体统一经 runSkillAction 包装。
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_MANCIANIMA_TELEPORT, (server, player, handler, buf, responseSender) -> {
+			if (buf.readableBytes() != 1) return;
 			byte mode = buf.readByte();
+			if (mode != 0 && mode != 1) return;
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> MancianimaTeleport.execute(player, mode)));
 		});
 
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_MANCIANIMA_PRIMARY, (server, player, handler, buf, responseSender) -> {
+			if (buf.isReadable()) return;
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> MancianimaPrimary.execute(player)));
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_MANCIANIMA_AIM, (server, player, handler, buf, responseSender) -> {
+			if (buf.readableBytes() != Integer.BYTES) return;
+			int id = buf.readInt();
+			ServerPacketExecutor.execute(server, player, handler, () -> {
+				boolean eligible = player.getWorld().getEntityById(id) instanceof LivingEntity target
+						&& MancianimaMemorySkills.canPreviewAttack(player, target);
+				var reply = PacketByteBufs.create();
+				reply.writeInt(id);
+				reply.writeBoolean(eligible);
+				ServerPlayNetworking.send(player, PACKET_MANCIANIMA_AIM, reply);
+			});
+		});
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_MANCIANIMA_MEMORY, (server, player, handler, buf, responseSender) -> {
+			if (buf.readableBytes() != 1) return;
+			int index = buf.readUnsignedByte();
+			if (index != 2 && index != 3) return;
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> MancianimaMemorySkills.cast(player, index)));
 		});
 
 		// 白名单 GUI - 添加

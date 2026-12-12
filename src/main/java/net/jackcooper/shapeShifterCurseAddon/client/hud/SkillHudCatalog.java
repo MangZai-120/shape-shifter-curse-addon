@@ -7,7 +7,9 @@ import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.FamiliarMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaPrimary;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaTeleport;
 import net.jackcooper.shapeShifterCurseAddon.evolution.AxolotlTree;
@@ -359,13 +361,29 @@ public final class SkillHudCatalog {
         return FORMS.getOrDefault(resourcePath, List.of());
     }
 
-    public static final Skill SOUL_LANTERN = skill("soul_lantern", "soul_lantern", false);
-    public static final Skill GUARDIAN_FOXFIRE = skill("guardian_foxfire", "guardian_foxfire", false);
+    public static final Skill SOUL_LANTERN = skill("soul_lantern", "soul_lantern", false,
+            player -> hasMana(player, FamiliarMemorySkills.LANTERN_COST));
+    public static final Skill GUARDIAN_FOXFIRE = skill("guardian_foxfire", "guardian_foxfire", false,
+            player -> hasMana(player, FamiliarMemorySkills.FOXFIRE_COST));
+    private static final Skill MANCIANIMA_SWAP = skill(FormSkillLoadout.SWAP, FormSkillLoadout.SWAP, false,
+            player -> hasMana(player, balanceInt("abilities.mancianima_swap", "mana_cost", MancianimaMemorySkills.SWAP_MANA_COST)));
+    private static final Skill MANCIANIMA_SUNSET = skill(FormSkillLoadout.SUNSET, FormSkillLoadout.SUNSET, false,
+            player -> hasMana(player, balanceInt("abilities.mancianima_sunset", "mana_cost", MancianimaMemorySkills.SUNSET_MANA_COST)));
+
+    public static Skill memorySkill(String id) {
+        return switch (id) {
+            case FormSkillLoadout.LANTERN -> SOUL_LANTERN;
+            case FormSkillLoadout.GUARDIAN -> GUARDIAN_FOXFIRE;
+            case FormSkillLoadout.SWAP -> MANCIANIMA_SWAP;
+            case FormSkillLoadout.SUNSET -> MANCIANIMA_SUNSET;
+            default -> throw new IllegalArgumentException("Unknown memory skill " + id);
+        };
+    }
 
     public static Skill selectedSkill(String id, FormSkillLoadout.Pair basic, Skill first, Skill second) {
-        if (FormSkillLoadout.LANTERN.equals(id)) return SOUL_LANTERN;
-        if (FormSkillLoadout.GUARDIAN.equals(id)) return GUARDIAN_FOXFIRE;
-        return basic.primary().equals(id) ? first : second;
+        if (basic.primary().equals(id)) return first;
+        if (basic.secondary().equals(id)) return second;
+        return memorySkill(id);
     }
 
     public static boolean isAvailable(Skill skill, PlayerEntity player) {
