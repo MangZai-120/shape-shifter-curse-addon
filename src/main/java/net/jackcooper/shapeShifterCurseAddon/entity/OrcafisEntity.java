@@ -54,6 +54,8 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     public static final int UNDERTOW_DRAW_TICKS = 100;
     static final int JET_RANGE_SQUARED = 18 * 18;
     public static final int JET_START = 14, JET_END = JET_START + 40;
+    // Front seam of the closed lips, shared by collision and rendering.
+    public static final float LIP_Y = 99.79703f / 16, LIP_Z = 3.28202f / 16;
     static final String SURFACE_JET_CLIP = "water_jet_surface";
     private static final RawAnimation SURFACE_JET_ANIMATION = RawAnimation.begin().thenPlay("animation.orcafis." + SURFACE_JET_CLIP);
     private static final int STUDY_REST_TICKS = 25;

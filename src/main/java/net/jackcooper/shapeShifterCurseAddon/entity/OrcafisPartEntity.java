@@ -39,7 +39,8 @@ public final class OrcafisPartEntity extends Entity {
         dataTracker.set(WIDTH,quantize(bounds.maxX-bounds.minX));
         dataTracker.set(HEIGHT,quantize(bounds.maxY-bounds.minY));
         dataTracker.set(DEPTH,quantize(bounds.maxZ-bounds.minZ));
-        setPosition(bounds.getCenter().x,bounds.minY,bounds.getCenter().z);
+        var center = bounds.getCenter();
+        setPosition(center.x, bounds.minY, center.z);
     }
 
     private static float quantize(double size) {

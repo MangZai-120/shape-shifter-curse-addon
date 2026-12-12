@@ -1,4 +1,14 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": { "layer0": "ssc_addon:item/orcafis_head" }
+  "parent": "minecraft:builtin/entity",
+  "textures": { "particle": "ssc_addon:item/orcafis_head" },
+  "display": {
+    "gui": { "rotation": [12, 128, 0], "scale": [0.74, 0.74, 0.74] },
+    "fixed": { "rotation": [0, 135, 0], "scale": [0.72, 0.72, 0.72] },
+    "ground": { "translation": [0, 3, 0], "scale": [0.38, 0.38, 0.38] },
+    "firstperson_righthand": { "rotation": [0, 55, 0], "translation": [0, 2, 0], "scale": [0.42, 0.42, 0.42] },
+    "firstperson_lefthand": { "rotation": [0, 55, 0], "translation": [0, 2, 0], "scale": [0.42, 0.42, 0.42] },
+    "thirdperson_righthand": { "rotation": [65, 0, 0], "translation": [0, 3, 1], "scale": [0.38, 0.38, 0.38] },
+    "thirdperson_lefthand": { "rotation": [65, 0, 0], "translation": [0, 3, 1], "scale": [0.38, 0.38, 0.38] },
+    "head": { "rotation": [0, 180, 0], "translation": [0, 10, 0] }
+  }
 }

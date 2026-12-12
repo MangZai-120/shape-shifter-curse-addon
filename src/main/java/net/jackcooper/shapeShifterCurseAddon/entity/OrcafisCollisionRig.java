@@ -8,8 +8,10 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.MathHelper;
@@ -19,6 +21,7 @@ import software.bernie.geckolib.core.animation.EasingType;
 import software.bernie.geckolib.core.keyframe.AnimationPoint;
 import software.bernie.geckolib.core.keyframe.BoneAnimation;
 import software.bernie.geckolib.core.keyframe.Keyframe;
+import software.bernie.geckolib.core.keyframe.KeyframeStack;
 import software.bernie.geckolib.loading.json.typeadapter.BakedAnimationsAdapter;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 import java.io.IOException;
@@ -32,107 +35,129 @@ final class OrcafisCollisionRig {
     private static final String ASSETS = "/assets/ssc_addon/";
     private static final String CLIP_PREFIX = "animation.orcafis.";
     private static final List<Bone> BONES = bones();
-    private static final Map<String,Map<String,BoneAnimation>> CLIPS = clips();
+    private static final Map<String,BoneAnimation[]> CLIPS = clips();
+    private static final ThreadLocal<OrcafisCollisionRig> SAMPLER = ThreadLocal.withInitial(OrcafisCollisionRig::new);
 
-    private OrcafisCollisionRig() {}
+    // Share only scratch space across samples. A returned pose can outlive the next sample.
+    private final Matrix4f[] matrices = new Matrix4f[BONES.size()];
+    private final Bounds[] bounds = new Bounds[Section.values().length];
+    private final Transform pose = new Transform();
+    private final Vector3f corner = new Vector3f();
+
+    private OrcafisCollisionRig() {
+        for (int i = 0; i < matrices.length; i++) matrices[i] = new Matrix4f();
+        for (int i = 0; i < bounds.length; i++) bounds[i] = new Bounds();
+    }
 
     record Pose(Box[] boxes, Vec3d mouth) {
         Box torso() { return boxes[Section.TORSO.ordinal()]; }
     }
 
     static Pose sample(OrcafisEntity boss) {
-        return sample(boss.motion(), boss.getPos(), boss.bodyYaw,
-                boss.animationTick(boss.motionTick(0), false), boss.animationTick(boss.motionTick(0), true),
+        float tick = boss.motionTick(0);
+        return SAMPLER.get().sample(boss.motion(), boss.getPos(), boss.bodyYaw,
+                boss.animationTick(tick, false), boss.animationTick(tick, true),
                 boss.jetElevation(), boss.undertowOffset(),boss.surfaceJet());
     }
 
     static Pose local(OrcafisEntity.Motion motion, int tick) {
-        return sample(motion,Vec3d.ZERO,0,OrcafisEntity.animationTick(motion,tick,false,motion.ticks),
+        return SAMPLER.get().sample(motion,Vec3d.ZERO,0,OrcafisEntity.animationTick(motion,tick,false,motion.ticks),
                 OrcafisEntity.animationTick(motion,tick,true,motion.ticks),0,0,false);
     }
 
-    private static Pose sample(OrcafisEntity.Motion motion, Vec3d origin, float yaw,
+    private Pose sample(OrcafisEntity.Motion motion, Vec3d origin, float yaw,
                                double bodyTick, double turnTick, float neckPitch, float waterOffset, boolean surfaceJet) {
         var turn = switch (motion) {
             case WATER_LUNGE, DASH -> OrcafisEntity.Motion.DASH;
             case RETURN -> OrcafisEntity.Motion.RETURN;
             default -> null;
         };
-        Map<String,BoneAnimation> body = CLIPS.get(surfaceJet ? OrcafisEntity.SURFACE_JET_CLIP : turn == null ? motion.clip : "swim");
-        Map<String,BoneAnimation> overlay = turn == null ? Map.of() : CLIPS.get(turn.clip);
-        Matrix4f worldYaw = new Matrix4f().rotateY((180 - yaw)*MathHelper.RADIANS_PER_DEGREE);
-        Matrix4f[] matrices = new Matrix4f[BONES.size()];
-        Bounds[] bounds = new Bounds[Section.values().length];
-        Vector3f corner = new Vector3f();
+        BoneAnimation[] body = CLIPS.get(surfaceJet ? OrcafisEntity.SURFACE_JET_CLIP : turn == null ? motion.clip : "swim");
+        BoneAnimation[] overlay = turn == null ? null : CLIPS.get(turn.clip);
+        for (Bounds bound : bounds) bound.reset();
         Vec3d mouth = origin;
         for (int index = 0; index < BONES.size(); index++) {
             Bone bone = BONES.get(index);
-            Transform pose = new Transform(bone.rotation);
-            pose.apply(body.get(bone.name),bodyTick);
-            pose.apply(overlay.get(bone.name),turnTick);
+            pose.reset(bone.rotation);
+            pose.apply(body[index],bodyTick);
+            if (overlay != null) pose.apply(overlay[index],turnTick);
             if (bone.name.equals("shore_neck_aim")) pose.rotation.x += neckPitch;
             if (bone.name.equals("shore_water_height")) pose.position.y += waterOffset;
-            Matrix4f transform = matrices[index] = new Matrix4f(bone.parent < 0 ? worldYaw : matrices[bone.parent]);
+            Matrix4f transform = matrices[index];
+            if (bone.parent < 0) transform.rotationY((180 - yaw)*MathHelper.RADIANS_PER_DEGREE);
+            else transform.set(matrices[bone.parent]);
             transform.translate(pose.position).translate(bone.pivot)
                     .rotateZYX(pose.rotation.z,pose.rotation.y,pose.rotation.x)
                     .scale(pose.scale).translate(-bone.pivot.x,-bone.pivot.y,-bone.pivot.z);
-            if (bone.name.equals("Head") || bone.name.equals("shore_jaw")) {
-                Vec3d lip = origin.add(new Vec3d(transform.transformPosition(new Vector3f(0,100.79703f/16,3.28202f/16))));
+            if (bone.name.equals("Head") || bone.name.equals("mouth")) {
+                corner.set(0, OrcafisEntity.LIP_Y, OrcafisEntity.LIP_Z);
+                Vec3d lip = origin.add(new Vec3d(transform.transformPosition(corner)));
                 mouth = bone.name.equals("Head") ? lip : mouth.lerp(lip,.5);
             }
             if (bone.section == null || bone.corners.isEmpty()) continue;
             int section = bone.section.ordinal();
-            if (bounds[section] == null) bounds[section] = new Bounds();
-            for (Vector3f local : bone.corners) bounds[section].include(transform.transformPosition(local,corner));
+            for (int i = 0; i < bone.corners.size(); i++)
+                bounds[section].include(transform.transformPosition(bone.corners.get(i),corner));
         }
         Box[] boxes = new Box[bounds.length];
-        for (int index = 0; index < boxes.length; index++) {
-            Bounds bound = bounds[index];
-            if (bound != null) boxes[index] = bound.box().offset(origin);
-        }
+        for (int i = 0; i < boxes.length; i++) boxes[i] = bounds[i].box(origin);
         return new Pose(boxes,mouth);
     }
 
     private static final class Transform {
-        final Vector3f restRotation, rotation, position = new Vector3f(), scale = new Vector3f(1);
-        Transform(Vector3f restRotation) {
+        final Vector3f rotation = new Vector3f(), position = new Vector3f(), scale = new Vector3f();
+        Vector3f restRotation;
+
+        void reset(Vector3f restRotation) {
             this.restRotation = restRotation;
-            rotation = new Vector3f(restRotation);
+            rotation.set(restRotation);
+            position.zero();
+            scale.set(1);
         }
 
         void apply(BoneAnimation animation, double tick) {
             if (animation == null) return;
-            var rot = animation.rotationKeyFrames();
-            var pos = animation.positionKeyFrames();
-            var size = animation.scaleKeyFrames();
-            if (!rot.xKeyframes().isEmpty()) rotation.set(restRotation.x + at(rot.xKeyframes(),tick),
-                    restRotation.y + at(rot.yKeyframes(),tick), restRotation.z + at(rot.zKeyframes(),tick));
-            if (!pos.xKeyframes().isEmpty()) position.set(-at(pos.xKeyframes(),tick)/16,
-                    at(pos.yKeyframes(),tick)/16, at(pos.zKeyframes(),tick)/16);
-            if (!size.xKeyframes().isEmpty()) scale.set(at(size.xKeyframes(),tick),
-                    at(size.yKeyframes(),tick), at(size.zKeyframes(),tick));
+            if (sample(animation.rotationKeyFrames(), tick, rotation)) rotation.add(restRotation);
+            if (sample(animation.positionKeyFrames(), tick, position)) position.mul(-1f/16, 1f/16, 1f/16);
+            sample(animation.scaleKeyFrames(), tick, scale);
         }
 
-        private static float at(List<? extends Keyframe<?>> frames, double tick) {
-            for (Keyframe<?> frame : frames) {
-                if (tick < frame.length()) {
-                    return (float)EasingType.lerpWithOverride(new AnimationPoint(frame,tick,frame.length(),
-                            frame.startValue().get(),frame.endValue().get()),null);
-                }
-                tick -= frame.length();
+        // GeckoLib bakes the three axes of each channel on a single timeline.
+        private static boolean sample(KeyframeStack<?> frames, double tick, Vector3f out) {
+            var x = frames.xKeyframes();
+            if (x.isEmpty()) return false;
+            int i = 0;
+            while (i < x.size() - 1 && tick >= x.get(i).length()) {
+                tick -= x.get(i++).length();
             }
-            return (float)frames.get(frames.size()-1).endValue().get();
+            out.set(at(x.get(i), tick), at(frames.yKeyframes().get(i), tick), at(frames.zKeyframes().get(i), tick));
+            return true;
+        }
+
+        private static float at(Keyframe<?> frame, double tick) {
+            if (tick >= frame.length()) return (float)frame.endValue().get();
+            return (float)EasingType.lerpWithOverride(new AnimationPoint(frame,tick,frame.length(),
+                    frame.startValue().get(),frame.endValue().get()),null);
         }
     }
 
     private static List<Bone> bones() {
         JsonArray nodes = read("geo/orcafis.geo.json").getAsJsonArray("minecraft:geometry")
                 .get(0).getAsJsonObject().getAsJsonArray("bones");
+        // Parents precede children. Keep just the collision sections and their ancestors.
+        Set<String> required = new HashSet<>();
+        for (int i = nodes.size() - 1; i >= 0; i--) {
+            JsonObject bone = nodes.get(i).getAsJsonObject();
+            String name = bone.get("name").getAsString();
+            if (section(name) != null) required.add(name);
+            if (required.contains(name) && bone.has("parent")) required.add(bone.get("parent").getAsString());
+        }
         Map<String,Integer> indexes = new HashMap<>();
         List<Bone> result = new ArrayList<>();
         for (var node : nodes) {
             JsonObject json = node.getAsJsonObject();
             String name = json.get("name").getAsString();
+            if (!required.contains(name)) continue;
             int parent = json.has("parent") ? indexes.get(json.get("parent").getAsString()) : -1;
             Section section = section(name);
             List<Vector3f> corners = section == null ? List.of() : corners(json.getAsJsonArray("cubes"));
@@ -145,7 +170,7 @@ final class OrcafisCollisionRig {
     private static Section section(String bone) {
         return switch (bone) {
             case "body6", "upbody_1", "upbody_2", "upbody_3" -> Section.TORSO;
-            case "Head", "shore_jaw" -> Section.HEAD;
+            case "Head", "mouth" -> Section.HEAD;
             case "neck_behind", "neck2_behind", "neck3_behind" -> Section.LOWER_NECK;
             case "neck4_behind", "neck5_behind", "Head6_behind" -> Section.UPPER_NECK;
             case "tail", "tail2" -> Section.TAIL_BASE;
@@ -191,13 +216,18 @@ final class OrcafisCollisionRig {
         return vector == null ? new Vector3f() : new Vector3f(vector.get(0).getAsFloat(),vector.get(1).getAsFloat(),vector.get(2).getAsFloat());
     }
 
-    private static Map<String,Map<String,BoneAnimation>> clips() {
+    private static Map<String,BoneAnimation[]> clips() {
         var gson = new GsonBuilder().registerTypeAdapter(BakedAnimations.class,new BakedAnimationsAdapter()).create();
         BakedAnimations baked = gson.fromJson(read("animations/orcafis.animation.json").get("animations"),BakedAnimations.class);
-        Map<String,Map<String,BoneAnimation>> clips = new HashMap<>();
+        Map<String,BoneAnimation[]> clips = new HashMap<>();
+        Map<String,Integer> indexes = new HashMap<>();
+        for (int i = 0; i < BONES.size(); i++) indexes.put(BONES.get(i).name, i);
         baked.animations().forEach((name,animation) -> {
-            Map<String,BoneAnimation> tracks = new HashMap<>();
-            for (BoneAnimation track : animation.boneAnimations()) tracks.put(track.boneName(),track);
+            BoneAnimation[] tracks = new BoneAnimation[BONES.size()];
+            for (BoneAnimation track : animation.boneAnimations()) {
+                Integer index = indexes.get(track.boneName());
+                if (index != null) tracks[index] = track;
+            }
             if (name.startsWith(CLIP_PREFIX)) clips.put(name.substring(CLIP_PREFIX.length()),tracks);
         });
         return Map.copyOf(clips);
@@ -213,9 +243,16 @@ final class OrcafisCollisionRig {
     }
 
     private static final class Bounds {
-        final Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
-        final Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+        final Vector3f min = new Vector3f(), max = new Vector3f();
+        void reset() {
+            min.set(Float.POSITIVE_INFINITY);
+            max.set(Float.NEGATIVE_INFINITY);
+        }
         void include(Vector3f corner) { min.min(corner); max.max(corner); }
-        Box box() { return new Box(min.x,min.y,min.z,max.x,max.y,max.z); }
+        Box box(Vec3d origin) {
+            if (min.x > max.x) return null;
+            return new Box(min.x+origin.x, min.y+origin.y, min.z+origin.z,
+                    max.x+origin.x, max.y+origin.y, max.z+origin.z);
+        }
     }
 }
