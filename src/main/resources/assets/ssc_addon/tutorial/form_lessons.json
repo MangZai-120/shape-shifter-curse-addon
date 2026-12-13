@@ -109,6 +109,20 @@
       "node": "become_water",
       "focus": "SELF"
     },
+    "prism_pearl": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "icon": "ssc_addon:textures/gui/skill_icons/prism_pearl.png",
+      "power": "ssc_addon:prism_pearl",
+      "focus": "TARGET"
+    },
+    "ricochet_light": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "icon": "ssc_addon:textures/gui/skill_icons/ricochet_light.png",
+      "power": "ssc_addon:ricochet_light",
+      "focus": "TARGET"
+    },
     "fluorescent_laser": {
       "kind": "ACTIVE",
       "diagram": "PROJECTILE",
@@ -1613,6 +1627,8 @@
     "ssc_addon:axolotl_fluorescent": [
       "fluorescent_laser",
       "tidal_wave",
+      "prism_pearl",
+      "ricochet_light",
       "mucus_dodge",
       "fall_immunity",
       "fluorescent_moisture",
@@ -1626,6 +1642,8 @@
     "ssc_addon:axolotl_aling": [
       "aling_laser",
       "aling_tide",
+      "prism_pearl",
+      "ricochet_light",
       "mucus_dodge",
       "fall_immunity",
       "aling_moisture",

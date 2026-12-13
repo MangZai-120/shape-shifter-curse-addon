@@ -145,7 +145,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				int max = SkillHudCatalog.balanceInt("abilities.frost_spike_manager", "max_thorns", 5);
 				internalReady = thorns > 0 ? Math.min(1.0, thorns / (double) max) : -1;
 			}
-			if (formId.equals(FormIdentifiers.AXOLOTL_FLUORESCENT) && skill.primary()
+			if (formId.equals(FormIdentifiers.AXOLOTL_FLUORESCENT) && skill.cooldown() != null
+					&& "form_axolotl_fluorescent_laser".equals(skill.cooldown().getPath())
 					// 海晶吊坠佩戴判定走每 tick 缓存（装备不逐帧变化）
 					&& !ClientTickCache.isWearing(
 						SscAddon.SEA_CRYSTAL_PENDANT)) {

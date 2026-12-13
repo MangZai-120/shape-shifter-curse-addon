@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SpellBoltRenderer;
 
 import io.github.apace100.apoli.ApoliClient;
@@ -187,6 +188,7 @@ public class SscAddonClient implements ClientModInitializer {
 		WindDashClient.register();
         SlotMemoryInput.register();
         TideClient.register();
+        PrismClient.register();
         WindFieldClient.register();
         NovaRescueClient.register();
 		FluorescentKeyClient.register();

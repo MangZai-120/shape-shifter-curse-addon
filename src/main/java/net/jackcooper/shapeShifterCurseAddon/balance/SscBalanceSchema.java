@@ -497,6 +497,14 @@ public final class SscBalanceSchema {
                 .doubleParam("forward_lunge", 0.28, 0.0, 2.0, AB + "WindSpiritClawManager", "FORWARD_LUNGE")
                 .intParam("buff_duration", 10, 1, 100, AB + "WindSpiritClawManager", "BUFF_DURATION")
                 .doubleParam("buff_mult", 1.5, 0.0, 10.0, AB + "WindSpiritClawManager", "BUFF_MULT");
+        b.scope("abilities.prism_pearl")
+                .intParam("duration", 400, 20, 3600)
+                .doubleParam("placement_range", 8, 1, 32)
+                .doubleParam("range", 24, 1, 64)
+                .doubleParam("damage", 16, 0, 1000);
+        b.scope("abilities.ricochet_light")
+                .doubleParam("range", 32, 1, 64)
+                .doubleParam("damage", 10, 0, 1000);
         b.scope("abilities.tide_guard")
                 .intParam("duration", 100, 1, 1200)
                 .intParam("upkeep", 5, 0, 300)

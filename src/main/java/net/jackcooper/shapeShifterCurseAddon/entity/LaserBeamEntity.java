@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath;
+import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath.Bend;
+import net.jackcooper.shapeShifterCurseAddon.ability.PrismSkills;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -11,11 +14,10 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -33,9 +35,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserAim;
 import net.jackcooper.shapeShifterCurseAddon.util.EntityDisplayClock;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
-import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 
-import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -45,7 +45,6 @@ import net.jackcooper.shapeShifterCurseAddon.client.ClientLaserBeams;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.damage.DamageType;
 
 /**
  * 荧光幼灵主要技能「法阵激光」实体（自驱状态机）。
@@ -108,6 +107,9 @@ public class LaserBeamEntity extends Entity {
 	private static final TrackedData<Float> LOCK_X = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	private static final TrackedData<Float> LOCK_Y = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	private static final TrackedData<Float> LOCK_Z = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.FLOAT);
+
+	private static final TrackedData<NbtCompound> BEND = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+	private @Nullable Bend bend;
 
 	private static final TrackedData<Vector3f> BEAM_AIM = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
 	private Vec3d beamAim = Vec3d.ZERO;
@@ -220,6 +222,7 @@ public class LaserBeamEntity extends Entity {
 		this.dataTracker.startTracking(LOCK_Y, 0f);
 		this.dataTracker.startTracking(LOCK_Z, 0f);
 		this.dataTracker.startTracking(BEAM_AIM, new Vector3f());
+		this.dataTracker.startTracking(BEND, new NbtCompound());
 	}
 
 	// ===== 渲染器读取 =====
@@ -253,6 +256,41 @@ public class LaserBeamEntity extends Entity {
 	}
 
 	/** 增强单道发射瞬间定格的世界锁定点（渲染器/伤害据当前法阵位置算方向与长度，实现落点固定的追踪锁定）。 */
+	/** 折点使用绝对双精度坐标，避免远离世界原点后漂移。 */
+	public void setBend(@Nullable Bend next) {
+		if (next == null ? bend == null : next.equals(bend)) return;
+		bend = next;
+		NbtCompound tag = new NbtCompound();
+		if (next != null) {
+			putPoint(tag, "p", next.center());
+			putPoint(tag, "e", next.end());
+			if (next.straight() != null) putPoint(tag, "s", next.straight());
+		}
+		dataTracker.set(BEND, tag);
+	}
+
+	private static void putPoint(NbtCompound tag, String key, Vec3d point) {
+		tag.putDouble(key+"x", point.x);
+		tag.putDouble(key+"y", point.y);
+		tag.putDouble(key+"z", point.z);
+	}
+
+	private static Vec3d point(NbtCompound tag, String key) {
+		return new Vec3d(tag.getDouble(key+"x"),tag.getDouble(key+"y"),tag.getDouble(key+"z"));
+	}
+
+	@Override
+	public void onTrackedDataSet(TrackedData<?> data) {
+		super.onTrackedDataSet(data);
+		if (data == BEND && getWorld().isClient) {
+			NbtCompound tag = dataTracker.get(BEND);
+			bend = tag.isEmpty() ? null : new Bend(point(tag,"p"), point(tag,"e"),
+					tag.contains("sx") ? point(tag,"s") : null);
+		}
+	}
+
+	public @Nullable Bend bend() { return bend; }
+
 	public Vec3d getFireLock() {
 		return new Vec3d(this.dataTracker.get(DIR_X), this.dataTracker.get(DIR_Y), this.dataTracker.get(DIR_Z));
 	}
@@ -293,6 +331,11 @@ public class LaserBeamEntity extends Entity {
 	@Override
 	public Box getVisibilityBoundingBox() {
 		// 增强单道光柱最长 24 格、起点在玩家斜后方，扩大可见盒避免视锥剔除导致法阵/光柱整体不渲染
+		if (bend != null) {
+			Box box = getBoundingBox().union(new Box(bend.center(), bend.end()));
+			if (bend.straight() != null) box = box.union(new Box(bend.center(), bend.straight()));
+			return box.expand(4);
+		}
 		if (isEnhanced()) return getBoundingBox().expand(48.0);
 		return getBoundingBox().stretch(beamAim.multiply(ARRAY_DIST + beamLength())).expand(ARRAY_DIST);
 	}
@@ -350,6 +393,9 @@ public class LaserBeamEntity extends Entity {
 		Vec3d aim = beamAim;
 		Vec3d arrayPos = new Vec3d(owner.getX(), owner.getEyeY(), owner.getZ()).add(aim.multiply(ARRAY_DIST));
 
+		if (phase != Phase.FADE) {
+			setBend(PrismPath.laser(PrismSkills.lens(owner), arrayPos, aim, beamLength(), beamLength()));
+		}
 		phaseTicks++;
 		switch (phase) {
 			case CHARGE -> tickCharge(sw, owner, aim, arrayPos);
@@ -427,7 +473,8 @@ public class LaserBeamEntity extends Entity {
 		// 螺旋粒子已移到客户端渲染器自绘（逐行照抄未改参数，网络包归零）
 		// 伤害沿穿墙光柱的轴线按配置间隔结算。
 		if (phaseTicks % BAL.i("damage_interval", DAMAGE_INTERVAL) == 0) {
-			beamDamage(sw, owner, arrayPos, aim, BAL.d("beam_radius", BEAM_RADIUS));
+			FluorescentLaserManager.damagePath(owner, arrayPos, arrayPos.add(aim.multiply(beamLength())),
+					bend, BAL.d("beam_radius", BEAM_RADIUS), damage, null);
 		}
 		if (phaseTicks % 8 == 0) {
 			AddonSoundRange.play(sw, null, arrayPos.x, arrayPos.y, arrayPos.z,
@@ -461,29 +508,7 @@ public class LaserBeamEntity extends Entity {
         // 已移到客户端 FluorescentLaserRenderer.spawnBeamSpiralClient 自绘（逐行照抄未改参数；
         // phase/phaseTick 已 DataTracker 同步、螺旋角纯时间函数），服务端不再广播——持续粒子网络包归零。方法删除。
 	// ==================== 伤害 ====================
-	private void beamDamage(ServerWorld sw, ServerPlayerEntity owner, Vec3d arrayPos, Vec3d aim, double radius) {
-		double beamLen = beamLength();
-		Vec3d end = arrayPos.add(aim.multiply(beamLen));
-		Box box = new Box(arrayPos, end).expand(radius);
-		List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class, box,
-				e -> e.isAlive() && !e.isSpectator() && !e.getUuid().equals(ownerUuid));
-		RegistryKey<DamageType> key =
-				RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier("minecraft", "magic"));
-		for (LivingEntity t : targets) {
-			// 默认白名单豁免
-			if (WhitelistUtils.isProtected(owner, t)) continue;
-			// 到光柱轴线的距离（圆柱判定，穿墙 → 不检查方块遮挡）
-			Vec3d toT = t.getPos().add(0, t.getHeight() * 0.5, 0).subtract(arrayPos);
-			double proj = toT.dotProduct(aim);
-			if (proj < 0 || proj > beamLen) continue;
-			Vec3d closest = arrayPos.add(aim.multiply(proj));
-			double distSq = t.getPos().add(0, t.getHeight() * 0.5, 0).squaredDistanceTo(closest);
-			if (distSq > radius * radius) continue;
-			if (t.damage(t.getDamageSources().create(key, owner, owner), damage)) {
-				FluorescentAxolotlPerks.onLaserHit(owner);
-			}
-		}
-	}
+
 
     @Override
     public void remove(RemovalReason reason) {

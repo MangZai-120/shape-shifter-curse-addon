@@ -19,6 +19,7 @@ public final class FluorescentAxolotlPerks {
     public static final Identifier DRY_TOLERANCE = new Identifier("ssc_addon", "perk_axolotl_fluorescent_dry_tolerance");
     public static final Identifier MOISTURE_RETURN = new Identifier("ssc_addon", "perk_axolotl_fluorescent_moisture_return");
     public static final Identifier LASER_REFUND = new Identifier("ssc_addon", "perk_axolotl_fluorescent_moisture_return_laser");
+    public static final Identifier LIGHT_REFUND = new Identifier("ssc_addon", "perk_axolotl_fluorescent_moisture_return_light");
     public static final Identifier TIDAL_REFUND = new Identifier("ssc_addon", "perk_axolotl_fluorescent_moisture_return_tidal");
     private static final Identifier ORIGINAL_WATER_MAGIC = new Identifier("shape-shifter-curse", "perks/axolotl_water_magic_efficiency");
     private static final Identifier ORIGINAL_TIDAL_PULL = new Identifier("shape-shifter-curse", "perks/axolotl_tidal_pull");
@@ -69,6 +70,10 @@ public final class FluorescentAxolotlPerks {
 
     public static float enhancedLaserDamage(float baseDamage, boolean efficient) {
         return efficient ? baseDamage * 1.25f : baseDamage;
+    }
+
+    public static boolean onLightHit(PlayerEntity player) {
+        return restoreMoisture(player, LIGHT_REFUND, 5);
     }
 
     public static boolean onLaserHit(PlayerEntity player) {

@@ -11,10 +11,14 @@ import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
+import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath.Bend;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.entity.LaserBeamEntity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -40,6 +44,8 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	private static final float[] GOLD   = {1.00f, 0.85f, 0.40f, 0.90f};
 	private static final float[] WHITE  = {0.90f, 0.97f, 1.00f, 0.90f};
 	private static final float[] BEAM   = {0.55f, 0.92f, 1.00f, 0.45f};
+	private static final float[] LOCAL_SHELL = {.25f, .65f, 1, .09f};
+	private static final float[] LOCAL_CORE = {.56f, .92f, 1, .16f};
 	private static final float[] BEAM_CORE = {0.95f, 0.99f, 1.00f, 0.85f};
 
 	// 与 LaserBeamEntity 一致（RELEASE_TICKS 仅作文档参考，渲染逻辑不直接读取故不在此声明）
@@ -95,31 +101,14 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		drawArray(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), age);
 
 		// === 蓄力期四条白线（客户端绘制，无粒子残留）===
-		if (phaseId == 0) {
-			drawChargeLines(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(),
-					pt * 140f / entity.getChargeTicks(), entity.beamLength());
-			// 法阵核心发光粒子（END_ROD）：仅在非第一人称视角下生成
-			// 第一人称下法阵紧贴相机，中央粒子会遮挡视线；第三人称（含自己按 F5 切换）可见
-			spawnArrayCoreParticleIfThirdPerson(ox + aim.x * d, oy + aim.y * d, oz + aim.z * d);
-		}
-
-		// === 光柱（release / fade）沿 +Z ===
-		if (phaseId >= 1) {
-			float radius = 2.5f;
-			if (phaseId == 2) {   // FADE：半径缩小
-				radius *= Math.max(0.0f, 1.0f - pt / FADE_TICKS);
-			}
-			if (radius > 0.02f) {
-				drawBeam(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(),
-						radius, (float) entity.beamLength());
-				// 螺旋粒子客户端自绘：逐行照抄服务端 spawnBeamSpiral（白+青双螺旋 + s%3 芯部 END_ROD，
-				// 全参数原样）；tick 门控保证每实体 tick 一次=服务端原频，RELEASE/FADE 期与光柱 mesh 同段触发
-				spawnBeamSpiralClient(entity, ox + aim.x * d, oy + aim.y * d, oz + aim.z * d,
-						aim, radius, entity.getPhaseTick());
-			}
-		}
-
 		matrices.pop();
+		Vec3d start = new Vec3d(ox, oy, oz).add(aim.multiply(d));
+		float radius = phaseId == 2 ? 2.5f * Math.max(0, 1 - pt / FADE_TICKS) : 2.5f;
+		if (phaseId == 0) spawnArrayCoreParticleIfThirdPerson(start.x, start.y, start.z);
+		if (radius > .02f) {
+			lightPath(entity, matrices, buf, new Vec3d(ex,ey,ez), start, start.add(aim.multiply(entity.beamLength())),
+					radius, phaseId == 0 ? pt * 140f / entity.getChargeTicks() : -1);
+		}
 		super.render(entity, yaw, tickDelta, matrices, vcp, light);
 	}
 
@@ -194,9 +183,9 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 				matrices.scale(scale, scale, scale);
 				drawArray(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), age);
 				matrices.pop();
-				drawBeam(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(),
-						entity.enhBeamRadius(), (float) len);   // 光柱长度=当前法阵到固定锁定点实时距离，与伤害判定一致
 				matrices.pop();
+				float radius = entity.enhBeamRadius() * (owner instanceof LivingEntity living && FormUtils.isForm(living, FormIdentifiers.AXOLOTL_ALING) ? 1.2f : 1);
+				lightPath(entity, matrices, buf, new Vec3d(ex,ey,ez), fp, fireLock, radius, -1);
 			}
 		}
 	}
@@ -297,11 +286,46 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	}
 
 	// ==================== 光柱（沿 +Z 的圆柱）====================
-	private void drawBeam(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float radius, float length) {
+	private void lightPath(LaserBeamEntity entity, MatrixStack ms, VertexConsumer buf, Vec3d base,
+	                       Vec3d start, Vec3d end, float radius, float charge) {
+		Bend bend = entity.bend();
+		boolean spiral = !entity.isEnhanced() && charge < 0 && entity.clientParticleGate != entity.getPhaseTick();
+		if (spiral) entity.clientParticleGate = entity.getPhaseTick();
+		section(entity, ms, buf, base, start, bend == null ? end : bend.center(), radius, charge, spiral);
+		if (bend != null) {
+			section(entity, ms, buf, base, bend.center(), bend.end(), radius, charge, spiral);
+			if (bend.straight() != null) {
+				section(entity, ms, buf, base, bend.center(), bend.straight(), radius, charge, false);
+			}
+		}
+	}
+
+	private void section(LaserBeamEntity entity, MatrixStack ms, VertexConsumer buf, Vec3d base,
+	                     Vec3d start, Vec3d end, float radius, float charge, boolean spiral) {
+		Vec3d delta = end.subtract(start);
+		float length = (float) delta.length();
+		if (length < .0001f) return;
+		ms.push();
+		ms.translate(start.x-base.x, start.y-base.y, start.z-base.z);
+		ms.multiply(RotationAxis.POSITIVE_Y.rotation((float)Math.atan2(delta.x,delta.z)));
+		ms.multiply(RotationAxis.POSITIVE_X.rotation((float)Math.atan2(-delta.y,delta.horizontalLength())));
+		var e = ms.peek();
+		if (charge >= 0) drawChargeLines(buf,e.getPositionMatrix(),e.getNormalMatrix(),charge,length);
+		else {
+			var mc = MinecraftClient.getInstance();
+			boolean local = entity.bend() != null && mc.player != null && entity.getTrackedOwnerId() == mc.player.getId()
+					&& mc.options.getPerspective() == Perspective.FIRST_PERSON;
+			drawBeam(buf, e.getPositionMatrix(), e.getNormalMatrix(), radius, length, local);
+		}
+		ms.pop();
+		if (spiral) spawnBeamSpiralClient(start, delta.normalize(), radius, entity.getPhaseTick(), length);
+	}
+
+	private void drawBeam(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float radius, float length, boolean local) {
 		int seg = 28;
 		for (int layer = 0; layer < 2; layer++) {
 			float rr = (layer == 0) ? radius : radius * 0.45f;   // 外壳 + 内芯
-			float[] col = (layer == 0) ? BEAM : BEAM_CORE;
+			float[] col = local ? (layer == 0 ? LOCAL_SHELL : LOCAL_CORE) : (layer == 0 ? BEAM : BEAM_CORE);
 			for (int i = 0; i < seg; i++) {
 				double a1 = Math.PI * 2 * i / seg, a2 = Math.PI * 2 * (i + 1) / seg;
 				float x1 = (float) (Math.cos(a1) * rr), y1 = (float) (Math.sin(a1) * rr);
@@ -327,26 +351,21 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	 * 门控：同实体 tick 只发一次（render 每帧调用不超频，频率=服务端每 tick 原频）。
 	 * 触发段与光柱 mesh 完全一致（RELEASE 满半径 / FADE 缩小半径），时机天然对齐。
 	 */
-	private void spawnBeamSpiralClient(LaserBeamEntity entity,
-			double x, double y, double z, Vec3d aim, double radius, int phaseTick) {
-		if (radius <= 0.01) return;
-		if (entity.clientParticleGate == phaseTick) return;  // 同 tick 多帧防重
-		entity.clientParticleGate = phaseTick;
+	private void spawnBeamSpiralClient(Vec3d start, Vec3d aim, double radius, int phaseTick, double beamLen) {
 		ParticleManager pm = MinecraftClient.getInstance().particleManager;
 		// —— 以下逐行照抄服务端 spawnBeamSpiral ——
 		Vec3d right = aim.crossProduct(new Vec3d(0, 1, 0));
 		if (right.lengthSquared() < 1.0e-6) right = new Vec3d(1, 0, 0);
 		right = right.normalize();
 		Vec3d up = right.crossProduct(aim).normalize();
-		double beamLen = entity.beamLength();
-		int steps = (int) (beamLen / 0.8);
+		int steps = Math.max(1, (int) (beamLen / 0.8));
 		double baseAng = phaseTick * 0.6;
 		for (int s = 0; s <= steps; s++) {
 			double dd = beamLen * s / steps;
 			// 双螺旋（白 + 青，相位差 π）
 			double ang1 = baseAng + dd * 0.9;
 			double ang2 = ang1 + Math.PI;
-			Vec3d axis = new Vec3d(x, y, z).add(aim.multiply(dd));
+			Vec3d axis = start.add(aim.multiply(dd));
 			Vec3d o1 = right.multiply(Math.cos(ang1) * radius).add(up.multiply(Math.sin(ang1) * radius));
 			Vec3d o2 = right.multiply(Math.cos(ang2) * radius).add(up.multiply(Math.sin(ang2) * radius));
 			if (s % 2 == 0) {

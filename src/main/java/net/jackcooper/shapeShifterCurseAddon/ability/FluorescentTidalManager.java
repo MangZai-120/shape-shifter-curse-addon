@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -71,11 +73,10 @@ public final class FluorescentTidalManager {
 
     /** 客户端「按下主要技能键」时调用（由网络包触发）。 */
     public static void onKeyPress(ServerPlayerEntity player) {
+        if (!FormUtils.isAxolotlFluorescent(player)
+                || FormSkillLoadout.slotOf(player, FormIdentifiers.AXOLOTL_FLUORESCENT, 1) < 0) return;
         Session s = SESSIONS.computeIfAbsent(player.getUuid(), k -> new Session());
         s.owner = player;
-        if (!FormUtils.isAxolotlFluorescent(player)) {
-            return;
-        }
         switch (s.state) {
             case IDLE -> startCharge(player, s);
             case CHARGING -> { /* 蓄力中再按：忽略，必须等蓄力完成自动发射 */ }

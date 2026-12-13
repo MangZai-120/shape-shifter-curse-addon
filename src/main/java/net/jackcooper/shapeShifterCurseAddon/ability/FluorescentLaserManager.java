@@ -1,7 +1,12 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath.Bend;
+import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath.Segment;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.damage.DamageTypes;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -102,8 +107,16 @@ public final class FluorescentLaserManager {
 	}
 
 	/** 客户端「按下主要技能键」时调用。 */
+	public static boolean usingLaser(ServerPlayerEntity player) {
+		var beam = ACTIVE.get(player.getUuid());
+		var combo = COMBOS.get(player.getUuid());
+		return beam != null && beam.isAlive() && beam.getPhaseId() < 2
+				|| combo != null && combo.active && combo.shotTicks > 0;
+	}
+
 	public static void onKeyPress(ServerPlayerEntity player) {
-		if (!FormUtils.isAxolotlFluorescent(player)) return;
+		if (!FormUtils.isAxolotlFluorescent(player)
+				|| FormSkillLoadout.slotOf(player, FormIdentifiers.AXOLOTL_FLUORESCENT, 0) < 0) return;
 		// Keep the active cast's variant. Changing equipment cannot start a second variant over it.
 		LaserBeamEntity activeBeam = ACTIVE.get(player.getUuid());
 		if (activeBeam != null && activeBeam.isAlive()) return;
@@ -191,6 +204,7 @@ public final class FluorescentLaserManager {
 		// 持久待机法阵实体进入发射态（存固定锁定点），并同步剩余法阵数
 		if (s.laser != null && s.laser.isAlive()) {
 			s.laser.startFiring(idx, fireLock);
+			s.laser.setBend(comboBend(player, s, arrayPos(player, idx)));
 			s.laser.setArraysLeft(s.arraysLeft);
 		}
 		Vec3d origin = arrayPos(player, idx);
@@ -219,6 +233,8 @@ public final class FluorescentLaserManager {
 	private static Vec3d resolveHitPoint(ServerPlayerEntity player, ServerWorld sw, double maxDist) {
 		Vec3d eye = player.getEyePos();
 		Vec3d aim = player.getRotationVec(1.0f).normalize();
+		var lens = PrismSkills.lens(player);
+		if (lens != null && PrismPath.aligned(eye, aim, maxDist, lens.center())) return lens.center();
 		Vec3d end = eye.add(aim.multiply(maxDist));
 		BlockHitResult bh = sw.raycast(new RaycastContext(
 				eye, end, RaycastContext.ShapeType.COLLIDER,
@@ -289,8 +305,13 @@ public final class FluorescentLaserManager {
 		if (s.shotTicks > 0) {
 			int shotTicks = BAL.i("shot_ticks", SHOT_TICKS);
 			int elapsed = shotTicks - s.shotTicks;   // 0..7
+			Vec3d origin = arrayPos(player, s.firingIdx);
+			Bend bend = comboBend(player, s, origin);
+			if (s.laser != null) s.laser.setBend(bend);
 			if (elapsed % BAL.i("shot_damage_interval", SHOT_DAMAGE_INTERVAL) == 0) {
-				shotDamage(sw, player, s);
+				double radius = BAL.d("enh_beam_radius", ENH_BEAM_RADIUS) * (s.isAling ? 1.2 : 1);
+				damagePath(player, origin, s.fireLock, bend, radius,
+						damagePerShot(s.isAling, s.efficient), s.damagedThisShot);
 			}
 			s.shotTicks--;
 			// 每 tick 恰好 -1 的短倒计时：走批量预测通道（2026-09-24）
@@ -313,34 +334,40 @@ public final class FluorescentLaserManager {
 		return FluorescentAxolotlPerks.enhancedLaserDamage((float)base, efficient);
 	}
 
-	private static void shotDamage(ServerWorld sw, ServerPlayerEntity player, ComboSession s) {
-		if (s.fireLock == null) return;
-		Vec3d origin = arrayPos(player, s.firingIdx);   // 当前法阵位置（随玩家移动）
-		Vec3d end = s.fireLock;                          // 固定世界锁定点
-		Vec3d diff = end.subtract(origin);
-		double lengthSquared = diff.lengthSquared();
-		if (lengthSquared < 1.0e-8) return;
-		// 阿澪：判定半径 ×1.2
-		double enhBeamRadius = BAL.d("enh_beam_radius", ENH_BEAM_RADIUS);
-		double radius = s.isAling ? enhBeamRadius * 1.2 : enhBeamRadius;
-		float dmg = damagePerShot(s.isAling, s.efficient);
-		Box box = new Box(origin, end).expand(radius);
-		List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class, box,
-				e -> e.isAlive() && !e.isSpectator() && !e.getUuid().equals(player.getUuid()));
-		for (LivingEntity t : targets) {
-			if (s.damagedThisShot.contains(t.getUuid())) continue;   // 每道每目标只 1 次
-			if (WhitelistUtils.isProtected(player, t)) continue;      // 默认白名单
-			Vec3d center = t.getPos().add(0, t.getHeight() * 0.5, 0);
-			// Compare in squared-length units so a target centered exactly at fireLock is included.
-			double projection = center.subtract(origin).dotProduct(diff);
-			if (projection < 0 || projection > lengthSquared) continue;
-			Vec3d closest = origin.add(diff.multiply(projection / lengthSquared));
-			if (center.squaredDistanceTo(closest) > radius * radius) continue;
-			if (t.damage(t.getDamageSources().playerAttack(player), dmg)) {
-				FluorescentAxolotlPerks.onLaserHit(player);
-				t.timeUntilRegen = 10;   // 主要技能：受击无敌 20→10 减半，令目标更快可再次受击
+	private static @Nullable Bend comboBend(ServerPlayerEntity player, ComboSession s, Vec3d origin) {
+		var lens = PrismSkills.lens(player);
+		if (lens == null) return null;
+		Vec3d incident = s.fireLock.subtract(origin);
+		double budget = BAL.d("enh_beam_length", ENH_BEAM_LENGTH) * (s.isAling ? 1.2 : 1);
+		return PrismPath.laser(lens, origin, incident.normalize(), incident.length(), budget);
+	}
+
+	/** 三连发按单发去重，普通激光按每次脉冲去重。先算主光，交叉位置不会只得到分支伤害。 */
+	public static void damagePath(ServerPlayerEntity owner, Vec3d origin, Vec3d end, @Nullable Bend bend,
+	                              double radius, float damage, @Nullable Set<UUID> shot) {
+		boolean enhanced = shot != null;
+		Set<UUID> touched = enhanced ? shot : bend == null ? null : new HashSet<>();
+		List<Segment> path = bend == null ? List.of(new Segment(origin, end, 0, false)) : bend.segments(origin);
+		for (Segment ray : path) {
+			Vec3d diff = ray.end().subtract(ray.start());
+			double lengthSquared = diff.lengthSquared();
+			if (lengthSquared < 1.0e-8) continue;
+			Box box = new Box(ray.start(), ray.end()).expand(radius);
+			for (LivingEntity target : owner.getServerWorld().getEntitiesByClass(LivingEntity.class, box,
+					e -> e != owner && e.isAlive() && !e.isSpectator())) {
+				if (touched != null && touched.contains(target.getUuid()) || WhitelistUtils.isProtected(owner, target)) continue;
+				Vec3d center = target.getPos().add(0, target.getHeight() * .5, 0);
+				double proj = center.subtract(ray.start()).dotProduct(diff);
+				if (proj < 0 || proj > lengthSquared) continue;
+				if (center.squaredDistanceTo(ray.start().add(diff.multiply(proj / lengthSquared))) > radius*radius) continue;
+				if (touched != null) touched.add(target.getUuid());
+				var source = enhanced ? target.getDamageSources().playerAttack(owner)
+						: target.getDamageSources().create(DamageTypes.MAGIC, owner, owner);
+				if (target.damage(source, ray.branch() ? damage*.5f : damage)) {
+					FluorescentAxolotlPerks.onLaserHit(owner);
+					if (enhanced) target.timeUntilRegen = 10;
+				}
 			}
-			s.damagedThisShot.add(t.getUuid());
 		}
 	}
 
