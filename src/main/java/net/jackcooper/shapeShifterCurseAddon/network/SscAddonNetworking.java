@@ -15,6 +15,8 @@ import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.block.InfusionAltarBlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
+import net.jackcooper.shapeShifterCurseAddon.palette.EyeWhites;
+import net.jackcooper.shapeShifterCurseAddon.state.EyeWhiteComponent;
 import net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.onixary.shapeShifterCurseFabric.integration.origins.registry.ModComponents;
@@ -514,6 +516,11 @@ public class SscAddonNetworking {
 	}
 
 	public static void registerServerReceivers() {
+		ServerPlayNetworking.registerGlobalReceiver(EyeWhiteComponent.ID, (server, player, handler, buf, sender) -> {
+			if (buf.readableBytes() != 2 * Integer.BYTES) return;
+			var colors = new EyeWhites(buf.readInt(), buf.readInt());
+			ServerPacketExecutor.execute(server, player, handler, false, () -> EyeWhiteComponent.set(player, colors));
+		});
 		AbyssalExtinguish.registerServerReceiver();
 		FigurineRevealPacket.registerServerReceiver();
         registerEvolutionRouteSync();

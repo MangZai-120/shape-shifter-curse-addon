@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.colorpicker;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.jackcooper.shapeShifterCurseAddon.palette.EyeWhites;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.texture.NativeImageBackedTexture;
@@ -31,11 +32,15 @@ public final class ColorPreviewTextures implements FormTextureUtils.TempFormText
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public Identifier getFabricId() { return new Identifier("ssc_addon", "color_preview"); }
             @Override public void reload(ResourceManager manager) {
+                EyeWhiteTextures.clear();
                 if (active != null) active.clearTextures();
             }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) changeScreen(null);
+            if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) {
+                changeScreen(null);
+                EyeWhiteTextures.clear();
+            }
         }));
     }
 
@@ -71,12 +76,17 @@ public final class ColorPreviewTextures implements FormTextureUtils.TempFormText
         backup = null;
     }
 
-    public static void drawPreset(boolean selected, Runnable draw) {
+    void setEyeWhites(EyeWhites eyes) {
+        working.setEyeWhites(eyes);
+    }
+
+    public static void drawPreset(EyeWhites eyes, Runnable draw) {
         var session = active;
         if (session == null) { draw.run(); return; }
         boolean previous = session.drawingSlot;
-        session.drawingSlot = selected;
-        if (!selected) session.slot.clear();
+        session.drawingSlot = eyes != null;
+        if (eyes == null) session.slot.clear();
+        else session.slot.setEyeWhites(eyes);
         try { draw.run(); } finally { session.drawingSlot = previous; }
     }
 
@@ -95,7 +105,7 @@ public final class ColorPreviewTextures implements FormTextureUtils.TempFormText
         }
         if (mask == null || texture == null) return texture;
         return texture(colors, texture, mask, multiply,
-                () -> FormTextureUtils.BakeTextureNoMemLeak(texture, mask, colors, multiply));
+                () -> EyeWhiteTextures.bake(texture, mask, colors, multiply, (drawingSlot ? slot : working).eyes));
     }
 
     public Identifier texture(FormTextureUtils.ColorSetting colors, Identifier source, Identifier mask, boolean multiply,
@@ -122,9 +132,17 @@ public final class ColorPreviewTextures implements FormTextureUtils.TempFormText
     private static final class Layers {
         final String name;
         FormTextureUtils.ColorSetting colors;
+        EyeWhites eyes = EyeWhites.ORIGINAL;
         final Map<Material, Identifier> textures = new HashMap<>();
 
         Layers(String name) { this.name = name; }
+
+        void setEyeWhites(EyeWhites value) {
+            if (!eyes.equals(value)) {
+                clear();
+                eyes = value;
+            }
+        }
 
         void clear() {
             var manager = MinecraftClient.getInstance().getTextureManager();

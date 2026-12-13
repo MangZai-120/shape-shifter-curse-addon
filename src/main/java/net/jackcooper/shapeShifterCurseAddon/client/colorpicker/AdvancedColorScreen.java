@@ -5,6 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.CheckboxWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
@@ -22,18 +23,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.ClientSaveUtils;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
 
-/**
- * 高级调色 GUI：
- *  - 顶部：标题 + 启用复选框
- *  - 第二行：5 个色块切换“当前编辑哪一项颜色”
- *  - 三栏并排：左 RGBA 文本框 / 中 R/G/B/A 滑条 / 右 HSV 全色图（共享同一 working color，全联动）
- *  - 中下：3 个 GreyReverse 复选框（独立常驻）
- *  - 下方居中：玩家预览框
- *  - 底部：保存 / 取消（带二次确认）
- *
- * 所有同步都走 AdvancedColorBridge；配色预设导出入功能已迁出附属包、
- * 路由到「幻型者诅咒原版」的玩家颜色自定义界面。
- */
+/** Each swatch edits one channel. Its checkbox controls whether the mask uses that color. */
 public class AdvancedColorScreen extends Screen {
     private final Screen parent;
 
@@ -45,6 +35,10 @@ public class AdvancedColorScreen extends Screen {
 
     // UI 控件引用
     private final ButtonWidget[] colorTabs = new ButtonWidget[AdvancedColorBridge.COLOR_COUNT];
+    private final SlotCheck[] slotChecks = new SlotCheck[AdvancedColorBridge.COLOR_COUNT];
+    private static final int COL_TOP = 66;
+    private int sliderTopY;
+    private ButtonWidget presetButton, saveButton;
     private TextFieldWidget rField, gField, bField, aField, hexField;
     private RgbSlider sliderR, sliderG, sliderB, sliderA;
     private HsvPickerWidget hsvPicker;
@@ -84,39 +78,34 @@ public class AdvancedColorScreen extends Screen {
             AdvancedColorBridge.applyPreview(working); // 进入时立即把工作态推到本地预览
         }
 
-        // ====== 顶部：启用开关 + 5 个色块切换 ======
-        int topY = 26;
-        enableCheck = new CheckboxWidget(12, topY, 20, 20,
-                Text.translatable("text.ssc_addon.adv_color.enable"), working.enabled) {
+        Text masterLabel = Text.translatable("text.ssc_addon.adv_color.enable");
+        enableCheck = new CheckboxWidget(8, 3, 24 + textRenderer.getWidth(masterLabel), 20,
+                masterLabel, working.enabled) {
             @Override
             public void onPress() {
                 super.onPress();
-                working.enabled = this.isChecked();
+                working.enabled = isChecked();
                 AdvancedColorBridge.applyPreview(working);
             }
         };
         addDrawableChild(enableCheck);
 
-        // 5 个色块：在顶部右侧
-        int swatchSize = 22;
-        int swatchGap  = 6;
-        int swatchTotalW = AdvancedColorBridge.COLOR_COUNT * swatchSize + (AdvancedColorBridge.COLOR_COUNT - 1) * swatchGap;
-        int swatchStartX = (width - swatchTotalW) / 2;
-        for (int i = 0; i < AdvancedColorBridge.COLOR_COUNT; i++) {
+        int cellW = Math.min(68, (width - 8) / colorTabs.length);
+        int firstX = (width - cellW * colorTabs.length) / 2;
+        int swatchW = Math.min(32, cellW - 26);
+        for (int i = 0; i < colorTabs.length; i++) {
             final int idx = i;
-            int sx = swatchStartX + i * (swatchSize + swatchGap);
-            // 使用透明色块按钮：拑制 vanilla hover 灰色覆盖，实际塑色在 render() 里画
-            SwatchButton btn = new SwatchButton(sx, topY, swatchSize, swatchSize,
-                    b -> { editingIdx = idx; refreshAllFromWorking(); });
-            colorTabs[i] = btn;
-            addDrawableChild(btn);
+            int x = firstX + i * cellW + (cellW - swatchW - 22) / 2;
+            var tab = new SwatchButton(x, 26, swatchW, 20, b -> {
+                editingIdx = idx;
+                refreshAllFromWorking();
+            });
+            tab.setMessage(slotNameText(i));
+            colorTabs[i] = addDrawableChild(tab);
+            slotChecks[i] = addDrawableChild(new SlotCheck(x + swatchW + 2, 26, i));
         }
 
-        // ====== 三栏并排 ======
-        // 中栏顶部嵌入预览框（在 R/G/B/A 滑条上方），所以 colH 需要更大
-        int colTop = 70;
-        int colH   = 170;
-
+        int colTop = COL_TOP;
         // 列宽估算：保留左右各 12px 边距 + 中间两个 14px gap
         int totalAvail = width - 24;
         int gapBetween = 14;
@@ -149,7 +138,7 @@ public class AdvancedColorScreen extends Screen {
         int sliderH = 14;
         int sliderGap = 18;
         // 预览顶部从 colTop 开始高 90，需要为“滑条”标题预留 12 px
-        int sliderTopY = colTop + 90 + 12;
+        sliderTopY = Math.min(colTop + 102, height - 102);
         sliderR = new RgbSlider(midX, sliderTopY,                  sliderW, sliderH, "R", 0,   c -> updateColorChannel(0, c));
         sliderG = new RgbSlider(midX, sliderTopY + sliderGap,      sliderW, sliderH, "G", 0,   c -> updateColorChannel(1, c));
         sliderB = new RgbSlider(midX, sliderTopY + sliderGap * 2,  sliderW, sliderH, "B", 0,   c -> updateColorChannel(2, c));
@@ -157,7 +146,7 @@ public class AdvancedColorScreen extends Screen {
         addDrawableChild(sliderR); addDrawableChild(sliderG); addDrawableChild(sliderB); addDrawableChild(sliderA);
 
         // ---- 右栏：HSV 拾色 ----
-        int svSize = Math.min(96, colH - 10);
+        int svSize = Math.min(96, Math.min(colW - 16, height - lineY - 106));
         int hueW   = 12;
         // 右栏整体居中
         int hsvX = rightX + Math.max(0, (colW - (svSize + 4 + hueW)) / 2);
@@ -167,7 +156,7 @@ public class AdvancedColorScreen extends Screen {
             // HSV 只改 RGB，不改 Alpha
             int curAlpha = (working.colorsARGB[editingIdx] >>> 24) & 0xFF;
             int newARGB = (curAlpha << 24) | (rgb & 0x00FFFFFF);
-            working.colorsARGB[editingIdx] = newARGB;
+            working.setColor(editingIdx, newARGB);
             refreshLeftMidFromWorking();
             AdvancedColorBridge.applyPreview(working);
         });
@@ -196,13 +185,13 @@ public class AdvancedColorScreen extends Screen {
 
         // ====== 底部：→预设 / 取消 / 保存（3 个按钮居中一行对齐）======
         final int botBtnH = 20;
-        final int botBtnW = 100;
+        final int botBtnW = Math.min(100, (width - 32) / 3);
         final int botGap  = 10;
         int btnY = height - 28;
         int botTotalW = botBtnW * 3 + botGap * 2;
         int botStartX = (width - botTotalW) / 2;
         // → 预设管理：传 this 而不是 this.parent，让预设屏关闭后能返回本屏实例，保留 working 状态
-        addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.to_presets"),
+        presetButton = addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.to_presets"),
                 b -> MinecraftClient.getInstance().setScreen(
                         new PalettePresetsScreen(this)
                 )).size(botBtnW, botBtnH).position(botStartX, btnY).build());
@@ -210,15 +199,15 @@ public class AdvancedColorScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.cancel"),
                 b -> requestCancel()).size(botBtnW, botBtnH).position(botStartX + botBtnW + botGap, btnY).build());
         // 保存
-        addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.save"),
+        saveButton = addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.btn.save"),
                 b -> doSave()).size(botBtnW, botBtnH).position(botStartX + (botBtnW + botGap) * 2, btnY).build());
 
-        // 左下角：重新观看教程
+        // 右上角：重新观看教程
         addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.tutorial.replay"),
                 b -> {
                     tutorialPrompted = true;   // 跳过确认框，直接重放
                     this.client.setScreen(new ColorTutorialOverlay(this, () -> {}, buildTutorialSteps()));
-                }).size(64, 16).position(8, height - 22).build());
+                }).size(88, 16).position(width - 96, 5).build());
 
         refreshAllFromWorking();
 
@@ -270,19 +259,23 @@ public class AdvancedColorScreen extends Screen {
         List<ColorTutorialOverlay.TutorialStep> steps = new ArrayList<>();
         // 1. 颜色项切换色块（顶部居中）
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> rectOf(colorTabs[0], colorTabs[colorTabs.length - 1]),
+                () -> {
+                    int[] rect = rectOf(colorTabs[0], slotChecks[slotChecks.length - 1]);
+                    rect[3] += 14;
+                    return rect;
+                },
                 "text.ssc_addon.adv_color.tutorial.step.swatches"));
         // 2. 颜色修改区域（左 RGBA/Hex + 中滑条 + 右 HSV）
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{8, 64, this.width - 16, 180},
+                () -> new int[]{8, COL_TOP - 2, width - 16, height - COL_TOP - 30},
                 "text.ssc_addon.adv_color.tutorial.step.edit_area"));
         // 3. 保存 / 导出（底部按钮行：→预设/取消/保存）
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{(width - (100 * 3 + 10 * 2)) / 2 - 2, height - 30, 100 * 3 + 10 * 2 + 4, 24},
+                () -> rectOf(presetButton, saveButton),
                 "text.ssc_addon.adv_color.tutorial.step.save_export"));
         // 4. 引导点击「→预设管理」按钮，进入预设管理界面并续讲预设教程（必须点该按钮）
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{(width - (100 * 3 + 10 * 2)) / 2 - 2, height - 30, 100 + 4, 24},
+                () -> rectOf(presetButton, presetButton),
                 "text.ssc_addon.adv_color.tutorial.step.goto_presets",
                 () -> {
                     PENDING_PRESET_TUTORIAL = true;
@@ -331,29 +324,10 @@ public class AdvancedColorScreen extends Screen {
             case 2: b = v; break;
             case 3: a = v; break;
         }
-        working.colorsARGB[editingIdx] = (a << 24) | (r << 16) | (g << 8) | b;
-        refreshOthersExceptChannel(channel);
+        working.setColor(editingIdx, (a << 24) | (r << 16) | (g << 8) | b);
+        slotChecks[editingIdx].sync();
+        refreshAllFromWorking();
         AdvancedColorBridge.applyPreview(working);
-    }
-
-    private void refreshOthersExceptChannel(int changedChannel) {
-        suppressCallbacks = true;
-        try {
-            int argb = working.colorsARGB[editingIdx];
-            int a = (argb >>> 24) & 0xFF;
-            int r = (argb >>> 16) & 0xFF;
-            int g = (argb >>> 8) & 0xFF;
-            int b = argb & 0xFF;
-            // 全部 4 通道都回填（含触发通道本身：滑条<->文本框需保持两端一致）
-            rField.setText(String.valueOf(r)); sliderR.setIntValue(r);
-            gField.setText(String.valueOf(g)); sliderG.setIntValue(g);
-            bField.setText(String.valueOf(b)); sliderB.setIntValue(b);
-            aField.setText(String.valueOf(a)); sliderA.setIntValue(a);
-            hexField.setText(toHexString(argb));
-            hsvPicker.setFromRgb(argb & 0x00FFFFFF);
-        } finally {
-            suppressCallbacks = false;
-        }
     }
 
     private void refreshLeftMidFromWorking() {
@@ -398,7 +372,8 @@ public class AdvancedColorScreen extends Screen {
         } else {
             argb = (int) parsed;
         }
-        working.colorsARGB[editingIdx] = argb;
+        working.setColor(editingIdx, argb);
+        slotChecks[editingIdx].sync();
         suppressCallbacks = true;
         try {
             int a = (argb >>> 24) & 0xFF;
@@ -427,38 +402,24 @@ public class AdvancedColorScreen extends Screen {
         this.renderBackground(ctx);
         super.render(ctx, mouseX, mouseY, delta);
 
-        // 标题
-        ctx.drawCenteredTextWithShadow(this.textRenderer, this.title, width / 2, 8, 0xFFFFFF);
-
-        // 5 色块边框 + 选中高亮
-        for (int i = 0; i < AdvancedColorBridge.COLOR_COUNT; i++) {
-            ButtonWidget btn = colorTabs[i];
-            int bx = btn.getX(), by = btn.getY(), bw = btn.getWidth(), bh = btn.getHeight();
-            int col = working.colorsARGB[i] | 0xFF000000; // 强制不透明显示
-            ctx.fill(bx + 2, by + 2, bx + bw - 2, by + bh - 2, col);
-            int border = (i == editingIdx) ? 0xFFFFFF55 : 0xFF000000;
-            // 上下左右四条
-            ctx.fill(bx, by, bx + bw, by + 1, border);
-            ctx.fill(bx, by + bh - 1, bx + bw, by + bh, border);
-            ctx.fill(bx, by, bx + 1, by + bh, border);
-            ctx.fill(bx + bw - 1, by, bx + bw, by + bh, border);
-
-            // 鼠标 hover 时显示色块名 tooltip
-            if (mouseX >= bx && mouseX < bx + bw && mouseY >= by && mouseY < by + bh) {
-                ctx.drawTooltip(this.textRenderer, slotNameText(i), mouseX, mouseY);
-            }
+        if (width >= 2 * (enableCheck.getX() + enableCheck.getWidth() + 4) + textRenderer.getWidth(title)) {
+            ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, 8, 0xffffff);
         }
-
-        // 色块下方居中：当前编辑色槽名（黄色 0xFFFFAA 与列标题统一）
-        if (colorTabs[0] != null) {
-            int labelY = colorTabs[0].getY() + colorTabs[0].getHeight() + 4;
-            ctx.drawCenteredTextWithShadow(this.textRenderer,
-                    Text.translatable("text.ssc_addon.adv_color.current_editing", slotNameText(editingIdx)),
-                    width / 2, labelY, 0xFFFFAA);
+        for (int i = 0; i < colorTabs.length; i++) {
+            var tab = colorTabs[i];
+            int x = tab.getX(), y = tab.getY(), w = tab.getWidth(), h = tab.getHeight();
+            boolean selected = i == editingIdx;
+            int border = selected ? 0xffffff55 : tab.isSelected() ? 0xffffffff : 0xff151515;
+            ctx.fill(x, y, x + w, y + h, 0xff101010);
+            ctx.fill(x + 2, y + 2, x + w - 2, y + h - 2, working.colorsARGB[i] | 0xff000000);
+            ctx.drawBorder(x, y, w, h, border);
+            int center = (x + slotChecks[i].getX() + 20) / 2;
+            ctx.drawCenteredTextWithShadow(textRenderer, tab.getMessage(), center, y + h + 4,
+                    selected ? 0xffff55 : working.isSlotEnabled(i) ? 0xffffff : 0xaaaaaa);
         }
 
         // 三栏标题 + 通道 label（中栏“滑条”标题改为贴近第一条滑条左上方）
-        int colTop = 70;
+        int colTop = COL_TOP;
         int totalAvail = width - 24;
         int gapBetween = 14;
         int colW = (totalAvail - 2 * gapBetween) / 3;
@@ -469,7 +430,6 @@ public class AdvancedColorScreen extends Screen {
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("text.ssc_addon.adv_color.col.rgba"), leftX, colTop, 0xFFFFAA);
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("text.ssc_addon.adv_color.col.wheel"), rightX, colTop, 0xFFFFAA);
         // “滑条”标题：贴近第一条滑条左上方（与 init() 里 sliderTopY 取同一公式）
-        int sliderTopY = colTop + 90 + 12;
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("text.ssc_addon.adv_color.col.slider"), midX, sliderTopY - 11, 0xFFFFAA);
 
         // 左栏 R/G/B/A label
@@ -481,8 +441,8 @@ public class AdvancedColorScreen extends Screen {
         // 右栏拾色器渲染
         hsvPicker.render(ctx, mouseX, mouseY);
 
-        // 预览：放在中栏顶部（“滑条”标题上方区域），放大为 76x90 并上移到 colTop
-        int previewW = 76, previewH = 90;
+        // 小窗口缩短预览区，为滑条与底部按钮留出空间。
+        int previewW = 76, previewH = sliderTopY - colTop - 12;
         int previewX = midX + (colW - previewW) / 2;
         int previewY = colTop; // 顶到列顶，最大化可用空间
         ctx.fill(previewX, previewY, previewX + previewW, previewY + previewH, 0x88000000);
@@ -508,7 +468,7 @@ public class AdvancedColorScreen extends Screen {
             player.headYaw = player.getYaw();
             player.prevHeadYaw = player.getYaw();
             try {
-                InventoryScreen.drawEntity(ctx, cx, cy, 40, body, head, player);
+                InventoryScreen.drawEntity(ctx, cx, cy, Math.min(40, (previewH - 4) / 2), body, head, player);
             } finally {
                 player.bodyYaw = bh; player.prevBodyYaw = pby;
                 player.setYaw(yaw); player.setPitch(pitch);
@@ -555,28 +515,16 @@ public class AdvancedColorScreen extends Screen {
         return working;
     }
 
-    /** 让预设屏 apply 某个槽位后，同步更新本屏 working，避免 tick 恣复发心推回旧色。 */
+    /** Presets only update the draft until the player saves the editor. */
     public void applyPaletteData(PaletteCodec.PaletteData data) {
         if (working == null) {
             this.initialSnapshot = AdvancedColorBridge.snapshotFromConfig();
             this.working = initialSnapshot.copy();
             previewTextures.beginEdit();
         }
-        working.enabled = true;
-        working.colorsARGB[AdvancedColorBridge.IDX_PRIMARY] = rgbaToArgb(data.primaryRGBA());
-        working.colorsARGB[AdvancedColorBridge.IDX_ACCENT1] = rgbaToArgb(data.accent1RGBA());
-        working.colorsARGB[AdvancedColorBridge.IDX_ACCENT2] = rgbaToArgb(data.accent2RGBA());
-        working.colorsARGB[AdvancedColorBridge.IDX_EYE_A]   = rgbaToArgb(data.eyeARGBA());
-        working.colorsARGB[AdvancedColorBridge.IDX_EYE_B]   = rgbaToArgb(data.eyeBRGBA());
-        working.greyReverse[AdvancedColorBridge.GR_IDX_PRIMARY] = data.primaryGreyReverse();
-        working.greyReverse[AdvancedColorBridge.GR_IDX_ACCENT1] = data.accent1GreyReverse();
-        working.greyReverse[AdvancedColorBridge.GR_IDX_ACCENT2] = data.accent2GreyReverse();
+        working.loadPalette(data);
         AdvancedColorBridge.applyPreview(working);
-    }
-
-    /** PaletteCodec 出的是 RGBA(R 高字节)，working 内存是 ARGB。 */
-    private static int rgbaToArgb(int rgba) {
-        return ((rgba & 0xFF) << 24) | ((rgba >>> 8) & 0x00FFFFFF);
+        if (client != null && client.currentScreen == this) clearAndInit();
     }
 
     // ====== 鼠标事件转发给 HSV 拾色器 ======
@@ -646,7 +594,28 @@ public class AdvancedColorScreen extends Screen {
         MinecraftClient.getInstance().setScreen(parent);
     }
 
-    /** 5 个色槽对应的本地化名称。 */
+    private final class SlotCheck extends CheckboxWidget {
+        private final int slot;
+
+        SlotCheck(int x, int y, int slot) {
+            super(x, y, 20, 20, slotNameText(slot), working.isSlotEnabled(slot), false);
+            this.slot = slot;
+            setTooltip(Tooltip.of(Text.translatable("text.ssc_addon.adv_color.slot.toggle", slotNameText(slot))));
+        }
+
+        @Override
+        public void onPress() {
+            super.onPress();
+            working.setSlotEnabled(slot, isChecked());
+            if (slot == editingIdx) refreshAllFromWorking();
+            AdvancedColorBridge.applyPreview(working);
+        }
+
+        void sync() {
+            if (isChecked() != working.isSlotEnabled(slot)) super.onPress();
+        }
+    }
+
     private static Text slotNameText(int idx) {
         return switch (idx) {
             case AdvancedColorBridge.IDX_PRIMARY -> Text.translatable("text.ssc_addon.adv_color.slot.primary");
@@ -654,6 +623,8 @@ public class AdvancedColorScreen extends Screen {
             case AdvancedColorBridge.IDX_ACCENT2 -> Text.translatable("text.ssc_addon.adv_color.slot.accent2");
             case AdvancedColorBridge.IDX_EYE_A   -> Text.translatable("text.ssc_addon.adv_color.slot.eye_a");
             case AdvancedColorBridge.IDX_EYE_B   -> Text.translatable("text.ssc_addon.adv_color.slot.eye_b");
+            case AdvancedColorBridge.IDX_WHITE_LEFT -> Text.translatable("text.ssc_addon.adv_color.slot.white_left");
+            case AdvancedColorBridge.IDX_WHITE_RIGHT -> Text.translatable("text.ssc_addon.adv_color.slot.white_right");
             default -> Text.literal("?");
         };
     }

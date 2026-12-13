@@ -51,13 +51,9 @@ import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 @Environment(EnvType.CLIENT)
 public final class SkillHudCatalog {
     private static final List<SkillHudLayout.Entry<Skill>> BOUGH_STANCE_BONUSES = List.of(
-            new SkillHudLayout.Entry<>(stanceBonus("jump_boost", BoughStance.POUNCE_COOLDOWN), SkillHudLayout.Slot.LOWER),
-            new SkillHudLayout.Entry<>(stanceBonus("speed", BoughStance.RISE_COOLDOWN), SkillHudLayout.Slot.UPPER));
+            new SkillHudLayout.Entry<>(skill("bough_pounce", BoughStance.POUNCE_COOLDOWN, false), SkillHudLayout.Slot.LOWER),
+            new SkillHudLayout.Entry<>(skill("bough_rising_stride", BoughStance.RISE_COOLDOWN, false), SkillHudLayout.Slot.UPPER));
 
-    private static Skill stanceBonus(String texture, String cooldown) {
-        return new Skill(new Identifier("minecraft", "textures/mob_effect/" + texture + ".png"),
-                new Identifier(cooldown), null, 0, null, false, null, null);
-    }
     private static final Identifier AXOLOTL_WATER_DASH_CD = new Identifier("ssc_addon", "form_upgrade_axolotl_dash_hud_water");
     private static final Identifier AXOLOTL_LAND_DASH_CD = new Identifier("ssc_addon", "form_upgrade_axolotl_dash_hud_land");
 

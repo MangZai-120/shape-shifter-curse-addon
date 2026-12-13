@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.SpellbookHudRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.ParticleAvoidance;
+import net.jackcooper.shapeShifterCurseAddon.palette.EyeWhites;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 
 /**
@@ -189,6 +190,16 @@ public class SSCAddonClientConfig implements ConfigData {
 	 */
 	@ConfigEntry.Gui.Tooltip
 	public boolean enableColorEditor = false;
+
+	@ConfigEntry.Gui.Excluded
+	public int leftEyeWhite = EyeWhites.ORIGINAL.left();
+
+	@ConfigEntry.Gui.Excluded
+	public int rightEyeWhite = EyeWhites.ORIGINAL.right();
+
+	/** SSC 用 A=0 表示关闭，另存上次非零值供重新勾选时恢复。 */
+	@ConfigEntry.Gui.Excluded
+	public int[] colorSlotAlphas = new int[0];
 
 	/**
 	 * 已看过颜色编辑器新手教程的存档/服务器 ID 列表（按存档看一遍）。

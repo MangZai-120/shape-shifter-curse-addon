@@ -37,6 +37,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
 import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
+import net.jackcooper.shapeShifterCurseAddon.state.EyeWhiteComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.PlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
@@ -334,7 +335,7 @@ public class SscAddonCommands {
 		int eyeA = FormTextureUtils.ABGR2RGBA(cs.getEyeColorA());
 		int eyeB = FormTextureUtils.ABGR2RGBA(cs.getEyeColorB());
 		String code = PaletteCodec.encode(primary, accent1, accent2, eyeA, eyeB,
-				cs.getPrimaryGreyReverse(), cs.getAccent1GreyReverse(), cs.getAccent2GreyReverse());
+				cs.getPrimaryGreyReverse(), cs.getAccent1GreyReverse(), cs.getAccent2GreyReverse(), EyeWhiteComponent.get(player));
 
 		MutableText codeText = Text.literal(code).setStyle(Style.EMPTY
 				.withColor(Formatting.AQUA)
@@ -361,6 +362,7 @@ public class SscAddonCommands {
 				data.primaryGreyReverse(), data.accent1GreyReverse(), data.accent2GreyReverse());
 		// 应用后自动开启 enableFormColor，避免玩家纳闷"为什么应用了没变化"
 		skin.setEnableFormColor(true);
+		EyeWhiteComponent.set(player, data.eyeWhites());
 		// 触发 AutoSyncedComponent 同步，让其它客户端立即看到新配色
 		RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
 		ctx.getSource().sendFeedback(() -> Text.translatable("ssc_addon.palette.apply.success"), false);
