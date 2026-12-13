@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.MobEntityGoalAccessor;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -29,6 +30,7 @@ import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 /** The most recent cast owns the mark. A replacement entity after respawn starts unmarked. */
 public final class MancianimaSunset {
     public static final int DURATION_TICKS = 200;
+    private static final String SKILL = "ssc_addon:mancianima_sunset";
     public static final Identifier BLINDNESS = new Identifier("ssc_addon", "mancianima_sunset");
     private static final BalanceReader BAL = new BalanceReader("abilities.mancianima_sunset");
     private static final Map<LivingEntity, Mark> ACTIVE = new IdentityHashMap<>();
@@ -65,7 +67,9 @@ public final class MancianimaSunset {
     public static void apply(ServerPlayerEntity caster, LivingEntity victim) {
         int duration = BAL.i("duration_ticks", DURATION_TICKS);
         if (duration <= 0 || !victim.isAlive() || caster.getWorld() != victim.getWorld()) return;
-        ACTIVE.put(victim, new Mark(caster, victim.getWorld().getTime() + duration));
+        Mark old = ACTIVE.put(victim, new Mark(caster, victim.getWorld().getTime() + duration));
+        if (old != null && old.caster != caster) SkillBarSync.clear(old.caster, SKILL);
+        SkillBarSync.countdown(caster, SKILL, duration);
         if (victim instanceof ServerPlayerEntity player) sync(player, duration);
         if (victim instanceof MobEntity mob) blind(mob);
     }
@@ -89,7 +93,8 @@ public final class MancianimaSunset {
     }
 
     public static void clear(LivingEntity victim) {
-        if (ACTIVE.remove(victim) != null) release(victim);
+        Mark mark = ACTIVE.remove(victim);
+        if (mark != null) release(victim, mark);
     }
 
     private static void leave(ServerPlayerEntity player) {
@@ -103,7 +108,7 @@ public final class MancianimaSunset {
         while (iterator.hasNext()) {
             var entry = iterator.next();
             if (entry.getValue().caster != caster) continue;
-            release(entry.getKey());
+            release(entry.getKey(), entry.getValue());
             iterator.remove();
         }
     }
@@ -117,7 +122,7 @@ public final class MancianimaSunset {
             Mark mark = entry.getValue();
             if (mark.expired(victim) || !victim.isAlive() || !mark.caster.isAlive()
                     || mark.caster.getWorld() != victim.getWorld()) {
-                release(victim);
+                release(victim, mark);
                 iterator.remove();
             } else if (victim instanceof MobEntity mob) {
                 suppressAggro(mob);
@@ -125,7 +130,8 @@ public final class MancianimaSunset {
         }
     }
 
-    private static void release(LivingEntity victim) {
+    private static void release(LivingEntity victim, Mark mark) {
+        SkillBarSync.clear(mark.caster, SKILL);
         if (victim instanceof ServerPlayerEntity player) sync(player, 0);
         if (victim instanceof MobEntity mob) ((BlindedBrain) mob.getBrain()).ssca$setSunset(false);
     }

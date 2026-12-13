@@ -37,12 +37,15 @@ public class FrostThornEntityRenderer extends EntityRenderer<FrostThornEntity> {
 	public void render(FrostThornEntity entity, float yaw, float tickDelta, MatrixStack matrices,
 			VertexConsumerProvider vertexConsumers, int light) {
 		matrices.push();
+		var offset = entity.returnOffset(tickDelta);
+		matrices.translate(offset.x, offset.y, offset.z);
 		// 凝棘强化冰锥飞出大小 = 法阵内合成时中央冰锥大小（0.25×(1+level)，所见即所得）；普通冰刺 level=0 保持 0.48
-		float s = entity.getLevel() > 0 ? 0.25f * (1.0f + entity.getLevel()) : 0.48f;
+		// 悬棘尚未瞄准时让锥尖朝下，玩家从布置方向也能看清锥身。
+		float s = entity.isSuspended() ? 1.1f : entity.getLevel() > 0 ? 0.25f * (1.0f + entity.getLevel()) : 0.48f;
 		matrices.scale(s, s, s);
 		// 模型尖朝 -Z（长腰尖在 z=-2 端）：绕 Y 转 -yaw+180 对准水平朝向；180° 翻转使局部 X 轴镜像，pitch 取反
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-entity.getYaw() + 180.0F));
-		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-entity.getPitch()));
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(entity.isSuspended() ? -74f : -entity.getPitch()));
 		// 模型中心补偿：新模型几何中心在网格 (1.5, 0.5, 3) 而非标准 (8,8,8)，渲染会整体偏向实体一侧；
 		// 在旋转后的局部空间里平移，把模型中心对回实体锚点（与旋转无关，始终居中）
 		matrices.translate((8.0 - 1.5) / 16.0, (8.0 - 0.5) / 16.0, (8.0 - 3.0) / 16.0);

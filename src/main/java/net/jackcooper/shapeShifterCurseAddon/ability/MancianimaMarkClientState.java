@@ -35,5 +35,6 @@ public final class MancianimaMarkClientState {
 
     public static void setStageEndTick(long tick) { stageEndTick = tick; }
 
+    public static boolean hasMark() { return !COLORS.isEmpty(); }
     public static long getStageEndTick() { return stageEndTick; }
 }

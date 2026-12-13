@@ -2,6 +2,8 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -118,6 +120,7 @@ public final class WindDashManager {
             clear(player);
             return;
         }
+        if (FormSkillLoadout.slotOf(player, FormIdentifiers.OCELOT_SP, 0) < 0) return;
         DashState s = STATES.get(player.getUuid());
         if (s == null || s.phase == PHASE_NONE) {
             if (!SkillCooldowns.begin(player, SKILL_ID)) return;

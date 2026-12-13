@@ -69,7 +69,7 @@ public final class CalamityPact {
         }
     }
 
-    private static boolean ownedBy(LivingEntity entity, UUID owner) {
+    public static boolean ownedBy(LivingEntity entity, UUID owner) {
         if (entity instanceof LunarSpiritEntity spirit) return owner.equals(spirit.getOwnerUuid());
         if (entity instanceof StoneGolemEntity golem) return owner.equals(golem.getOwnerUuid());
         if (entity instanceof IMinion<?> minion) return owner.equals(minion.getMinionOwnerUUID());

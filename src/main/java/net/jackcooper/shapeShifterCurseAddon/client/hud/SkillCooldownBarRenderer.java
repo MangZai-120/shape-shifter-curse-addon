@@ -17,6 +17,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormCompon
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 import net.jackcooper.shapeShifterCurseAddon.client.SkillCooldownClient;
+import net.jackcooper.shapeShifterCurseAddon.client.SustainedVisualClient;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerCast;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
@@ -48,6 +49,8 @@ import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
 
 @Environment(EnvType.CLIENT)
 public class SkillCooldownBarRenderer implements HudRenderCallback {
+	private static final Identifier PURIFY_CHARGE = new Identifier("ssc_addon", "form_allay_sp_purify_charge_timer");
+	private static final Identifier HEAL_CHARGE = new Identifier("ssc_addon", "form_allay_sp_group_heal_charge_timer");
 	private static final MinecraftClient mc = MinecraftClient.getInstance();
 
 	private static final Identifier TEX_PANEL = new Identifier("ssc_addon", "textures/gui/skill_cd_panel.png");
@@ -114,6 +117,9 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				anchor.getRight() + config.cdBarPosOffsetY,
 				config.cdMirrorRight, width, height, panel);
 		drawPanel(context, layout.primaryX(), layout.primaryY(), config.cdMirrorRight, panel);
+		boolean frostspine = formId.equals(FormIdentifiers.SNOW_FOX_FROSTSPINE);
+		// 悬棘的辅助条专用于悬停倒计时，计数固定在另一个槽位，不随放置和开火跳动。
+		boolean countOnTop = frostspine && skills.get(0).skill() != SkillHudCatalog.SUSPENDED_THORN;
 		for (var entry : skills) {
 			var skill = entry.skill();
 			boolean topSlot = panel.mainSlots == 1 || entry.slot() == SkillHudLayout.Slot.PRIMARY;
@@ -134,16 +140,10 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
                 internalReady = RegParasiticFruitStateComponent.STATE.maybeGet(player)
                         .map(c -> c.chargeFraction()).orElse(-1.0);
             }
-			if (formId.equals(FormIdentifiers.SNOW_FOX_FROSTSPINE) && !skill.primary()) {
-				// 凝棘（次技能）蓄力进度：读每 tick 缓存的法阵实体 PROGRESS（服务端权威，0-100 tick）
-				// 无缓存值（未蓄力/已被强停）= -1，侧边条不显示
-				internalReady = ClientTickCache.frostForgeProgress();
-			}
-			if (formId.equals(FormIdentifiers.SNOW_FOX_FROSTSPINE) && skill.primary()) {
-				// 寒棘狐主技能辅助栏：环绕冰锥数量（每根 +1/5，少一根少 1/5；无锥不显示）。
-				// countdown 保持默认 false（数量非时间，非倒数条）
+			if (frostspine && topSlot == countOnTop) {
 				int thorns = ClientTickCache.hoverThornCount();
-				internalReady = thorns > 0 ? thorns / 5.0 : -1;
+				int max = SkillHudCatalog.balanceInt("abilities.frost_spike_manager", "max_thorns", 5);
+				internalReady = thorns > 0 ? Math.min(1.0, thorns / (double) max) : -1;
 			}
 			if (formId.equals(FormIdentifiers.AXOLOTL_FLUORESCENT) && skill.primary()
 					// 海晶吊坠佩戴判定走每 tick 缓存（装备不逐帧变化）
@@ -151,12 +151,15 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 						SscAddon.SEA_CRYSTAL_PENDANT)) {
 				internalReady = -1;
 			}
-			if (formId.equals(FormIdentifiers.FAMILIAR_FOX_MANCIANIMA) && skill.primary()) {
-				// 契灵主技能辅助栏：只显 3 秒烙印稳定门（黄标→升红、红标→引爆）；5s 标记 CD 由主图标数字/渐变显示
-				double locked = Math.max(0, MancianimaMarkClientState.getStageEndTick() - mc.world.getTime())
-					/ (double) MancianimaMarkManager.STAGE_GATE_TICKS;
+			long now = mc.world.getTime();
+			if (formId.equals(FormIdentifiers.FAMILIAR_FOX_MANCIANIMA) && skill.primary()
+					&& MancianimaMarkClientState.hasMark()) {
+				int gate = SkillHudCatalog.balanceInt("abilities.mancianima_mark", "stage_gate_ticks",
+						MancianimaMarkManager.STAGE_GATE_TICKS);
+				double locked = Math.max(0, MancianimaMarkClientState.getStageEndTick() - now) / (double) gate;
 				internalReady = 1 - Math.min(1, locked);
 			}
+
 			double cooldownShade = cooldown.fraction();
 			int cooldownSeconds = (int) Math.ceil(cooldown.remaining() / 20.0);
 			boolean countdown = false;
@@ -234,12 +237,30 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 			}
 			boolean empowerForm = formId.equals(FormIdentifiers.FAMILIAR_FOX_SP) || formId.equals(FormIdentifiers.FAMILIAR_FOX_RED);
 			int charges = skill == SkillHudCatalog.GUARDIAN_FOXFIRE ? FormSkills.FLAMES.get(player).remaining() : 0;
-			if (SkillHudCatalog.snowFollowUp(player, skill)) {
-				// The first cast already paid the frost cost. Keep the follow-up visible.
-				conditionBlocked = false;
+			boolean snowActive = SkillHudCatalog.snowFollowUp(player, skill);
+			var timing = SkillCooldownClient.barTime(skill.cooldown(), now);
+			if (timing != null) {
+				internalReady = timing.fraction(now);
+				countdown = !timing.charging(now);
+			}
+			if (formId.equals(FormIdentifiers.SNOW_FOX_SP) && skill.cooldown() != null
+					&& "form_snow_fox_sp_ranged_secondary".equals(skill.cooldown().getPath())) {
+				double storm = SustainedVisualClient.stormRemaining(now);
+				if (storm >= 0) {
+					internalReady = storm;
+					countdown = true;
+				}
+			}
+			if (formId.equals(FormIdentifiers.ALLAY_SP)) {
+				int[] charge = PowerUtils.getClientResourceValueAndMax(player,
+						skill.primary() ? PURIFY_CHARGE : HEAL_CHARGE);
+				if (charge[0] > 0 && charge[1] > 0) internalReady = Math.min(1.0, (double) charge[0] / charge[1]);
+			}
+			if (snowActive) {
+				// 后续操作不再支付起手费用。衔霜的首秒尚不可收回。
+				conditionBlocked = skill == SkillHudCatalog.SNOW_SIPHON && timing != null && timing.charging(now);
 				cooldownShade = 0;
 				cooldownSeconds = 0;
-				internalReady = 1;
 			} else if (charges > 0) {
 				// Firing an existing charge costs no mana, even while the previous volley is cooling down.
 				conditionBlocked = false;
@@ -278,6 +299,13 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				if (ringActive) {
 					cooldownShade = 1;
 					cooldownSeconds = 0;
+				}
+			}
+			if (skill == SkillHudCatalog.SOUL_LANTERN) {
+				double lifetime = FormSkills.FLAMES.get(player).lampFraction(SkillCooldownClient.now());
+				if (lifetime > 0) {
+					internalReady = lifetime;
+					countdown = true;
 				}
 			}
 			drawSkillSlot(context, skill.resolveIcon(player), x, y,

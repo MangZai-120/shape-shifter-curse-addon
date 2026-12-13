@@ -110,8 +110,5 @@ public abstract class SimpleResourceBarRenderer implements HudRenderCallback {
 				context.drawTexture(texFull(), x, y, 0, 0, filledWidth, h, w, h);
 			}
 		}
-		drawOverlay(context, x, y);
 	}
-
-	protected void drawOverlay(DrawContext context, int x, int y) {}
 }

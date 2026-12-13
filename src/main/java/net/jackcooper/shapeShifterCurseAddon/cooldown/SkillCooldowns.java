@@ -4,6 +4,8 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.Power;
 import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.ability.FamiliarMemorySkills;
+import net.jackcooper.shapeShifterCurseAddon.entity.SoulLanternEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -171,6 +173,11 @@ public final class SkillCooldowns {
 		if (server.getOverworld() == null) return;
 		SkillCastManager manager = SkillCastManager.get(server.getOverworld());
 		for (SkillCastManager.Cast cast : manager.activeCasts()) {
+			if (FamiliarMemorySkills.LAMP.equals(cast.skillId) && cast.persistentEntity != null) {
+				long end = cast.beginTick + SoulLanternEntity.LIFETIME;
+				if (end <= server.getOverworld().getTime()) manager.finish(cast.castId, end);
+				continue;
+			}
 			ServerPlayerEntity player = server.getPlayerManager().getPlayer(cast.playerId);
 			if (player != null && power(player, cast.skillId) == null) manager.interrupt(cast.castId, SkillCastManager.now(player));
 		}

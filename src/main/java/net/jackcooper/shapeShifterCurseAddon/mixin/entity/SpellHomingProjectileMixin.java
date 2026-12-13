@@ -92,6 +92,10 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
         ssca$target=target.getUuid();
         self.getDataTracker().set(SSCA_TARGET,target.getId());
     }
+    @Override public void ssca$redirect(LivingEntity target) {
+        ssca$target = target.getUuid();
+        ((ProjectileEntity)(Object)this).getDataTracker().set(SSCA_TARGET, target.getId());
+    }
     @Override public boolean ssca$isHoming() {
         return ((ProjectileEntity)(Object)this).getDataTracker().get(SSCA_TARGET)>=0;
     }

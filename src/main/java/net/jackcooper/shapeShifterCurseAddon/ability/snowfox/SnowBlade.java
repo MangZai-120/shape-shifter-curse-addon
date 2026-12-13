@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability.snowfox;
 
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.FrostSpellLink;
 import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
@@ -42,9 +43,14 @@ final class SnowBlade {
         SnowFoxSounds.play(player, position, SoundEvents.ITEM_TRIDENT_THROW, .7f, 1.7f);
     }
 
+    boolean hovering() {
+        return hoverStart >= 0;
+    }
+
     void recall(ServerPlayerEntity player) {
         if (returning) return;
         returning = true;
+        if (hovering()) SkillBarSync.clear(player, SnowRangedSkills.RECALL);
         touched.clear();
         hoverStart = -1;
         Vec3d delta = player.getEyePos().subtract(position);
@@ -92,6 +98,7 @@ final class SnowBlade {
             return false;
         }
         hoverStart = now;
+        SkillBarSync.countdown(player, SnowRangedSkills.RECALL, HOVER_TICKS);
         SnowRangedSkills.particles(player, SnowRangedSkills.HOVER, position, direction);
         SnowFoxSounds.play(player, position, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, .55f, 1.55f);
         return true;

@@ -7,6 +7,8 @@ import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.client.SkillCooldownClient;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.FamiliarMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
@@ -371,10 +373,18 @@ public final class SkillHudCatalog {
             player -> hasMana(player, balanceInt("abilities.mancianima_swap", "mana_cost", MancianimaMemorySkills.SWAP_MANA_COST)));
     private static final Skill MANCIANIMA_SUNSET = skill(FormSkillLoadout.SUNSET, FormSkillLoadout.SUNSET, false,
             player -> hasMana(player, balanceInt("abilities.mancianima_sunset", "mana_cost", MancianimaMemorySkills.SUNSET_MANA_COST)));
+    private static final Skill TORNADO = skill(FormSkillLoadout.TORNADO, FormSkillLoadout.TORNADO, false);
+    private static final Skill WIND_WALL = skill(FormSkillLoadout.WIND_WALL, FormSkillLoadout.WIND_WALL, false);
+    private static final Skill HUNT_MARK = skill(FormSkillLoadout.HUNT_MARK, FormSkillLoadout.HUNT_MARK, false);
+    static final Skill SUSPENDED_THORN = skill(FormSkillLoadout.SUSPENDED_THORN, FormSkillLoadout.SUSPENDED_THORN, false,
+            player -> {
+                var cast = SkillCooldownClient.get("ssc_addon:" + FormSkillLoadout.SUSPENDED_THORN);
+                return cast != null && cast.phase() == SkillCastManager.PHASE_ACTIVE || ClientTickCache.hasHoverThorn();
+            });
     private static final Skill SNOW_MANTLE = snowMemory(FormSkillLoadout.SNOW_MANTLE, SnowMeleeSkills.MANTLE_COST);
     private static final Skill SNOW_BREATH = snowMemory(FormSkillLoadout.SNOW_BREATH, SnowMeleeSkills.BREATH_COST);
     private static final Skill SNOW_RECALL = snowMemory(FormSkillLoadout.SNOW_RECALL, SnowRangedSkills.RECALL_COST);
-    private static final Skill SNOW_SIPHON = snowMemory(FormSkillLoadout.SNOW_SIPHON, 0);
+    static final Skill SNOW_SIPHON = snowMemory(FormSkillLoadout.SNOW_SIPHON, 0);
 
     private static Skill snowMemory(String id, int cost) {
         return skill(id, id, false, player -> cost == 0 || hasResource(player, FormIdentifiers.SNOW_FOX_RESOURCE, cost));
@@ -395,6 +405,10 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_BREATH -> SNOW_BREATH;
             case FormSkillLoadout.SNOW_RECALL -> SNOW_RECALL;
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
+            case FormSkillLoadout.TORNADO -> TORNADO;
+            case FormSkillLoadout.WIND_WALL -> WIND_WALL;
+            case FormSkillLoadout.HUNT_MARK -> HUNT_MARK;
+            case FormSkillLoadout.SUSPENDED_THORN -> SUSPENDED_THORN;
             default -> throw new IllegalArgumentException("Unknown memory skill " + id);
         };
     }

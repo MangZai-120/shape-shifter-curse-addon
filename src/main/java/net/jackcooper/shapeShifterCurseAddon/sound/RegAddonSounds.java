@@ -6,6 +6,10 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 public final class RegAddonSounds {
+    public static final SoundEvent WIND_RISE = SoundEvent.of(new Identifier("ssc_addon", "wind.rise"));
+    public static final SoundEvent WIND_LOOP = SoundEvent.of(new Identifier("ssc_addon", "wind.loop"));
+    public static final SoundEvent WIND_REBOUND = SoundEvent.of(new Identifier("ssc_addon", "wind.rebound"));
+    public static final SoundEvent WIND_FADE = SoundEvent.of(new Identifier("ssc_addon", "wind.fade"));
 	private RegAddonSounds() {}
 
 	// 幻形之梦 音乐唱片（Shape Shifter's Dream）：流式音效 + vanilla 唱片物品，145 秒
@@ -77,6 +81,10 @@ public final class RegAddonSounds {
         register(BOUGH_SPROUT);
         register(BOUGH_UNFURL);
         register(BOUGH_BLOOM);
+        register(WIND_RISE);
+        register(WIND_LOOP);
+        register(WIND_REBOUND);
+        register(WIND_FADE);
 	}
 
 	private static void register(SoundEvent sound) {

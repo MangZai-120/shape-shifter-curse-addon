@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.condition;
 
+import java.util.List;
+
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.factory.condition.ConditionFactory;
 import io.github.apace100.apoli.registry.ApoliRegistries;
@@ -211,10 +213,13 @@ public class SscAddonConditions {
 					return true; // Non-player entities not blocked
 				}));
 
-        register(new ConditionFactory<>(new Identifier("ssc_addon", "equipped_snow_skill"),
-                new SerializableData().add("index", SerializableDataTypes.INT),
-                (data, entity) -> entity instanceof PlayerEntity player
-                        && FormSkillLoadout.slotOf(player, FormUtils.getCurrentFormId(player), data.getInt("index")) >= 0));
+        // 保留旧数据包的雪狐条件名称，新形态共用同一套配装检查。
+        for (String name : List.of("equipped_snow_skill", "equipped_form_skill")) {
+            register(new ConditionFactory<>(new Identifier("ssc_addon", name),
+                    new SerializableData().add("index", SerializableDataTypes.INT),
+                    (data, entity) -> entity instanceof PlayerEntity player
+                            && FormSkillLoadout.slotOf(player, FormUtils.getCurrentFormId(player), data.getInt("index")) >= 0));
+        }
 
         register(new ConditionFactory<>(new Identifier("ssc_addon", "equipped_familiar_ring"),
                 new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player

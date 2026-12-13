@@ -112,7 +112,7 @@ final class AddonClientPackets {
 			if (count < 0 || count > 10000) return;
 			Map<UUID, String> marks = readMarkColors(buf, count);
 			int stageTicks = buf.readableBytes() >= Integer.BYTES
-					? Math.max(0, Math.min(MancianimaMarkManager.STAGE_GATE_TICKS, buf.readInt())) : 0;
+					? Math.max(0, Math.min(600, buf.readInt())) : 0;
 			var receivedWorld = client.world;
 			client.execute(() -> {
 				if (client.getNetworkHandler() != handler || client.world != receivedWorld) return;

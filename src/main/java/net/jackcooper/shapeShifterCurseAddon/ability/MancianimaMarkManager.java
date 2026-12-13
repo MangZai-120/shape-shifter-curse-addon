@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -155,6 +156,13 @@ public final class MancianimaMarkManager {
 
 	// ============== Public API ==============
 
+	static void startChannel(ServerPlayerEntity player, UUID target, int ticks, int type, long castId) {
+		ChannelState state = new ChannelState(target, player.getWorld().getTime() + ticks, type);
+		state.castId = castId;
+		CHANNELING.put(player.getUuid(), state);
+		SkillBarSync.charge(player, type == 1 ? MancianimaPrimary.SKILL_ID : MancianimaTeleport.SKILL_ID, ticks);
+	}
+
 	public static Mark getMark(UUID markerUuid) { return MARKS.get(markerUuid); }
 
 	public static boolean canRedRelock(UUID markerUuid, UUID targetUuid, long now) {
@@ -286,6 +294,7 @@ public final class MancianimaMarkManager {
 			boolean targetAlive = tgt instanceof LivingEntity le && le.isAlive();
 			if (!valid || !targetAlive || DomainManager.blocksTargeting(marker, tgt)) {
 				cit.remove();
+				SkillBarSync.clear(marker, cs.type == 1 ? MancianimaPrimary.SKILL_ID : MancianimaTeleport.SKILL_ID);
 				marker.sendMessage(Text.translatable("message.ssc_addon.mancianima.channel_fail"), true);
 				// 引导中断 = 联动失败：次技能引导（type=2）进入 3.5s 失败 CD；主技能引导（type=1）维持原行为不设 CD
 				if (cs.type == 2) {

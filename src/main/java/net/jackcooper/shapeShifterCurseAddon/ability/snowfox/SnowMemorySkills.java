@@ -129,7 +129,7 @@ public final class SnowMemorySkills {
         return true;
     }
 
-    static boolean enemy(ServerPlayerEntity player, LivingEntity target) {
+    public static boolean enemy(ServerPlayerEntity player, LivingEntity target) {
         return !(target instanceof ArmorStandEntity) && SnowFoxRoll.enemy(player, target)
                 && !WhitelistUtils.isProtected(player, target) && !DomainManager.blocksTargeting(player, target);
     }

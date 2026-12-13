@@ -421,6 +421,20 @@
       "icon": "ssc_addon:textures/gui/skill_icons/frost_forge.png",
       "focus": "TARGET"
     },
+    "frost_hunt_mark": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "icon": "ssc_addon:textures/gui/skill_icons/frost_hunt_mark.png",
+      "focus": "TARGET",
+      "power": "ssc_addon:frost_hunt_mark"
+    },
+    "suspended_thorn": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "icon": "ssc_addon:textures/gui/skill_icons/suspended_thorn.png",
+      "focus": "TARGET",
+      "power": "ssc_addon:suspended_thorn"
+    },
     "thorn_catalysis": {
       "kind": "PASSIVE",
       "diagram": "SPELL",
@@ -660,6 +674,20 @@
       "kind": "ACTIVE",
       "diagram": "MELEE",
       "icon": "ssc_addon:textures/gui/skill_icons/wind_claws.png",
+      "focus": "TARGET"
+    },
+    "wind_tornado": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/wind_tornado.png",
+      "power": "ssc_addon:wind_tornado",
+      "focus": "TARGET"
+    },
+    "wind_wall": {
+      "kind": "ACTIVE",
+      "diagram": "SHIELD",
+      "icon": "ssc_addon:textures/gui/skill_icons/wind_wall.png",
+      "power": "ssc_addon:wind_wall",
       "focus": "TARGET"
     },
     "wind_dash": {
@@ -1668,6 +1696,8 @@
       "thorn_grow",
       "thorn_fire",
       "frost_forge",
+      "frost_hunt_mark",
+      "suspended_thorn",
       "thorn_armor",
       "thorn_retaliation",
       "thorn_catalysis",
@@ -1740,6 +1770,8 @@
       "wind_dash",
       "wind_claws",
       "claw_boost",
+      "wind_tornado",
+      "wind_wall",
       "landing_surge",
       "wind_pressure",
       "mobile_casting",

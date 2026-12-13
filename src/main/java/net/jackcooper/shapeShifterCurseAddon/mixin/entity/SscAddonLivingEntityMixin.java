@@ -806,10 +806,11 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	}
 
 	@ModifyArgs(method = "damage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;applyDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
-	private void ssc_addon$capAllayIncomingDamage(Args args) {
+	private void ssc_addon$allayProtection(Args args) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (self.getWorld().isClient() || !FormUtils.isAllaySP(self)) return;
+		if (self.getWorld().isClient()) return;
 		DamageSource source = args.get(0);
+		if (!FormUtils.isAllaySP(self)) return;
 		if (source.isOf(DamageTypes.OUT_OF_WORLD) || source.isOf(DamageTypes.GENERIC_KILL)) return;
 
 		float amount = args.get(1);

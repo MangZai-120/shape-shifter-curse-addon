@@ -252,6 +252,7 @@ public final class FormSpellStyle {
     /** 由原版投射体混入提供；只给本次带标签的法术实例启用。 */
     public interface HomingProjectile {
         void ssca$home(LivingEntity target,double range);
+        void ssca$redirect(LivingEntity target);
         Vec3d ssca$guidedVelocity(Vec3d ordinary);
         boolean ssca$isHoming();
         boolean ssca$hasRangeLimit();

@@ -36,6 +36,7 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -43,20 +44,26 @@ import net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem;
 import net.minecraft.block.FluidBlock;
 
 /**
- * 寒棘狐「冰刺」冰锥实体：一个实体承担两种状态——
- * <ul>
- *   <li><b>HOVER（环绕态）</b>：蓄力凝聚后环绕玩家斜上方漂浮，位置由 {@code FrostSpikeManager} 每 tick 设置；
- *       各自独立计时，最多存在 {@value #MAX_HOVER_TICKS} tick（60 秒）后自行消失；材质随存在时间分 3 阶段。</li>
- *   <li><b>FLY（飞行态）</b>：发射后以 {@value #SPEED} 格/tick 直线飞行，超过 {@value #STRAIGHT_DIST} 格后逐 tick 下坠；
- *       直击造成 {@value #DAMAGE} 点物理伤害（默认白名单豁免），撞方块 / 超时 5 秒自毁。</li>
- * </ul>
- * 无论何种状态，主人被 SP 悦灵净化（{@link SscAddon#PURIFIED}）时立即碎裂。
- * 全部判定在服务端，实体走原版 EntityTracker 天然多人同步；飞行速度用 DataTracker 全精度同步避免生成包截断失真。
+ * 环绕、悬停和飞行共用一个冰锥实体类型。服务端处理寿命、追踪和碰撞，
+ * 客户端跟随环绕槽并按同步速度显示飞行轨迹。
  */
 public class FrostThornEntity extends ProjectileEntity {
 
 	public static final int STATE_HOVER = 0;
 	public static final int STATE_FLY = 1;
+	private static final int STATE_SUSPENDED = 2;
+	private static final BalanceReader MARK = new BalanceReader("abilities.frost_hunt_mark");
+	private static final BalanceReader SUSPEND = new BalanceReader("abilities.suspended_thorn");
+	private static final int TRACKING_TICKS = 60;
+	private static final double TURN_RATE = 0.32;
+	private static final double SUSPENDED_SPEED = 2.4, SUSPENDED_RANGE = 40.0;
+	private static final float SUSPENDED_DAMAGE = 10.0f;
+	private long suspendedAt = -1;
+	private boolean suspendedShot;
+	private boolean guided;
+	private LivingEntity trackedPrey;
+	private Vec3d clientAnchor;
+	private int clientReturnStart;
 
 	private static final TrackedData<Integer> STATE = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> STAGE = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.INTEGER);
@@ -141,7 +148,10 @@ public class FrostThornEntity extends ProjectileEntity {
 	public int getStage() { return this.dataTracker.get(STAGE); }
 	/** 强化等级：0=普通冰刺，>=1=凝棘强化冰锥（渲染放大 + 命中伤害用）。 */
 	public int getLevel() { return this.dataTracker.get(LEVEL); }
-	public int getHoverTicks() { return hoverTicks; }
+	public int getHoverTicks() {
+		if (!isSuspended() || suspendedAt < 0) return hoverTicks;
+		return hoverTicks + (int) Math.max(0, getWorld().getTime() - suspendedAt);
+	}
 	/** One accepted ice spell spends lifespan once, including a final full discount from a nearly expired thorn. */
 	public int spendHoverLifetime(int ticks) {
 		if(getWorld().isClient||isRemoved()||!isHover()||ticks<=0)return 0;
@@ -192,6 +202,13 @@ public class FrostThornEntity extends ProjectileEntity {
 	}
 
 	/** 客户端 HOVER 态：按本地玩家每 tick 自算贴合位置（渲染 lerp(prev, cur)，prev 先同步防瞬移包拖影）。 */
+	/** 回收时逻辑槽位立即恢复，渲染在六刻内从悬点滑回。 */
+	public Vec3d returnOffset(float tickDelta) {
+		if (clientAnchor == null || !isHover()) return Vec3d.ZERO;
+		double remaining = MathHelper.clamp(1.0 - (age - clientReturnStart + tickDelta) / 6.0, 0.0, 1.0);
+		return clientAnchor.subtract(getPos()).multiply(remaining * remaining);
+	}
+
 	private void hoverFollowClient() {
 		Optional<UUID> oid = this.dataTracker.get(OWNER_UUID);
 		if (oid.isEmpty()) return;
@@ -204,12 +221,18 @@ public class FrostThornEntity extends ProjectileEntity {
 		this.prevZ = this.getZ();
 		this.prevYaw = this.getYaw();
 		this.prevPitch = this.getPitch();
+		if (clientAnchor != null && age - clientReturnStart >= 6) clientAnchor = null;
 		Vec3d target = hoverTarget(p, getSlot());
 		this.setPosition(target.x, target.y, target.z);
 		// 钉死渲染插值源：trackedPos 是 EntityRenderer 平移/lerp 的唯一数据源，
 		// 若不重置，服务器同步包（生成位/校正位等旧值）会周期性喂入缓冲、逐帧向旧位逼近，
 		// 与本地自算位置打架——表现为冰锥周期性「自后向前蹿一下」。用公开 API 更新插值源。
 		this.updateTrackedPosition(target.x, target.y, target.z);
+		if (clientAnchor != null && age == clientReturnStart) {
+			prevX = target.x;
+			prevY = target.y;
+			prevZ = target.z;
+		}
 		this.setYaw(hoverYaw(p));
 		this.setPitch(hoverPitch(p));		// 成形汇聚（前 20t）：在自身当前位置发向内汇聚粒子（客户端本地）。
 		// 仅新生冰锥（服务端真正凝聚出的，FRESH 同步）才播——重进存档恢复的旧锥 age 同样从 0 起算，
@@ -243,39 +266,96 @@ public class FrostThornEntity extends ProjectileEntity {
 		this.setPitch(pitch); this.prevPitch = pitch;
 	}
 
-	/** 发射：切 FLY 态，从当前(环绕)位置出发，飞行中靠拢到发射瞬间的准星射线。 */
-	public void launch(Vec3d rayOrigin, Vec3d rayDir) {
-		this.dataTracker.set(STATE, STATE_FLY);
-		this.flyStart = this.getPos();
-		this.flyTicks = 0;
-		this.rayOrigin = rayOrigin;
-		this.rayDir = rayDir.normalize();
-		this.converging = true;
-		Vec3d v = this.rayDir.multiply(BAL.d("speed", SPEED));
-		this.setVelocity(v.x, v.y, v.z);
-		this.dataTracker.set(VEL_X, (float) v.x);
-		this.dataTracker.set(VEL_Y, (float) v.y);
-		this.dataTracker.set(VEL_Z, (float) v.z);
-		updateRotationFromVelocity(v);
+	public boolean isSuspended() {
+		return getState() == STATE_SUSPENDED;
 	}
 
-	/** 凝棘发射：强化冰锥（消耗 level 个环绕冰锥凝成）。从头顶法阵中心沿调用方给定的方向**纯直线**飞行（尖朝速度方向，无弯曲汇入——弯曲拐弯会被看成「旋转着飞」），无下坠、无距离销毁，{@value #ENHANCED_MAX_FLY_TICKS} tick(10s) 后消失。 */
-	public void launchEnhanced(Vec3d origin, Vec3d dir, int level, Vec3d rayOrigin, Vec3d rayDir) {
-		this.dataTracker.set(LEVEL, Math.max(1, level));
-		this.dataTracker.set(STATE, STATE_FLY);
-		this.setPosition(origin.x, origin.y, origin.z);
-		this.flyStart = origin;
-		this.flyTicks = 0;
-		this.rayOrigin = rayOrigin;
-		this.rayDir = rayDir.normalize();
-		this.converging = true;   // 发射即垂足靠拢并入准星中线（横向位置偏差收敛到 CONVERGE_DONE 后沿准星线直飞）
-		this.enhancedSpeed = BAL.d("speed", SPEED) * (1.0 + 0.5 * level); // 每消耗一个冰锥 +50% 飞行速度（基础 16 格/s）
-		Vec3d v = dir.normalize().multiply(this.enhancedSpeed);
-		this.setVelocity(v.x, v.y, v.z);
-		this.dataTracker.set(VEL_X, (float) v.x);
-		this.dataTracker.set(VEL_Y, (float) v.y);
-		this.dataTracker.set(VEL_Z, (float) v.z);
-		updateRotationFromVelocity(v);
+	public static double suspendedRange() {
+		return SUSPEND.d("straight_dist", SUSPENDED_RANGE);
+	}
+
+	public int remainingHoverTicks() {
+		return Math.max(0, BAL.i("max_hover_ticks", MAX_HOVER_TICKS) - getHoverTicks());
+	}
+
+	public boolean hasLifetime() {
+		return remainingHoverTicks() > 0;
+	}
+
+	public void suspend(Vec3d position, Vec3d direction, int usedTicks) {
+		setPosition(position);
+		updateRotationFromVelocity(direction);
+		restoreHoverTicks(usedTicks);
+		suspendedAt = getWorld().getTime();
+		dataTracker.set(STATE, STATE_SUSPENDED);
+	}
+
+	public void returnToSlot(ServerPlayerEntity owner, int slot) {
+		restoreHoverTicks(getHoverTicks());
+		setSlot(slot);
+		setHoverTransform(hoverTarget(owner, slot), hoverYaw(owner), hoverPitch(owner));
+		dataTracker.set(STATE, STATE_HOVER);
+	}
+
+	public void launch(Vec3d origin, Vec3d direction, LivingEntity prey) {
+		launchAlongRay(origin, direction, direction, BAL.d("speed", SPEED), prey);
+	}
+
+	public void launchEnhanced(Vec3d origin, Vec3d dir, int level, Vec3d rayOrigin, Vec3d rayDir, LivingEntity prey) {
+		dataTracker.set(LEVEL, Math.max(1, level));
+		setPosition(origin);
+		enhancedSpeed = BAL.d("speed", SPEED) * (1.0 + 0.5 * level);
+		launchAlongRay(rayOrigin, rayDir, dir, enhancedSpeed, prey);
+	}
+
+	public void launchSuspended(Vec3d direction, LivingEntity prey) {
+		suspendedShot = true;
+		launchAlongRay(getPos(), direction, direction, SUSPEND.d("speed", SUSPENDED_SPEED), prey);
+	}
+
+	private void launchAlongRay(Vec3d origin, Vec3d direction, Vec3d initial, double speed, LivingEntity prey) {
+		dataTracker.set(STATE, STATE_FLY);
+		flyStart = getPos();
+		flyTicks = 0;
+		rayOrigin = origin;
+		rayDir = direction.normalize();
+		converging = prey == null && !suspendedShot;
+		// 发射时锁定猎物。后续印记消失或改换目标都不改变在途冰锥。
+		trackedPrey = prey;
+		guided = prey != null;
+		Vec3d aim = guided ? prey.getBoundingBox().getCenter().subtract(flyStart) : initial;
+		if (aim.lengthSquared() < 1.0e-8) aim = initial;
+		syncVelocity(aim.normalize().multiply(speed));
+		updateRotationFromVelocity(getVelocity());
+	}
+
+	public void redirect(Vec3d velocity) {
+		dataTracker.set(OWNER_UUID, Optional.of(getOwner().getUuid()));
+		trackedPrey = null;
+		guided = false;
+		converging = false;
+		syncVelocity(velocity);
+		updateRotationFromVelocity(velocity);
+	}
+
+	private void syncVelocity(Vec3d velocity) {
+		setVelocity(velocity);
+		dataTracker.set(VEL_X, (float) velocity.x);
+		dataTracker.set(VEL_Y, (float) velocity.y);
+		dataTracker.set(VEL_Z, (float) velocity.z);
+	}
+
+	private void steerToPrey() {
+		if (trackedPrey == null) return;
+		if (flyTicks > MARK.i("tracking_ticks", TRACKING_TICKS) || trackedPrey.isRemoved()
+				|| trackedPrey.getWorld() != getWorld() || !(getOwner() instanceof ServerPlayerEntity owner)
+				|| !SnowMemorySkills.enemy(owner, trackedPrey)) {
+			trackedPrey = null;
+			return;
+		}
+		Vec3d toward = trackedPrey.getBoundingBox().getCenter().subtract(getPos()).normalize();
+		Vec3d velocity = getVelocity();
+		syncVelocity(LunarSpiritBoltEntity.steer(velocity, toward, MARK.d("turn_rate", TURN_RATE), velocity.length()));
 	}
 
 	private void updateRotationFromVelocity(Vec3d v) {
@@ -322,12 +402,22 @@ public class FrostThornEntity extends ProjectileEntity {
 					// 朝向与速度同步：客户端按与服务端同款公式自算，平滑贴合轨迹（单/多人一致）
 					updateRotationFromVelocity(v);
 				}
+			} else if (isSuspended()) {
+				clientAnchor = getPos();
+				clientReturnStart = age + 1;
+				if (age % 3 == 0) getWorld().addParticle(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0.01, 0);
 			} else {
 				hoverFollowClient();  // HOVER 态：按本地玩家自算贴合，平滑跟手
 			}
 			return;
 		}
 		// 重载的飞行残留：速度/起点不持久化，重进后会冻在空中——直接清除
+		if (isSuspended()) {
+			// 寿命由世界时间推进，回收与发射由持有本次施放的服务端玩家决定。
+			if (suspendedAt < 0) discard();
+			else updateStage();
+			return;
+		}
 		if (getState() == STATE_FLY && this.flyStart == null) {
 			this.discard();
 			return;
@@ -339,8 +429,8 @@ public class FrostThornEntity extends ProjectileEntity {
 		}
 		if (getState() == STATE_HOVER) {
 			hoverTicks++;
+			if (!hasLifetime()) { shatter(); return; }
 			updateStage();
-			if (hoverTicks > BAL.i("max_hover_ticks", MAX_HOVER_TICKS)) { shatter(); return; } // 存在时间到期
 			// 重进游戏自找回：ProjectileEntity 的 owner 不写 NBT、管理器静态状态也不持久化，
 			// 重载后环绕冰锥成孤儿——用 OWNER_UUID 找回主人并重新挂进管理器（幂等，已认领则跳过）
 			FrostSpikeManager.adopt(this);
@@ -350,22 +440,16 @@ public class FrostThornEntity extends ProjectileEntity {
 	}
 
 	private void updateStage() {
-		int stage = hoverTicks < 400 ? 0 : (hoverTicks < 800 ? 1 : 2);
+		int used = getHoverTicks();
+		int stage = used < 400 ? 0 : (used < 800 ? 1 : 2);
 		if (this.dataTracker.get(STAGE) != stage) this.dataTracker.set(STAGE, stage);
 	}
 
 	private void tickFly() {
 		flyTicks++;
-		// 阶段 5：同函数多次读取局部变量化
-		double speed = BAL.d("speed", SPEED);
-		int enhancedMaxFlyTicks = BAL.i("enhanced_max_fly_ticks", ENHANCED_MAX_FLY_TICKS);
+		steerToPrey();
 		// 凝棘强化冰锥：从法阵中央弯曲汇入准星射线（同主技能），汇入后直飞（无下坠、无距离销毁），10 秒后消失；飞行中持续播高速划破空气音
 		if (getLevel() > 0) {
-			HitResult ehit = ProjectileUtil.getCollision(this, this::canHit);
-			if (ehit.getType() != HitResult.Type.MISS) {
-				this.onCollision(ehit);
-				if (this.isRemoved()) return;
-			}
 			Vec3d ev = this.getVelocity();
 			if (converging && rayDir != null) {
 				// 真正并入准星中线（垂足靠拢）：朝射线上最近点偏转，横向偏差收敛到阈值后沿准星线直飞。
@@ -382,11 +466,9 @@ public class FrostThornEntity extends ProjectileEntity {
 					Vec3d cdir = rayDir.add(lateral.normalize().multiply(ENHANCED_CONVERGE)).normalize();
 					ev = cdir.multiply(enhancedSpeed);
 				}
-				this.setVelocity(ev);
-				this.dataTracker.set(VEL_X, (float) ev.x);
-				this.dataTracker.set(VEL_Y, (float) ev.y);
-				this.dataTracker.set(VEL_Z, (float) ev.z);
+				syncVelocity(ev);
 			}
+			if (hitOnPath()) return;
 			this.prevYaw = getYaw(); this.prevPitch = getPitch();
 			this.setPosition(getX() + ev.x, getY() + ev.y, getZ() + ev.z);
 			updateRotationFromVelocity(ev);
@@ -401,21 +483,12 @@ public class FrostThornEntity extends ProjectileEntity {
 					}
 				}
 			}
-			if (flyTicks > enhancedMaxFlyTicks) { this.discard(); }
+			if (flyTicks > BAL.i("enhanced_max_fly_ticks", ENHANCED_MAX_FLY_TICKS)) { this.discard(); }
 			return;
 		}
-		// 碰撞判定仅服务端、移动前扫掠整段路径（高速不漏怪）
-		HitResult hit = ProjectileUtil.getCollision(this, this::canHit);
-		if (hit.getType() != HitResult.Type.MISS) {
-			this.onCollision(hit);
-			if (this.isRemoved()) return;
-		}
-		// 普通直飞分支参数（同函数多次读取局部变量化）
-		double straightDist = BAL.d("straight_dist", STRAIGHT_DIST);
-		double maxFlyDist = BAL.d("max_fly_dist", MAX_FLY_DIST);
-		int maxFlyTicks = BAL.i("max_fly_ticks", MAX_FLY_TICKS);
 		Vec3d v = this.getVelocity();
 		if (converging && rayDir != null) {
+			double speed = BAL.d("speed", SPEED);
 			// 向发射瞬间的准星射线自然靠拢：速度方向 = 射线方向 + 指向射线垂足的横向分量（随靠近而减小）
 			Vec3d pos = this.getPos();
 			double t = Math.max(0.0, pos.subtract(rayOrigin).dotProduct(rayDir));
@@ -430,26 +503,39 @@ public class FrostThornEntity extends ProjectileEntity {
 				Vec3d dir = rayDir.add(lateral.normalize().multiply(CONVERGE)).normalize();
 				v = dir.multiply(speed);
 			}
-			this.setVelocity(v);
-			this.dataTracker.set(VEL_X, (float) v.x);
-			this.dataTracker.set(VEL_Y, (float) v.y);
-			this.dataTracker.set(VEL_Z, (float) v.z);
-		} else {
-			// 直飞：16 格后逐 tick 下坠
-			if (flyStart != null && this.squaredDistanceTo(flyStart) > straightDist * straightDist) {
+			syncVelocity(v);
+		} else if (!guided) {
+			double straightDist = suspendedShot ? suspendedRange() : BAL.d("straight_dist", STRAIGHT_DIST);
+			if (this.squaredDistanceTo(flyStart) > straightDist * straightDist) {
 				v = new Vec3d(v.x, v.y - GRAVITY, v.z);
 				this.setVelocity(v);
 				this.dataTracker.set(VEL_Y, (float) v.y);
 			}
 		}
+		if (hitOnPath()) return;
 		this.prevYaw = getYaw(); this.prevPitch = getPitch();
 		this.setPosition(getX() + v.x, getY() + v.y, getZ() + v.z);
 		updateRotationFromVelocity(v);
 		if (this.getWorld() instanceof ServerWorld sw) {
 			sw.spawnParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 2, 0.05, 0.05, 0.05, 0.0);
 		}
-		if (flyStart != null && this.squaredDistanceTo(flyStart) > maxFlyDist * maxFlyDist) { this.discard(); return; }
-		if (flyTicks > maxFlyTicks) { this.discard(); }
+		double maxFlyDist = BAL.d("max_fly_dist", MAX_FLY_DIST);
+		if (this.squaredDistanceTo(flyStart) > maxFlyDist * maxFlyDist || flyTicks > BAL.i("max_fly_ticks", MAX_FLY_TICKS)) discard();
+	}
+
+	// 按本刻转向或下坠后的实际位移扫掠，碎裂音效、粒子和结冰都以撞击点为中心。
+	private boolean hitOnPath() {
+		HitResult hit = ProjectileUtil.getCollision(this, this::canHit);
+		if (hit.getType() == HitResult.Type.MISS) return false;
+		if (hit instanceof EntityHitResult entityHit) {
+			// 1.20.1 的 getEntityCollision 只返回实体，按原版同样的 0.3 格扩边还原交点。
+			Box bounds = entityHit.getEntity().getBoundingBox().expand(0.3f);
+			bounds.raycast(getPos(), getPos().add(getVelocity())).ifPresent(this::setPosition);
+		} else {
+			setPosition(hit.getPos());
+		}
+		onCollision(hit);
+		return isRemoved();
 	}
 
 	@Override
@@ -457,7 +543,7 @@ public class FrostThornEntity extends ProjectileEntity {
 		super.onEntityHit(hitResult);
 		if (this.getWorld().isClient) return;
 		if (getState() != STATE_FLY) return;
-		float dmg = getLevel() > 0
+		float dmg = suspendedShot ? (float) SUSPEND.d("damage", SUSPENDED_DAMAGE) : getLevel() > 0
 				? (float) BAL.d("enhanced_base_damage", ENHANCED_BASE_DAMAGE) * (1 + getLevel())
 				: (float) BAL.d("damage", DAMAGE);
 		if (hitResult.getEntity() instanceof FrostWallPillarEntity pillar) {
@@ -467,11 +553,9 @@ public class FrostThornEntity extends ProjectileEntity {
 			boolean protectedTarget = this.getOwner() instanceof ServerPlayerEntity op
 					&& WhitelistUtils.isProtected(op, living);
 			if (!protectedTarget) {
-				// 寒棘项圈：普通冰锥（主技能）伤害 ×50% + 真正命中敌人时立刻免费回补 1 根环绕冰锥；
-				// 强化冰锥（次技能）不受项圈影响
-				if (this.getOwner() instanceof ServerPlayerEntity op
-						&& FrostSpineCollarItem.isWearingBy(op)
-						&& getLevel() == 0) {
+				// 猎印不改变冰锥种类，只有普通冰刺命中触发寒棘项圈。
+				if (!suspendedShot && getLevel() == 0 && this.getOwner() instanceof ServerPlayerEntity op
+						&& FrostSpineCollarItem.isWearingBy(op)) {
 					dmg *= FrostSpineCollarItem.DAMAGE_MULTIPLIER;
 					living.damage(this.getDamageSources().mobAttack(this.getOwner() instanceof LivingEntity l ? l : null), dmg);
 					FrostSpikeManager.refundThorn(op);

@@ -262,6 +262,17 @@ public final class SscBalanceSchema {
                 .doubleParam("pull_radius_weak", 10.0, 0.5, 64.0, EN + "FrostStormEntity", "PULL_RADIUS_WEAK")
                 .doubleParam("damage_per_second", 2.0, 0.0, 100.0, EN + "FrostStormEntity", "DAMAGE_PER_SECOND")
                 .doubleParam("pull_speed", 0.1, 0.0, 4.0, EN + "FrostStormEntity", "PULL_SPEED");
+        b.scope("abilities.frost_hunt_mark")
+                .doubleParam("range", 32.0, 1.0, 96.0, AB + "FrostSpikeManager", "MARK_RANGE")
+                .intParam("duration", 120, 1, 1200, AB + "FrostSpikeManager", "MARK_TICKS")
+                .intParam("tracking_ticks", 60, 1, 200, EN + "FrostThornEntity", "TRACKING_TICKS")
+                .doubleParam("turn_rate", 0.32, 0.0, 0.49, EN + "FrostThornEntity", "TURN_RATE");
+        b.scope("abilities.suspended_thorn")
+                .doubleParam("placement_range", 6.0, 1.0, 32.0, AB + "FrostSpikeManager", "PLACEMENT_RANGE")
+                .intParam("duration", 200, 1, 1200, AB + "FrostSpikeManager", "SUSPEND_TICKS")
+                .doubleParam("speed", 2.4, 0.05, 4.0, EN + "FrostThornEntity", "SUSPENDED_SPEED")
+                .doubleParam("straight_dist", 40.0, 1.0, 128.0, EN + "FrostThornEntity", "SUSPENDED_RANGE")
+                .doubleParam("damage", 10.0, 0.0, 1000.0, EN + "FrostThornEntity", "SUSPENDED_DAMAGE");
         b.scope("abilities.frost_thorn")
                 .doubleParam("speed", 0.8, 0.05, 4.0, EN + "FrostThornEntity", "SPEED")
                 .doubleParam("straight_dist", 16.0, 1.0, 64.0, EN + "FrostThornEntity", "STRAIGHT_DIST")
@@ -486,6 +497,20 @@ public final class SscBalanceSchema {
                 .doubleParam("forward_lunge", 0.28, 0.0, 2.0, AB + "WindSpiritClawManager", "FORWARD_LUNGE")
                 .intParam("buff_duration", 10, 1, 100, AB + "WindSpiritClawManager", "BUFF_DURATION")
                 .doubleParam("buff_mult", 1.5, 0.0, 10.0, AB + "WindSpiritClawManager", "BUFF_MULT");
+        b.scope("abilities.wind_tornado")
+                .intParam("duration", 60, 10, 600)
+                .doubleParam("distance", 12.0, 1.0, 32.0)
+                .doubleParam("radius", 3.0, 1.0, 12.0)
+                .doubleParam("height", 4.0, 1.0, 12.0)
+                .doubleParam("damage", 4.0, 0.0, 1000.0);
+        b.scope("abilities.wind_wall")
+                .intParam("duration", 120, 10, 1200)
+                .doubleParam("range", 16.0, 1.0, 48.0)
+                .doubleParam("radius", 5.0, 1.0, 16.0)
+                .doubleParam("height", 4.0, 1.0, 12.0)
+                .doubleParam("speed", 0.2, 0.0, 1.0)
+                .doubleParam("slow", 0.2, 0.0, 0.95)
+                .doubleParam("pull_multiplier", 1.5, 1.0, 4.0);
         b.scope("abilities.wind_dash")                     // WindDashManager：风驰
                 .doubleParam("target_height", 5.0, 1.0, 32.0, AB + "WindDashManager", "TARGET_HEIGHT")
                 .doubleParam("rise_fast_speed", 0.45, 0.05, 4.0, AB + "WindDashManager", "RISE_FAST_SPEED")

@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPPortableBeacon;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem;
 import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
@@ -356,6 +357,8 @@ public class SscAddon implements ModInitializer {
 	public static final DefaultParticleType INWARD_ICE_PARTICLE =
 			Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "inward_ice"),
 					FabricParticleTypes.simple(true));
+    public static final DefaultParticleType WIND_RIBBON =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "wind_ribbon"), FabricParticleTypes.simple());
     public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "familiar_spirit_mote"), FabricParticleTypes.simple());
 	// red 狐火火球投射物
@@ -505,6 +508,7 @@ public class SscAddon implements ModInitializer {
 		SscAddonServerEvents.registerStunOrphanCleanup();
 		// 风灵被动：落地风涌（事件监听）；风压领域由 mixin（WindSpiritProjectilePressureMixin）驱动
 		WindSpiritLandingSurgeManager.register();
+        WindFields.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();
 		SscAddonInteractionEvents.register();
 		AnubisWolfSpSoulEnergy.registerEvents();

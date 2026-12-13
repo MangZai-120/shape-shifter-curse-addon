@@ -7,6 +7,7 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaTeleport;
@@ -144,6 +145,8 @@ public class SscAddonNetworking {
 	public static final Identifier PACKET_FROST_SPIKE_CHARGE_RELEASE = new Identifier("ssc_addon", "frost_spike_charge_release");
 	/** C2S：寒棘狐冰刺 - 点按发射一根冰锥。无 payload。 */
 	public static final Identifier PACKET_FROST_SPIKE_FIRE = new Identifier("ssc_addon", "frost_spike_fire");
+	public static final Identifier PACKET_HUNT_MARK = new Identifier("ssc_addon", "frost_hunt_mark");
+	public static final Identifier PACKET_SUSPENDED_THORN = new Identifier("ssc_addon", "suspended_thorn");
 	/** C2S：寒棘狐凝棘（次技能） - 长按开始蓄力（每 1s 消耗一个环绕冰锥强化）。无 payload。 */
 	public static final Identifier PACKET_FROST_SPIKE_SECONDARY_START = new Identifier("ssc_addon", "frost_spike_secondary_start");
 	/** C2S：寒棘狐凝棘（次技能） - 松开发射一根强化冰锥。无 payload。 */
@@ -761,6 +764,14 @@ public class SscAddonNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_CHARGE_RELEASE, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, false, () -> runSkillCleanup(player, () -> FrostSpikeManager.stopCharge(player)));
 		});
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_HUNT_MARK, (server, player, handler, buf, responseSender) -> {
+			if (buf.isReadable()) return;
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.mark(player)));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_SUSPENDED_THORN, (server, player, handler, buf, responseSender) -> {
+			if (buf.isReadable()) return;
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.suspendOrFire(player)));
+		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_FIRE, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.fire(player)));
 		});
@@ -829,6 +840,12 @@ public class SscAddonNetworking {
 		});
 
 		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
+        ServerPlayNetworking.registerGlobalReceiver(WindFields.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 1) return;
+            int index = buf.readUnsignedByte();
+            if (index != 2 && index != 3) return;
+            ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindFields.press(player, index)));
+        });
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_WIND_DASH, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindDashManager.onKeyPress(player)));
 		});

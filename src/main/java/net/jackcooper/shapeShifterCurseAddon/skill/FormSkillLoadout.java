@@ -5,7 +5,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
+import net.jackcooper.shapeShifterCurseAddon.EvolutionStoneItem;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.minecraft.item.Item;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.minecraft.entity.player.PlayerEntity;
@@ -23,11 +26,14 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         private boolean contains(String id) { return primary.equals(id) || secondary.equals(id); }
     }
 
+    public static final String FROST_SPIKES = "frost_spikes", FROST_FORGE = "frost_forge";
+    public static final String TORNADO = "wind_tornado", WIND_WALL = "wind_wall";
+    public static final String HUNT_MARK = "frost_hunt_mark", SUSPENDED_THORN = "suspended_thorn";
     private static final Map<Identifier, Pair> INITIAL = Map.ofEntries(
             Map.entry(FormIdentifiers.FAMILIAR_FOX_SP, new Pair("blue_fire_ring", "fox_fire_breath")),
             Map.entry(FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair("contract_mark", "soul_teleport")),
             Map.entry(FormIdentifiers.SNOW_FOX_SP, new Pair("snow_teleport", "snow_dash")),
-            Map.entry(FormIdentifiers.SNOW_FOX_FROSTSPINE, new Pair("frost_spikes", "frost_forge")),
+            Map.entry(FormIdentifiers.SNOW_FOX_FROSTSPINE, new Pair(FROST_SPIKES, FROST_FORGE)),
             Map.entry(FormIdentifiers.ALLAY_SP, new Pair("purify", "group_heal")),
             Map.entry(FormIdentifiers.FALLEN_ALLAY_SP, new Pair("summon_vex", "shadow_scream")),
             Map.entry(FormIdentifiers.WILD_CAT_SP, new Pair("invisibility", "intimidating_dash")),
@@ -46,13 +52,17 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     public static final String SWAP = "mancianima_swap", SUNSET = "mancianima_sunset";
     public static final String SNOW_MANTLE = "snow_mantle", SNOW_BREATH = "snow_breath";
     public static final String SNOW_RECALL = "snow_recall", SNOW_SIPHON = "snow_siphon";
+    // 仅保留旧存档中的学习记录。封存招式不参与学习或配装。
+    private static final Pair ARCHIVED_ALLAY = new Pair("allay_guard_song", "allay_return_song");
     public static final int RANGED_START = 4;
     private static final Pair RANGED_DEFAULT = new Pair("snow_storm", "snow_ball");
     private static final Pair RANGED_MEMORIES = new Pair(SNOW_RECALL, SNOW_SIPHON);
     private static final Map<Identifier, Pair> MEMORIES = Map.of(
             FormIdentifiers.FAMILIAR_FOX_SP, new Pair(LANTERN, GUARDIAN),
             FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair(SWAP, SUNSET),
-            FormIdentifiers.SNOW_FOX_SP, new Pair(SNOW_MANTLE, SNOW_BREATH));
+            FormIdentifiers.SNOW_FOX_SP, new Pair(SNOW_MANTLE, SNOW_BREATH),
+            FormIdentifiers.SNOW_FOX_FROSTSPINE, new Pair(HUNT_MARK, SUSPENDED_THORN),
+            FormIdentifiers.OCELOT_SP, new Pair(TORNADO, WIND_WALL));
     private final Set<String> learned = new HashSet<>();
     private final PlayerEntity owner;
     private final Map<Identifier, Pair> equipped = new HashMap<>();
@@ -88,6 +98,11 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
 
     public static boolean familiar(Identifier form) {
         return FormIdentifiers.FAMILIAR_FOX_SP.equals(family(form));
+    }
+
+    public static Item learningItem(@Nullable Identifier form) {
+        return EvolutionStoneItem.isTarget(family(form))
+                ? RegAddonItems.EVOLUTION_MEMORY_STONE : RegAddonItems.MOONMARROW_MEMORY_RING;
     }
 
     public static boolean hasMemories(@Nullable Identifier form) {
@@ -147,6 +162,11 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         return true;
     }
 
+    // 长按主槽始终凝聚冰锥。换装与读取旧配装都要给凝棘留出副槽。
+    private static Pair normalizeSlots(Pair pair) {
+        return FROST_FORGE.equals(pair.primary()) ? pair.reversed() : pair;
+    }
+
     void equip(Identifier form, boolean primarySlot, int skillIndex) {
         if (!knows(form, skillIndex)) return;
         Identifier key = family(form);
@@ -156,6 +176,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         if (id.equals(current.slot(primarySlot))) return;
         Pair next = id.equals(current.slot(!primarySlot)) ? current.reversed()
                 : primarySlot ? new Pair(id, current.secondary()) : new Pair(current.primary(), id);
+        next = normalizeSlots(next);
         if (ranged) snowRanged = next;
         else if (next.equals(initial(form))) equipped.remove(key);
         else equipped.put(key, next);
@@ -194,7 +215,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     private Pair readPair(NbtCompound slots, Pair initial, @Nullable Pair memories) {
         Pair saved = new Pair(slots.getString("primary"), slots.getString("secondary"));
         return !saved.primary().equals(saved.secondary()) && canEquip(saved.primary(), initial, memories)
-                && canEquip(saved.secondary(), initial, memories) ? saved : initial;
+                && canEquip(saved.secondary(), initial, memories) ? normalizeSlots(saved) : initial;
     }
 
     @Override
@@ -203,6 +224,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         NbtCompound knowledge = nbt.getCompound("familiarSkills");
         for (Pair memories : MEMORIES.values()) readMemories(knowledge, memories);
         readMemories(knowledge, RANGED_MEMORIES);
+        readMemories(knowledge, ARCHIVED_ALLAY);
         equipped.clear();
         NbtCompound forms = nbt.getCompound("forms");
         for (String key : forms.getKeys()) {

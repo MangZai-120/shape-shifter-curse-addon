@@ -47,19 +47,19 @@ public final class FormSkills implements EntityComponentInitializer {
         FamiliarMemorySkills.register();
     }
 
-    public static void open(ServerPlayerEntity player, @Nullable Hand ringHand) {
+    public static void open(ServerPlayerEntity player, @Nullable Hand memoryHand) {
         if (!player.isAlive() || player.currentScreenHandler != player.playerScreenHandler) return;
         Identifier form = FormIdMigration.canonical(FormUtils.getCurrentFormId(player));
         player.openHandledScreen(new ExtendedScreenHandlerFactory() {
             @Override public Text getDisplayName() {
-                return Text.translatable("gui.ssc_addon.form_skills." + (ringHand == null ? "title" : "learning"));
+                return Text.translatable("gui.ssc_addon.form_skills." + (memoryHand == null ? "title" : "learning"));
             }
             @Override public FormSkillsHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity actor) {
-                return new FormSkillsHandler(syncId, actor, form, ringHand);
+                return new FormSkillsHandler(syncId, actor, form, memoryHand);
             }
             @Override public void writeScreenOpeningData(ServerPlayerEntity actor, PacketByteBuf data) {
                 data.writeNullable(form, PacketByteBuf::writeIdentifier);
-                data.writeNullable(ringHand, PacketByteBuf::writeEnumConstant);
+                data.writeNullable(memoryHand, PacketByteBuf::writeEnumConstant);
             }
         });
     }

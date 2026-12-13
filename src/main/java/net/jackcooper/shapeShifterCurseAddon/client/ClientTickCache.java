@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.TidalOrbEntity;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -27,11 +26,9 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormCompon
  *   <li>佩戴魔法书 ItemStack（{@link #equippedBook()}，含 null 负缓存）——原每帧全饰品扫描 +
  *       Curios 反射链（{@link SpellcastClient#getEquippedBook} 同源复用）；</li>
  *   <li>指定饰品物品的佩戴布尔（{@link #isWearing}）——护符/吊坠等装备判定；</li>
- *   <li>寒棘狐法阵进度与环绕冰锥存在性（{@link #frostForgeProgress} / {@link #hasHoverThorn}）
- *       ——原每帧实体盒扫描。</li>
+ *   <li>寒棘狐的环绕冰锥数量和荧光幼灵的潮汐球持续时间。</li>
  * </ul>
  * 粒度为 1 tick（20 次/秒）：换装/装备变化后 HUD 最多延迟 1 tick（50ms）反映，无感；
- * 进度条为 1t 步进（寒棘狐蓄力条 0-100t，5%/步，视觉平滑度与帧率解耦后依旧连贯）。
  * 本地玩家为空/换世界时自动清空。
  */
 @Environment(EnvType.CLIENT)
@@ -45,8 +42,6 @@ public final class ClientTickCache {
 	@Nullable
 	private static ItemStack equippedBook;
 	private static final Map<Item, Boolean> WEARING = new ConcurrentHashMap<>();
-	private static float frostForgeProgress = -1f;
-	private static boolean frostProgressRead;
 	private static boolean hoverCountRead;
 	private static int hoverThornCount;
 	/** 荧光幼灵/阿澪：潮汐球拴人剩余占比（-1 无拴人球；每 tick 扫一次，避免 HUD 每帧实体盒扫描）。 */
@@ -78,9 +73,8 @@ public final class ClientTickCache {
 		WEARING.put(SscAddon.BLUE_FIRE_AMULET,
 				TrinketUtils.isWearing(client.player, SscAddon.BLUE_FIRE_AMULET));
 		// 寒棘狐数据在对应 HUD 首次读取时查询，其他形态不遍历实体。
-		frostForgeProgress = -1f;
 		hoverThornCount = 0;
-		frostProgressRead = hoverCountRead = false;
+		hoverCountRead = false;
 		// 荧光幼灵/阿澪：潮汐球拴人剩余（仅拴人阶段；分母 = 拴人总时长，阿澪 +20% 与服务端同源）
 		tidalTetherFraction = -1.0;
 		var form = client.player.getComponent(RegPlayerFormComponent.PLAYER_FORM).nowForm;
@@ -105,8 +99,7 @@ public final class ClientTickCache {
 		cachedPlayer = null;
 		equippedBook = null;
 		WEARING.clear();
-		frostForgeProgress = -1f;
-		frostProgressRead = hoverCountRead = false;
+		hoverCountRead = false;
 		hoverThornCount = 0;
 		tidalTetherFraction = -1.0;
 	}
@@ -122,18 +115,6 @@ public final class ClientTickCache {
 	public static boolean isWearing(Item item) {
 		ensureFresh();
 		return Boolean.TRUE.equals(WEARING.getOrDefault(item, false));
-	}
-
-	/** 寒棘狐法阵蓄力进度（0-1；无实体 -1）。 */
-	public static float frostForgeProgress() {
-		ensureFresh();
-		if (cachedPlayer != null && !frostProgressRead) {
-			var arrays = cachedWorld.getEntitiesByClass(FrostArrayEntity.class,
-					cachedPlayer.getBoundingBox().expand(4.0), a -> a.getTrackedOwnerId() == cachedPlayer.getId());
-			if (!arrays.isEmpty()) frostForgeProgress = Math.max(0f, Math.min(1f, arrays.get(0).getProgress() / 100f));
-			frostProgressRead = true;
-		}
-		return frostForgeProgress;
 	}
 
 	/** 寒棘狐环绕冰锥是否存在（凝棘门槛）。 */

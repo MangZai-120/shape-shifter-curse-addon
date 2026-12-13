@@ -52,6 +52,11 @@ public final class GuardianFoxfireEntity extends ProjectileEntity {
         return !(target instanceof SoulLanternEntity) && !(target instanceof PlayerEntity player && player.isCreative());
     }
 
+    public void redirect(LivingEntity target) {
+        dataTracker.set(OWNER, getOwner().getId());
+        dataTracker.set(TARGET, target.getId());
+    }
+
     public void launch(LivingEntity target, boolean freeCast) {
         empowered = freeCast;
         Vec3d aim = target.getBoundingBox().getCenter().subtract(getPos()).normalize();

@@ -12,7 +12,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.text.Text;
-import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.screen.Property;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -24,36 +23,36 @@ public final class FormSkillsHandler extends ScreenHandler {
     private final PlayerEntity owner;
     public static final int LEARN = 16;
     private final Identifier form;
-    private final Hand ringHand;
+    private final Hand memoryHand;
     private final Property lock = Property.create();
-    private final Property hasRing = Property.create();
+    private final Property hasMemory = Property.create();
 
     public FormSkillsHandler(int syncId, PlayerEntity owner, @Nullable Identifier form) {
         this(syncId, owner, form, null);
     }
 
-    public FormSkillsHandler(int syncId, PlayerEntity owner, @Nullable Identifier form, @Nullable Hand ringHand) {
+    public FormSkillsHandler(int syncId, PlayerEntity owner, @Nullable Identifier form, @Nullable Hand memoryHand) {
         super(FormSkills.SCREEN, syncId);
-        this.ringHand = ringHand;
+        this.memoryHand = memoryHand;
         this.owner = owner;
         this.form = form;
         addProperty(lock);
-        addProperty(hasRing);
+        addProperty(hasMemory);
         if (owner instanceof ServerPlayerEntity player) {
             lock.set(lockReason(player));
-            hasRing.set(ringInHand() ? 1 : 0);
+            hasMemory.set(memoryInHand() ? 1 : 0);
         }
     }
 
     public @Nullable Identifier form() { return form; }
-    public boolean learning() { return ringHand != null; }
-    private boolean ringInHand() { return learning() && owner.getStackInHand(ringHand).isOf(RegAddonItems.MOONMARROW_MEMORY_RING); }
-    public boolean holdsRing() { return owner instanceof ServerPlayerEntity ? ringInHand() : hasRing.get() != 0; }
+    public boolean learning() { return memoryHand != null; }
+    private boolean memoryInHand() { return learning() && owner.getStackInHand(memoryHand).isOf(FormSkillLoadout.learningItem(form)); }
+    public boolean holdsMemory() { return owner instanceof ServerPlayerEntity ? memoryInHand() : hasMemory.get() != 0; }
     public int lock() { return lock.get(); }
 
     private static int lockReason(ServerPlayerEntity player) {
         if (ParasiticCombatTracker.isInCombat(player)) return IN_COMBAT;
-        if (FrostSpikeManager.hasActiveCharge(player) || MancianimaMemorySkills.isActive(player)
+        if (FrostSpikeManager.hasActiveSkill(player) || MancianimaMemorySkills.isActive(player)
                 || SnowMemorySkills.hasActiveCast(player)
                 || SkillCastManager.get(player.getServerWorld()).hasActiveCast(player.getUuid())) {
             return USING_SKILL;
@@ -64,7 +63,7 @@ public final class FormSkillsHandler extends ScreenHandler {
     @Override public void sendContentUpdates() {
         if (owner instanceof ServerPlayerEntity player) {
             lock.set(lockReason(player));
-            hasRing.set(ringInHand() ? 1 : 0);
+            hasMemory.set(memoryInHand() ? 1 : 0);
         }
         super.sendContentUpdates();
     }
@@ -77,8 +76,8 @@ public final class FormSkillsHandler extends ScreenHandler {
         lock.set(lockReason(player));
         if (lock.get() != READY && (button < LEARN || FormSkillLoadout.snowFox(form))) return false;
         if (button >= LEARN) {
-            if (!holdsRing() || !loadout.learn(form, button - LEARN)) return false;
-            if (!player.getAbilities().creativeMode) player.getStackInHand(ringHand).decrement(1);
+            if (!holdsMemory() || !loadout.learn(form, button - LEARN)) return false;
+            if (!player.getAbilities().creativeMode) player.getStackInHand(memoryHand).decrement(1);
             player.playerScreenHandler.sendContentUpdates();
             return true;
         }

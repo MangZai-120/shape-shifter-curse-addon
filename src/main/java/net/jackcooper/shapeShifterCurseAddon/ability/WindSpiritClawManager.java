@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
@@ -336,7 +338,7 @@ public final class WindSpiritClawManager {
 
     /** 副技能（sp_secondary）：0.5 秒内徒手/形态伤害 +50%，cd 2 秒。 */
     public static void activateSecondaryBuff(ServerPlayerEntity player) {
-        if (!FormUtils.isOcelotSP(player)) return;
+        if (!FormUtils.isOcelotSP(player) || FormSkillLoadout.slotOf(player, FormIdentifiers.OCELOT_SP, 1) < 0) return;
         if (!SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
         SkillCooldowns.instant(player, SKILL_ID);
         BUFF_TICKS.put(player.getUuid(), BAL.i("buff_duration", BUFF_DURATION));

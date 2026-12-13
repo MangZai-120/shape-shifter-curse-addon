@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -75,6 +76,7 @@ public class SnowFoxSpFrostStorm {
         setRegenCooldown(player, BAL.i("regen_lock_ticks", REGEN_LOCK_TICKS));
 
         CHARGING_PLAYERS.put(player.getUuid(), new ChargingData(0, SkillCooldowns.currentCastId(player, SKILL_ID)));
+        SkillBarSync.charge(player, SKILL_ID, BAL.i("charge_ticks", CHARGE_TICKS));
         
         // 播放蓄力开始音效
         AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
@@ -89,6 +91,7 @@ public class SnowFoxSpFrostStorm {
     public static void cancelCharging(ServerPlayerEntity player) {
         ChargingData data = CHARGING_PLAYERS.remove(player.getUuid());
         if (data != null) {
+            SkillBarSync.clear(player, SKILL_ID);
             SkillCooldowns.failed(player, SKILL_ID, data.castId);
             // 播放打断音效
             AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),

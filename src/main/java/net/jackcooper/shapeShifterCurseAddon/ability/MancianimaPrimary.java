@@ -91,8 +91,8 @@ public final class MancianimaPrimary {
 				return;
 			}
 			// 不消耗 mana 立即开始引导；CD 在引导成功后加 15s
-			MancianimaMarkManager.CHANNELING.put(player.getUuid(),
-					new MancianimaMarkManager.ChannelState(mark.targetUuid, now + BAL.i("channel_damage_ticks", CHANNEL_DAMAGE_TICKS), 1));
+			MancianimaMarkManager.startChannel(player, mark.targetUuid,
+					BAL.i("channel_damage_ticks", CHANNEL_DAMAGE_TICKS), 1, -1);
 			player.sendMessage(Text.translatable("message.ssc_addon.mancianima.primary.channeling"), true);
 			// 全场低响蓄力嗡鸣（让第三方有所感知）
 			MancianimaMarkManager.broadcastSoundAtEntity(world, player, SoundEvents.BLOCK_BEACON_POWER_SELECT, 0.6f, 1.5f);

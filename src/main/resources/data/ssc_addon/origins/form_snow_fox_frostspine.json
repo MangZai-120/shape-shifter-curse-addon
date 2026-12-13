@@ -40,7 +40,9 @@
         "ssc_addon:form_sp_primary_cd",
         "ssc_addon:form_sp_primary_cd_tick",
         "ssc_addon:form_snow_fox_frostspine_frost_spike",
-        "ssc_addon:form_snow_fox_frostspine_frost_forge"
+        "ssc_addon:form_snow_fox_frostspine_frost_forge",
+        "ssc_addon:frost_hunt_mark",
+        "ssc_addon:suspended_thorn"
     ],
     "icon": {
         "item": "minecraft:snowball"

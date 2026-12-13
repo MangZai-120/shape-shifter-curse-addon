@@ -151,7 +151,7 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     private static Text stanceName(int column) { return tr(column == 0 ? "snow_melee" : "snow_ranged"); }
 
     private boolean canStudy() {
-        return handler.learning() && handler.holdsRing() && (!snow || handler.lock() == FormSkillsHandler.READY);
+        return handler.learning() && handler.holdsMemory() && (!snow || handler.lock() == FormSkillsHandler.READY);
     }
 
     private void refreshSkills() {
@@ -318,7 +318,10 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     }
 
     private Text actionHint() {
-        if (study >= 0) return snow ? tr("snow_confirm", skillName(skills[study])) : tr("confirm_ring");
+        if (study >= 0) {
+            Text item = FormSkillLoadout.learningItem(handler.form()).getName();
+            return snow ? tr("snow_confirm", item, skillName(skills[study])) : tr("confirm_memory", item);
+        }
         if (canStudy()) return tr("pick_memory");
         return snow ? tr("snow_choose", stanceName(selectedSlot / 2), slotName(selectedSlot)) : tr("choose", slotName(selectedSlot));
     }

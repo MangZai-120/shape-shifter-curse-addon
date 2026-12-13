@@ -140,6 +140,7 @@
         "condition": {
             "type": "apoli:and",
             "conditions": [
+                { "type": "ssc_addon:equipped_form_skill", "index": 1 },
                 {
                     "type": "apoli:resource",
                     "resource": "ssc_addon:form_allay_sp_mana_resource",

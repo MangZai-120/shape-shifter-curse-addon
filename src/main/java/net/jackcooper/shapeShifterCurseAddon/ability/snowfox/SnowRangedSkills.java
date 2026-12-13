@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.BoughEffectInstanceAccessor;
 import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
@@ -15,16 +16,15 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.projectile.ProjectileUtil;
+import net.jackcooper.shapeShifterCurseAddon.util.SkillAim;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,7 +36,7 @@ public final class SnowRangedSkills {
     public static final byte FLIGHT = 0, HOVER = 1, SIPHON_TRAIL = 2;
     static final int RANGE = 16;
     public static final int RECALL_COST = 20;
-    private static final String RECALL = "ssc_addon:" + FormSkillLoadout.SNOW_RECALL;
+    static final String RECALL = "ssc_addon:" + FormSkillLoadout.SNOW_RECALL;
     private static final String SIPHON = "ssc_addon:" + FormSkillLoadout.SNOW_SIPHON;
     private static final int SIPHON_DELAY = 20, SIPHON_WINDOW = 80;
     private static final Map<UUID, SnowBlade> BLADES = new HashMap<>();
@@ -90,7 +90,10 @@ public final class SnowRangedSkills {
         UUID id = player.getUuid();
         SnowBlade blade = BLADES.get(id);
         if (blade != null && (blade.castId != SkillCooldowns.currentCastId(player, RECALL) || !blade.tick(player))
-                && BLADES.remove(id, blade)) SkillCooldowns.ended(player, RECALL, blade.castId);
+                && BLADES.remove(id, blade)) {
+            if (blade.hovering()) SkillBarSync.clear(player, RECALL);
+            SkillCooldowns.ended(player, RECALL, blade.castId);
+        }
         Siphon siphon = SIPHONS.get(id);
         if (siphon != null && (siphon.castId != SkillCooldowns.currentCastId(player, SIPHON)
                 || player.getWorld().getTime() - siphon.start >= SIPHON_WINDOW)) endSiphon(player, siphon);
@@ -98,25 +101,34 @@ public final class SnowRangedSkills {
 
     public static void clear(ServerPlayerEntity player) {
         SnowBlade blade = BLADES.remove(player.getUuid());
-        if (blade != null) SkillCooldowns.cancelled(player, RECALL, blade.castId);
+        if (blade != null) {
+            SkillBarSync.clear(player, RECALL);
+            SkillCooldowns.cancelled(player, RECALL, blade.castId);
+        }
         Siphon siphon = SIPHONS.remove(player.getUuid());
-        if (siphon != null) SkillCooldowns.cancelled(player, SIPHON, siphon.castId);
+        if (siphon != null) {
+            SkillBarSync.clear(player, SIPHON);
+            SkillCooldowns.cancelled(player, SIPHON, siphon.castId);
+        }
     }
 
     private static void endSiphon(ServerPlayerEntity player, Siphon siphon) {
-        if (SIPHONS.remove(player.getUuid(), siphon)) SkillCooldowns.ended(player, SIPHON, siphon.castId);
+        if (SIPHONS.remove(player.getUuid(), siphon)) {
+            SkillBarSync.clear(player, SIPHON);
+            SkillCooldowns.ended(player, SIPHON, siphon.castId);
+        }
     }
 
     private static LivingEntity aimedTarget(ServerPlayerEntity player) {
-        Vec3d eye = player.getEyePos();
-        Vec3d end = eye.add(player.getRotationVector().multiply(RANGE));
-        var wall = player.getWorld().raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE, player));
-        if (wall.getType() != HitResult.Type.MISS) end = wall.getPos();
-        var hit = ProjectileUtil.raycast(player, eye, end, new Box(eye, end).expand(1),
-                entity -> entity instanceof LivingEntity living && SnowMemorySkills.enemy(player, living),
-                eye.squaredDistanceTo(end));
-        return hit != null && hit.getEntity() instanceof LivingEntity target && player.canSee(target) ? target : null;
+        HitResult hit = aim(player, RANGE, true);
+        return hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target
+                && player.canSee(target) ? target : null;
+    }
+
+    /** 选取敌人与瞄准落点均以最近的墙面为界。 */
+    public static HitResult aim(ServerPlayerEntity player, double range, boolean enemiesOnly) {
+        return SkillAim.raycast(player, range, living -> enemiesOnly
+                ? SnowMemorySkills.enemy(player, living) : living.isAlive() && !living.isSpectator());
     }
 
     private static void siphon(ServerPlayerEntity player) {
@@ -157,6 +169,7 @@ public final class SnowRangedSkills {
             }
             SkillCooldowns.released(player, SIPHON, castId);
             SIPHONS.put(player.getUuid(), new Siphon(castId, target, now));
+            SkillBarSync.send(player, SIPHON, SIPHON_WINDOW, SIPHON_DELAY);
             player.getServerWorld().spawnParticles(ParticleTypes.SNOWFLAKE, center.x, center.y, center.z, 14, .3, .35, .3, .02);
             SnowFoxSounds.play(player, center, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, .65f, 1.3f);
             return;

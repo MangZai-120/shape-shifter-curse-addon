@@ -98,10 +98,8 @@ public final class MancianimaTeleport {
 			}
 			if (MancianimaMarkManager.CHANNELING.containsKey(player.getUuid())) return false;
             if (!SkillCooldowns.begin(player, SKILL_ID)) return false;
-			long now = ((ServerWorld) player.getWorld()).getTime();
-			MancianimaMarkManager.CHANNELING.put(player.getUuid(),
-					new MancianimaMarkManager.ChannelState(redTarget.getUuid(), now + BAL.i("red_mark_channel_ticks", RED_MARK_CHANNEL_TICKS), 2));
-            MancianimaMarkManager.CHANNELING.get(player.getUuid()).castId = SkillCooldowns.currentCastId(player, SKILL_ID);
+			MancianimaMarkManager.startChannel(player, redTarget.getUuid(),
+					BAL.i("red_mark_channel_ticks", RED_MARK_CHANNEL_TICKS), 2, SkillCooldowns.currentCastId(player, SKILL_ID));
 			player.sendMessage(Text.translatable("message.ssc_addon.mancianima.teleport.channeling"), true);
 			return true;
 		}

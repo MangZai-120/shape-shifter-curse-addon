@@ -272,6 +272,10 @@ final class BoughProjectileParry {
         if (shot instanceof PersistentProjectileEntity arrow && arrow.isNoClip()) return true;
         if (!hit.equals(center) && world.raycast(new RaycastContext(hit, center, RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE, player)).getType() != HitResult.Type.MISS) return false;
+        return clearFlight(world, shot, center);
+    }
+
+    static boolean clearFlight(ServerWorld world, ProjectileEntity shot, Vec3d center) {
         Vec3d start = shot.getPos();
         if (world.raycast(new RaycastContext(start, center, RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE, shot)).getType() != HitResult.Type.MISS) return false;

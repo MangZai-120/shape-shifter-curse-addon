@@ -29,6 +29,7 @@
         "defer_release": true,
         "repress_while_active": true,
         "repress_delay": 20,
+        "condition": { "type": "ssc_addon:equipped_form_skill", "index": 0 },
         "entity_action": {
             "type": "apoli:if_else",
             "condition": {

@@ -32,6 +32,8 @@
         "ssc_addon:form_sp_primary_cd_tick",
         "ssc_addon:form_ocelot_wind_spirit_wind_dash",
         "ssc_addon:form_ocelot_wind_spirit_claw_buff",
+        "ssc_addon:wind_tornado",
+        "ssc_addon:wind_wall",
         "ssc_addon:form_ocelot_wind_spirit_mobile_casting",
         "ssc_addon:form_sp_secondary_cd_tick",
         "shape-shifter-curse:form_tan_prevent_dirty_water_thirst",

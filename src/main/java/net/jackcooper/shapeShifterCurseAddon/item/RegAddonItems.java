@@ -34,8 +34,8 @@ public final class RegAddonItems {
 
 	public static final Item FORM_MEMORY_SHARD = new Item(new Item.Settings());
 	public static final Item FIGURINE_BLIND_BOX = new FigurineBlindBoxItem(new Item.Settings());
-	public static final Item EVOLUTION_MEMORY_STONE = new Item(new Item.Settings());
-	public static final Item MOONMARROW_MEMORY_RING = new MoonmarrowMemoryRingItem(new Item.Settings());
+	public static final Item EVOLUTION_MEMORY_STONE = new FormMemoryItem(new Item.Settings());
+	public static final Item MOONMARROW_MEMORY_RING = new FormMemoryItem(new Item.Settings());
 
 	public static final Item ORCAFIS_BAIT = new OrcafisBaitItem(new Item.Settings().maxCount(16));
 	public static final Item ORCAFIS_HEART = new Item(new Item.Settings());

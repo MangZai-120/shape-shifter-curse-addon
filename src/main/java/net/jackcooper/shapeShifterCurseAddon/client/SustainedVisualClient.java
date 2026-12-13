@@ -31,6 +31,7 @@ public final class SustainedVisualClient {
     private static final DustParticleEffect LETHAL = new DustParticleEffect(new Vector3f(0.72f, 0.12f, 0.12f), 0.9f);
     private static final DustParticleEffect EDGE = new DustParticleEffect(new Vector3f(0.68f, 0.68f, 0.70f), 0.8f);
     private static List<View> views = List.of();
+    private static View ownStorm;
     private static ClientWorld world;
     private static long received, lastTick = Long.MIN_VALUE;
     private SustainedVisualClient() {}
@@ -48,6 +49,14 @@ public final class SustainedVisualClient {
                 if (world != client.world) clear();
                 world = client.world;
                 views = incoming;
+                ownStorm = null;
+                for (View view : incoming) {
+                    if (view.key().kind() == Kind.FROST_STORM && client.player != null
+                            && client.player.getUuid().equals(view.decorationOwner())) {
+                        ownStorm = view;
+                        break;
+                    }
+                }
                 received = Math.max(serverTime, world.getTime());
             });
         });
@@ -55,7 +64,13 @@ public final class SustainedVisualClient {
         ClientTickEvents.END_CLIENT_TICK.register(SustainedVisualClient::tick);
     }
 
-    private static void clear() { views = List.of(); world = null; lastTick = Long.MIN_VALUE; }
+    public static double stormRemaining(long now) {
+        if (ownStorm == null || ownStorm.duration() <= 0 || now - received > 60) return -1;
+        long elapsed = Math.max(0, now - ownStorm.epoch());
+        return elapsed >= ownStorm.duration() ? -1 : 1 - (double) elapsed / ownStorm.duration();
+    }
+
+    private static void clear() { views = List.of(); ownStorm = null; world = null; lastTick = Long.MIN_VALUE; }
 
     private static void tick(MinecraftClient client) {
         if (client.world != world) { clear(); return; }

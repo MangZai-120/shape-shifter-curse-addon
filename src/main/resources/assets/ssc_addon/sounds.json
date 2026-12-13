@@ -1,4 +1,8 @@
 {
+  "wind.rise": { "subtitle": "subtitles.ssc_addon.wind.rise", "sounds": [{"name": "ssc_addon:wind/rise", "preload": true}] },
+  "wind.loop": { "subtitle": "subtitles.ssc_addon.wind.loop", "sounds": [{"name": "ssc_addon:wind/loop", "preload": true}] },
+  "wind.rebound": { "subtitle": "subtitles.ssc_addon.wind.rebound", "sounds": [{"name": "ssc_addon:wind/rebound", "preload": true}] },
+  "wind.fade": { "subtitle": "subtitles.ssc_addon.wind.fade", "sounds": [{"name": "ssc_addon:wind/fade", "preload": true}] },
   "bough.vine_coil": {
     "subtitle": "subtitles.ssc_addon.bough.vine_coil",
     "sounds": [{"name": "ssc_addon:brain_fruit/vine_coil_1", "preload": true}]

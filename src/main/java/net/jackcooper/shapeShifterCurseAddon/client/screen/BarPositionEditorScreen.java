@@ -26,6 +26,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.HudScaling;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SnowMantleBar;
 import java.util.function.IntConsumer;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,6 +82,7 @@ public class BarPositionEditorScreen extends Screen {
 
     private static final int DRAG_MAGIC = 7;
     private static final int DRAG_ITEM_STORE = 9;
+    private static final int DRAG_MANTLE = 10;
     private static final int DRAG_STABILITY = 8;
     private static final int DRAG_NONE = 0, DRAG_INSTINCT = 1, DRAG_MANA = 2, DRAG_CD = 3, DRAG_SPELLBOOK = 5, DRAG_CHARGE = 6;
 
@@ -112,9 +114,14 @@ public class BarPositionEditorScreen extends Screen {
     private OffsetSlider stXSlider, stYSlider;
     private TextFieldWidget stXField, stYField;
     // 本能、能量、CD、书栏、蓄力、SSC法术栏、独立稳定度条。
-    private final boolean[] shown = new boolean[8];
-    private final boolean[] shown0 = new boolean[8];
-    private final ButtonWidget[] visibilityButtons = new ButtonWidget[8];
+    private int mantleType = 5, mantleX, mantleY = SSCAddonClientConfig.DEFAULT_MANTLE_Y;
+    private int mantleType0 = 5, mantleX0, mantleY0 = SSCAddonClientConfig.DEFAULT_MANTLE_Y;
+    private ButtonWidget mantleTypeBtn;
+    private OffsetSlider mantleXSlider, mantleYSlider;
+    private TextFieldWidget mantleXField, mantleYField;
+    private final boolean[] shown = new boolean[HudScaling.KEYS.length];
+    private final boolean[] shown0 = new boolean[shown.length];
+    private final ButtonWidget[] visibilityButtons = new ButtonWidget[shown.length];
     private ButtonWidget mgTypeBtn;
     private OffsetSlider mgXSlider, mgYSlider;
     private TextFieldWidget mgXField, mgYField;
@@ -191,6 +198,9 @@ public class BarPositionEditorScreen extends Screen {
                 chX = chX0 = sscCfg.chargeBarPosOffsetX;
                 chY = chY0 = sscCfg.chargeBarPosOffsetY;
                 chRight = chRight0 = sscCfg.chargeMirrorRight;
+                mantleType = mantleType0 = sscCfg.snowMantlePosType;
+                mantleX = mantleX0 = sscCfg.snowMantleOffsetX;
+                mantleY = mantleY0 = sscCfg.snowMantleOffsetY;
                 stType = stType0 = sscCfg.neoStabilityBarPosType;
                 stX = stX0 = sscCfg.neoStabilityBarPosOffsetX;
                 stY = stY0 = sscCfg.neoStabilityBarPosOffsetY;
@@ -213,6 +223,7 @@ public class BarPositionEditorScreen extends Screen {
             if (sscCfg != null) {
                 shown[0] = sscCfg.showInstinctBar;
                 shown[1] = sscCfg.showManaBar;
+                shown[HudScaling.MANTLE] = sscCfg.showSnowMantleBar;
                 shown[2] = sscCfg.showCdBar;
                 shown[3] = sscCfg.showSpellbookHud;
                 shown[4] = sscCfg.showChargeBar;
@@ -231,6 +242,9 @@ public class BarPositionEditorScreen extends Screen {
         // 每次重建只保留当前目标的控件，避免旧输入框继续接收焦点或回调。
         Arrays.fill(scaleSliders,null);
         Arrays.fill(visibilityButtons, null);
+        mantleTypeBtn = null;
+        mantleXSlider = mantleYSlider = null;
+        mantleXField = mantleYField = null;
         inTypeBtn = maTypeBtn = cdTypeBtn = cdSideBtn = sbTypeBtn = chTypeBtn = chSideBtn = mgTypeBtn = itTypeBtn = stTypeBtn = null;
         inXSlider = inYSlider = maXSlider = maYSlider = cdXSlider = cdYSlider = sbXSlider = sbYSlider = chXSlider = chYSlider = mgXSlider = mgYSlider = itXSlider = itYSlider = stXSlider = stYSlider = null;
         inXField = inYField = maXField = maYField = cdXField = cdYField = sbXField = sbYField = chXField = chYField = mgXField = mgYField = itXField = itYField = stXField = stYField = null;
@@ -285,6 +299,7 @@ public class BarPositionEditorScreen extends Screen {
             case DRAG_MAGIC -> 5;
             case DRAG_ITEM_STORE -> 7;
             case DRAG_STABILITY -> 6;
+            case DRAG_MANTLE -> HudScaling.MANTLE;
             default -> -1;
         };
     }
@@ -299,6 +314,7 @@ public class BarPositionEditorScreen extends Screen {
             case 4 -> Text.translatable("text.ssc_addon.bar_editor.charge").getString();
             case 6 -> Text.translatable("text.ssc_addon.bar_editor.stability").getString();
             case 7 -> Text.translatable("text.ssc_addon.bar_editor.item_store").getString();
+            case HudScaling.MANTLE -> Text.translatable("text.ssc_addon.bar_editor.snow_mantle").getString();
             default -> Text.translatable("text.ssc_addon.bar_editor.ssc_magic").getString();
         };
     }
@@ -310,6 +326,12 @@ public class BarPositionEditorScreen extends Screen {
         switch (section) {
             case 0 -> doResetInstinct();
             case 1 -> doResetMana();
+            case HudScaling.MANTLE -> {
+                mantleType = 5;
+                mantleX = 0;
+                mantleY = SSCAddonClientConfig.DEFAULT_MANTLE_Y;
+                onWorkingChanged();
+            }
             case 2 -> doResetCd();
             case 3 -> doResetSpellbook();
             case 4 -> doResetCharge();
@@ -327,6 +349,13 @@ public class BarPositionEditorScreen extends Screen {
             onWorkingChanged();
         }).dimensions(panelX + 160, top, 40, typeBtnH).build());
         switch (section) {
+            case HudScaling.MANTLE -> {
+                mantleTypeBtn = addDrawableChild(ButtonWidget.builder(anchorBtnText("snow_mantle", mantleType), b -> { mantleType = mantleType % 9 + 1; onWorkingChanged(); }).dimensions(panelX, top, typeBtnW, typeBtnH).build());
+                mantleXSlider = addDrawableChild(new OffsetSlider(panelX, top + rowH, sliderW, ctrlH, "offset_x", mantleX, v -> { mantleX = v; onWorkingChanged(); }));
+                mantleXField = addDrawableChild(makeNumField(panelX + sliderW + 4, top + rowH, fieldW, ctrlH, v -> { mantleX = v; onWorkingChanged(); }));
+                mantleYSlider = addDrawableChild(new OffsetSlider(panelX, top + rowH * 2, sliderW, ctrlH, "offset_y", mantleY, v -> { mantleY = v; onWorkingChanged(); }));
+                mantleYField = addDrawableChild(makeNumField(panelX + sliderW + 4, top + rowH * 2, fieldW, ctrlH, v -> { mantleY = v; onWorkingChanged(); }));
+            }
             case 6 -> {
                 stTypeBtn = addDrawableChild(ButtonWidget.builder(anchorBtnText("stability", stType), b -> { stType = stType % 9 + 1; onWorkingChanged(); }).dimensions(panelX, top, typeBtnW, typeBtnH).build());
                 stXSlider = addDrawableChild(new OffsetSlider(panelX, top + rowH, sliderW, ctrlH, "offset_x", stX, v -> { stX = v; onWorkingChanged(); }));
@@ -505,6 +534,10 @@ public class BarPositionEditorScreen extends Screen {
             for(int i=0;i<scales.length;i++)HudScaling.set(sscCfg,i,scales[i]);
             sscCfg.showInstinctBar = shown[0];
             sscCfg.showManaBar = shown[1];
+            sscCfg.showSnowMantleBar = shown[HudScaling.MANTLE];
+            sscCfg.snowMantlePosType = mantleType;
+            sscCfg.snowMantleOffsetX = mantleX;
+            sscCfg.snowMantleOffsetY = mantleY;
             sscCfg.showCdBar = shown[2];
             sscCfg.showSpellbookHud = shown[3];
             sscCfg.showChargeBar = shown[4];
@@ -545,6 +578,11 @@ public class BarPositionEditorScreen extends Screen {
             if (mgYSlider != null) mgYSlider.setIntValue(mgY);
             if (mgXField != null) mgXField.setText(String.valueOf(mgX));
             if (mgYField != null) mgYField.setText(String.valueOf(mgY));
+            if (mantleTypeBtn != null) mantleTypeBtn.setMessage(anchorBtnText("snow_mantle", mantleType));
+            if (mantleXSlider != null) mantleXSlider.setIntValue(mantleX);
+            if (mantleYSlider != null) mantleYSlider.setIntValue(mantleY);
+            if (mantleXField != null) mantleXField.setText(String.valueOf(mantleX));
+            if (mantleYField != null) mantleYField.setText(String.valueOf(mantleY));
             if (stTypeBtn != null) stTypeBtn.setMessage(anchorBtnText("stability", stType));
             if (stXSlider != null) stXSlider.setIntValue(stX);
             if (stYSlider != null) stYSlider.setIntValue(stY);
@@ -614,6 +652,7 @@ public class BarPositionEditorScreen extends Screen {
         itType0 = itType; itX0 = itX; itY0 = itY;
         mgType0 = mgType; mgX0 = mgX; mgY0 = mgY;
         stType0 = stType; stX0 = stX; stY0 = stY;
+        mantleType0 = mantleType; mantleX0 = mantleX; mantleY0 = mantleY;
         // 更新快照，避免 close 时又弹确认
         inType0 = inType; inX0 = inX; inY0 = inY;
         maType0 = maType; maX0 = maX; maY0 = maY;
@@ -694,6 +733,7 @@ public class BarPositionEditorScreen extends Screen {
         itType = itType0; itX = itX0; itY = itY0;
         mgType = mgType0; mgX = mgX0; mgY = mgY0;
         stType = stType0; stX = stX0; stY = stY0;
+        mantleType = mantleType0; mantleX = mantleX0; mantleY = mantleY0;
         inType = inType0; inX = inX0; inY = inY0;
         maType = maType0; maX = maX0; maY = maY0;
         cdType = cdType0; cdX = cdX0; cdY = cdY0; cdRight = cdRight0;
@@ -720,7 +760,8 @@ public class BarPositionEditorScreen extends Screen {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         if (selected != DRAG_NONE && mouseX >= panelLeft && mouseX <= panelRight && mouseY >= panelTop && mouseY <= panelBottom) return true;
         if (button == 0) {
-            int hit = hitStability(mouseX, mouseY) ? DRAG_STABILITY
+            int hit = HudScaling.hit(HudScaling.MANTLE, mouseX, mouseY) ? DRAG_MANTLE
+                    : hitStability(mouseX, mouseY) ? DRAG_STABILITY
                     : HudScaling.hit(7,mouseX,mouseY) ? DRAG_ITEM_STORE
                     : hitMagic(mouseX, mouseY) ? DRAG_MAGIC
                     : hitChargeBar(mouseX, mouseY) ? DRAG_CHARGE
@@ -730,8 +771,8 @@ public class BarPositionEditorScreen extends Screen {
                     : hitBar(mouseX, mouseY, false) ? DRAG_INSTINCT : DRAG_NONE;
             if (hit != DRAG_NONE) {
                 selected = dragging = hit;
-                int x = switch (hit) { case DRAG_STABILITY -> stX; case DRAG_ITEM_STORE -> itX; case DRAG_MAGIC -> mgX; case DRAG_CHARGE -> chX; case DRAG_SPELLBOOK -> sbX; case DRAG_CD -> cdX; case DRAG_MANA -> maX; default -> inX; };
-                int y = switch (hit) { case DRAG_STABILITY -> stY; case DRAG_ITEM_STORE -> itY; case DRAG_MAGIC -> mgY; case DRAG_CHARGE -> chY; case DRAG_SPELLBOOK -> sbY; case DRAG_CD -> cdY; case DRAG_MANA -> maY; default -> inY; };
+                int x = switch (hit) { case DRAG_MANTLE -> mantleX; case DRAG_STABILITY -> stX; case DRAG_ITEM_STORE -> itX; case DRAG_MAGIC -> mgX; case DRAG_CHARGE -> chX; case DRAG_SPELLBOOK -> sbX; case DRAG_CD -> cdX; case DRAG_MANA -> maX; default -> inX; };
+                int y = switch (hit) { case DRAG_MANTLE -> mantleY; case DRAG_STABILITY -> stY; case DRAG_ITEM_STORE -> itY; case DRAG_MAGIC -> mgY; case DRAG_CHARGE -> chY; case DRAG_SPELLBOOK -> sbY; case DRAG_CD -> cdY; case DRAG_MANA -> maY; default -> inY; };
                 beginDrag(mouseX, mouseY, x, y);
                 clearAndInit();
                 return true;
@@ -762,7 +803,7 @@ public class BarPositionEditorScreen extends Screen {
         if(!hasShiftDown()){x=snapScaled(x,bounds.width(),width,true,section);y=snapScaled(y,bounds.height(),height,false,section);}
         x=Math.max(0,Math.min(x,width-bounds.width()));y=Math.max(0,Math.min(y,height-bounds.height()));
         int[] offsets=HudScaling.offsets(section,x,y);int nx=clampOffset(offsets[0]),ny=clampOffset(offsets[1]);
-        switch(section){case 0->{inX=nx;inY=ny;}case 1->{maX=nx;maY=ny;}case 2->{cdX=nx;cdY=ny;}case 3->{sbX=nx;sbY=ny;}case 4->{chX=nx;chY=ny;}case 5->{mgX=nx;mgY=ny;}case 7->{itX=nx;itY=ny;}case 6->{stX=nx;stY=ny;}}
+        switch(section){case 0->{inX=nx;inY=ny;}case 1->{maX=nx;maY=ny;}case 2->{cdX=nx;cdY=ny;}case 3->{sbX=nx;sbY=ny;}case 4->{chX=nx;chY=ny;}case 5->{mgX=nx;mgY=ny;}case 7->{itX=nx;itY=ny;}case 6->{stX=nx;stY=ny;}case HudScaling.MANTLE->{mantleX=nx;mantleY=ny;}}
         onWorkingChanged();return true;
     }
 
@@ -792,7 +833,8 @@ public class BarPositionEditorScreen extends Screen {
                 case GLFW.GLFW_KEY_DOWN -> dy = step;
                 default -> { return super.keyPressed(keyCode, scanCode, modifiers); }
             }
-            if (selected == DRAG_STABILITY) { stX = clampOffset(stX + dx); stY = clampOffset(stY + dy); }
+            if (selected == DRAG_MANTLE) { mantleX = clampOffset(mantleX + dx); mantleY = clampOffset(mantleY + dy); }
+            else if (selected == DRAG_STABILITY) { stX = clampOffset(stX + dx); stY = clampOffset(stY + dy); }
             else if (selected == DRAG_ITEM_STORE) { itX = clampOffset(itX + dx); itY = clampOffset(itY + dy); }
             else if (selected == DRAG_MAGIC) { mgX = clampOffset(mgX + dx); mgY = clampOffset(mgY + dy); }
             else if (selected == DRAG_SPELLBOOK) { sbX = clampOffset(sbX + dx); sbY = clampOffset(sbY + dy); }
@@ -931,6 +973,15 @@ public class BarPositionEditorScreen extends Screen {
         drawMagicHandle(ctx, mouseX, mouseY);
         drawItemStoreHandle(ctx, mouseX, mouseY);
         drawStabilityHandle(ctx, mouseX, mouseY);
+        drawHudPreview(ctx, HudScaling.MANTLE, () -> {
+            var box = HudScaling.raw(HudScaling.MANTLE);
+            SnowMantleBar.draw(ctx, 6);
+            int border = dragging == DRAG_MANTLE ? 0xFFFFEE00 : selected == DRAG_MANTLE ? 0xFF00FF88
+                    : HudScaling.hit(HudScaling.MANTLE, mouseX, mouseY) ? 0xFFFFFFAA : 0xFF536169;
+            ctx.drawBorder(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, border);
+            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("text.ssc_addon.bar_editor.snow_mantle"),
+                    box.x() + box.width() / 2, box.y() + box.height() + 3, 0xFFADFAFF);
+        });
 
         if (exitMenuOpen) {
             ctx.fill(0, 0, width, height, 0x99000000);
@@ -1266,7 +1317,7 @@ public class BarPositionEditorScreen extends Screen {
         @Override protected void applyValue(){if(!suppressCallbacks){scales[section]=percent();onWorkingChanged();}}
     }
     private int dragBoxX,dragBoxY;
-    private int dragSection(){return switch(dragging){case DRAG_INSTINCT->0;case DRAG_MANA->1;case DRAG_CD->2;case DRAG_SPELLBOOK->3;case DRAG_CHARGE->4;case DRAG_MAGIC->5;case DRAG_ITEM_STORE->7;case DRAG_STABILITY->6; default->-1;};}
+    private int dragSection(){return switch(dragging){case DRAG_INSTINCT->0;case DRAG_MANA->1;case DRAG_CD->2;case DRAG_SPELLBOOK->3;case DRAG_CHARGE->4;case DRAG_MAGIC->5;case DRAG_ITEM_STORE->7;case DRAG_STABILITY->6;case DRAG_MANTLE->HudScaling.MANTLE; default->-1;};}
     private int snapScaled(int value,int extent,int screen,boolean xAxis,int section){
         int best=value,distance=SNAP_DIST+1,guide=Integer.MIN_VALUE;
         List<int[]> candidates=new ArrayList<>();

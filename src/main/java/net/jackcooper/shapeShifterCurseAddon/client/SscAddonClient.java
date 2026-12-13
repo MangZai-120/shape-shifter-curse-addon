@@ -22,6 +22,7 @@ import net.jackcooper.shapeShifterCurseAddon.client.evolution.EvolutionBookHook;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.FormSkillsScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.evolution.SscaStartBookHook;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillCooldownBarRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.hud.SnowMantleBar;
 import net.jackcooper.shapeShifterCurseAddon.client.mana.AllaySPManaBar;
 import net.jackcooper.shapeShifterCurseAddon.client.mana.AnubisWolfSPSoulBar;
 import net.jackcooper.shapeShifterCurseAddon.client.mana.BatDesmodusBloodBar;
@@ -131,6 +132,7 @@ public class SscAddonClient implements ClientModInitializer {
 		AddonItemRendering.registerModelsAndColors();
 
 		HudRenderCallback.EVENT.register(new SnowFoxSPManaBar());
+		HudRenderCallback.EVENT.register(SnowMantleBar::render);
 		HudRenderCallback.EVENT.register(new AllaySPManaBar());
 		HudRenderCallback.EVENT.register(new AnubisWolfSPSoulBar());
 		HudRenderCallback.EVENT.register(new SkillCooldownBarRenderer());
@@ -183,6 +185,7 @@ public class SscAddonClient implements ClientModInitializer {
 		SnowFoxEvolutionClient.register();
 		WindSpiritClawClient.register();
 		WindDashClient.register();
+        WindFieldClient.register();
 		FluorescentKeyClient.register();
 		ClientLaserBeams.register();
 

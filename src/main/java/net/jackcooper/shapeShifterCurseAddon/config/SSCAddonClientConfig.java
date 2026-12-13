@@ -99,6 +99,17 @@ public class SSCAddonClientConfig implements ConfigData {
 	@ConfigEntry.Gui.Tooltip
 	public boolean showManaBar = true;
 
+	@ConfigEntry.Gui.Excluded
+	public static final int DEFAULT_MANTLE_Y = 18;
+	@ConfigEntry.Gui.Excluded
+	public boolean showSnowMantleBar = true;
+	@ConfigEntry.Gui.Excluded
+	public int snowMantlePosType = 5;
+	@ConfigEntry.Gui.Excluded
+	public int snowMantleOffsetX = 0;
+	@ConfigEntry.Gui.Excluded
+	public int snowMantleOffsetY = DEFAULT_MANTLE_Y;
+
 	@ConfigEntry.Gui.Tooltip
 	public boolean showSscMagicHud = true;
 
