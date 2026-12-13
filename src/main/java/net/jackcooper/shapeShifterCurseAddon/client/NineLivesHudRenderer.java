@@ -9,6 +9,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.util.Identifier;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.client.mana.SimpleResourceBarRenderer;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 
@@ -22,6 +25,19 @@ public final class NineLivesHudRenderer extends SimpleResourceBarRenderer {
     private static final Identifier TEX_FULL = new Identifier("ssc_addon", "textures/gui/form_ocelot_nova_nine_lives_full.png");
     /** 命数条尺寸：76 像素宽 × 5 像素高，与实际贴图一致。 */
     private static final int TEX_WIDTH = 76;
+    private static final Identifier PAWS = new Identifier("ssc_addon", "textures/gui/nova_paws.png");
+
+    @Override
+    protected void drawDetails(DrawContext context, int x, int y, int w, double fraction) {
+        if (fraction >= 1) return;
+        var client = MinecraftClient.getInstance();
+        int progress = PowerUtils.getClientResourceValue(client.player, FormIdentifiers.OCELOT_NOVA_PAWS);
+        int left = x + w + 3;
+        if (left + 29 > client.getWindow().getScaledWidth()) left = x - 32;
+        for (int i = 0; i < 3; i++) {
+            context.drawTexture(PAWS, left + i * 10, Math.max(0, y - 2), 0, i < progress ? 9 : 0, 9, 9, 9, 18);
+        }
+    }
 
     public static void register() {
         HudRenderCallback.EVENT.register(new NineLivesHudRenderer());

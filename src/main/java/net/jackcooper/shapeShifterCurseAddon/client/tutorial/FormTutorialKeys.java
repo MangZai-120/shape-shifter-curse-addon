@@ -16,7 +16,7 @@ public final class FormTutorialKeys {
     private FormTutorialKeys() {}
 
     static Text lessonKey(MinecraftClient client, Identifier form, String lesson, String token) {
-        if ((FormSkillLoadout.snowFox(form) || FormIdentifiers.OCELOT_SP.equals(form)) && ("primary".equals(token) || "secondary".equals(token))) {
+        if ((FormSkillLoadout.snowFox(form) || FormIdentifiers.OCELOT_SP.equals(form) || FormIdentifiers.OCELOT_NOVA.equals(form)) && ("primary".equals(token) || "secondary".equals(token))) {
             // A lesson may be for the opposite stance, including a skill no longer equipped.
             for (int index = 0; index < FormSkillLoadout.poolSize(form); index++) {
                 if (!FormSkillLoadout.skill(form, index).equals(lesson)) continue;

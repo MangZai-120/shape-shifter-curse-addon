@@ -6,13 +6,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
-import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
-import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
-import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.client.world.ClientWorld;
@@ -25,7 +21,6 @@ import net.minecraft.util.math.random.Random;
 
 final class WindFieldClient {
     private static final Map<Long, WindFieldClient> FIELDS = new HashMap<>();
-    private static final boolean[] DOWN = new boolean[2];
     private final ClientWorld world;
     final boolean wall;
     final float radius, height;
@@ -92,7 +87,6 @@ final class WindFieldClient {
                 }
             });
         });
-        ClientTickEvents.END_CLIENT_TICK.register(WindFieldClient::input);
         ClientTickEvents.END_WORLD_TICK.register(world -> {
             if (FIELDS.isEmpty()) return;
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -106,28 +100,9 @@ final class WindFieldClient {
             });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
-            DOWN[0] = DOWN[1] = false;
             FIELDS.values().forEach(f -> f.end(mc, false));
             FIELDS.clear();
         });
-    }
-
-    private static void input(MinecraftClient mc) {
-        var id = FormIdentifiers.OCELOT_SP;
-        if (mc.player == null || !id.equals(FormUtils.getCurrentFormId(mc.player))) {
-            DOWN[0] = DOWN[1] = false;
-            return;
-        }
-        for (int i = 0; i < 2; i++) {
-            int slot = FormSkillLoadout.slotOf(mc.player, id, i + 2);
-            boolean pressed = slot >= 0 && SscAddonKeybindings.slotPressed(id.getPath(), slot == 0);
-            if (pressed && !DOWN[i] && ClientPlayNetworking.canSend(WindFields.INPUT)) {
-                var buf = PacketByteBufs.create();
-                buf.writeByte(i + 2);
-                ClientPlayNetworking.send(WindFields.INPUT, buf);
-            }
-            DOWN[i] = pressed;
-        }
     }
 
     private void play(SoundEvent event, float volume, float pitch) {

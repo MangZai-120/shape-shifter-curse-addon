@@ -185,7 +185,9 @@ public class SscAddonClient implements ClientModInitializer {
 		SnowFoxEvolutionClient.register();
 		WindSpiritClawClient.register();
 		WindDashClient.register();
+        OcelotMemoryInput.register();
         WindFieldClient.register();
+        NovaRescueClient.register();
 		FluorescentKeyClient.register();
 		ClientLaserBeams.register();
 

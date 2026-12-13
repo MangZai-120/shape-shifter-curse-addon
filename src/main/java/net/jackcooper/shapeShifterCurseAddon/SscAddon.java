@@ -357,6 +357,8 @@ public class SscAddon implements ModInitializer {
 	public static final DefaultParticleType INWARD_ICE_PARTICLE =
 			Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "inward_ice"),
 					FabricParticleTypes.simple(true));
+    public static final DefaultParticleType NOVA_PAW =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "nova_paw"), FabricParticleTypes.simple());
     public static final DefaultParticleType WIND_RIBBON =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "wind_ribbon"), FabricParticleTypes.simple());
     public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =

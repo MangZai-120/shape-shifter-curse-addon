@@ -177,7 +177,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 					countdown = true;
 				}
 			}
-			if (formId.equals(FormIdentifiers.OCELOT_NOVA) && !skill.primary()) {
+			if (formId.equals(FormIdentifiers.OCELOT_NOVA) && skill.cooldown() != null
+					&& "form_ocelot_nova_leap".equals(skill.cooldown().getPath())) {
 				// 朔望次技能辅助栏：第 1 段灵跃后自满格倒数 leap_window（服务端推送），显示第 2 段过期时间
 				internalReady = NovaLeapClientState.remainingFraction(mc.world.getTime());
 				countdown = internalReady >= 0;

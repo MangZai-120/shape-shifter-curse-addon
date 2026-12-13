@@ -531,6 +531,15 @@ public final class SscBalanceSchema {
                 .doubleParam("range", 8.0, 1.0, 64.0, AB + "WindSpiritWindPressureManager", "RANGE")
                 .doubleParam("slow_factor", 0.7, 0.0, 1.0, AB + "WindSpiritWindPressureManager", "SLOW_FACTOR")
                 .intParam("apply_within_age", 5, 1, 100, AB + "WindSpiritWindPressureManager", "APPLY_WITHIN_AGE");
+        b.scope("abilities.nova_lend_life")
+                .intParam("duration", 600, 20, 3600)
+                .doubleParam("range", 24, 1, 64)
+                .doubleParam("tether", 32, 1, 128);
+        b.scope("abilities.nova_shared_life")
+                .intParam("duration", 160, 20, 1200)
+                .doubleParam("range", 16, 1, 64)
+                .doubleParam("radius", 6, 1, 20)
+                .doubleParam("vertical", 3, 1, 16);
         b.scope("abilities.nova")                          // NovaSkillManager：朔望双技能
                 .doubleParam("base_dodge", 0.15, 0.0, 1.0, AB + "NovaSkillManager", "BASE_DODGE")
                 .doubleParam("dodge_per_leap", 0.20, 0.0, 1.0, AB + "NovaSkillManager", "DODGE_PER_LEAP")

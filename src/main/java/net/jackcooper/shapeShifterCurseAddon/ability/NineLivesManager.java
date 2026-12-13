@@ -38,7 +38,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.OcelotSpellLink;
  * 朔望「九命」核心管理器（服务端权威）。
  * <p>
  * 机制：<b>被动死亡触发</b>——致死伤害时若剩余命数 &gt; 0，消耗 1 命并原地复活
- * （回 6 血 + 6 颗黄心吸收 30s + 1s 无敌 + 全员可闻的复活音效/特效）；触发后 3s 内再死亡不触发（真死）。
+ * （回 6 血 + 6 颗黄心吸收 30s + 1s 无敌 + 全员可闻的复活音效/特效）；自身九命触发后的 3s 内可由同命额外保护一次。
  * 默认可额外复活 8 次；<b>脱离战斗</b>（10s 未受伤/未攻击）后每 20s 回 1 命；重生后补至配置上限。
  * 全部判定在服务端，多人一致。
  */
@@ -47,7 +47,7 @@ public final class NineLivesManager {
     private static final int MAX_LIVES = 8;             // 默认命数上限
     private static final int REGEN_INTERVAL = 400;      // 默认：脱战每 20s 回 1 命
     private static final int OUT_OF_COMBAT_TICKS = 200; // 默认：10s 未战斗算脱战
-    private static final int REVIVE_CD_TICKS = 60;      // 默认：复活后 3s 内不再触发（真死窗口）
+    private static final int REVIVE_CD_TICKS = 60;      // 默认：复活后 3s 内不重复触发自身九命
     private static final int INVULN_TICKS = 20;         // 默认：复活后 1s 无敌
     private static final float REVIVE_HEAL = 6.0f;      // 默认：复活回血
     private static final int ABSORB_DURATION = 600;     // 默认：6 颗黄心吸收持续 30s
@@ -67,7 +67,22 @@ public final class NineLivesManager {
     private NineLivesManager() {
     }
 
+    static int lives(ServerPlayerEntity player) {
+        return PowerUtils.getResourceValue(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES);
+    }
+
+    static int maxLives() {
+        return BAL.i("max_lives", MAX_LIVES);
+    }
+
+    static void spend(ServerPlayerEntity player) {
+        PowerUtils.changeResourceValueAndSync(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, -1);
+        if (lives(player) == 0) NovaRescue.endAll(player);
+    }
+
     public static void init() {
+        NovaHunt.register();
+        NovaRescue.register();
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
                 tickPlayer(p);
@@ -83,8 +98,13 @@ public final class NineLivesManager {
             RESPAWN_REFILL.remove(id);
         });
         // 留到服务端 tick 补满，等待重生玩家的九命资源就绪。
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
-                RESPAWN_REFILL.put(newPlayer.getUuid(), Boolean.TRUE));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            if (alive) return;
+            UUID id = newPlayer.getUuid();
+            INVULN_END.remove(id);
+            REVIVE_TICK.remove(id);
+            RESPAWN_REFILL.put(id, Boolean.TRUE);
+        });
     }
 
     /** 标记进入战斗（受伤或攻击时调用）。 */
@@ -111,11 +131,11 @@ public final class NineLivesManager {
         long now = player.getWorld().getTime();
         long rev = REVIVE_TICK.getOrDefault(player.getUuid(), Long.MIN_VALUE / 2);
         if (now - rev < BAL.i("revive_cd_ticks", REVIVE_CD_TICKS)) {
-            return false; // 复活后 3s cd 内不触发（真死）
+            return false; // 复活间隔内转交同命判定
         }
-        int lives = PowerUtils.getResourceValue(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES);
+        int lives = lives(player);
         if (lives <= 0) {
-            return false; // 无命可用，真死
+            return false; // 无命可用，交给其余免死机制
         }
         doRevive(player);
         return true;
@@ -126,7 +146,7 @@ public final class NineLivesManager {
      * 供 {@link NovaSkillManager} 引爆时对自己调用——自己也被炸倒，但九命必定接住，净消耗 1 命。
      */
     public static void reviveForSelfDetonate(ServerPlayerEntity player) {
-        int lives = PowerUtils.getResourceValue(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES);
+        int lives = lives(player);
         if (lives <= 0) {
             return; // 发动门控已保证有命；万一无命则不复活（也不真死，自己不受本次自爆影响）
         }
@@ -137,8 +157,13 @@ public final class NineLivesManager {
      * 复活核心：消耗 1 命 + 回血 + 6 颗黄心 30s + 无敌 + 全员可闻的图腾音效/特效。
      * 戴朔望专属项链「轮回猫瞳」时：回血 6→8、无敌 1s→1.8s，并在复活瞬间震退+减速周围敌人。
      */
-    private static void doRevive(ServerPlayerEntity player) {
-        boolean hasNecklace = TrinketUtils.isWearing(player, SscAddon.NOVA_REVIVE_NECKLACE);
+    static void doRevive(ServerPlayerEntity player) {
+        spend(player);
+        restore(player, true);
+    }
+
+    static void restore(ServerPlayerEntity player, boolean ownLife) {
+        boolean hasNecklace = ownLife && TrinketUtils.isWearing(player, SscAddon.NOVA_REVIVE_NECKLACE);
         float heal = hasNecklace
                 ? (float) BAL.d("revive_heal_necklace", REVIVE_HEAL_NECKLACE)
                 : (float) BAL.d("revive_heal", REVIVE_HEAL);
@@ -146,12 +171,15 @@ public final class NineLivesManager {
                 ? BAL.i("invuln_ticks_necklace", INVULN_TICKS_NECKLACE)
                 : BAL.i("invuln_ticks", INVULN_TICKS);
         long now = player.getWorld().getTime();
-        PowerUtils.changeResourceValueAndSync(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, -1);
         player.setHealth(heal);
+        int amplifier = BAL.i("absorb_amplifier", ABSORB_AMPLIFIER);
         player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION,
-                BAL.i("absorb_duration", ABSORB_DURATION), BAL.i("absorb_amplifier", ABSORB_AMPLIFIER), false, false, true)));
-        REVIVE_TICK.put(player.getUuid(), now);
+                BAL.i("absorb_duration", ABSORB_DURATION), amplifier, false, false, true)));
+        // 三秒内再次获救时同等级吸收只会续时，需要补足已耗尽的黄心。
+        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 4f * (amplifier + 1)));
         INVULN_END.put(player.getUuid(), now + invuln);
+        if (!ownLife) return;
+        REVIVE_TICK.put(player.getUuid(), now);
         OcelotSpellLink.onNineLivesRevive(player);
         markCombat(player);
         // 复活音效：全员可闻（第一参 null），音量适中（0.6）避免过响
@@ -196,18 +224,15 @@ public final class NineLivesManager {
             REGEN_ACC.remove(id);
             return;
         }
-        int maxLives = BAL.i("max_lives", MAX_LIVES);
+        int maxLives = maxLives();
         if (RESPAWN_REFILL.containsKey(id) && ResourceBars.hasPowerId(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES)) {
             PowerUtils.setResourceValueAndSync(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, maxLives);
+            NovaHunt.clearPaws(player);
             RESPAWN_REFILL.remove(id);
         }
-        int lives = PowerUtils.getResourceValue(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES);
-        if (lives <= 0) {
+        int lives = lives(player);
+        if (lives <= 0 || lives >= maxLives) {
             REGEN_ACC.remove(id);
-            return;
-        }
-        if (lives >= maxLives) {
-            REGEN_ACC.put(id, 0);
             return;
         }
         if (!isOutOfCombat(player)) {
@@ -215,7 +240,7 @@ public final class NineLivesManager {
         }
         int acc = REGEN_ACC.getOrDefault(id, 0) + 1;
         if (acc >= BAL.i("regen_interval", REGEN_INTERVAL)) {
-            PowerUtils.changeResourceValueAndSync(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1);
+            NovaHunt.gainLife(player);
             acc = 0;
         }
         REGEN_ACC.put(id, acc);

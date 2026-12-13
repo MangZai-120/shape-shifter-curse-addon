@@ -35,6 +35,9 @@
         "ssc_addon:form_ocelot_nova_charging",
         "ssc_addon:form_ocelot_nova_charge",
         "ssc_addon:form_ocelot_nova_leap",
+        "ssc_addon:nova_paws",
+        "ssc_addon:nova_lend_life",
+        "ssc_addon:nova_shared_life",
         "shape-shifter-curse:form_tan_prevent_dirty_water_thirst",
         "shape-shifter-curse:form_tan_cold_resistance_mild",
         "shape-shifter-curse:cat_friendly"

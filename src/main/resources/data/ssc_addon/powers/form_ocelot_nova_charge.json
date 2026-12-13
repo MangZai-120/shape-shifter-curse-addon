@@ -7,6 +7,7 @@
     "hud_render": {
         "should_render": false
     },
+    "condition": { "type": "ssc_addon:equipped_form_skill", "index": 0 },
     "key": {
         "key": "key.ssc_addon.sp_primary"
     },

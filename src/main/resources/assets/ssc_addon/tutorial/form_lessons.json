@@ -742,6 +742,20 @@
       "power": "ssc_addon:form_ocelot_nova_leap",
       "focus": "TARGET"
     },
+    "nova_lend_life": {
+      "kind": "ACTIVE",
+      "diagram": "SHIELD",
+      "icon": "ssc_addon:textures/gui/skill_icons/nova_lend_life.png",
+      "power": "ssc_addon:nova_lend_life",
+      "focus": "ALLY"
+    },
+    "nova_shared_life": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/nova_shared_life.png",
+      "power": "ssc_addon:nova_shared_life",
+      "focus": "ALLY"
+    },
     "nine_lives": {
       "kind": "PASSIVE",
       "diagram": "HEAL",
@@ -1781,6 +1795,8 @@
     "ssc_addon:ocelot_nova": [
       "nova",
       "spirit_leap",
+      "nova_lend_life",
+      "nova_shared_life",
       "nine_lives",
       "lives_regen",
       "nova_evasion",

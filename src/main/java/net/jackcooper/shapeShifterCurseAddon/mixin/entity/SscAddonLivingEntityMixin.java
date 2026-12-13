@@ -3,6 +3,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
+import net.jackcooper.shapeShifterCurseAddon.ability.NovaRescue;
+import net.jackcooper.shapeShifterCurseAddon.ability.NovaHunt;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaBackstab;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
@@ -611,19 +613,6 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (!self.getWorld().isClient()) {
 			if (self instanceof ServerPlayerEntity nova && FormUtils.isForm(nova, FormIdentifiers.OCELOT_NOVA)) {
 				NineLivesManager.markCombat(nova);
-				if (!source.isOf(DamageTypes.OUT_OF_WORLD) && amount >= nova.getHealth() + nova.getAbsorptionAmount()) {
-					if (NineLivesManager.tryRevive(nova)) {
-						// 复活仍正常受到本次攻击的击退
-						Entity kbSource = source.getSource();
-						if (kbSource != null) {
-							double kbStrength = BAL_NINE_LIVES_EXTRA.d("revive_knockback", 0.4);
-							nova.takeKnockback(kbStrength, kbSource.getX() - nova.getX(), kbSource.getZ() - nova.getZ());
-							nova.velocityModified = true;
-						}
-						cir.setReturnValue(false);
-						return;
-					}
-				}
 			}
 			if (source.getAttacker() instanceof ServerPlayerEntity attacker && FormUtils.isForm(attacker, FormIdentifiers.OCELOT_NOVA)) {
 				NineLivesManager.markCombat(attacker);
@@ -1196,11 +1185,29 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	// 两个原版受击分支都在此结算护甲、吸收和生命，早于不死图腾与死亡回调。
 	@WrapOperation(method = "damage", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/entity/LivingEntity;applyDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
-	private void ssca$observeSunsetHit(LivingEntity victim, DamageSource source, float amount,
+	private void ssca$observeAppliedDamage(LivingEntity victim, DamageSource source, float amount,
 			Operation<Void> original, @Share("sunsetDamage") LocalFloatRef bonus) {
 		MancianimaBackstab hit = source == ssca$sunsetBonus ? null : MancianimaBackstab.capture(victim, source);
+		float before = victim instanceof ServerPlayerEntity ? victim.getHealth() + victim.getAbsorptionAmount() : 0;
 		original.call(victim, source, amount);
 		if (hit != null) bonus.set(hit.finish(victim));
+		// 在护甲、抗性和吸收结算后，原版图腾判定前，检查本次实际损失。
+		if (!(victim instanceof ServerPlayerEntity player) || before <= player.getHealth() + player.getAbsorptionAmount()) return;
+		NovaHunt.recordHit(player, source);
+		if (player.getHealth() > 0 || player.isRemoved() || source.isOf(DamageTypes.OUT_OF_WORLD)
+				|| source.isOf(DamageTypes.GENERIC_KILL)) return;
+		if (NovaRescue.saveAlly(player)) return;
+		if (!FormUtils.isForm(player, FormIdentifiers.OCELOT_NOVA)) return;
+		if (!NineLivesManager.tryRevive(player)) {
+			NovaRescue.saveSelf(player);
+			return;
+		}
+		Entity kbSource = source.getSource();
+		if (kbSource != null) {
+			double kbStrength = BAL_NINE_LIVES_EXTRA.d("revive_knockback", 0.4);
+			player.takeKnockback(kbStrength, kbSource.getX() - player.getX(), kbSource.getZ() - player.getZ());
+			player.velocityModified = true;
+		}
 	}
 
 	// 等首段完成后再追加，避免首段重复处理死亡或覆盖追击的伤害来源。

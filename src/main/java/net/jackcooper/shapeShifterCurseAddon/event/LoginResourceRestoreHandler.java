@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
 import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars;
 import net.jackcooper.shapeShifterCurseAddon.util.NamespaceMigration;
@@ -32,7 +33,8 @@ public final class LoginResourceRestoreHandler {
     private static final Identifier LEGACY_FOX_MANA_MODIFIER = new Identifier("my_addon", FOX_MANA_MODIFIER.getPath());
     private static final Set<Identifier> OTHER_PERSISTENT = Set.of(
             new Identifier("ssc_addon", "form_mancianima_resistance"),
-            new Identifier("ssc_addon", "form_ocelot_nova_nine_lives"),
+            FormIdentifiers.OCELOT_NOVA_NINE_LIVES,
+            FormIdentifiers.OCELOT_NOVA_PAWS,
             new Identifier("ssc_addon", "form_snow_fox_sp_switch_state"));
 
     /** Only actual persistent resource bars participate; timers, charge and toggle states do not. */

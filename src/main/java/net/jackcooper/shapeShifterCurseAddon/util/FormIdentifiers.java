@@ -24,6 +24,7 @@ public class FormIdentifiers {
 	// 朔望（月髓环豹猫）——与风灵同为原版豹猫 ocelot_3 线；定位：九命灵猫（极限生存/不死）
 	public static final Identifier OCELOT_NOVA = new Identifier("ssc_addon", "ocelot_nova");
 	// 朔望九命资源（0-9，被动死亡触发复活；HUD 用 NineLivesHudRenderer）
+	public static final Identifier OCELOT_NOVA_PAWS = new Identifier("ssc_addon", "nova_paws");
 	public static final Identifier OCELOT_NOVA_NINE_LIVES = new Identifier("ssc_addon", "form_ocelot_nova_nine_lives");
 	// 朔望舍身爆炸蓄力标记资源（0/1，同步客户端；蓄力期门控 sneaking_speed_up，禁 shift 潜行加速）
 	public static final Identifier OCELOT_NOVA_CHARGING = new Identifier("ssc_addon", "form_ocelot_nova_charging");

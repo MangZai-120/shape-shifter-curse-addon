@@ -373,6 +373,10 @@ public final class SkillHudCatalog {
             player -> hasMana(player, balanceInt("abilities.mancianima_swap", "mana_cost", MancianimaMemorySkills.SWAP_MANA_COST)));
     private static final Skill MANCIANIMA_SUNSET = skill(FormSkillLoadout.SUNSET, FormSkillLoadout.SUNSET, false,
             player -> hasMana(player, balanceInt("abilities.mancianima_sunset", "mana_cost", MancianimaMemorySkills.SUNSET_MANA_COST)));
+    private static final Skill LEND_LIFE = skill(FormSkillLoadout.LEND_LIFE, FormSkillLoadout.LEND_LIFE, false,
+            p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
+    private static final Skill SHARED_LIFE = skill(FormSkillLoadout.SHARED_LIFE, FormSkillLoadout.SHARED_LIFE, false,
+            p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
     private static final Skill TORNADO = skill(FormSkillLoadout.TORNADO, FormSkillLoadout.TORNADO, false);
     private static final Skill WIND_WALL = skill(FormSkillLoadout.WIND_WALL, FormSkillLoadout.WIND_WALL, false);
     private static final Skill HUNT_MARK = skill(FormSkillLoadout.HUNT_MARK, FormSkillLoadout.HUNT_MARK, false);
@@ -405,6 +409,8 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_BREATH -> SNOW_BREATH;
             case FormSkillLoadout.SNOW_RECALL -> SNOW_RECALL;
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
+            case FormSkillLoadout.LEND_LIFE -> LEND_LIFE;
+            case FormSkillLoadout.SHARED_LIFE -> SHARED_LIFE;
             case FormSkillLoadout.TORNADO -> TORNADO;
             case FormSkillLoadout.WIND_WALL -> WIND_WALL;
             case FormSkillLoadout.HUNT_MARK -> HUNT_MARK;
