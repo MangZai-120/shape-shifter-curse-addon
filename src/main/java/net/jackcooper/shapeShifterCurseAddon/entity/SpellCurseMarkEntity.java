@@ -140,11 +140,9 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 		// 无重力匀速移动
 		Vec3d velocity = this.getVelocity();
 		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
-        if(!limited)this.setPosition(this.getPos().add(velocity));
-
-		// 碰撞检测
+		// Check the segment before moving so a nearby wall also stops the first tick.
 		HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
-		if(limited)this.setPosition(this.getPos().add(velocity));
+		this.setPosition(this.getPos().add(velocity));
 		if (hitResult.getType() != HitResult.Type.MISS) {
 			this.onCollision(hitResult);
 		}
@@ -224,6 +222,7 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 
 	@Override
 	protected boolean canHit(Entity entity) {
+		if (entity instanceof FrostWallPillarEntity) return super.canHit(entity);
 		// 排除盔甲架：假人不吃诅咒标记，避免浪费弹体
 		return super.canHit(entity) && entity != this.getOwner()
 				&& entity instanceof LivingEntity && !(entity instanceof ArmorStandEntity);

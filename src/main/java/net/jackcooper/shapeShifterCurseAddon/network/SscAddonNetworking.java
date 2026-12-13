@@ -11,6 +11,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaTeleport;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaPrimary;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.block.InfusionAltarBlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
@@ -558,6 +559,16 @@ public class SscAddonNetworking {
 			int index = buf.readUnsignedByte();
 			if (index != 2 && index != 3) return;
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> MancianimaMemorySkills.cast(player, index)));
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(SnowMemorySkills.INPUT, (server, player, handler, buf, responseSender) -> {
+			if (buf.readableBytes() != 1) return;
+			int key = buf.readUnsignedByte();
+			if (key == SnowMemorySkills.STOP_BREATH) {
+				ServerPacketExecutor.execute(server, player, handler, () -> SnowMemorySkills.stopBreath(player));
+			} else if (key == 2 || key == 3 || key == 6 || key == 7) {
+				ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SnowMemorySkills.press(player, key)));
+			}
 		});
 
 		// 白名单 GUI - 添加

@@ -141,11 +141,9 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 		// 无重力匀速移动
 		Vec3d velocity = this.getVelocity();
 		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
-        if(!limited)this.setPosition(this.getPos().add(velocity));
-
-		// 碰撞检测
+		// Check the segment before moving so a nearby wall also stops the first tick.
 		HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
-		if(limited)this.setPosition(this.getPos().add(velocity));
+		this.setPosition(this.getPos().add(velocity));
 		if (hitResult.getType() != HitResult.Type.MISS) {
 			this.onCollision(hitResult);
 		}
@@ -192,6 +190,7 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 	protected void onEntityHit(EntityHitResult entityHitResult) {
 		super.onEntityHit(entityHitResult);
 		Entity target = entityHitResult.getEntity();
+		if (target instanceof FrostWallPillarEntity pillar) pillar.hitBySpell(this, damage);
 		if (target instanceof LivingEntity livingTarget && !this.getWorld().isClient) {
 			// 公共命中结算（白名单豁免 → 法术伤害 → 经验补发 → 流派钩子）：见 SpellHitHelper
 			SpellHitHelper.HitResult hit =
@@ -214,6 +213,7 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 
 	@Override
 	protected boolean canHit(Entity entity) {
+		if (entity instanceof FrostWallPillarEntity) return super.canHit(entity);
 		// 排除盔甲架（与月灵光弹同口径）：假人不产返还/经验，防噬梦等流派打假人蹭回蓝
 		return super.canHit(entity) && entity != this.getOwner()
 				&& entity instanceof LivingEntity && !(entity instanceof ArmorStandEntity);

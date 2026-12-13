@@ -1,4 +1,56 @@
 {
+  "bough.vine_coil": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_coil",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_coil_1", "preload": true}]
+  },
+  "bough.vine_tighten": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_coil",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_coil_2", "preload": true}]
+  },
+  "bough.vine_strain": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_strain",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_strain", "preload": true}]
+  },
+  "bough.vine_yank": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_yank",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_yank", "preload": true}]
+  },
+  "bough.vine_bind": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_coil",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_bind", "preload": true}]
+  },
+  "bough.vine_fall": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_fall",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_fall", "preload": true}]
+  },
+  "bough.vine_wrists": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_coil",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_wrists", "preload": true}]
+  },
+  "bough.vine_drag": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_drag",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_drag", "preload": true}]
+  },
+  "bough.vine_sink": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_sink",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_sink", "preload": true}]
+  },
+  "bough.vine_taut": {
+    "subtitle": "subtitles.ssc_addon.bough.vine_strain",
+    "sounds": [{"name": "ssc_addon:brain_fruit/vine_taut", "preload": true}]
+  },
+  "bough.sprout": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.break_ground",
+    "sounds": [{"name": "ssc_addon:brain_fruit/sprout", "preload": true}]
+  },
+  "bough.unfurl": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.petals_open",
+    "sounds": [{"name": "ssc_addon:brain_fruit/unfurl", "preload": true}]
+  },
+  "bough.bloom": {
+    "subtitle": "subtitles.ssc_addon.brain_fruit.petals_open",
+    "sounds": [{"name": "ssc_addon:brain_fruit/bloom", "preload": true}]
+  },
   "brain_fruit.move": {
     "subtitle": "subtitles.ssc_addon.brain_fruit.move",
     "sounds": ["ssc_addon:brain_fruit/move"]

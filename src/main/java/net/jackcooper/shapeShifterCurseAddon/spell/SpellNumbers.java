@@ -37,8 +37,9 @@ public final class SpellNumbers {
         if (!solo && book != null && !book.isEmpty()) power *= FormationData.sumDamageMultiplier(book, spell.getElement())
                 * FormAffinity.damageMultiplier(player, spell.getElement());
         var capabilities = RuneCapabilities.of(spell.getId().getPath());
-        return runes.power(power, capabilities.contains(RuneModifiers.Stat.DAMAGE),
-                capabilities.contains(RuneModifiers.Stat.HEAL));
+        // 混合法术的主威力用于直接伤害和反噬，治疗段单独应用治疗符文。
+        boolean damage = capabilities.contains(RuneModifiers.Stat.DAMAGE);
+        return runes.power(power, damage, !damage && capabilities.contains(RuneModifiers.Stat.HEAL));
     }
 
 	public static int finalManaCost(Spell spell, ItemStack book,

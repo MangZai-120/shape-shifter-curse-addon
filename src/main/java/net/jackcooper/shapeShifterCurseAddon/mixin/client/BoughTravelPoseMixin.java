@@ -2,7 +2,9 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughDragRenderer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
@@ -20,8 +22,15 @@ abstract class BoughTravelPoseMixin {
         BoughAnimation.scaleModel(matrices, player, delta);
     }
 
-    @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"))
-    private void ssca$beginPlayerPass(CallbackInfo ci) { BoughAnimation.beginPlayerRender(); }
+    @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"), cancellable = true)
+    private void ssca$beginPlayerPass(AbstractClientPlayerEntity player, float yaw, float delta, MatrixStack matrices,
+                                      VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+        if (BoughDragRenderer.INSTANCE.render(player, delta, matrices, buffers, light)) {
+            ci.cancel();
+            return;
+        }
+        BoughAnimation.beginPlayerRender();
+    }
 
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("RETURN"))
     private void ssca$endPlayerPass(CallbackInfo ci) { BoughAnimation.endPlayerRender(); }

@@ -30,6 +30,8 @@ import net.jackcooper.shapeShifterCurseAddon.spell.FormationData;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.LunarPhaseSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.FinalitySpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.FrostWallSpell;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
@@ -392,7 +394,8 @@ public final class SpellcastClient {
 		var entity = WrathAimPreview.target();
 		if (entity != null) return entity.getLerpedPos(tickDelta).add(0, entity.getHeight() + 0.12, 0);
 		var client = MinecraftClient.getInstance();
-		if (!selectingTarget || client.player == null || client.world == null || client.world != targetingWorld || client.currentScreen != null
+		if (!selectingTarget || ScrollData.getSpell(targetingScroll) instanceof FinalitySpell
+				|| client.player == null || client.world == null || client.world != targetingWorld || client.currentScreen != null
 				|| gestureKey < 0 || !keyPressed(gestureKey)) return null;
 		ItemStack book = getEquippedBook();
 		if (book == null || book.isEmpty() || selectedSlot != gestureSlot
@@ -428,6 +431,11 @@ public final class SpellcastClient {
 		var active = SpellCastHud.getState();
 		int level = active != null && active.spell() == spell ? active.level() : ScrollData.getCastLevel(scroll);
 		var runeModifiers=RuneScheme.modifiers(player,scroll,level);
+		if (spell instanceof FrostWallSpell wall) {
+			RuneCastContext.run(runeModifiers, FormationData.sumSpaceRangeMultiplier(book, spell.getElement()),
+					() -> FrostWallClient.preview(player, wall, level));
+			return;
+		}
         double radius = RuneCastContext.with(runeModifiers,FormationData.sumSpaceRangeMultiplier(book,spell.getElement()),()->spell.getAimRadius(level));
 		if (radius <= 0) {
 			return;

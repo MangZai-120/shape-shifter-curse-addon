@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -31,7 +32,7 @@ import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
  * <li><b>进度填充</b>：空框贴图打底 + 满图按进度自下而上裁切显示（注水式）；</li>
  * <li><b>退场</b>：正常释放完成后原地停留 0.5s，再 0.3s ease-in（先慢后快）加速滑出；
  * 被打断时不停留、快速滑出（0.15s），避免误导性残留；</li>
- * <li><b>零读条不显示</b>：instant 档（空间跳跃）无读条过程，不弹条；basic 档正常显示；</li>
+ * <li><b>零读条不显示</b>：瞬发时不弹条，短蓄力正常显示。</li>
  * <li><b>位置可编辑</b>：chargeBarPosType/OffsetX/OffsetY/chargeMirrorRight（仿 CD 条左右对换，贴左时材质镜像），位置编辑器可视化调整。</li>
  * </ul>
  * 数据源：服务端起手发的全量 {@code spell_channel_state} 包 + 每 20t 一次轻量校准包
@@ -163,6 +164,7 @@ public final class SpellCastHud {
 			endAt = null;
 			endedByInterrupt = false;
 		});
+		ClientTickEvents.END_CLIENT_TICK.register(client -> expireState());
 		HudRenderCallback.EVENT.register(SpellCastHud::render);
 	}
 
@@ -227,25 +229,20 @@ public final class SpellCastHud {
         HudScaling.render(context, 4, () -> renderUnscaled(context, tickDelta));
     }
 
+    // F1 may skip the HUD callback entirely. Input must still leave the previous cast.
+    private static void expireState() {
+        if (state == null) return;
+        if (endAt == null) {
+            if (lastStateAt > 0 && now() - lastStateAt > 45) clear();
+            return;
+        }
+        float duration = endedByInterrupt ? INTERRUPT_SLIDE_OUT_TICKS : HOLD_TICKS + SLIDE_OUT_TICKS;
+        if (state.duration() == 0 || now() - endAt >= duration) resetExit();
+    }
+
     private static void renderUnscaled(DrawContext context, float tickDelta) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		State current = state;
-		// ===== 掉包看门狗：校准包每 20t 一发，静默超 45t（且不在退场动画中）→ 会话已死，直接清 =====
-		// 否则 inactive 包丢失时 state 永驻，后续书内施法全部被 active!=null 吞掉（同 bug1 锁死链）。
-		if (current != null && endAt == null && lastStateAt > 0 && now() - lastStateAt > 45) {
-			resetExit();
-			return;
-		}
-		// ===== 退场状态机必须无条件推进（hudHidden/开界面/零读条也不能冻结，否则 state 永驻锁死后续施法）=====
-		if (current != null && endAt != null) {
-			long t = now();
-			float since = t - endAt;
-			float outTicks = endedByInterrupt ? INTERRUPT_SLIDE_OUT_TICKS : HOLD_TICKS + SLIDE_OUT_TICKS;
-			if (since >= outTicks) {
-				resetExit(); // 彻底清空：state=null，解锁下一次施法
-				return;
-			}
-		}
 		if (current == null || current.spell() == null || client.player == null || client.world == null
 				|| client.options.hudHidden || client.currentScreen != null
 				|| !SSCAddonConfig.client().showChargeBar) return;

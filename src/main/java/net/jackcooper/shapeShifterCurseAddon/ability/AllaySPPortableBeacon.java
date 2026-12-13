@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import io.github.apace100.apoli.power.VariableIntPower;
@@ -216,7 +218,7 @@ public final class AllaySPPortableBeacon {
     }
 
     private static StatusEffectInstance haste() {
-        return new StatusEffectInstance(StatusEffects.HASTE, 100, 1, false, true, true);
+        return fromAbility(new StatusEffectInstance(StatusEffects.HASTE, 100, 1, false, true, true));
     }
 
     public static void deactivateBeacon(ServerPlayerEntity player) {

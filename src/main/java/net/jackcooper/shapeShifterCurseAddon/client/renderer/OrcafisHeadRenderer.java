@@ -25,7 +25,7 @@ import software.bernie.geckolib.util.RenderUtils;
 public final class OrcafisHeadRenderer implements BlockEntityRenderer<OrcafisHeadBlockEntity> {
     private static final float OPEN = 37.5f * MathHelper.RADIANS_PER_DEGREE;
     private static final double CHIN = 11, HEEL = 5.01, DEPTH = 2.01;
-    private final OrcafisGeometry geometry = new OrcafisGeometry();
+    private final GeoBoneCubes geometry = new GeoBoneCubes();
     private BakedGeoModel baked;
     private GeoBone skull, jaw, tongue, fin;
 

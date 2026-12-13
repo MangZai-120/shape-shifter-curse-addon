@@ -10,11 +10,11 @@ import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3f;
 
 final class BoughRootParticles {
-    private static final Vector3f MOSS = new Vector3f(0.22f, 0.54f, 0.13f);
+    private static final Vector3f MOSS = new Vector3f(.26f, .35f, .27f);
     private static final DustColorTransitionParticleEffect VINE = new DustColorTransitionParticleEffect(
-            new Vector3f(0.44f, 0.84f, 0.21f), MOSS, 0.76f);
+            new Vector3f(.59f, .67f, .45f), MOSS, .66f);
     private static final DustColorTransitionParticleEffect BUD = new DustColorTransitionParticleEffect(
-            new Vector3f(0.84f, 0.96f, 0.37f), MOSS, 0.94f);
+            new Vector3f(.99f, .78f, .22f), new Vector3f(.71f, .31f, .10f), .78f);
     private static final BlockStateParticleEffect BARK = new BlockStateParticleEffect(
             ParticleTypes.BLOCK, Blocks.OAK_WOOD.getDefaultState());
     private static final double TURN = 2 * Math.PI;
@@ -37,7 +37,7 @@ final class BoughRootParticles {
     }
 
     static void curl(ClientWorld world, LivingEntity target, int age) {
-        if ((age & 1) != 0) return;
+        if (age % (age < 10 ? 2 : 6) != 0) return;
         double radius = radius(target);
         double growth = Math.min(1, age / 10.0);
         double phase = target.getId() + age * 0.16;

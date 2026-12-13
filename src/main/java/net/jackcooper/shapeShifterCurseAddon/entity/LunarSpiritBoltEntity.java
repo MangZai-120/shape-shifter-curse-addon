@@ -123,8 +123,8 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 		}
 
 		// 匀速位移 + 碰撞检测（含方块 → 不穿墙）
-		this.setPosition(this.getX() + velocity.x, this.getY() + velocity.y, this.getZ() + velocity.z);
 		HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
+		this.setPosition(this.getX() + velocity.x, this.getY() + velocity.y, this.getZ() + velocity.z);
 		if (hitResult.getType() != HitResult.Type.MISS) {
 			this.onCollision(hitResult);
 		}
@@ -150,6 +150,7 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 	protected void onEntityHit(EntityHitResult entityHitResult) {
 		super.onEntityHit(entityHitResult);
 		Entity target = entityHitResult.getEntity();
+		if (target instanceof FrostWallPillarEntity pillar) pillar.hitBySpell(this, damageForVariant(getVariant()));
 		if (target instanceof LivingEntity livingTarget && !this.getWorld().isClient) {
 			// 白名单：光弹主人是月灵 → 归因链取玩家主人；受保护目标免伤
 			ServerPlayerEntity ownerPlayer = resolveOwnerPlayer();
@@ -217,6 +218,7 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 
 	@Override
 	protected boolean canHit(Entity entity) {
+		if (entity instanceof FrostWallPillarEntity) return super.canHit(entity);
 		// 不打月灵（自己与同伴）、盔甲架；只打生物
 		if (entity == this.getOwner() || entity instanceof LunarSpiritEntity || entity instanceof ArmorStandEntity) {
 			return false;
@@ -226,6 +228,8 @@ public class LunarSpiritBoltEntity extends ProjectileEntity {
 		}
 		// 穿过主人与白名单友方：月灵常在主人背后开火，不能被主人身体挡住吞掉（客户端取不到主人玩家，伤害仍由服务端权威）
 		ServerPlayerEntity ownerPlayer = resolveOwnerPlayer();
+		if (ownerPlayer != null && living instanceof StoneGolemEntity golem
+				&& ownerPlayer.getUuid().equals(golem.getOwnerUuid())) return false;
 		return ownerPlayer == null || !WhitelistUtils.isProtected(ownerPlayer, living);
 	}
 

@@ -404,7 +404,7 @@ public final class InfectionSporeManager {
                     if (WhitelistUtils.isProtected(caster, target)) {
                         // 友军：回 1 血 + 加速 I（短时，仅范围内维持）
                         target.heal((float) BAL.d("tick_heal", TICK_HEAL));
-                        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 40, 0, false, true, true));
+                        target.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SPEED, 40, 0, false, true, true)));
                         world.spawnParticles(ParticleTypes.HEART,
                                 target.getX(), target.getY() + target.getHeight() * 0.8, target.getZ(),
                                 1, 0.3, 0.2, 0.3, 0.0);

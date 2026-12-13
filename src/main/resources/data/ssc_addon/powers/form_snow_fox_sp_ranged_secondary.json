@@ -9,6 +9,7 @@
     "condition": {
         "type": "apoli:and",
         "conditions": [
+            { "type": "ssc_addon:equipped_snow_skill", "index": 0 },
             {
                 "type": "apoli:resource",
                 "resource": "ssc_addon:form_snow_fox_sp_switch_state",

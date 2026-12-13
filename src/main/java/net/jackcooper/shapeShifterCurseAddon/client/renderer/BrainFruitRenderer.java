@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.client.model.BrainFruitModel;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumer;
@@ -17,6 +18,8 @@ import org.joml.Vector4f;
 import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.util.RenderUtils;
+
+import static net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView.ease;
 
 public final class BrainFruitRenderer extends GeoEntityRenderer<BrainFruitEntity> {
     private final Vector3f normal = new Vector3f();
@@ -34,11 +37,23 @@ public final class BrainFruitRenderer extends GeoEntityRenderer<BrainFruitEntity
             OrcafisBurrowRenderer.render(fruit, matrices, vertices, OrcafisRenderer.WAKE, age, delta,
                     ((int)(age/2) % 12)/12f, light, fruit.burrowYaw(), mound, BrainFruitEntity.MOUND_SCALE);
         }
-        shadowRadius = fruit.underground() ? 0 : .65f * fruit.packScale(delta);
-        if (fruit.underground()) return;
         float scale = fruit.packScale(delta);
+        shadowRadius = fruit.underground() ? 0 : .65f * scale;
+        if (fruit.underground()) return;
         matrices.push();
-        matrices.scale(scale, scale, scale);
+        if (fruit.sprouting()) {
+            // The folded tip breaks the surface first. Widen the bud as the base reaches the soil.
+            float t = fruit.sproutAge(delta) / BrainFruitOccupant.SPROUT;
+            float rise = ease(t, 0, .82f);
+            float fill = ease(t, 0, 1);
+            float width = .14f + .86f * fill;
+            float height = .20f + .80f * rise + .16f * (rise - fill);
+            matrices.translate(0, -.90f * (1 - rise), 0);
+            matrices.scale(width, height, width);
+            shadowRadius *= fill;
+        } else {
+            matrices.scale(scale, scale, scale);
+        }
         super.render(fruit, yaw, delta, matrices, vertices, light);
         matrices.pop();
     }

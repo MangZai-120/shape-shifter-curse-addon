@@ -18,12 +18,13 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.List;
+
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -53,6 +54,16 @@ public final class ExplosionRenderer {
 	private static final Map<UUID,Long> RANGE_SUPPRESSED = new HashMap<>();
 	private static ClientWorld world;
 	private static final BufferBuilder BUFFER = new BufferBuilder(65536);
+	private static final SpellMesh[] LAYERS = new SpellMesh[MagicCircleGeometry.layerCount()];
+
+	static {
+		for (int i = 0; i < LAYERS.length; i++) {
+			int layer = i;
+			LAYERS[i] = new SpellMesh(vertices -> CastingCircleRenderer.drawPattern(vertices, new MatrixStack(),
+					ExplosionRules.CIRCLE_RADII[layer], 0, 0, .94f,
+					MagicCircleGeometry.layerStrokes(layer), MagicCircleGeometry.GLOW_COLOR));
+		}
+	}
 
 	/** 只缓存固定单位方向；半径、透明度与顶点提交顺序仍由原渲染流程决定。 */
 	static final class Geometry {
@@ -231,6 +242,27 @@ public final class ExplosionRenderer {
 			}
 		}
 		if (selected == null && !anyCaster && (world == null || world != context.world() || SEQUENCES.isEmpty())) return;
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		RenderSystem.disableCull();
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(false);
+		RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+		try {
+			drawSequences(context, camera, selected);
+		} finally {
+			RenderSystem.depthMask(true);
+			RenderSystem.enableCull();
+			RenderSystem.disableBlend();
+		}
+	}
+
+	private static void flush() {
+		var data = BUFFER.endNullable();
+		if (data != null) BufferRenderer.drawWithGlobalProgram(data);
+	}
+
+	private static void drawSequences(WorldRenderContext context, Vec3d camera, Vec3d selected) {
 		BUFFER.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 		VertexConsumer vertices = BUFFER;
 		if (selected != null) {
@@ -278,21 +310,7 @@ public final class ExplosionRenderer {
 			}
 			matrices.pop();
 		}
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.disableCull();
-		// 开启深度测试：法阵/光柱/红白球被方块与实体正常遮挡；不写深度避免半透明面片互相遮挡
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthMask(false);
-		RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-		try {
-			BufferRenderer.drawWithGlobalProgram(BUFFER.end());
-		} finally {
-			RenderSystem.depthMask(true);
-			RenderSystem.enableDepthTest();
-			RenderSystem.enableCull();
-			RenderSystem.disableBlend();
-		}
+		flush();
 	}
 
 	// ---- 各阶段渲染 ----
@@ -357,7 +375,7 @@ public final class ExplosionRenderer {
 			float grow = Math.min(1f, appeared / 8f);
 			drawMagicCircle(matrices, vertices, ExplosionRules.CIRCLE_HEIGHTS[layer],
 					ExplosionRules.CIRCLE_RADII[layer] * grow,
-					elapsed * (layer % 2 == 0 ? 0.015 : -0.012), grow, false, MagicCircleGeometry.layerStrokes(layer));
+					elapsed * (layer % 2 == 0 ? 0.015 : -0.012), grow, layer);
 		}
 	}
 
@@ -391,8 +409,7 @@ public final class ExplosionRenderer {
 			if (since < 0) {
 				// 保持期：原地满透明度继续旋转
 				drawMagicCircle(matrices, vertices, ExplosionRules.CIRCLE_HEIGHTS[layer],
-						ExplosionRules.CIRCLE_RADII[layer] * grow, sinceBlast * (layer % 2 == 0 ? 0.015 : -0.012), grow, false,
-						MagicCircleGeometry.layerStrokes(layer));
+						ExplosionRules.CIRCLE_RADII[layer] * grow, sinceBlast * (layer % 2 == 0 ? 0.015 : -0.012), grow, layer);
 				continue;
 			}
 			float progress = since / (float) ExplosionRules.FINALE_RISE_TICKS;
@@ -402,7 +419,7 @@ public final class ExplosionRenderer {
 			double lift = ExplosionRules.finaleLift(fromTop, since);
 			double rotation = (ExplosionRules.EXPLODE_TICKS + since) * (layer % 2 == 0 ? 0.015 : -0.012);
 			drawMagicCircle(matrices, vertices, ExplosionRules.CIRCLE_HEIGHTS[layer] + lift,
-					ExplosionRules.CIRCLE_RADII[layer] * grow, rotation, alpha, false, MagicCircleGeometry.layerStrokes(layer));
+					ExplosionRules.CIRCLE_RADII[layer] * grow, rotation, alpha, layer);
 		}
 	}
 
@@ -445,12 +462,21 @@ public final class ExplosionRenderer {
 	// ---- 几何工具 ----
 
 	/** 参考图重绘：粗线圆环与嵌套星形，无文字和装饰符号；红晕与亮色线条分层绘制。 */
-	private static void drawMagicCircle(MatrixStack matrices,
-	                                    VertexConsumer vertices, double height, double radius,
-	                                    double rotation, float alpha, boolean ground,
-	                                    List<MagicCircleGeometry.Stroke> strokes) {
-		CastingCircleRenderer.drawPattern(vertices, matrices, radius, height, rotation,
-				alpha * (ground ? 1 : 0.94f), strokes, MagicCircleGeometry.GLOW_COLOR);
+	private static void drawMagicCircle(MatrixStack matrices, VertexConsumer vertices, double height, double radius,
+	                                    double rotation, float alpha, int layer) {
+		if (alpha < 1f) {
+			CastingCircleRenderer.drawPattern(vertices, matrices, radius, height, rotation,
+					alpha * .94f, MagicCircleGeometry.layerStrokes(layer), MagicCircleGeometry.GLOW_COLOR);
+			return;
+		}
+		// Fully formed layers only rotate and rise. Flush earlier geometry to keep the blend order.
+		flush();
+		matrices.push();
+		matrices.translate(0, height, 0);
+		matrices.multiply(RotationAxis.POSITIVE_Y.rotation((float) rotation));
+		LAYERS[layer].draw(matrices.peek().getPositionMatrix());
+		matrices.pop();
+		BUFFER.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 	}
 
 	/** 竖直四边形（光柱侧面）。 */

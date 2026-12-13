@@ -234,7 +234,13 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 			}
 			boolean empowerForm = formId.equals(FormIdentifiers.FAMILIAR_FOX_SP) || formId.equals(FormIdentifiers.FAMILIAR_FOX_RED);
 			int charges = skill == SkillHudCatalog.GUARDIAN_FOXFIRE ? FormSkills.FLAMES.get(player).remaining() : 0;
-			if (charges > 0) {
+			if (SkillHudCatalog.snowFollowUp(player, skill)) {
+				// The first cast already paid the frost cost. Keep the follow-up visible.
+				conditionBlocked = false;
+				cooldownShade = 0;
+				cooldownSeconds = 0;
+				internalReady = 1;
+			} else if (charges > 0) {
 				// Firing an existing charge costs no mana, even while the previous volley is cooling down.
 				conditionBlocked = false;
 				cooldownShade = 0;

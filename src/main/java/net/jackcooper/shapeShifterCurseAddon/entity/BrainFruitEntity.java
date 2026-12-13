@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.entity;
 
 import java.util.Optional;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BoughTransformation;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitLife;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitInteraction;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitJourney;
@@ -49,6 +50,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> PHASE = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final int ROOTED = 0, OPEN = 1, CLOSE = 2, BURROW = 3, TRAVEL = 4, SURFACE = 5, GROW = 6, EMPTY = 7, SHRINK = 8, CLOSE_AFTER_BIRTH = 9, NEST_CLOSE = 10, WITHER = 11;
+    private static final int SPROUT = 12;
     private static final int OPEN_TICKS = BrainFruitOccupant.OPEN, CLOSE_TICKS = BrainFruitOccupant.CLOSE, SHRINK_TICKS = 26;
     private static final TrackedData<Byte> OCCUPANT = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.BYTE);
     private static final TrackedData<Long> OCCUPANT_START = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.LONG);
@@ -204,14 +206,30 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         dataTracker.set(SHRINK_TIME, getWorld().getTime());
         phase(SHRINK, SHRINK_TICKS);
     }
-    public void startBirth(ServerPlayerEntity player, int remaining) {
+    public boolean sprouting() { return dataTracker.get(PHASE) == SPROUT; }
+
+    public float sproutAge(float delta) {
+        return MathHelper.clamp(getWorld().getTime() - dataTracker.get(PHASE_START) + delta, 0, BrainFruitOccupant.SPROUT);
+    }
+
+    public void prepareSprout(ServerPlayerEntity owner) {
+        phase(SPROUT, 0);
+        // The rider is already locked and curled. Its birth clock starts when the petals open.
+        prepareBirth(owner, getWorld().getTime() + BrainFruitOccupant.SPROUT);
+    }
+
+    private void prepareBirth(ServerPlayerEntity player, long started) {
         packing = false;
         dataTracker.set(WAIT_FOR_DEPARTURE, true);
         tending = false;
+        setOccupant(BoughForm.isProne(player) ? BrainFruitOccupant.BIRTH_PRONE : BrainFruitOccupant.BIRTH_STANDING, started);
+    }
+
+    public void startBirth(ServerPlayerEntity player, int remaining) {
+        long started = getWorld().getTime() - MathHelper.clamp(BrainFruitOccupant.BIRTH - remaining, 0, BrainFruitOccupant.BIRTH);
+        prepareBirth(player, started);
         if (player.getVehicle() != this) player.startRiding(this, true);
         phase(OPEN, OPEN_TICKS + 60);
-        long started = getWorld().getTime() - MathHelper.clamp(BrainFruitOccupant.BIRTH - remaining, 0, BrainFruitOccupant.BIRTH);
-        setOccupant(BoughForm.isProne(player) ? BrainFruitOccupant.BIRTH_PRONE : BrainFruitOccupant.BIRTH_STANDING, started);
     }
 
     @Override protected void updatePassengerPosition(Entity passenger, PositionUpdater updater) {
@@ -383,6 +401,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
             if (keeper == null || keeper.getWorld() != world || squaredDistanceTo(keeper) > 64 || !keeper.isAlive())
                 requestClose();
         }
+        if (sprouting()) tickSprout(world);
         tickOccupant(world);
         int current = dataTracker.get(PHASE);
         playPetalSounds(current, world.getTime() - dataTracker.get(PHASE_START));
@@ -426,12 +445,37 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         }
     }
 
+    private void tickSprout(ServerWorld world) {
+        long elapsed = world.getTime() - dataTracker.get(PHASE_START);
+        if (elapsed >= BrainFruitOccupant.SPROUT) {
+            if (occupant().birthing()) {
+                dataTracker.set(OCCUPANT_START, world.getTime());
+                phase(OPEN, OPEN_TICKS + 60);
+            } else {
+                dataTracker.set(WAIT_FOR_DEPARTURE, false);
+                phase(ROOTED, 0);
+            }
+            return;
+        }
+        if (elapsed == 4) AddonSoundRange.play(this, RegAddonSounds.BOUGH_SPROUT, .86f, 1f);
+        if (elapsed == 4 || elapsed == 9 || elapsed == 15) {
+            var ground = world.getBlockState(getSteppingPos());
+            if (!ground.isAir()) world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, ground),
+                    getX(), getY() + .06, getZ(), 8, .16 + elapsed * .02, .06, .16 + elapsed * .02, .09);
+        }
+    }
+
     private void playPetalSounds(int phase, long elapsed) {
         // Cue each layer as its bones start to move. A phase change cancels the remaining cues.
         switch (phase) {
             case OPEN -> {
-                if (elapsed == 8) AddonSoundRange.play(this, RegAddonSounds.BRAIN_FRUIT_OUTER_OPEN, .78f, 1f);
-                if (elapsed == BrainFruitOccupant.OUTER_OPEN + 8) AddonSoundRange.play(this, RegAddonSounds.BRAIN_FRUIT_INNER_OPEN, .72f, 1f);
+                if (elapsed != 1 && elapsed != 8 && elapsed != BrainFruitOccupant.OUTER_OPEN + 8) return;
+                boolean firstBloom = occupant().birthing() && BoughTransformation.openingForBirth(owner());
+                // The outer leaves on first growth have a longer lead-in to the petal sweep.
+                if (elapsed == (firstBloom ? 1 : 8)) AddonSoundRange.play(this,
+                        firstBloom ? RegAddonSounds.BOUGH_UNFURL : RegAddonSounds.BRAIN_FRUIT_OUTER_OPEN, .78f, 1f);
+                if (elapsed == BrainFruitOccupant.OUTER_OPEN + 8) AddonSoundRange.play(this,
+                        firstBloom ? RegAddonSounds.BOUGH_BLOOM : RegAddonSounds.BRAIN_FRUIT_INNER_OPEN, .72f, 1f);
             }
             case CLOSE, CLOSE_AFTER_BIRTH, NEST_CLOSE -> {
                 if (elapsed == (phase == NEST_CLOSE ? 4 : 2)) AddonSoundRange.play(this, RegAddonSounds.BRAIN_FRUIT_INNER_CLOSE, .74f, 1f);

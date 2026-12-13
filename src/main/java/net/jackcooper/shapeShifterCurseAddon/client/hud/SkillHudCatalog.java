@@ -12,6 +12,9 @@ import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaPrimary;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaTeleport;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMeleeSkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowRangedSkills;
 import net.jackcooper.shapeShifterCurseAddon.evolution.AxolotlTree;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.state.RegSpiderMoonWeaverStateComponent;
@@ -355,10 +358,13 @@ public final class SkillHudCatalog {
                         return FORMS.getOrDefault(resourcePath + "_amulet", List.of());
                 }
         if (FormIdentifiers.SNOW_FOX_SP.equals(form)) {
-            return PowerUtils.getClientResourceValue(player, FormIdentifiers.SNOW_FOX_SWITCH_STATE) == 1
-                    ? SNOW_RANGED : SNOW_MELEE;
+            return snowSkills(FormSkillLoadout.snowRanged(player));
         }
         return FORMS.getOrDefault(resourcePath, List.of());
+    }
+
+    public static List<Skill> snowSkills(boolean ranged) {
+        return ranged ? SNOW_RANGED : SNOW_MELEE;
     }
 
     public static final Skill SOUL_LANTERN = skill("soul_lantern", "soul_lantern", false,
@@ -369,6 +375,19 @@ public final class SkillHudCatalog {
             player -> hasMana(player, balanceInt("abilities.mancianima_swap", "mana_cost", MancianimaMemorySkills.SWAP_MANA_COST)));
     private static final Skill MANCIANIMA_SUNSET = skill(FormSkillLoadout.SUNSET, FormSkillLoadout.SUNSET, false,
             player -> hasMana(player, balanceInt("abilities.mancianima_sunset", "mana_cost", MancianimaMemorySkills.SUNSET_MANA_COST)));
+    private static final Skill SNOW_MANTLE = snowMemory(FormSkillLoadout.SNOW_MANTLE, SnowMeleeSkills.MANTLE_COST);
+    private static final Skill SNOW_BREATH = snowMemory(FormSkillLoadout.SNOW_BREATH, SnowMeleeSkills.BREATH_COST);
+    private static final Skill SNOW_RECALL = snowMemory(FormSkillLoadout.SNOW_RECALL, SnowRangedSkills.RECALL_COST);
+    private static final Skill SNOW_SIPHON = snowMemory(FormSkillLoadout.SNOW_SIPHON, 0);
+
+    private static Skill snowMemory(String id, int cost) {
+        return skill(id, id, false, player -> cost == 0 || hasResource(player, FormIdentifiers.SNOW_FOX_RESOURCE, cost));
+    }
+
+    static boolean snowFollowUp(PlayerEntity player, Skill skill) {
+        return (skill == SNOW_MANTLE || skill == SNOW_BREATH || skill == SNOW_RECALL || skill == SNOW_SIPHON)
+                && SnowMemorySkills.active(player, skill.cooldown().getPath());
+    }
 
     public static Skill memorySkill(String id) {
         return switch (id) {
@@ -376,6 +395,10 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.GUARDIAN -> GUARDIAN_FOXFIRE;
             case FormSkillLoadout.SWAP -> MANCIANIMA_SWAP;
             case FormSkillLoadout.SUNSET -> MANCIANIMA_SUNSET;
+            case FormSkillLoadout.SNOW_MANTLE -> SNOW_MANTLE;
+            case FormSkillLoadout.SNOW_BREATH -> SNOW_BREATH;
+            case FormSkillLoadout.SNOW_RECALL -> SNOW_RECALL;
+            case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
             default -> throw new IllegalArgumentException("Unknown memory skill " + id);
         };
     }
@@ -416,7 +439,8 @@ public final class SkillHudCatalog {
                         hudCacheTick = player.getWorld().getTime();
                         HUD_CACHE.clear();
                 }
-                FormSkillLoadout.Pair equipped = FormSkills.LOADOUT.get(player).equipped(form);
+                boolean ranged = FormSkillLoadout.snowFox(form) && FormSkillLoadout.snowRanged(player);
+                FormSkillLoadout.Pair equipped = FormSkills.LOADOUT.get(player).equipped(form, ranged);
                 var cached = HUD_CACHE.get(form);
                 if (cached != null && Objects.equals(cached.equipped(), equipped)) return cached.entries();
                 List<Skill> unlocked = forForm(form, player).stream().filter(skill -> isAvailable(skill, player)).toList();
@@ -436,7 +460,7 @@ public final class SkillHudCatalog {
                         learned = List.copyOf(extras);
                 }
                 var value = SkillHudLayout.select(unlocked, Skill::primary, ignored -> true, learned);
-                FormSkillLoadout.Pair basic = FormSkillLoadout.initial(form);
+                FormSkillLoadout.Pair basic = FormSkillLoadout.initial(form, ranged);
                 if (equipped != null && !equipped.equals(basic) && value.size() >= 2
                         && value.get(0).slot() == SkillHudLayout.Slot.PRIMARY && value.get(1).slot() == SkillHudLayout.Slot.SECONDARY) {
                         var placed = new ArrayList<>(value);

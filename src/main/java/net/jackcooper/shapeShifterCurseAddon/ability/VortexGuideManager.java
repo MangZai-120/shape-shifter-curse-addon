@@ -106,7 +106,7 @@ public final class VortexGuideManager {
 	private static void complete(ServerPlayerEntity player) {
 		ChannelState state = CHANNELING.remove(player.getUuid());
         if (state == null) return;
-		player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, BAL.i("absorption_duration", ABSORPTION_DURATION), 0, false, false, true));
+		player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION, BAL.i("absorption_duration", ABSORPTION_DURATION), 0, false, false, true)));
 		SkillCooldowns.completed(player, SKILL_ID, state.castId);
 		ServerWorld sw = (ServerWorld) player.getWorld();
 		AddonSoundRange.play(sw, null, player.getX(), player.getY(), player.getZ(),

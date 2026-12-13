@@ -457,14 +457,16 @@ public class FrostThornEntity extends ProjectileEntity {
 		super.onEntityHit(hitResult);
 		if (this.getWorld().isClient) return;
 		if (getState() != STATE_FLY) return;
-		if (hitResult.getEntity() instanceof LivingEntity living) {
+		float dmg = getLevel() > 0
+				? (float) BAL.d("enhanced_base_damage", ENHANCED_BASE_DAMAGE) * (1 + getLevel())
+				: (float) BAL.d("damage", DAMAGE);
+		if (hitResult.getEntity() instanceof FrostWallPillarEntity pillar) {
+			pillar.hitBySpell(this, dmg);
+		} else if (hitResult.getEntity() instanceof LivingEntity living) {
 			// 默认白名单：豁免玩家 / 宠物 / 白名单个体
 			boolean protectedTarget = this.getOwner() instanceof ServerPlayerEntity op
 					&& WhitelistUtils.isProtected(op, living);
 			if (!protectedTarget) {
-				float dmg = getLevel() > 0
-						? (float) BAL.d("enhanced_base_damage", ENHANCED_BASE_DAMAGE) * (1 + getLevel())
-						: (float) BAL.d("damage", DAMAGE);
 				// 寒棘项圈：普通冰锥（主技能）伤害 ×50% + 真正命中敌人时立刻免费回补 1 根环绕冰锥；
 				// 强化冰锥（次技能）不受项圈影响
 				if (this.getOwner() instanceof ServerPlayerEntity op
@@ -538,7 +540,8 @@ public class FrostThornEntity extends ProjectileEntity {
 
 	@Override
 	protected boolean canHit(Entity entity) {
-		return super.canHit(entity) && entity != this.getOwner() && entity instanceof LivingEntity;
+		return super.canHit(entity) && entity != this.getOwner()
+				&& (entity instanceof LivingEntity || entity instanceof FrostWallPillarEntity);
 	}
 
 	@Override

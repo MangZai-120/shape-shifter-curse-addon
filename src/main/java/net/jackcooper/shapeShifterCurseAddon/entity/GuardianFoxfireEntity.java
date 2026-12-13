@@ -87,9 +87,12 @@ public final class GuardianFoxfireEntity extends ProjectileEntity {
                 Math.min(1.05, getVelocity().length() + 0.065));
         setVelocity(velocity);
         if (getWorld() instanceof ServerWorld world) {
-            HitResult hit = ProjectileUtil.getCollision(this, e -> e == target);
+            HitResult hit = ProjectileUtil.getCollision(this,
+                    e -> e == target || e instanceof FrostWallPillarEntity && super.canHit(e));
             if (hit.getType() != HitResult.Type.MISS) {
-                if (hit instanceof EntityHitResult && getOwner() instanceof ServerPlayerEntity caster) {
+                if (hit instanceof EntityHitResult contact && contact.getEntity() instanceof FrostWallPillarEntity pillar) {
+                    pillar.hitBySpell(this, 4F);
+                } else if (hit instanceof EntityHitResult && getOwner() instanceof ServerPlayerEntity caster) {
                     // A three-shot volley can arrive inside the ten-tick vanilla hurt window.
                     int hurtWindow = target.timeUntilRegen;
                     try {

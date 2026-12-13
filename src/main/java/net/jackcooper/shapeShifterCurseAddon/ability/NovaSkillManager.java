@@ -5,6 +5,8 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -263,8 +265,8 @@ public final class NovaSkillManager {
         TRACKED_PLAYERS.add(player.getUuid());
         // 代码减速 70%（属性修改器 MULTIPLY_TOTAL -0.70，精确非药水缓慢）+ 抗性 III
         applyChargeSlow(player);
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,
-                session.chargeTime(), 2, false, false, true));
+        player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.RESISTANCE,
+                session.chargeTime(), 2, false, false, true)));
         // 蓄力起手：深沉能量汇聚（导管激活低调版）+ TNT 点燃引信声，预示危险充能
         AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BLOCK_CONDUIT_ACTIVATE, SoundCategory.PLAYERS, 1.0F, 0.6F);

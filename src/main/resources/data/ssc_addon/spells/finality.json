@@ -1,0 +1,19 @@
+{
+  "element": "space",
+  "debuff": false,
+  "projectile": false,
+  "spell_tier": "special_1",
+  "interrupt_mode": 3,
+  "base_damage": 15.0,
+  "base_cooldown_ticks": 2400,
+  "cooldown_floor_ticks": 120,
+  "base_cast_time_ticks": 160,
+  "mana_cost": 200,
+  "solo_damage_multiplier": 0.5,
+  "solo_cooldown_multiplier": 2.0,
+  "solo_cast_time_multiplier": 2.0,
+  "exp_mode": 2,
+  "levels": [
+    { "rarity": "red" }
+  ]
+}

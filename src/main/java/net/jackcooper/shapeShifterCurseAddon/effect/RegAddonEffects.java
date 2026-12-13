@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.effect;
 
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.Potions;
@@ -15,6 +16,9 @@ import net.minecraft.util.Identifier;
 public final class RegAddonEffects {
 
 	private RegAddonEffects() {}
+
+	public static final StatusEffect CURSE_CIRCLE = Registry.register(Registries.STATUS_EFFECT,
+			new Identifier("ssc_addon", "curse_circle"), new StatusEffect(StatusEffectCategory.HARMFUL, 0xAA46E0) {});
 
 	public static final StatusEffect BOUGH_BINDING_ROOTS = Registry.register(Registries.STATUS_EFFECT,
 			new Identifier("ssc_addon", "bough_binding_roots"), new BoughBindingRootsEffect());

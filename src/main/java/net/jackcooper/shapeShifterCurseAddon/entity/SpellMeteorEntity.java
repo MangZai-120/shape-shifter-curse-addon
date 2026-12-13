@@ -194,17 +194,23 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
         double speedFactor=homing.ssca$flightSpeedMultiplier();
         Vec3d velocity = fallStep(ticksAlive, homing, guided, speedFactor);
         boolean weaving=((SpiderSpellLink.WebProjectile)this).ssca$weave().enabled();
-        if((guided||weaving)&&!this.getWorld().isClient&&this.getWorld() instanceof ServerWorld impactWorld) {
+        if (getWorld() instanceof ServerWorld impactWorld) {
             Vec3d end=this.getPos().add(velocity);
-            var wall=this.getWorld().raycast(new RaycastContext(this.getPos(),end,
-                    RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,this));
-            Vec3d clipped=wall.getType()==HitResult.Type.BLOCK?wall.getPos():end;
-            var hit=ProjectileUtil.getEntityCollision(this.getWorld(),this,this.getPos(),end,
-                    this.getBoundingBox().stretch(velocity).expand(1),e->e!=this.getOwner()&&e instanceof LivingEntity&&e.isAlive());
-            if(hit!=null&&hit.getPos().squaredDistanceTo(this.getPos())<=clipped.squaredDistanceTo(this.getPos())){
+            boolean checksTerrain = guided || weaving;
+            var wall = checksTerrain ? impactWorld.raycast(new RaycastContext(getPos(), end,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)) : null;
+            Vec3d clipped = wall != null && wall.getType() == HitResult.Type.BLOCK ? wall.getPos() : end;
+            var hit = checksTerrain ? ProjectileUtil.getEntityCollision(impactWorld, this, getPos(), end,
+                    getBoundingBox().stretch(velocity).expand(1), e -> e != getOwner() && e instanceof LivingEntity && e.isAlive()) : null;
+            boolean direct = hit != null && hit.getPos().squaredDistanceTo(getPos()) <= clipped.squaredDistanceTo(getPos());
+            if (FrostWallPillarEntity.intercept(this, direct ? hit.getPos() : clipped, damage)) {
+                explode(impactWorld);
+                return;
+            }
+            if (direct) {
                 this.setPosition(hit.getPos());explode(impactWorld,(LivingEntity)hit.getEntity(),null);return;
             }
-            if(wall.getType()==HitResult.Type.BLOCK){
+            if(wall != null && wall.getType()==HitResult.Type.BLOCK){
                 this.setPosition(wall.getPos());explode(impactWorld,null,wall);return;
             }
         }

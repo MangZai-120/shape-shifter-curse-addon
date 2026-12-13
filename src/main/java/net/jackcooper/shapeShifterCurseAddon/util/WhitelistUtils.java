@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
+import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.Angerable;
 import net.minecraft.entity.mob.HostileEntity;
@@ -109,7 +110,7 @@ public class WhitelistUtils {
      * 攻击性技能保护判定。返回 true 表示 attacker 的技能应跳过 target。
      */
     public static boolean isProtected(ServerPlayerEntity attacker, LivingEntity target) {
-        if (target == attacker) return true;
+        if (target == attacker || target instanceof BrainFruitEntity fruit && attacker.getUuid().equals(fruit.owner())) return true;
 
         if (!SSCAddonConfig.server().whitelistEnabled) {
             return false;
@@ -120,7 +121,7 @@ public class WhitelistUtils {
 
     /** The familiar's combat orders always use its owner's friendly list. */
     public static boolean isProtectedByOwner(ServerPlayerEntity attacker, LivingEntity target) {
-        if (target == attacker) return true;
+        if (target == attacker || target instanceof BrainFruitEntity fruit && attacker.getUuid().equals(fruit.owner())) return true;
         Set<String> tags = attacker.getCommandTags();
         // 默认白名单语义：名单空 → 保护玩家/宠物/召唤物；名单非空 → 仅名单内对象受保护。
         // 注意：生物白名单可能只写入 WHITELIST_MOB_TAG_PREFIX，因此必须一起计入“非空”。
@@ -128,6 +129,10 @@ public class WhitelistUtils {
 
         if (!whitelistEmpty && isMobWhitelisted(attacker, target.getUuid())) {
             return true;
+        }
+
+        if (target instanceof BrainFruitEntity fruit && fruit.owner() != null) {
+            return whitelistEmpty || tags.contains(AllaySPGroupHeal.WHITELIST_TAG_PREFIX + fruit.owner());
         }
 
         if (whitelistEmpty) {
@@ -169,7 +174,7 @@ public class WhitelistUtils {
         }
         // 主人离线：保守保护玩家、已驯实体、带 owner tag 的生物
         if (!SSCAddonConfig.server().whitelistEnabled) return false;
-        if (target instanceof PlayerEntity ||
+        if (target instanceof PlayerEntity || target instanceof BrainFruitEntity fruit && fruit.owner() != null ||
             target instanceof TameableEntity tameable && tameable.getOwnerUuid() != null)
             return true;
         return hasOwnerTag(target);
@@ -181,6 +186,7 @@ public class WhitelistUtils {
     public static boolean isBuffTarget(ServerPlayerEntity caster, LivingEntity target) {
         if (target == caster) return true;
         if (Banishment.separated(caster, target)) return false;
+        if (target instanceof BrainFruitEntity fruit && caster.getUuid().equals(fruit.owner())) return true;
 
         if (!SSCAddonConfig.server().whitelistEnabled) {
             return !isHostileOrMonster(target);
@@ -192,6 +198,10 @@ public class WhitelistUtils {
 
         if (!whitelistEmpty && isMobWhitelisted(caster, target.getUuid())) {
             return true;
+        }
+
+        if (target instanceof BrainFruitEntity fruit && fruit.owner() != null) {
+            return whitelistEmpty || tags.contains(AllaySPGroupHeal.WHITELIST_TAG_PREFIX + fruit.owner());
         }
 
         if (whitelistEmpty) {

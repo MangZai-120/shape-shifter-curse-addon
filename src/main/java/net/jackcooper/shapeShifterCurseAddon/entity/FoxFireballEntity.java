@@ -188,6 +188,10 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
         // 墙壁碰撞：火球不穿墙，撞墙立即触发爆破（任何距离）
         BlockHitResult blockHit = sw.raycast(new RaycastContext(
                 from, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
+        if (FrostWallPillarEntity.intercept(this, blockHit.getPos(), (float) BAL.d("explode_damage", EXPLODE_DAMAGE))) {
+            explode(sw, null);
+            return;
+        }
         if (blockHit.getType() != HitResult.Type.MISS) {
             Vec3d hp = blockHit.getPos();
             this.setPosition(hp.x, hp.y, hp.z);

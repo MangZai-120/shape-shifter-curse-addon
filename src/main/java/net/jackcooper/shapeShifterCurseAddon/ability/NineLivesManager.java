@@ -148,8 +148,8 @@ public final class NineLivesManager {
         long now = player.getWorld().getTime();
         PowerUtils.changeResourceValueAndSync(player, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, -1);
         player.setHealth(heal);
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION,
-                BAL.i("absorb_duration", ABSORB_DURATION), BAL.i("absorb_amplifier", ABSORB_AMPLIFIER), false, false, true));
+        player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION,
+                BAL.i("absorb_duration", ABSORB_DURATION), BAL.i("absorb_amplifier", ABSORB_AMPLIFIER), false, false, true)));
         REVIVE_TICK.put(player.getUuid(), now);
         INVULN_END.put(player.getUuid(), now + invuln);
         OcelotSpellLink.onNineLivesRevive(player);

@@ -115,7 +115,7 @@ public final class FormTutorialScreen extends Screen {
         int cursor = 0;
         while (matcher.find()) {
             result.append(value.substring(cursor, matcher.start()));
-            result.append(FormTutorialKeys.key(client, form, matcher.group(1)));
+            result.append(FormTutorialKeys.lessonKey(client, form, lesson.id(), matcher.group(1)));
             cursor = matcher.end();
         }
         return result.append(value.substring(cursor));

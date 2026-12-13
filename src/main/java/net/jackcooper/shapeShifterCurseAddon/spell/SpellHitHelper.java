@@ -40,6 +40,15 @@ public final class SpellHitHelper {
 	/** 结算结果：{@code HIT} 已造成伤害 / {@code PROTECTED} 白名单豁免 / {@code IMMUNE} 伤害未生效（无敌帧等）。 */
 	public enum HitResult { HIT, PROTECTED, IMMUNE }
 
+    /** 同次命中的附伤在经验、实际失血统计和流派奖励之前结算。 */
+    public interface FollowUp {
+        float bonusAfterHit(LivingEntity target);
+    }
+
+    public interface BonusTarget {
+        void ssca$applySpellBonus(DamageSource source, float amount);
+    }
+
 	/**
 	 * 弹射物 / 逐目标 AOE 命中结算（白名单豁免 → 法术伤害 → 经验补发 → 流派钩子）。
 	 *
@@ -114,7 +123,14 @@ public final class SpellHitHelper {
 			DamageSource base = SpellDamageSource.of(target.getDamageSources(), livingOwner);
 			DamageSource source = center != null ? ImpactDamageSource.fromCenter(base, center)
 					: emitter instanceof ProjectileEntity projectile ? ImpactDamageSource.fromFlight(base, projectile.getVelocity()) : base;
-			damaged = CourtSpellLink.damage(court, owner, target, () -> target.damage(source, damage));
+            damaged = CourtSpellLink.damage(court, owner, target, () -> {
+                if (!target.damage(source, damage)) return false;
+                if (target.isAlive() && emitter instanceof FollowUp followUp) {
+                    float bonus = followUp.bonusAfterHit(target);
+                    if (bonus > 0) ((BonusTarget)target).ssca$applySpellBonus(source, bonus);
+                }
+                return true;
+            });
 		} else {
 			damaged = target.damage(SpellDamageSource.of(target.getWorld().getDamageSources()), damage);
 		}

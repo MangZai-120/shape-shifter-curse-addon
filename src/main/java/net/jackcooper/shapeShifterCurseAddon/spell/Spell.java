@@ -4,6 +4,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.config.SpellConfig;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -267,16 +268,22 @@ public abstract class Spell implements SpellRegistry.SpellConfigInjector {
 	 * 双端调用方都需判空：服务端拒绝施法（不耗法力/CD），客户端不显示预览。
 	 */
 	public static Vec3d computeAimImpact(LivingEntity caster, double maxRange) {
-		Vec3d eye = caster.getEyePos();
-		Vec3d look = caster.getRotationVec(1.0F);
-		Vec3d end = eye.add(look.multiply(maxRange));
-		HitResult hit = caster.getWorld().raycast(new RaycastContext(eye, end,
-				RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, caster));
+		BlockHitResult hit = computeAimHit(caster, maxRange);
+		return hit == null ? null : hit.getPos();
+	}
+
+	protected static BlockHitResult computeAimHit(LivingEntity caster, double maxRange) {
+		BlockHitResult hit = raycastAim(caster, maxRange);
 		if (hit.getType() == HitResult.Type.MISS) return null;
-		// 领域隔离：命中点与施法者分属任一领域壳内外（跨界）→ 视为无合法落点
-		// （与指天拒绝同语义：客户端不显示指针/预览，服务端拒施放不耗蓝不进 CD）
 		if (DomainManager.blocksAimBoundary(caster.getWorld(), caster.getPos(), hit.getPos())) return null;
-		return hit.getPos();
+		return hit;
+	}
+
+	protected static BlockHitResult raycastAim(LivingEntity caster, double maxRange) {
+		Vec3d eye = caster.getEyePos();
+		Vec3d end = eye.add(caster.getRotationVec(1.0F).multiply(maxRange));
+		return caster.getWorld().raycast(new RaycastContext(eye, end,
+				RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, caster));
 	}
 
 	/**

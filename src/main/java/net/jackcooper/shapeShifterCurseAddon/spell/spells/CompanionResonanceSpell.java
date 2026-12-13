@@ -1,10 +1,12 @@
 package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
-import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCastContext;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.CompanionResonanceManager;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.StoneGolemEntity;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
 import net.minecraft.entity.LivingEntity;
@@ -77,11 +79,12 @@ public class CompanionResonanceSpell extends Spell {
 			if (target.distanceTo(caster) > radius) {
 				continue;
 			}
-			// 目标筛选：自己的驯服宠物 或 自己的召唤物（月灵）
+			// 只强化自己的驯服宠物和召唤物。
 			boolean isOwnPet = target instanceof TameableEntity tameable
 					&& tameable.isTamed() && tameable.getOwner() == caster;
 			boolean isOwnSummon = target instanceof LunarSpiritEntity spirit
-					&& caster.getUuid().equals(spirit.getOwnerUuid());
+					&& caster.getUuid().equals(spirit.getOwnerUuid())
+					|| target instanceof StoneGolemEntity golem && caster.getUuid().equals(golem.getOwnerUuid());
 			if (!isOwnPet && !isOwnSummon) {
 				continue;
 			}

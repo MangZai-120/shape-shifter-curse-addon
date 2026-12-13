@@ -22,7 +22,8 @@ final class FamiliarMemoryInput {
             if (client.player == null) return;
             Identifier form = FormUtils.getCurrentFormId(client.player);
             boolean contract = FormIdentifiers.FAMILIAR_FOX_MANCIANIMA.equals(form);
-            if (!FormSkillLoadout.hasMemories(form) && !down[0] && !down[1]) return;
+            boolean supported = contract || form != null && FormSkillLoadout.familiar(form);
+            if (!supported && !down[0] && !down[1]) return;
             if (mancianima != contract) {
                 // A held foxfire key must be released before it changes meaning.
                 if (!mancianima) {
@@ -31,7 +32,7 @@ final class FamiliarMemoryInput {
                 mancianima = contract;
             }
             for (int i = 0; i < down.length; i++) {
-                int slot = FormSkillLoadout.slotOf(client.player, form, i + 2);
+                int slot = supported ? FormSkillLoadout.slotOf(client.player, form, i + 2) : -1;
                 boolean pressed = slot >= 0 && SscAddonKeybindings.slotPressed(form.getPath(), slot == 0);
                 if (pressed == down[i]) continue;
                 down[i] = pressed;

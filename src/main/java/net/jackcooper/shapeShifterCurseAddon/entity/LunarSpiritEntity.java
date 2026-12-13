@@ -309,6 +309,9 @@ public class LunarSpiritEntity extends PathAwareEntity implements GeoEntity,
 		if (candidate instanceof ArmorStandEntity) {
 			return false;
 		}
+		if (candidate instanceof StoneGolemEntity golem && owner.getUuid().equals(golem.getOwnerUuid())) {
+			return false;
+		}
 		if (candidate instanceof LunarSpiritEntity spirit
 				&& this.ownerUuid != null && this.ownerUuid.equals(spirit.getOwnerUuid())) {
 			return false;

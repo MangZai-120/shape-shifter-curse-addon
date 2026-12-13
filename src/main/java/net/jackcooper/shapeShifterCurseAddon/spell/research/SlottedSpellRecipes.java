@@ -11,7 +11,7 @@ public final class SlottedSpellRecipes {
     // 转化=锁定蓄力后转变、感悟=指向印记、跨越=贯通两点、恢复=能量回流。
     // 修饰问题序：①负面状态/变形→转化 ②延时封存→储存 ③联结友方→汇合 ④波及多目标→分流
     // ⑤直接提升威力→增幅 ⑥延长持续→稳定 ⑦锚定信息→感悟 ⑧立即生效→引能 ⑨回复→恢复。
-    // 系内惯例：火系统一修饰=储存（火即燃烧）；空间系统一行为=跨越（修饰依次=引能/稳定/感悟/储存）。
+    // 系内惯例：火系统一修饰=储存（火即燃烧）；空间系统一行为=跨越。
     private static final List<Recipe> RECIPES = List.of(
             new Recipe("fire_bolt",0,RuneRole.SOURCE,RuneRole.STORE),
             new Recipe("flame_nova",0,RuneRole.GAIN,RuneRole.STORE),
@@ -21,21 +21,26 @@ public final class SlottedSpellRecipes {
             new Recipe("ice_barrage",1,RuneRole.SPLIT,RuneRole.GAIN),
             new Recipe("frost_nova",1,RuneRole.GAIN,RuneRole.CONVERT),
             new Recipe("frost_armor",1,RuneRole.STABLE,RuneRole.STORE),
+            new Recipe("frost_wall",1,RuneRole.MERGE,RuneRole.STABLE),
             new Recipe("moonlight_arrow",2,RuneRole.SOURCE,RuneRole.GAIN),
             new Recipe("lunar_mend",2,RuneRole.RECOVER,RuneRole.CONVERT),
             new Recipe("lunar_veil",2,RuneRole.STABLE,RuneRole.MERGE),
             new Recipe("lunar_phase",2,RuneRole.CONVERT,RuneRole.STORE),
+            new Recipe("returning_moon",2,RuneRole.BRIDGE,RuneRole.RECOVER),
             new Recipe("curse_mark",3,RuneRole.INSIGHT,RuneRole.GAIN),
             new Recipe("dread_whisper",3,RuneRole.SPLIT,RuneRole.CONVERT),
             new Recipe("corrupt_mist",3,RuneRole.STABLE,RuneRole.STORE),
             new Recipe("wrath_mark",3,RuneRole.INSIGHT,RuneRole.CONVERT),
+            new Recipe("curse_circle",3,RuneRole.INSIGHT,RuneRole.STORE),
             new Recipe("summon_lunar_spirit",4,RuneRole.MERGE,RuneRole.STABLE),
             new Recipe("companion_resonance",4,RuneRole.MERGE,RuneRole.GAIN),
             new Recipe("calamity_pact",4,RuneRole.STABLE,RuneRole.MERGE),
+            new Recipe("summon_stone_golem",4,RuneRole.MERGE,RuneRole.INSIGHT),
             new Recipe("beep_sheep",4,RuneRole.SOURCE,RuneRole.CONVERT),
             new Recipe("void_devour",5,RuneRole.CONVERT,RuneRole.STORE),
             new Recipe("void_erosion",5,RuneRole.GAIN,RuneRole.CONVERT),
             new Recipe("false_witchcraft",5,RuneRole.RECOVER,RuneRole.STORE),
+            new Recipe("light_eater",5,RuneRole.SOURCE,RuneRole.CONVERT),
             new Recipe("space_blink",6,RuneRole.BRIDGE,RuneRole.SOURCE),
             new Recipe("banishment",6,RuneRole.BRIDGE,RuneRole.CONVERT),
             new Recipe("space_stride",6,RuneRole.BRIDGE,RuneRole.STABLE),

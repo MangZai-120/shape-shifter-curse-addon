@@ -28,6 +28,7 @@ public final class MixinSelection {
         requireMod("EasyAuthPlayerMixin", "easyauth");
         requireMod("compat.RebornShapedRecipeSnapshotMixin", "reborncore");
         requireMod("compat.RerClientLootMixin", "roughlyenoughresources");
+        requireMod("compat.JeiRecipeTransferMixin", "jei");
         requireMod("compat.LootrChestLootMixin", "lootr");
         // Iron's Spellbooks（Forge mod，经 Sinytra Connector 加载；modId 已据其 jar 内
         // META-INF/mods.toml 确认为 "irons_spellbooks"）未装时，跳过施法动画拦截 mixin。

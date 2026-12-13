@@ -20,8 +20,8 @@ public final class RuneSummary {
         var base = result.baseModifiers(); var total = result.modifiers();
         var caps = result.recipe() == null ? EnumSet.noneOf(RuneModifiers.Stat.class) : RuneCapabilities.of(result.recipe().spell());
         if (caps.contains(DAMAGE)) addRow(rows,"damage_total",base.rawPower(true,false),total.rawPower(true,false),total.effectivePower(true,false));
-        else if (caps.contains(HEAL)) addRow(rows,"heal_total",base.rawPower(false,true),total.rawPower(false,true),total.effectivePower(false,true));
-        else if (caps.contains(POWER)) addRow(rows,"power",base.get(POWER),total.get(POWER),total.effective(POWER));
+        if (caps.contains(HEAL)) addRow(rows,"heal_total",base.rawPower(false,true),total.rawPower(false,true),total.effectivePower(false,true));
+        else if (!caps.contains(DAMAGE) && caps.contains(POWER)) addRow(rows,"power",base.get(POWER),total.get(POWER),total.effective(POWER));
         boolean combinedMark = caps.contains(MARK) && caps.contains(NEGATIVE);
         if (combinedMark) addRow(rows,"mark_total",base.get(MARK)+base.get(NEGATIVE),total.get(MARK)+total.get(NEGATIVE),
                 RuneModifiers.clamp(total.get(MARK)+total.get(NEGATIVE),-50,60));

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -276,9 +278,9 @@ public class AllaySPTotem {
 				// e. Trigger Effect on DYING ENTITY
 				entity.setHealth(1.0F);
 				entity.clearStatusEffects();
-				entity.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 1)); // 5 seconds
-				entity.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 900, 1)); // 45 seconds
-				entity.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 800, 0)); // 40 seconds
+				entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 1))); // 5 seconds
+				entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.REGENERATION, 900, 1))); // 45 seconds
+				entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 800, 0))); // 40 seconds
 
 				// Visuals: Totem of Undying particle/sound
 				entity.getWorld().sendEntityStatus(entity, (byte) 35);

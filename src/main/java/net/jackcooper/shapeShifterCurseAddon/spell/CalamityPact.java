@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.StoneGolemEntity;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -43,6 +44,7 @@ public final class CalamityPact {
     public static void register() {
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof LivingEntity living && (living instanceof LunarSpiritEntity
+                    || living instanceof StoneGolemEntity
                     || living instanceof IMinion<?>
                     || living instanceof WolfEntity && living.getCommandTags().contains(NeoEffects.SUMMON_TAG)
                     || living instanceof VexEntity && living.getCommandTags().contains(FALLEN_VEX_TAG))) {
@@ -69,6 +71,7 @@ public final class CalamityPact {
 
     private static boolean ownedBy(LivingEntity entity, UUID owner) {
         if (entity instanceof LunarSpiritEntity spirit) return owner.equals(spirit.getOwnerUuid());
+        if (entity instanceof StoneGolemEntity golem) return owner.equals(golem.getOwnerUuid());
         if (entity instanceof IMinion<?> minion) return owner.equals(minion.getMinionOwnerUUID());
         if (entity instanceof WolfEntity wolf) return wolf.getCommandTags().contains(NeoEffects.SUMMON_TAG)
                 && owner.equals(wolf.getOwnerUuid());

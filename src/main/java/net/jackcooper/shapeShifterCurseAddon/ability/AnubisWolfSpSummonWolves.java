@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
@@ -405,8 +407,8 @@ public class AnubisWolfSpSummonWolves {
 						BAL.d("domain_bonus_attack", DOMAIN_BONUS_ATTACK), EntityAttributeModifier.Operation.ADDITION));
 			}
 			// 速度I效果
-			wolf.addStatusEffect(new StatusEffectInstance(
-					StatusEffects.SPEED, wolfDuration, 0, false, false, true));
+			wolf.addStatusEffect(fromAbility(new StatusEffectInstance(
+					StatusEffects.SPEED, wolfDuration, 0, false, false, true)));
 		}
 
 		// 饰品效果：降低冥狼攻击力25%、血量35%
@@ -450,8 +452,8 @@ public class AnubisWolfSpSummonWolves {
 				BlockPos below = wolf.getBlockPos().down();
 				if (world.getBlockState(below).isOf(Blocks.SOUL_SAND)
 						|| world.getBlockState(wolf.getBlockPos()).isOf(Blocks.SOUL_SAND)) {
-					wolf.addStatusEffect(new StatusEffectInstance(
-							StatusEffects.SPEED, 25, 2, false, false, false));
+					wolf.addStatusEffect(fromAbility(new StatusEffectInstance(
+							StatusEffects.SPEED, 25, 2, false, false, false)));
 				}
 			}
 		}

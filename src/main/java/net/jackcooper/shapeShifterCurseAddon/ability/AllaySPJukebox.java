@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.entity.LivingEntity;
@@ -225,8 +227,8 @@ public class AllaySPJukebox {
                 // 退出回血模式后停止刷新，剩余 effect 在 ≤20t 内过期，onRemoved 自动扣除它施加的护盾，不误删玩家其它护盾
                 int buffRefreshDuration = BAL.i("buff_refresh_duration", BUFF_REFRESH_DURATION);
                 for (LivingEntity entity : nearbyEntities) {
-                    entity.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, buffRefreshDuration, 0, false, false, true));
-                    entity.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, buffRefreshDuration, 0, false, false, true));
+                    entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.RESISTANCE, buffRefreshDuration, 0, false, false, true)));
+                    entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION, buffRefreshDuration, 0, false, false, true)));
                 }
                 // Remove speed modifier when in heal mode
                 removeSpeedFromAll(player);
@@ -237,7 +239,7 @@ public class AllaySPJukebox {
                     leases(player).renew(entity, player.getUuid(), player.getServer().getOverworld().getTime() + 20);
                     applySpeedModifier(entity);
                     // 额外增益：急迫 I（短时刷新，每 5 tick 补挂）
-                    entity.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, buffRefreshDuration, 0, false, false, true));
+                    entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.HASTE, buffRefreshDuration, 0, false, false, true)));
                 }
                 // Clean up speed modifiers from entities that moved out of range
                 cleanupOutOfRangeEntities(player, nearbyEntities);

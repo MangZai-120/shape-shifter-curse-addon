@@ -6,6 +6,7 @@ import net.minecraft.util.math.MathHelper;
 public enum BrainFruitOccupant {
     NONE, WAITING_TO_ENTER, ENTER_STANDING, ENTER_PRONE, RESTING, BIRTH_STANDING, BIRTH_PRONE, PROJECTING;
 
+    public static final int SPROUT = 30;
     public static final int OUTER_OPEN = 48;
     public static final int OPEN = 98;
     public static final int LOWER = 24;

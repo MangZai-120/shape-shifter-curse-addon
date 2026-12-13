@@ -24,6 +24,7 @@ import net.minecraft.item.Items;
 import net.minecraft.screen.ScreenTexts;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
@@ -34,11 +35,14 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     private static final Identifier PANEL = new Identifier("minecraft", "textures/gui/demo_background.png");
     private static final Identifier BUTTONS = new Identifier("minecraft", "textures/gui/widgets.png");
     private static final Identifier SWITCH = new Identifier("ssc_addon", "textures/gui/form_skills_switch.png");
-    private static final int INK = 0x404040, PAPER = 0xC6C6C6;
+    private static final int INK = 0x404040;
     private final Screen parent;
+    private final boolean snow;
     private final Skill[] skills;
-    private final SkillButton[] slots = new SkillButton[2];
+    private final SkillButton[] slots;
     private final SkillButton[] choices;
+    private final int[] targetSlots = {0, 2};
+    private final Text[] slotKeys = new Text[2];
     private int study = -1;
     private ButtonWidget learn;
     private int selectedSlot;
@@ -46,6 +50,9 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     public FormSkillsScreen(FormSkillsHandler handler, PlayerInventory inventory, Text title) {
         super(handler, inventory, title);
         int count = FormSkillLoadout.poolSize(handler.form());
+        snow = FormSkillLoadout.snowFox(handler.form());
+        slots = new SkillButton[snow ? 4 : 2];
+        if (snow && FormSkillLoadout.snowRanged(inventory.player)) selectedSlot = 2;
         skills = new Skill[count];
         choices = new SkillButton[count];
         Screen previous = MinecraftClient.getInstance().currentScreen;
@@ -77,23 +84,18 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     }
 
     @Override protected void init() {
-        backgroundWidth = Math.min(264, Math.max(120, width - 10));
-        backgroundHeight = Math.min(skills.length > 2 ? 212 : 178, Math.max(skills.length > 2 ? 181 : 140, height - 8));
+        backgroundWidth = Math.min(snow ? 404 : 264, Math.max(120, width - 10));
+        backgroundHeight = snow ? MathHelper.clamp(height - 8, 202, 272)
+                : Math.min(skills.length > 2 ? 212 : 178, Math.max(skills.length > 2 ? 181 : 140, height - 8));
         super.init();
         if (FormSkillLoadout.initial(handler.form()) != null) {
-            int slotWidth = (backgroundWidth - 22) / 2;
-            int slotHeight = backgroundHeight < 160 ? 25 : 32;
-            int rowHeight = Math.min(22, (backgroundHeight - 39 - bodyTop()) / choices.length - 1);
-            for (int i = 0; i < 2; i++) {
-                slots[i] = addDrawableChild(new SkillButton(x + 9 + i * (slotWidth + 4), y + 26, slotWidth, slotHeight, i, true));
-            }
-            for (int i = 0; i < choices.length; i++) {
-                choices[i] = addDrawableChild(new SkillButton(x + 10, y + bodyTop() + 1 + i * (rowHeight + 1),
-                        listWidth() - 2, rowHeight, i, false));
-            }
+            if (snow) initSnowColumns();
+            else initSingleSet();
             if (handler.learning()) {
                 learn = addDrawableChild(ButtonWidget.builder(tr("learn"), b -> {
-                    if (study >= 2 && handler.holdsRing() && !known(study)) client.interactionManager.clickButton(handler.syncId, FormSkillsHandler.LEARN + study);
+                    if (canStudy() && study >= 0 && !known(study)) {
+                        client.interactionManager.clickButton(handler.syncId, FormSkillsHandler.LEARN + study);
+                    }
                 }).dimensions(x + backgroundWidth - 115, y + backgroundHeight - 25, 56, 17).build());
             }
             refreshSkills();
@@ -102,34 +104,85 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
                 .dimensions(x + backgroundWidth - 55, y + backgroundHeight - 25, 46, 17).build());
     }
 
+    private void initSingleSet() {
+        int slotWidth = (backgroundWidth - 22) / 2;
+        int slotHeight = backgroundHeight < 160 ? 25 : 32;
+        int rowHeight = Math.min(22, (backgroundHeight - 39 - bodyTop()) / choices.length - 1);
+        for (int i = 0; i < 2; i++) {
+            slots[i] = addDrawableChild(new SkillButton(x + 9 + i * (slotWidth + 4), y + 26, slotWidth, slotHeight, i, true));
+        }
+        for (int i = 0; i < choices.length; i++) {
+            choices[i] = addDrawableChild(new SkillButton(x + 10, y + bodyTop() + 1 + i * (rowHeight + 1),
+                    listWidth() - 2, rowHeight, i, false));
+        }
+    }
+
+    private int columnWidth() { return (backgroundWidth - 26) / 2; }
+    private int columnLeft(int column) { return x + 9 + column * (columnWidth() + 8); }
+    // Reserve four lines of detail even at Minecraft's smallest standard GUI size (320 x 240).
+    private int snowRowStep() { return MathHelper.clamp((backgroundHeight - 160) / 4, 15, 25); }
+    private int snowListTop() { return y + (backgroundHeight < 240 ? 70 : 76); }
+
+    private void initSnowColumns() {
+        int slotWidth = (columnWidth() - 4) / 2;
+        for (int column = 0; column < 2; column++) {
+            int left = columnLeft(column);
+            for (int i = 0; i < 2; i++) {
+                int slot = column * 2 + i;
+                slots[slot] = addDrawableChild(new SkillButton(left + i * (slotWidth + 4), y + 40,
+                        slotWidth, snowListTop() - y - 44, slot, true));
+            }
+            for (int i = 0; i < 4; i++) {
+                int index = column * 4 + i;
+                choices[index] = addDrawableChild(new SkillButton(left + 1, snowListTop() + 1 + i * snowRowStep(),
+                        columnWidth() - 2, snowRowStep() - 1, index, false));
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            slotKeys[i] = tr("slot_key", tr(i == 0 ? "primary_short" : "secondary_short"),
+                    FormTutorialKeys.shortSlotKey(handler.form(), i == 0));
+        }
+    }
+
     private int listWidth() { return (backgroundWidth - 22) / 2; }
     private int bodyTop() { return backgroundHeight < 160 ? 67 : 78; }
     private static Text tr(String suffix, Object... args) { return Text.translatable("gui.ssc_addon.form_skills." + suffix, args); }
-    private static Text slotName(int slot) { return tr(slot == 0 ? "primary" : "secondary"); }
+    private static Text slotName(int slot) { return tr(slot % 2 == 0 ? "primary" : "secondary"); }
+    private static Text stanceName(int column) { return tr(column == 0 ? "snow_melee" : "snow_ranged"); }
+
+    private boolean canStudy() {
+        return handler.learning() && handler.holdsRing() && (!snow || handler.lock() == FormSkillsHandler.READY);
+    }
 
     private void refreshSkills() {
-        List<Skill> available = SkillHudCatalog.forForm(handler.form(), client.player);
-        skills[0] = available.stream().filter(Skill::primary).findFirst().orElse(null);
-        skills[1] = available.stream().filter(skill -> !skill.primary()).findFirst().orElse(null);
-        for (int i = 2; i < skills.length; i++) {
-            skills[i] = SkillHudCatalog.memorySkill(FormSkillLoadout.skill(handler.form(), i));
+        for (int start = 0; start < skills.length; start += 4) {
+            List<Skill> available = snow ? SkillHudCatalog.snowSkills(start > 0)
+                    : SkillHudCatalog.forForm(handler.form(), client.player);
+            skills[start] = available.stream().filter(Skill::primary).findFirst().orElse(null);
+            skills[start + 1] = available.stream().filter(skill -> !skill.primary()).findFirst().orElse(null);
+            for (int i = start + 2; i < Math.min(start + 4, skills.length); i++) {
+                skills[i] = SkillHudCatalog.memorySkill(FormSkillLoadout.skill(handler.form(), i));
+            }
         }
-        if (study >= 0 && known(study)) study = -1;
-        if (learn != null) learn.active = study >= 2 && handler.holdsRing() && !known(study);
-        for (int i = 0; i < 2; i++) {
+        if (study >= 0 && (!canStudy() || known(study))) study = -1;
+        if (learn != null) learn.active = study >= 0;
+        for (int i = 0; i < slots.length; i++) {
             slots[i].describe(tr("slot_skill", slotName(i), skillName(skills[sourceAt(i)])),
-                    tr("slot_binding", FormTutorialKeys.slotKey(handler.form(), i == 0)));
+                    tr("slot_binding", FormTutorialKeys.slotKey(handler.form(), i % 2 == 0)));
         }
         for (int i = 0; i < skills.length; i++) {
             choices[i].describe(skillName(skills[i]), skills[i] == null ? ScreenTexts.EMPTY : description(skills[i]));
-            choices[i].active = skills[i] != null && (known(i) ? handler.lock() == FormSkillsHandler.READY : handler.learning() && handler.holdsRing());
+            choices[i].active = skills[i] != null && (known(i) ? handler.lock() == FormSkillsHandler.READY : canStudy());
         }
     }
 
     private int sourceAt(int slot) {
-        String id = FormSkills.LOADOUT.get(client.player).equipped(handler.form()).slot(slot == 0);
-        for (int i = 0; i < skills.length; i++) if (FormSkillLoadout.skill(handler.form(), i).equals(id)) return i;
-        return slot;
+        String id = FormSkills.LOADOUT.get(client.player).equipped(handler.form(), slot >= 2).slot(slot % 2 == 0);
+        int start = slot / 2 * 4;
+        for (int i = start; i < Math.min(start + 4, skills.length); i++) {
+            if (FormSkillLoadout.skill(handler.form(), i).equals(id)) return i;
+        }
+        return start + slot % 2;
     }
 
     private boolean known(int i) { return FormSkills.LOADOUT.get(client.player).knows(handler.form(), i); }
@@ -148,14 +201,17 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     private void press(int index, boolean isSlot) {
         if (isSlot) {
             selectedSlot = index;
+            targetSlots[index / 2] = index;
             study = -1;
-        } else if (!known(index)) {
-            study = index;
-            refreshSkills();
-        } else if (client.interactionManager != null && handler.lock() == FormSkillsHandler.READY
-                && index != sourceAt(selectedSlot)) {
-            client.interactionManager.clickButton(handler.syncId, index * 2 + selectedSlot);
+        } else {
+            selectedSlot = targetSlots[index / 4];
+            study = !known(index) && canStudy() ? index : -1;
+            if (known(index) && client.interactionManager != null && handler.lock() == FormSkillsHandler.READY
+                    && index != sourceAt(selectedSlot)) {
+                client.interactionManager.clickButton(handler.syncId, index * 2 + selectedSlot % 2);
+            }
         }
+        refreshSkills();
     }
 
     @Override protected void handledScreenTick() {
@@ -172,20 +228,16 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             ctx.drawCenteredTextWithShadow(textRenderer, tr("empty"), x + backgroundWidth / 2, y + backgroundHeight / 2 + 9, 0xFFFFFF);
             return;
         }
+        if (snow) {
+            drawSnowColumns(ctx, mouseX, mouseY);
+            return;
+        }
         int top = y + bodyTop(), bottom = y + backgroundHeight - 37;
         well(ctx, x + 9, top, listWidth(), bottom - top, 0xFF555555);
         int dx = x + listWidth() + 17;
         int dw = backgroundWidth - listWidth() - 26;
         well(ctx, dx, top, dw, bottom - top, 0xFFC0BDB5);
-        Skill detail = skills[study >= 0 ? study : sourceAt(selectedSlot)];
-        for (int i = 0; i < choices.length; i++) {
-            if (choices[i].isFocused()) detail = skills[i];
-        }
-        for (int i = 0; i < choices.length; i++) {
-            SkillButton row = choices[i];
-            if (mouseX >= row.getX() && mouseX < row.getX() + row.getWidth() && mouseY >= row.getY()
-                    && mouseY < row.getY() + row.getHeight()) detail = skills[i];
-        }
+        Skill detail = detailAt(mouseX, mouseY);
         if (detail != null) {
             ctx.drawTexture(detail.resolveIcon(client.player), dx + 6, top + 5, 14, 14, 0, 0, 16, 16, 16, 16);
             fit(ctx, skillName(detail), dx + 24, top + 8, dw - 29, INK, false);
@@ -195,6 +247,49 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
                 ctx.drawText(textRenderer, line, dx + 6, ty, INK, false);
                 ty += textRenderer.fontHeight + 1;
             }
+        }
+    }
+
+    private Skill detailAt(int mouseX, int mouseY) {
+        int index = study >= 0 ? study : sourceAt(selectedSlot);
+        for (SkillButton row : choices) {
+            if (row.isFocused()) index = row.index;
+            if (row.isMouseOver(mouseX, mouseY)) return skills[row.index];
+        }
+        for (SkillButton slot : slots) {
+            if (slot.isMouseOver(mouseX, mouseY)) return skills[sourceAt(slot.index)];
+        }
+        return skills[index];
+    }
+
+    private void drawSnowColumns(DrawContext ctx, int mouseX, int mouseY) {
+        int current = FormSkillLoadout.snowRanged(client.player) ? 1 : 0;
+        for (int column = 0; column < 2; column++) {
+            int left = columnLeft(column);
+            boolean active = current == column;
+            ctx.fill(left, y + 25, left + columnWidth(), y + 39, active ? 0xFF275D74 : 0xFF555555);
+            Skill mode = SkillHudCatalog.snowSkills(column == 1).get(2);
+            ctx.drawTexture(mode.icon(), left + 2, y + 26, 12, 12, 0, 0, 16, 16, 16, 16);
+            ctx.drawTextWithShadow(textRenderer, stanceName(column), left + 18, y + 28, 0xFFFFFF);
+            if (active) {
+                Text label = tr("snow_current");
+                ctx.drawTextWithShadow(textRenderer, label, left + columnWidth() - textRenderer.getWidth(label) - 5,
+                        y + 28, 0xACF2FF);
+            }
+            well(ctx, left, snowListTop(), columnWidth(), 4 * snowRowStep() + 1, 0xFF555555);
+        }
+        int top = snowListTop() + 4 * snowRowStep() + 5;
+        int bottom = y + backgroundHeight - 34;
+        well(ctx, x + 9, top, backgroundWidth - 18, bottom - top, 0xFFC0BDB5);
+        Skill detail = detailAt(mouseX, mouseY);
+        ctx.drawTexture(detail.resolveIcon(client.player), x + 14, top + 5, 16, 16, 0, 0, 16, 16, 16, 16);
+        Text text = Text.empty().append(skillName(detail).copy().formatted(Formatting.BOLD))
+                .append("　").append(description(detail));
+        int lineTop = top + 5;
+        for (OrderedText line : textRenderer.wrapLines(text, backgroundWidth - 50)) {
+            if (lineTop + textRenderer.fontHeight > bottom - 2) break;
+            ctx.drawText(textRenderer, line, x + 35, lineTop, INK, false);
+            lineTop += textRenderer.fontHeight + 1;
         }
     }
 
@@ -208,16 +303,24 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             }
         }
         if (slots[0] != null) {
-            ctx.drawText(textRenderer, tr(skills.length > 2 ? "catalog" : "learned"), 10, bodyTop() - 13, INK, false);
-            ctx.drawText(textRenderer, tr("details"), listWidth() + 18, bodyTop() - 13, INK, false);
+            if (!snow) {
+                ctx.drawText(textRenderer, tr(skills.length > 2 ? "catalog" : "learned"), 10, bodyTop() - 13, INK, false);
+                ctx.drawText(textRenderer, tr("details"), listWidth() + 18, bodyTop() - 13, INK, false);
+            }
             Text help = switch (handler.lock()) {
                 case FormSkillsHandler.IN_COMBAT -> tr("combat");
                 case FormSkillsHandler.USING_SKILL -> tr("casting");
-                default -> study >= 0 ? tr("confirm_ring") : handler.learning() && handler.holdsRing() ? tr("pick_memory") : tr("choose", slotName(selectedSlot));
+                default -> actionHint();
             };
             fit(ctx, help, 10, backgroundHeight - 20, backgroundWidth - (learn != null ? 131 : 70),
                     handler.lock() == FormSkillsHandler.READY ? INK : 0x8A2626, false);
         }
+    }
+
+    private Text actionHint() {
+        if (study >= 0) return snow ? tr("snow_confirm", skillName(skills[study])) : tr("confirm_ring");
+        if (canStudy()) return tr("pick_memory");
+        return snow ? tr("snow_choose", stanceName(selectedSlot / 2), slotName(selectedSlot)) : tr("choose", slotName(selectedSlot));
     }
 
     @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
@@ -277,10 +380,10 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             int left = getX(), top = getY();
             int nativeSkill = slot ? sourceAt(index) : index;
             Skill skill = skills[nativeSkill];
-            boolean marked = slot ? selectedSlot == index : (study >= 0 ? study : sourceAt(selectedSlot)) == index;
+            boolean marked = slot ? targetSlots[index / 2] == index : (study >= 0 ? study : sourceAt(selectedSlot)) == index;
             buttonFace(ctx, left, top, width, height, isSelected() && active);
             if (marked) ctx.drawBorder(left, top, width, height, slot ? 0xFFFFDF76 : 0xFFB4CB8A);
-            int size = Math.min(slot ? 20 : 16, height - 4);
+            int size = Math.min(slot && !snow ? 20 : 16, height - 4);
             int ix = left + 4, iy = top + (height - size) / 2;
             well(ctx, ix, iy, size, size, 0xFF8B8B8B);
             if (skill != null) {
@@ -288,10 +391,13 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             }
             int tx = ix + size + 4, room = left + width - tx - 4;
             if (slot) {
-                ctx.drawTextWithShadow(textRenderer, slotName(index), tx, top + (height - 21) / 2, marked ? 0xFFFFA0 : 0xDADADA);
+                fit(ctx, snow ? slotKeys[index % 2] : slotName(index), tx, top + (height - 21) / 2, room,
+                        marked ? 0xFFFFA0 : 0xDADADA, true);
                 fit(ctx, skillName(skill), tx, top + (height - 21) / 2 + 12, room, 0xFFFFFF, true);
             } else {
-                Text badge = !known(index) ? tr("unlearned") : sourceAt(0) == index ? tr("primary_short") : sourceAt(1) == index ? tr("secondary_short") : ScreenTexts.EMPTY;
+                int first = index / 4 * 2;
+                Text badge = !known(index) ? tr("unlearned") : sourceAt(first) == index ? tr("primary_short")
+                        : sourceAt(first + 1) == index ? tr("secondary_short") : ScreenTexts.EMPTY;
                 int bw = textRenderer.getWidth(badge);
                 int textY = top + (height - 8) / 2;
                 fit(ctx, skillName(skill), tx, textY, room - bw - 6, active ? 0xFFFFFF : 0xB0B0B0, true);

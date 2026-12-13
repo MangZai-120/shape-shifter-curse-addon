@@ -41,6 +41,9 @@ public final class DomainRenderer {
 					DomainRules.chargeTicks(), DomainRules.expandDurationTicks(), innerRadius);
 		}
 	}
+	private static final SpellMesh SHELL = new SpellMesh(vertices -> sphere(vertices, new Matrix4f(), 1));
+	private static final SpellMesh GROUND = new SpellMesh(vertices -> CastingCircleRenderer.drawGround(
+			vertices, new MatrixStack(), 1, 0, 0, .9f, MagicCircleGeometry.RED_PRIMARY));
 	private static List<View> fields = List.of();
 	private static ClientWorld world;
 	private static long receivedAt;
@@ -254,7 +257,7 @@ public final class DomainRenderer {
 		Vec3d camera = context.camera().getPos();
 		var frustum = context.frustum();
 		var matrices = context.matrixStack();
-		VertexConsumer vertices = context.consumers().getBuffer(RenderLayer.getDebugQuads());
+		boolean shadowPass = IrisShadowPassDetector.isRenderingShadowPass();
 		for (View field : fields) {
 			float elapsed = field.elapsed + world.getTime() - receivedAt + context.tickDelta();
 			if (elapsed >= (field.active ? field.durationTicks() : field.chargeTicks() + 20)) continue;
@@ -265,19 +268,38 @@ public final class DomainRenderer {
 			double shellRadius = field.active
 				? field.innerRadius
 				: field.expansionRadius(Math.min(elapsed, field.chargeTicks()));
-			if (field.active || shellRadius > 0.1) {
-				double outer = field.active ? field.outerRadius : shellRadius + 1;
-				double diameter = 2 * Math.max(shellRadius, outer) + 0.02;
-				Box bounds = Box.of(field.center, diameter, diameter, diameter);
-				if (frustum == null || bounds.contains(camera) || frustum.isVisible(bounds)
-						|| IrisShadowPassDetector.isRenderingShadowPass()) {
-					sphere(vertices, matrices.peek().getPositionMatrix(), shellRadius);
-					sphere(vertices, matrices.peek().getPositionMatrix(), outer);
-				}
+			double outer = field.active ? field.outerRadius : shellRadius + 1;
+			double diameter = 2 * Math.max(field.innerRadius, outer) + .02;
+			Box bounds = Box.of(field.center, diameter, diameter, diameter);
+			if (field.active && !shadowPass && frustum != null && !bounds.contains(camera) && !frustum.isVisible(bounds)) {
+				matrices.pop();
+				continue;
 			}
-			float alpha = field.active ? 0.9f : Math.min(1, elapsed / 12f);
-			CastingCircleRenderer.drawGround(vertices, matrices, field.innerRadius, 0.04,
-					elapsed * 0.002, alpha, MagicCircleGeometry.RED_PRIMARY);
+			if (field.active && !shadowPass) {
+				// The opaque shells do not need per-quad distance sorting. Render before the floor pattern.
+				RenderLayer layer = RenderLayer.getDebugQuads();
+				layer.startDrawing();
+				try {
+					Matrix4f model = matrices.peek().getPositionMatrix();
+					SHELL.draw(new Matrix4f(model).scale((float) shellRadius));
+					SHELL.draw(new Matrix4f(model).scale((float) outer));
+					float r = (float) field.innerRadius;
+					GROUND.draw(new Matrix4f(model).translate(0, .04f, 0).scale(r, 1 / r, r).rotateY(elapsed * .002f));
+				} finally {
+					layer.endDrawing();
+				}
+				matrices.pop();
+				continue;
+			}
+			VertexConsumer vertices = context.consumers().getBuffer(RenderLayer.getDebugQuads());
+			if ((field.active || shellRadius > .1) && (shadowPass || frustum == null
+					|| bounds.contains(camera) || frustum.isVisible(bounds))) {
+				sphere(vertices, matrices.peek().getPositionMatrix(), shellRadius);
+				sphere(vertices, matrices.peek().getPositionMatrix(), outer);
+			}
+			float alpha = field.active ? .9f : Math.min(1, elapsed / 12f);
+			CastingCircleRenderer.drawGround(vertices, matrices, field.innerRadius, .04,
+					elapsed * .002, alpha, MagicCircleGeometry.RED_PRIMARY);
 			if (!field.active) {
 				circle(vertices, matrices, 3, field.headHeight, elapsed * 0.013, alpha);
 				double second = DomainRules.layerProgress(elapsed, 60);

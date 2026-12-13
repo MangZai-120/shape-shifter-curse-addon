@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability.bough;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.util.Identifier;
@@ -103,7 +105,7 @@ public final class BrainFruitInteraction {
             fruit.storage().removeStack(i, 1);
             player.getHungerManager().add(10, 0.8F);
             player.heal(6);
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 60 * 20, 0));
+            player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION, 60 * 20, 0)));
             fruit.fed(now + MEAL_COOLDOWN);
             return;
         }

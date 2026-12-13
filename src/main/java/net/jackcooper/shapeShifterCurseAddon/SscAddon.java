@@ -37,6 +37,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.WindSpiritLandingSurgeManag
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.ParasiticFruitAbility;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.ParasiticFruitLayers;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
@@ -101,6 +102,7 @@ import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.ParasiticSeedProjectile;
 import net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellBolts;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellCurseMarkEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFrostSpikeEntity;
@@ -170,12 +172,16 @@ import net.jackcooper.shapeShifterCurseAddon.screen.PotionBagScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.screen.SpellbookScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.spell.CalamityPact;
 import net.jackcooper.shapeShifterCurseAddon.spell.DeathFinaleManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.Finality;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.ExplosionManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
 import net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.CurseCircleSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.FrostWallSpell;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.SummonStoneGolemSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.UniversalFormationManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.FormationResearchNetworking;
@@ -450,6 +456,7 @@ public class SscAddon implements ModInitializer {
 		BoughStance.register();
 		BrainFruitLife.register();
 		SnowFoxMotion.register();
+		SnowMemorySkills.register();
 		DualAccessoryEquipment.init();
 		NetworkCompatibility.init();
 		registerConfig();
@@ -466,6 +473,9 @@ public class SscAddon implements ModInitializer {
 		RegAddonBlocks.init();
 		// 附属实体注册（月织蛛蓄力蛛丝弹，jackcooper）
 		RegAddonEntities.init();
+		FrostWallSpell.register();
+		SpellBolts.register();
+		SummonStoneGolemSpell.register();
 		// 附属状态效果注册（蜘网缠身，jackcooper）
 		RegAddonEffects.init();
 		// 附属附魔注册（法术抗性，jackcooper）
@@ -518,6 +528,7 @@ public class SscAddon implements ModInitializer {
 		// SSCA 纯否决型伤害分支（跳蛛跳杀腾空免疫 / 朔望复活无敌与闪避；由 SscAddonLivingEntityMixin 迁出）
 		SscaDamageVetoHandler.register();
 		CalamityPact.register();
+		CurseCircleSpell.register();
 		LockedTargetSpell.registerAimCheck();
 		StorySleepTimeGuardHandler.register();
 		// SSCA 进化路线数据驱动加载器（datapack reload，扫描 data/<ns>/ssca_evolution/routes/*.json）
@@ -597,6 +608,7 @@ public class SscAddon implements ModInitializer {
 		Banishment.init();
 		ExplosionManager.init(); // 爆裂魔法：锁点后 35 秒蓄力演出，完成时服务端爆炸
 		DeathFinaleManager.init();
+		Finality.init();
 		LunarSpiritTargetLink.init(); // 月灵目标联动（主人打谁月灵打谁，召唤系）
 		CompanionResonanceManager.init(); // 伙伴共鸣伤害增益到期清理（召唤系）
 		SeedEnergyEatingHandler.register();

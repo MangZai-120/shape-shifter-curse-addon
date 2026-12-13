@@ -37,6 +37,8 @@ import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 public final class BrainFruitLife {
+    private enum Planting { ROOTED, TRANSFORMATION, RESPAWN }
+
     private static final int REGROW_TICKS = 15 * 20;
     private static final int RECOVER_ITEMS_TICKS = 5 * 60 * 20;
     private static final int FRUIT_LOAD_GRACE_TICKS = 5 * 20;
@@ -79,7 +81,8 @@ public final class BrainFruitLife {
                 BrainFruitProjection.end(owner);
                 retireFruit(owner);
             }
-            if (!(previous instanceof BoughForm) && next instanceof BoughForm) plantFirst(owner);
+            if (!(previous instanceof BoughForm) && next instanceof BoughForm)
+                plantFirst(owner, BoughTransformation.startsBirth(owner, previous) ? Planting.TRANSFORMATION : Planting.ROOTED);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
@@ -88,7 +91,7 @@ public final class BrainFruitLife {
                 if (link != null && player.age % 20 == 0 && player.isAlive() && !isBough(player)) retireFruit(player);
                 else if (link != null && (link.destroyed || link.emergeAt != 0)) tickLife(player, link);
                 else if (player.age % 20 == 0 && isBough(player)) {
-                    if (link == null && player.isOnGround()) plantFirst(player);
+                    if (link == null && player.isOnGround()) plantFirst(player, Planting.ROOTED);
                     else if (link != null && !link.carried && !link.destroyed && player.isAlive()) repairMissingFruit(player, link);
                 }
             }
@@ -138,23 +141,24 @@ public final class BrainFruitLife {
     static BrainFruitLinks links(ServerPlayerEntity player) { return BrainFruitLinks.get(player.getServer()); }
     static long time(ServerPlayerEntity player) { return player.getServer().getOverworld().getTime(); }
 
-    private static void plantFirst(ServerPlayerEntity owner) { plantFirst(owner, false); }
-
-    private static void plantFirst(ServerPlayerEntity owner, boolean birth) {
+    private static void plantFirst(ServerPlayerEntity owner, Planting planting) {
         if (!owner.isAlive() || owner.isSpectator() || links(owner).find(owner.getUuid()) != null) return;
         ServerWorld world = owner.getServerWorld();
-        BrainFruitEntity fruit = plant(owner, world, owner.getPos(), !birth);
+        BrainFruitEntity fruit = plant(owner, world, owner.getPos(), planting);
         if (fruit == null) return;
         links(owner).put(owner.getUuid(), new BrainFruitLinks.Link(fruit.getUuid(), world, fruit.getBlockPos()));
-        if (birth) fruit.startBirth(owner, BrainFruitOccupant.BIRTH);
+        if (planting == Planting.TRANSFORMATION) owner.startRiding(fruit, true);
+        if (planting == Planting.RESPAWN) fruit.startBirth(owner, BrainFruitOccupant.BIRTH);
         owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.rooted"), false);
     }
 
-    private static BrainFruitEntity plant(ServerPlayerEntity owner, ServerWorld world, Vec3d at, boolean needsGround) {
+    private static BrainFruitEntity plant(ServerPlayerEntity owner, ServerWorld world, Vec3d at, Planting planting) {
         BrainFruitEntity fruit = SscAddon.BRAIN_FRUIT_ENTITY.create(world);
-        if (fruit == null || needsGround && !fruit.canRootAt(at)) return null;
+        if (fruit == null || planting == Planting.ROOTED && !fruit.canRootAt(at)) return null;
         fruit.bind(owner.getUuid());
         fruit.setPosition(at);
+        // The initial tracking packet must already describe a buried bud.
+        if (planting == Planting.TRANSFORMATION) fruit.prepareSprout(owner);
         return world.spawnEntity(fruit) ? fruit : null;
     }
 
@@ -175,10 +179,10 @@ public final class BrainFruitLife {
             // Wait for the entity section to finish loading and to be visible to the UUID lookup.
             ChunkPos chunk = new ChunkPos(link.pos);
             if (!world.isChunkLoaded(chunk.toLong()) || !world.shouldTick(chunk)) return null;
-            fruit = plant(owner, world, Vec3d.ofBottomCenter(link.pos), true);
+            fruit = plant(owner, world, Vec3d.ofBottomCenter(link.pos), Planting.ROOTED);
         }
         if (fruit == null && link.emergeAt == 0 && owner.isOnGround() && !owner.isSpectator()) {
-            fruit = plant(owner, owner.getServerWorld(), owner.getPos(), true);
+            fruit = plant(owner, owner.getServerWorld(), owner.getPos(), Planting.ROOTED);
         }
         if (fruit != null) {
             link.fruit = fruit.getUuid();
@@ -287,7 +291,7 @@ public final class BrainFruitLife {
             if (dropWorld != null && dropWorld.getEntity(previous.droppedItem) instanceof ItemEntity item) retireDrop(item);
         }
         state.remove(player.getUuid());
-        plantFirst(player, true);
+        plantFirst(player, Planting.RESPAWN);
         var next = state.find(player.getUuid());
         if (next != null && previous != null) {
             next.belongings.addAll(previous.belongings);

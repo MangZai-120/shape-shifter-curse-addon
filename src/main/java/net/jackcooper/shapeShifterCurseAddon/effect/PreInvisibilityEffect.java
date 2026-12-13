@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.effect;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.minecraft.entity.LivingEntity;
@@ -61,7 +63,7 @@ public class PreInvisibilityEffect extends StatusEffect {
 			// 4. Apply True Invisibility
 			entity.addStatusEffect(new StatusEffectInstance(SscAddon.TRUE_INVISIBILITY, duration, 0, false, false, true));
 			// 同步叠加原版隐身，确保服务器把“不可见”状态同步给其他客户端。
-			entity.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, duration, 0, false, false, false));
+			entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.INVISIBILITY, duration, 0, false, false, false)));
 			if (entity.hasStatusEffect(SscAddon.TRUE_INVISIBILITY)) {
 				for (TrueInvisibilityAbilityPower power : powers) power.onInvisibilityReleased();
 			}

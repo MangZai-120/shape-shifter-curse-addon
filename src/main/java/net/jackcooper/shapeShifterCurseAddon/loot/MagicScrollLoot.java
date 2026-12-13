@@ -42,9 +42,10 @@ public final class MagicScrollLoot {
 			new Drop("dread_whisper", 10), new Drop("wrath_mark", 8), new Drop("corrupt_mist", 8), new Drop("summon_lunar_spirit", 6),
 			new Drop("companion_resonance", 10), new Drop("void_devour", 10), new Drop("void_erosion", 8),
 			new Drop("space_blink", 10), new Drop("space_stride", 8), new Drop("space_recall", 6),
-			new Drop("banishment", 6),
+			new Drop("banishment", 6), new Drop("finality", 6),
 			new Drop("pocket_space", 6), new Drop("beep_sheep", 8), new Drop("false_witchcraft", 8),
-			new Drop("calamity_pact", 8)
+			new Drop("calamity_pact", 8), new Drop("frost_wall", 10), new Drop("returning_moon", 10),
+			new Drop("curse_circle", 8), new Drop("summon_stone_golem", 6), new Drop("light_eater", 14)
 	};
 	/** 每个箱子生成魔法卷轴的概率。 */
 	private static final float CHANCE = 0.05F;

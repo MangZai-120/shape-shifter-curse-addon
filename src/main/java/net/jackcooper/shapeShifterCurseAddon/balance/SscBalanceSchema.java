@@ -70,12 +70,29 @@ public final class SscBalanceSchema {
                         (Long) v.get("fire_ticks_low") > (Long) v.get("fire_ticks_high"));
         b.scope("spells.frost_armor")
                 .intParam("duration_ticks", 400, 20, 4800, S + "FrostArmorSpell", "DURATION_TICKS");
+        b.scope("spells.frost_wall")
+                .doubleParam("max_range", 24.0, 1.0, 96.0, S + "FrostWallSpell", "MAX_RANGE")
+                .intParam("duration_ticks", 80, 1, 1200, S + "FrostWallSpell", "DURATION_TICKS");
         b.scope("spells.frost_nova")
                 .doubleParam("base_radius", 4.0, 0.5, 48.0, S + "FrostNovaSpell", "BASE_RADIUS");
         b.scope("spells.ice_barrage")
                 .intParam("count", 3, 1, 16, S + "IceBarrageSpell", "COUNT")
                 .doubleParam("spread_deg", 12.0, 0.0, 90.0, S + "IceBarrageSpell", "SPREAD_DEG")
                 .intParam("pierce_base", 2, 0, 16, S + "IceBarrageSpell", "PIERCE_BASE");
+        b.scope("spells.returning_moon_entity")
+                .doubleParam("speed", 1.0, 0.1, 8.0, EN + "ReturningMoonEntity", "SPEED")
+                .doubleParam("max_distance", 16.0, 1.0, 128.0, EN + "ReturningMoonEntity", "MAX_DISTANCE")
+                .doubleParam("hit_heal_bonus", 2.0, 0.0, 100.0, EN + "ReturningMoonEntity", "HIT_HEAL_BONUS");
+        b.scope("spells.light_eater_entity")
+                .doubleParam("speed", 1.6, 0.1, 8.0, EN + "LightEaterEntity", "SPEED")
+                .doubleParam("max_distance", 40.0, 1.0, 128.0, EN + "LightEaterEntity", "MAX_DISTANCE")
+                .intParam("devour_ticks", 100, 0, 1200, EN + "LightEaterEntity", "DEVOUR_TICKS")
+                .doubleParam("damage_per_second", 1.0, 0.0, 100.0, EN + "LightEaterEntity", "DAMAGE_PER_SECOND");
+        b.scope("spells.curse_circle")
+                .doubleParam("radius", 3.0, 0.5, 16.0, S + "CurseCircleSpell", "RADIUS")
+                .intParam("warning_ticks", 10, 1, 200, S + "CurseCircleSpell", "WARNING_TICKS")
+                .intParam("duration_ticks", 80, 1, 2400, S + "CurseCircleSpell", "DURATION_TICKS")
+                .intParam("duration_per_level", 10, 0, 600, S + "CurseCircleSpell", "DURATION_PER_LEVEL");
         b.scope("spells.lunar_phase")
                 .doubleParam("aim_range", 24.0, 1.0, 128.0, S + "LunarPhaseSpell", "AIM_RANGE")
                 .doubleParam("aim_tolerance", 0.5, 0.0, 4.0, S + "LunarPhaseSpell", "AIM_TOLERANCE");
@@ -85,6 +102,9 @@ public final class SscBalanceSchema {
         b.scope("spells.meteor")
                 .doubleParam("max_range", 32.0, 4.0, 128.0, S + "MeteorSpell", "MAX_RANGE")
                 .doubleParam("base_radius", 3.0, 0.5, 48.0, S + "MeteorSpell", "BASE_RADIUS");
+        b.scope("spells.finality")
+                .doubleParam("max_range", 20.0, 4.0, 128.0, S + "FinalitySpell", "MAX_RANGE")
+                .doubleParam("base_radius", 8.0, 3.0, 16.0, S + "FinalitySpell", "BASE_RADIUS");
         b.scope("spells.space_blink")
                 .doubleParam("base_range", 8.0, 1.0, 128.0, S + "SpaceBlinkSpell", "BASE_RANGE");
         b.scope("spells.space_stride")
@@ -93,6 +113,11 @@ public final class SscBalanceSchema {
         b.scope("spells.summon_lunar_spirit")
                 .intParam("base_life_ticks", 600, 100, 6000, S + "SummonLunarSpiritSpell", "BASE_LIFE_TICKS")
                 .intParam("life_per_level", 200, 0, 2400, S + "SummonLunarSpiritSpell", "LIFE_PER_LEVEL");
+        b.scope("spells.summon_stone_golem")
+                .intParam("base_life_ticks", 500, 20, 6000, S + "SummonStoneGolemSpell", "BASE_LIFE_TICKS")
+                .intParam("life_per_level", 100, 0, 2400, S + "SummonStoneGolemSpell", "LIFE_PER_LEVEL")
+                .intParam("base_health", 30, 1, 512, S + "SummonStoneGolemSpell", "BASE_HEALTH")
+                .intParam("health_per_level", 6, 0, 128, S + "SummonStoneGolemSpell", "HEALTH_PER_LEVEL");
         b.scope("spells.beep_sheep")
                 .intParam("base_duration_ticks", 120, 20, 1200, S + "BeepSheepSpell", "BASE_DURATION_TICKS")
                 .intParam("duration_per_level", 30, 0, 600, S + "BeepSheepSpell", "DURATION_PER_LEVEL");

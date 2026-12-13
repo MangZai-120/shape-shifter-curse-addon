@@ -155,6 +155,7 @@ public class BeepSheepEntity extends ThrownItemEntity {
 
 	@Override
 	protected boolean canHit(Entity entity) {
+		if (entity instanceof FrostWallPillarEntity) return super.canHit(entity);
 		// 排除盔甲架与施法者本人（同诅咒标记弹）
 		return super.canHit(entity) && entity != this.getOwner()
 				&& entity instanceof LivingEntity && !(entity instanceof ArmorStandEntity);

@@ -1,11 +1,13 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMeleeSkills;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +23,12 @@ public abstract class FrozenEntityMixin {
     @WrapMethod(method = "damage")
     private boolean ssca$shatterOnEffectiveDamage(DamageSource source, float amount, Operation<Boolean> original) {
         LivingEntity target = (LivingEntity)(Object)this;
+        // Apoli evaluates the frost shield and spends its resource at damage HEAD.
+        // Keep the mantle outside that call so only the unabsorbed part reaches the shield.
+        if (target instanceof ServerPlayerEntity player && amount > 0) {
+            amount = SnowMeleeSkills.absorb(player, source, amount);
+            if (amount == 0) return false;
+        }
         boolean wasFrozen = !target.getWorld().isClient && FrozenControl.blocked(target);
         boolean damaged = original.call(source, amount);
         if (wasFrozen && damaged) FrozenControl.breakFromHit(target);

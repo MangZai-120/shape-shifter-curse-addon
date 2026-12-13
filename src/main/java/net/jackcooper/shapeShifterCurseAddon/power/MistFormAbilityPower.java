@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -224,7 +226,7 @@ public class MistFormAbilityPower extends ActiveCooldownPower implements SkillCo
 		}
 		entity.addStatusEffect(new StatusEffectInstance(SscAddon.MIST_FORM, effectDuration, 0, false, false, true));
 		// 原版隐身：FormRenderFeature 在 isInvisible() 时跳过形态模型渲染，从而实现“模型消失”
-		entity.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, effectDuration, 0, false, false, false));
+		entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.INVISIBILITY, effectDuration, 0, false, false, false)));
 		refreshMistScale(true);
 		entity.calculateDimensions();
 		wasMist = true;
@@ -335,7 +337,7 @@ public class MistFormAbilityPower extends ActiveCooldownPower implements SkillCo
 		StatusEffectInstance mistInst = entity.getStatusEffect(SscAddon.MIST_FORM);
 		if (mistInst == null || mistInst.getDuration() < chargeDuration() + 5) {
 			entity.addStatusEffect(new StatusEffectInstance(SscAddon.MIST_FORM, chargeDuration() + 5, 0, false, false, true));
-			entity.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, chargeDuration() + 5, 0, false, false, false));
+			entity.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.INVISIBILITY, chargeDuration() + 5, 0, false, false, false)));
 		}
 		if (entity.getWorld() instanceof ServerWorld sw) {
 			AddonSoundRange.play(sw, null, entity.getX(), entity.getY(), entity.getZ(),

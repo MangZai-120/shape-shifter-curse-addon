@@ -211,6 +211,11 @@ public class SscAddonConditions {
 					return true; // Non-player entities not blocked
 				}));
 
+        register(new ConditionFactory<>(new Identifier("ssc_addon", "equipped_snow_skill"),
+                new SerializableData().add("index", SerializableDataTypes.INT),
+                (data, entity) -> entity instanceof PlayerEntity player
+                        && FormSkillLoadout.slotOf(player, FormUtils.getCurrentFormId(player), data.getInt("index")) >= 0));
+
         register(new ConditionFactory<>(new Identifier("ssc_addon", "equipped_familiar_ring"),
                 new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
                         && FormSkillLoadout.slotOf(player, FormUtils.getCurrentFormId(player), 0) >= 0));

@@ -37,6 +37,7 @@ import net.jackcooper.shapeShifterCurseAddon.effect.BatPoisonEffect;
 import net.jackcooper.shapeShifterCurseAddon.ability.NineLivesManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.SnowFoxSpTeleportAttack;
 import net.jackcooper.shapeShifterCurseAddon.ability.SnowFoxSpMeleeAbility;
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowRangedSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.WindSpiritClawManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
@@ -88,6 +89,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.FrostArmorState;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellDamageSource;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffect;
@@ -102,7 +104,7 @@ import net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LivingEntity.class)
-public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess, SheepFormRestoreHandler.MobSnapshotAccess, BatPoisonEffect.OwnerAccess {
+public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess, SheepFormRestoreHandler.MobSnapshotAccess, BatPoisonEffect.OwnerAccess, SpellHitHelper.BonusTarget {
 	@Shadow protected float lastDamageTaken;
 	@Unique private DamageSource ssca$sunsetBonus;
 
@@ -387,6 +389,15 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	@Inject(method = "addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainRejectEffect(StatusEffectInstance effect, Entity source, CallbackInfoReturnable<Boolean> cir) {
 		if (DomainManager.blocksEffect((LivingEntity) (Object) this, source, effect.getEffectType() == SscAddon.PURIFIED)) cir.setReturnValue(false);
+	}
+
+	@Inject(method = "addStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;Lnet/minecraft/entity/Entity;)Z",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;canHaveStatusEffect(Lnet/minecraft/entity/effect/StatusEffectInstance;)Z"))
+	private void ssca$attributeFrost(StatusEffectInstance effect, Entity source, CallbackInfoReturnable<Boolean> cir) {
+		if (effect.getEffectType() != SscAddon.FROST_FALL && effect.getEffectType() != SscAddon.FROST_FREEZE) return;
+		LivingEntity victim = (LivingEntity) (Object) this;
+		if (victim.getWorld().isClient || victim.getStatusEffect(effect.getEffectType()) == effect) return;
+		((SnowRangedSkills.FrostOwner) effect).ssca$setFrostOwner(source instanceof ServerPlayerEntity p ? p.getUuid() : null);
 	}
 
 	/**
@@ -1198,16 +1209,26 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (bonus.get() <= 0 || !(source.getAttacker() instanceof ServerPlayerEntity caster)) return;
 		LivingEntity victim = (LivingEntity) (Object) this;
 		if (!victim.isAlive()) return;
-		int hurtWindow = victim.timeUntilRegen;
-		float previousDamage = lastDamageTaken;
+		DamageSource previousBonus = ssca$sunsetBonus;
 		ssca$sunsetBonus = SpellDamageSource.of(victim.getDamageSources(), caster);
 		try {
+			ssca$applySpellBonus(ssca$sunsetBonus, bonus.get());
+		} finally {
+			ssca$sunsetBonus = previousBonus;
+		}
+	}
+
+	@Override
+	public void ssca$applySpellBonus(DamageSource source, float amount) {
+		LivingEntity victim = (LivingEntity) (Object) this;
+		int hurtWindow = victim.timeUntilRegen;
+		float previousDamage = lastDamageTaken;
+		try {
 			victim.timeUntilRegen = 0;
-			victim.damage(ssca$sunsetBonus, bonus.get());
+			victim.damage(source, amount);
 		} finally {
 			victim.timeUntilRegen = hurtWindow;
 			lastDamageTaken = previousDamage;
-			ssca$sunsetBonus = null;
 		}
 	}
 }

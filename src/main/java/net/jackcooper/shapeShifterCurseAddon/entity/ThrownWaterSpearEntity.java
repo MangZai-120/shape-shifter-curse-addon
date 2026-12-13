@@ -151,6 +151,7 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 		super.onEntityHit(entityHitResult);
 		if (this.getWorld().isClient) return;
 		Entity target = entityHitResult.getEntity();
+		if (target instanceof FrostWallPillarEntity pillar) pillar.hitBySpell(this, (float) BAL.d("direct_damage", DIRECT_DAMAGE));
 		if (target instanceof LivingEntity living) {
 			// 直击 12 物理（白名单豁免）
 			if (!(this.getOwner() instanceof ServerPlayerEntity ownerP)
@@ -200,7 +201,8 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 
 	@Override
 	protected boolean canHit(Entity entity) {
-		return super.canHit(entity) && entity != this.getOwner() && entity instanceof LivingEntity;
+		return super.canHit(entity) && entity != this.getOwner()
+				&& (entity instanceof LivingEntity || entity instanceof FrostWallPillarEntity);
 	}
 
 	@Override

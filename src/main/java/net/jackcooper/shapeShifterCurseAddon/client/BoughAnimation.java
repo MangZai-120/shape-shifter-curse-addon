@@ -4,6 +4,7 @@ import com.google.common.collect.MapMaker;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.bough.BoughTransformation;
 import net.jackcooper.shapeShifterCurseAddon.forms.FormBodyScales;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughParryStroke;
 import net.jackcooper.shapeShifterCurseAddon.client.model.BoughGeometry;
@@ -29,7 +30,6 @@ import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
 import net.onixary.shapeShifterCurseFabric.util.ClientUtils;
 import org.joml.Matrix3f;
@@ -305,7 +305,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         String[] names;
         final BoughGait gait = new BoughGait();
         int crouchSince = -1;
-        int humanTransformStart = -1;
+        BoughTransformView transformation;
         float[] pose, previous;
         float attackStarted;
         BoughParryVisual parry;
@@ -488,21 +488,25 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return p.isSprinting() ? "run" : "walk";
     }
 
+    static BoughTransformView transformation(PlayerEntity player) {
+        Motion motion = PLAYERS.get(player);
+        return motion == null ? null : motion.transformation;
+    }
+
     static void tickMotion(ClientWorld world) {
         for (PlayerEntity p : world.getPlayers()) {
             boolean bough = BoughStance.isBough(p);
-            var stage = ShapeShifterCurseFabricClient.getClientTransformState(p.getUuid());
-            boolean fromHuman = stage.IsTransforming && BoughForm.ID.toString().equals(stage.TransformToForm)
-                    && (RegPlayerForms.ORIGINAL_SHIFTER.getFormID().toString().equals(stage.TransformFromForm)
-                    || RegPlayerForms.ORIGINAL_BEFORE_ENABLE.getFormID().toString().equals(stage.TransformFromForm));
+            var stage = ShapeShifterCurseFabricClient.clientTransformState.get(p.getUuid());
+            boolean fromHuman = stage != null && stage.IsTransforming && p.isAlive()
+                    && BoughTransformation.matches(stage.TransformFromForm, stage.TransformToForm);
             if (!bough && !fromHuman) {
-                PLAYERS.remove(p);
+                if (PLAYERS.get(p) != null) PLAYERS.remove(p);
                 continue;
             }
             Motion motion = PLAYERS.computeIfAbsent(p, key -> new Motion());
-            // Start the clock while SSC is still drawing the human, even if the player is off camera.
-            if (!fromHuman) motion.humanTransformStart = -1;
-            else if (!bough && motion.humanTransformStart < 0) motion.humanTransformStart = p.age;
+            if (!fromHuman) motion.transformation = null;
+            else if (!bough && motion.transformation == null) motion.transformation = new BoughTransformView(p);
+            if (motion.transformation != null) motion.transformation.tick(p, bough);
             if (bough) updateLocomotion(p, motion);
         }
     }
@@ -511,9 +515,9 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         boolean feral = BoughStance.isFeral(p);
         float now = p.age;
         float distance = p.limbAnimator.getSpeed();
-        int transformAge = p.age - motion.humanTransformStart - StaticParams.TRANSFORM_FX_DURATION_IN;
-        boolean transforming = motion.humanTransformStart >= 0 && transformAge < StaticParams.TRANSFORM_FX_DURATION_OUT;
-        if (p.getVehicle() instanceof BrainFruitEntity) transforming = false;
+        // Keep the old arrival clip for a form change without a fruit. Never restart it after dismount.
+        int transformAge = motion.transformation == null ? -1 : motion.transformation.arrivalAge(p);
+        boolean transforming = transformAge >= 0 && transformAge < StaticParams.TRANSFORM_FX_DURATION_OUT;
         String base = transforming ? TRANSFORM_FROM_HUMAN : specialLocomotion(p);
         motion.hammer.tick(p, base == null && !p.isInLava() && !p.isTouchingWater());
         if (feral && base == null && p.isSneaking() && p.isOnGround() && p.isAlive() && !p.isSpectator()
@@ -783,8 +787,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float lookWeight = bodyLayer.playingAction ? (bodyLayer.previousAction ? 0f : 1f - bodyLayer.blend)
                 : bodyLayer.previousAction ? bodyLayer.blend : 1f;
         if (transforming) {
-            float remaining = motion.humanTransformStart + StaticParams.TRANSFORM_FX_DURATION_IN
-                    + StaticParams.TRANSFORM_FX_DURATION_OUT - now;
+            float remaining = StaticParams.TRANSFORM_FX_DURATION_OUT - motion.transformation.arrivalAge(p) - delta;
             lookWeight *= smooth(1f - remaining / 10f);
         }
         if (curled) lookWeight = 0;

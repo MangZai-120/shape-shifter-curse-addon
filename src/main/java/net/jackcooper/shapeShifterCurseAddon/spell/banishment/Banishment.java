@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostWallPillarEntity;
 import net.minecraft.block.AbstractCauldronBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -217,6 +218,7 @@ public final class Banishment {
     }
 
     private static Entity attackOwner(Entity entity) {
+        if (entity instanceof FrostWallPillarEntity pillar) return pillar.getCaster();
         if (entity instanceof ProjectileEntity projectile) return projectile.getOwner();
         if (entity instanceof AreaEffectCloudEntity cloud) return cloud.getOwner();
         if (entity instanceof TntEntity tnt) return tnt.getOwner();

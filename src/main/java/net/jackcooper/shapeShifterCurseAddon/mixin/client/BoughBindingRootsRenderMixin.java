@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.BoughBindingRootsRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughDragRenderer;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
@@ -13,6 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityRenderDispatcher.class)
 abstract class BoughBindingRootsRenderMixin {
+    // Skipping only PlayerEntityRenderer leaves the dispatcher's ground shadow behind.
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void ssca$hideBuriedPlayer(Entity entity, double x, double y, double z, float yaw, float delta,
+                                        MatrixStack matrices, VertexConsumerProvider vertices, int light, CallbackInfo ci) {
+        if (entity instanceof AbstractClientPlayerEntity player && BoughDragRenderer.underground(player, delta)) ci.cancel();
+    }
+
     @Inject(method = "render", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/client/render/entity/EntityRenderer;render(Lnet/minecraft/entity/Entity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
     private void ssca$drawRoots(Entity entity, double x, double y, double z, float yaw, float delta,

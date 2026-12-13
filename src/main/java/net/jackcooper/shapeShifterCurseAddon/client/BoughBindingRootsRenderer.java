@@ -1,22 +1,19 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.effect.BoughBindingRootsEffect;
-import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import org.joml.Quaternionf;
 
 import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class BoughBindingRootsRenderer {
+    private static final BoughVines VINES = new BoughVines();
     private static final Map<LivingEntity, Growth> ROOTS = new WeakHashMap<>();
 
     private static final class Growth {
@@ -79,37 +76,12 @@ public final class BoughBindingRootsRenderer {
         double groundY = growth.groundY(target);
         double feetY = MathHelper.lerp(delta, target.prevY, target.getY());
         if (!Double.isFinite(groundY) || feetY - groundY >= BoughBindingRootsEffect.REACH) return;
-        double base = Math.min(0, groundY - feetY) - 0.06;
-        double radius = Math.max(0.12, target.getWidth() * 0.52);
-        double height = Math.min(target.getHeight() * 0.62, radius * 2.2);
-        double progress = MathHelper.clamp((target.age - growth.emerged + delta) / 5.0, 0, 1);
-        for (int root = 0; root < 3; root++) {
-            double angle = root * Math.PI * 2 / 3 + target.getId();
-            Vec3d previous = new Vec3d(Math.cos(angle) * radius * 1.4, base, Math.sin(angle) * radius * 1.4);
-            for (int segment = 0; segment < 5 && segment < 5 * progress; segment++) {
-                double t = Math.min((segment + 1) / 5.0, progress);
-                double theta = angle + 2.6 * t;
-                double reach = radius * (1 + 0.4 * Math.pow(1 - t, 3));
-                Vec3d next = new Vec3d(Math.cos(theta) * reach, MathHelper.lerp(t, base, height), Math.sin(theta) * reach);
-                drawSegment(matrices, vertices, light, previous, next, Math.min(0.15, radius * 0.34) * (1 - 0.65 * t));
-                previous = next;
-            }
-        }
-    }
-
-    private static void drawSegment(MatrixStack matrices, VertexConsumerProvider vertices, int light,
-                                    Vec3d from, Vec3d to, double thickness) {
-        Vec3d direction = to.subtract(from);
-        float length = (float)direction.length();
-        if (length < 0.0001f) return;
-        matrices.push();
-        matrices.translate(from.x, from.y, from.z);
-        matrices.multiply(new Quaternionf().rotationTo(0, 1, 0,
-                (float)direction.x / length, (float)direction.y / length, (float)direction.z / length));
-        matrices.scale((float)thickness, length + (float)thickness * 0.4f, (float)thickness);
-        matrices.translate(-0.5, 0, -0.5);
-        MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(
-                Blocks.OAK_WOOD.getDefaultState(), matrices, vertices, light, OverlayTexture.DEFAULT_UV);
-        matrices.pop();
+        float base = (float)Math.min(0, groundY - feetY) - .06f;
+        float radius = Math.max(.12f, target.getWidth() * .52f);
+        float height = Math.min(target.getHeight() * .62f, radius * 2.2f);
+        // Four-legged mobs often plant their feet close to the edges of the collision box.
+        float spread = MathHelper.clamp((target.getWidth() - .40f * target.getHeight()) * .42f, 0, .18f);
+        VINES.bindFeet(matrices.peek(), vertices, light, target.getId(),
+                target.age - growth.emerged + delta, base, radius + spread, height);
     }
 }

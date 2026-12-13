@@ -8,18 +8,27 @@ import dev.emi.emi.api.stack.*;
 import dev.emi.emi.api.widget.*;
 import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.recipe.EmiBrewingRecipe;
+import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlockEntities;
 import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
 import net.jackcooper.shapeShifterCurseAddon.client.screen.SlottedFormationScreen;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscGridClickTransfer;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscViewerRecipes;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.AltarViewerRecipe;
+import net.jackcooper.shapeShifterCurseAddon.screen.EnergyBottlerScreenHandler;
 import net.minecraft.recipe.Ingredient;
+import net.minecraft.recipe.SmithingTransformRecipe;
 import net.minecraft.text.Text;
 import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
+import net.onixary.shapeShifterCurseFabric.custom_ui.AltarCraftUIHandler;
+import net.onixary.shapeShifterCurseFabric.custom_ui.RegMenuType;
 import net.jackcooper.shapeShifterCurseAddon.compat.recipeviewer.SscViewerRecipes.Crafting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.screen.*;
+import net.minecraft.screen.BrewingStandScreenHandler;
+import net.minecraft.screen.PlayerScreenHandler;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.screen.SmithingScreenHandler;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import java.util.List;
@@ -50,15 +59,18 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         registry.addCategory(PROCESSING);
         registry.addWorkstation(PROCESSING, EmiStack.of(RegAddonBlocks.ENERGY_BOTTLER));
         for (var recipe : SscViewerRecipes.crafting(registry.getRecipeManager())) registry.addRecipe(new CraftingRecipe(recipe));
-        for (var recipe : SscViewerRecipes.brewing()) registry.addRecipe(new EmiBrewingRecipe(
-            EmiStack.of(recipe.input()), EmiStack.of(recipe.ingredient()), EmiStack.of(recipe.output()), recipe.id()));
+        for (var recipe : SscViewerRecipes.brewing()) registry.addRecipe(new BrewingRecipe(recipe));
         for (var recipe : SscViewerRecipes.processes()) registry.addRecipe(new ProcessingRecipe(recipe));
         int index = 0;
         for (var info : SscViewerRecipes.information()) registry.addRecipe(new EmiInfoRecipe(
             info.stacks().stream().map(stack -> (EmiIngredient) EmiStack.of(stack)).toList(), List.of(info.description()), new Identifier("ssc_addon", "info/" + index++)));
-        registry.addRecipeHandler(ScreenHandlerType.CRAFTING, new CraftingHandler<>(false));
+        registry.addRecipeHandler(ScreenHandlerType.CRAFTING, new TransferHandler<>(ScreenHandlerType.CRAFTING));
         // EMI 1.1 uses the null type key for vanilla's player menu (verified against the bundled API).
-        registry.addRecipeHandler(null, new CraftingHandler<PlayerScreenHandler>(true));
+        registry.addRecipeHandler(null, new TransferHandler<PlayerScreenHandler>(null));
+        registry.addRecipeHandler(RegMenuType.AltarCraftUI, new TransferHandler<>(RegMenuType.AltarCraftUI));
+        registry.addRecipeHandler(RegAddonBlockEntities.ENERGY_BOTTLER_SH, new TransferHandler<>(RegAddonBlockEntities.ENERGY_BOTTLER_SH));
+        registry.addRecipeHandler(ScreenHandlerType.BREWING_STAND, new TransferHandler<>(ScreenHandlerType.BREWING_STAND));
+        registry.addRecipeHandler(ScreenHandlerType.SMITHING, new TransferHandler<>(ScreenHandlerType.SMITHING));
         registry.setDefaultComparison(SscAddon.PORTABLE_MOISTURIZER,
             Comparison.compareData(s -> PortableMoisturizerItem.getLevel(s.getItemStack())));
         for (var stack : SscViewerRecipes.upgradedMoisturizers()) registry.addEmiStack(EmiStack.of(stack));
@@ -103,28 +115,67 @@ public final class SSCA_EMIPlugin implements EmiPlugin {
         }
     }
 
-    private static final class CraftingHandler<T extends ScreenHandler> implements EmiRecipeHandler<T> {
-        private final boolean playerMenu;
-        CraftingHandler(boolean playerMenu) { this.playerMenu = playerMenu; }
+    private static final class BrewingRecipe extends EmiBrewingRecipe {
+        private final SscViewerRecipes.Brewing recipe;
+
+        BrewingRecipe(SscViewerRecipes.Brewing recipe) {
+            super(EmiStack.of(recipe.input()), EmiStack.of(recipe.ingredient()), EmiStack.of(recipe.output()), recipe.id());
+            this.recipe = recipe;
+        }
+    }
+
+    private static final class TransferHandler<T extends ScreenHandler> implements EmiRecipeHandler<T> {
+        private final ScreenHandlerType<T> menu;
+        TransferHandler(ScreenHandlerType<T> menu) { this.menu = menu; }
         @Override public EmiPlayerInventory getInventory(HandledScreen<T> screen) {
-            // Include the existing grid just as the shared planner does.
-            int size = playerMenu ? 4 : 9;
+            var handler = screen.getScreenHandler();
             var stacks = new ArrayList<EmiStack>();
-            for (int i = 1; i <= size; i++) stacks.add(EmiStack.of(screen.getScreenHandler().getSlot(i).getStack()));
+            int first = menu == null || menu == ScreenHandlerType.CRAFTING ? 1 : 0;
+            int end;
+            if (handler instanceof BrewingStandScreenHandler) end = 4;
+            else if (handler instanceof SmithingScreenHandler) end = SmithingScreenHandler.OUTPUT_ID;
+            else if (handler instanceof EnergyBottlerScreenHandler) end = 0;
+            else if (handler instanceof PlayerScreenHandler) end = 5;
+            else end = 10;
+            for (int i = first; i < end; i++) stacks.add(EmiStack.of(handler.getSlot(i).getStack()));
             var player = MinecraftClient.getInstance().player;
-            if (player != null) for (int i = 0; i < 36; i++) stacks.add(EmiStack.of(player.getInventory().getStack(i)));
+            if (player != null) for (var stack : player.getInventory().main) stacks.add(EmiStack.of(stack));
             return new EmiPlayerInventory(stacks);
         }
         @Override public boolean supportsRecipe(EmiRecipe recipe) {
-            return recipe instanceof CraftingRecipe crafting && (!playerMenu || crafting.recipe().shapeless());
+            if (recipe instanceof CraftingRecipe crafting)
+                return menu == ScreenHandlerType.CRAFTING || menu == null && crafting.recipe().shapeless();
+            if (recipe instanceof AltarEmiRecipe) return menu == RegMenuType.AltarCraftUI;
+            if (recipe instanceof BrewingRecipe) return menu == ScreenHandlerType.BREWING_STAND;
+            if (menu == ScreenHandlerType.SMITHING) {
+                return recipe.getCategory() == VanillaEmiRecipeCategories.SMITHING && recipe.getId() != null
+                        && recipe.getId().getNamespace().equals("ssc_addon")
+                        && recipe.getBackingRecipe() instanceof SmithingTransformRecipe;
+            }
+            return recipe instanceof ProcessingRecipe && menu == RegAddonBlockEntities.ENERGY_BOTTLER_SH;
+        }
+        private boolean transfer(EmiRecipe recipe, T handler, boolean checkOnly) {
+            SscTransferPlan.Outcome outcome;
+            if (recipe instanceof CraftingRecipe crafting) {
+                outcome = SscGridClickTransfer.transfer(handler, crafting.recipe(), checkOnly);
+            } else if (recipe instanceof AltarEmiRecipe altar && handler instanceof AltarCraftUIHandler screen) {
+                outcome = SscGridClickTransfer.transfer(screen, altar.recipe, checkOnly);
+            } else if (recipe instanceof ProcessingRecipe && handler instanceof EnergyBottlerScreenHandler screen) {
+                outcome = SscGridClickTransfer.transferBottle(screen, checkOnly);
+            } else if (recipe instanceof BrewingRecipe brew && handler instanceof BrewingStandScreenHandler stand) {
+                outcome = SscGridClickTransfer.brew(stand, brew.recipe.input(), brew.recipe.ingredient(), checkOnly);
+            } else if (handler instanceof SmithingScreenHandler smith && recipe.getBackingRecipe() instanceof SmithingTransformRecipe transform) {
+                outcome = SscGridClickTransfer.transfer(smith, transform, checkOnly);
+            } else return false;
+            return outcome == SscTransferPlan.Outcome.SUCCESS;
         }
         @Override public boolean canCraft(EmiRecipe recipe, EmiCraftContext<T> context) {
-            return recipe instanceof CraftingRecipe crafting && SscGridClickTransfer.transfer(MinecraftClient.getInstance(), crafting.recipe(), true)
-                == SscTransferPlan.Outcome.SUCCESS;
+            return transfer(recipe, context.getScreenHandler(), true);
         }
         @Override public boolean craft(EmiRecipe recipe, EmiCraftContext<T> context) {
-            return recipe instanceof CraftingRecipe crafting && SscGridClickTransfer.transfer(MinecraftClient.getInstance(), crafting.recipe(), false)
-                == SscTransferPlan.Outcome.SUCCESS;
+            if (!transfer(recipe, context.getScreenHandler(), false)) return false;
+            MinecraftClient.getInstance().setScreen(context.getScreen());
+            return true;
         }
     }
 

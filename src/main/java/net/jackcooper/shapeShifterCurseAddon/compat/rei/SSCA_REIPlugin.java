@@ -82,10 +82,18 @@ public class SSCA_REIPlugin implements REIClientPlugin {
             registry.add(new SscSpecialCraftingDisplay(recipe));
             registry.add(DefaultInformationDisplay.createFromEntry(EntryStacks.of(recipe.output()), recipe.output().getName()).line(recipe.description()));
         }
-        for (var recipe : SscViewerRecipes.brewing()) registry.add(new DefaultBrewingDisplay(
-            EntryIngredients.of(recipe.input()), EntryIngredients.of(recipe.ingredient()), EntryStacks.of(recipe.output())));
+        for (var recipe : SscViewerRecipes.brewing()) registry.add(new BrewingDisplay(recipe));
         for (var recipe : SscViewerRecipes.processes()) registry.add(new SscProcessingDisplay(recipe));
         for (var info : SscViewerRecipes.information()) registry.add(DefaultInformationDisplay.createFromEntries(
             EntryIngredients.ofItemStacks(info.stacks()), info.stacks().get(0).getName()).line(info.description()));
+    }
+
+    static final class BrewingDisplay extends DefaultBrewingDisplay {
+        final SscViewerRecipes.Brewing recipe;
+
+        BrewingDisplay(SscViewerRecipes.Brewing recipe) {
+            super(EntryIngredients.of(recipe.input()), EntryIngredients.of(recipe.ingredient()), EntryStacks.of(recipe.output()));
+            this.recipe = recipe;
+        }
     }
 }

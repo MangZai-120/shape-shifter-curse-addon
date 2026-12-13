@@ -22,6 +22,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellCurseMarkEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.ReturningMoonEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.LightEaterEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFrostSpikeEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellMoonlightArrowEntity;
@@ -108,6 +110,8 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
     @Inject(method="tick",at=@At("HEAD"))
     private void ssca$tick(CallbackInfo ci) {
         var self=(ProjectileEntity)(Object)this;
+        // 折返后只追踪施法者，去程的锁敌和射程不再截断回程。
+        if (self instanceof ReturningMoonEntity moon && moon.isReturning()) return;
         // 速度包按原版量化且限幅；匀速法术从同步快照恢复真实速度，不让高速配置在客机变慢。
         if(self.getWorld().isClient)ssca$syncFlightVelocity();
         if(!self.getWorld().isClient&&ssca$previous!=null) {
@@ -174,6 +178,8 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
     }
     @Unique private static boolean ssca$linear(ProjectileEntity entity) {
         return entity instanceof SpellFireBoltEntity
+                || entity instanceof ReturningMoonEntity
+                || entity instanceof LightEaterEntity
                 ||entity instanceof SpellFrostSpikeEntity
                 ||entity instanceof SpellMoonlightArrowEntity
                 ||entity instanceof SpellCurseMarkEntity;

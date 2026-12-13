@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
+import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
+
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -116,7 +118,7 @@ public final class SpiderSalticidaePerks {
 
     public static void rewardDirectHit(ServerPlayerEntity player, LivingEntity target, float healthLost, float healing, int strengthTicks) {
         if (healthLost <= 0 || !isSupported(FormUtils.getPlayerForm(player)) || WhitelistUtils.isProtected(player, target)) return;
-        if (strengthTicks > 0) player.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, strengthTicks, 1));
+        if (strengthTicks > 0) player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.STRENGTH, strengthTicks, 1)));
         if (healing > 0 && !target.isAlive()) player.heal(healing);
     }
 

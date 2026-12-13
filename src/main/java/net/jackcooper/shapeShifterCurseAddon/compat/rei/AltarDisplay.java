@@ -38,6 +38,8 @@ final class AltarDisplay extends BasicDisplay {
 
     @Override public CategoryIdentifier<AltarDisplay> getCategoryIdentifier() { return ID; }
 
+    AltarViewerRecipe recipe() { return recipe; }
+
     static final class Category implements DisplayCategory<AltarDisplay> {
         @Override public CategoryIdentifier<AltarDisplay> getCategoryIdentifier() { return ID; }
         @Override public Text getTitle() { return RegCustomBlock.ALTAR_BLOCK.getName(); }

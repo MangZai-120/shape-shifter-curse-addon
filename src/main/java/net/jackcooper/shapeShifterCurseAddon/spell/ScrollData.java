@@ -43,11 +43,10 @@ public final class ScrollData {
 
 	/** 剩余单独使用次数（未初始化时按等级对应品质的上限）。 */
 	public static int getUses(ItemStack stack) {
-		NbtCompound nbt = stack.getNbt();
-		if (nbt != null && nbt.contains(NBT_USES)) {
-			return nbt.getInt(NBT_USES);
-		}
 		Spell spell = getSpell(stack);
+		if (spell != null && spell.getRarity() == SpellRarity.RED) return 0;
+		NbtCompound nbt = stack.getNbt();
+		if (nbt != null && nbt.contains(NBT_USES)) return nbt.getInt(NBT_USES);
 		return spell == null ? 0 : spell.getRarity(getLevel(stack)).soloUses;
 	}
 
@@ -161,6 +160,8 @@ public final class ScrollData {
 	/** Rune layouts retain their original slot count. Translate only the scroll tier required by old plans. */
 	public static int researchScrollLevel(NbtCompound plan) {
 		int level = plan.getInt(NBT_LEVEL);
+		// 旧版终焉的世界方案仍按原等级签名，装书校验按新版单级卷轴处理。
+		if (level >= 1 && level <= MAX_SPELL_LEVEL && "finality".equals(plan.getString(NBT_SPELL))) return 1;
 		return level >= 1 && level <= 4 && legacyPactOrWitchcraft(plan) ? level + 1 : level;
 	}
 

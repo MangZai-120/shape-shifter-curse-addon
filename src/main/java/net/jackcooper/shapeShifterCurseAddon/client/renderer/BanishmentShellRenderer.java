@@ -22,6 +22,7 @@ public abstract class BanishmentShellRenderer extends RenderLayer {
     private static final int BUFFER_BYTES = 2 * (DomainSphereGeometry.vertexCount() + 8 * RING_SEGMENTS)
             * VertexFormats.POSITION_COLOR.getVertexSizeByte();
     private static final BufferBuilder BUFFER = new BufferBuilder(BUFFER_BYTES);
+    private static final SpellMesh INTERIOR = new SpellMesh(vertices -> drawShells(vertices, new MatrixStack()));
     private static final RenderLayer SHELLS = of("ssc_addon_banishment_shells", VertexFormats.POSITION_COLOR,
             VertexFormat.DrawMode.QUADS, BUFFER_BYTES, false, true, MultiPhaseParameters.builder()
                     .program(COLOR_PROGRAM).transparency(TRANSLUCENT_TRANSPARENCY)
@@ -39,11 +40,30 @@ public abstract class BanishmentShellRenderer extends RenderLayer {
         MatrixStack matrices = context.matrixStack();
         matrices.push();
         matrices.translate(offset.x, offset.y, offset.z);
-        BUFFER.begin(SHELLS.getDrawMode(), SHELLS.getVertexFormat());
-        drawSurface(BUFFER, matrices, BanishmentArena.RADIUS + 1, -12, 65, 36, 113, 36);
-        drawSurface(BUFFER, matrices, BanishmentArena.RADIUS, 10, 99, 56, 141, 43);
-        matrices.pop();
-        SHELLS.draw(BUFFER, RenderSystem.getVertexSorting());
+        try {
+            // Inside both shells every ray hits the outer surface farther away. Near the
+            // faceted inner boundary or outside it, let vanilla sort individual quads.
+            double inside = BanishmentArena.RADIUS - 0.1;
+            if (offset.lengthSquared() < inside * inside) {
+                SHELLS.startDrawing();
+                try {
+                    INTERIOR.draw(matrices.peek().getPositionMatrix());
+                } finally {
+                    SHELLS.endDrawing();
+                }
+            } else {
+                BUFFER.begin(SHELLS.getDrawMode(), SHELLS.getVertexFormat());
+                drawShells(BUFFER, matrices);
+                SHELLS.draw(BUFFER, RenderSystem.getVertexSorting());
+            }
+        } finally {
+            matrices.pop();
+        }
+    }
+
+    private static void drawShells(VertexConsumer vertices, MatrixStack matrices) {
+        drawSurface(vertices, matrices, BanishmentArena.RADIUS + 1, -12, 65, 36, 113, 36);
+        drawSurface(vertices, matrices, BanishmentArena.RADIUS, 10, 99, 56, 141, 43);
     }
 
     private static void drawSurface(VertexConsumer vertices, MatrixStack matrices, double radius, float tilt,

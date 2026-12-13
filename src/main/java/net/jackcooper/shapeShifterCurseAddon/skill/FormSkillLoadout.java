@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.Map;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -43,12 +44,19 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
             Map.entry(FormIdentifiers.SPIDER_SALTICIDAE, new Pair("jump_kill", "venom_strike")));
     public static final String LANTERN = "soul_lantern", GUARDIAN = "guardian_foxfire";
     public static final String SWAP = "mancianima_swap", SUNSET = "mancianima_sunset";
+    public static final String SNOW_MANTLE = "snow_mantle", SNOW_BREATH = "snow_breath";
+    public static final String SNOW_RECALL = "snow_recall", SNOW_SIPHON = "snow_siphon";
+    public static final int RANGED_START = 4;
+    private static final Pair RANGED_DEFAULT = new Pair("snow_storm", "snow_ball");
+    private static final Pair RANGED_MEMORIES = new Pair(SNOW_RECALL, SNOW_SIPHON);
     private static final Map<Identifier, Pair> MEMORIES = Map.of(
             FormIdentifiers.FAMILIAR_FOX_SP, new Pair(LANTERN, GUARDIAN),
-            FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair(SWAP, SUNSET));
+            FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair(SWAP, SUNSET),
+            FormIdentifiers.SNOW_FOX_SP, new Pair(SNOW_MANTLE, SNOW_BREATH));
     private final Set<String> learned = new HashSet<>();
     private final PlayerEntity owner;
     private final Map<Identifier, Pair> equipped = new HashMap<>();
+    private Pair snowRanged = RANGED_DEFAULT;
 
     FormSkillLoadout(PlayerEntity owner) { this.owner = owner; }
 
@@ -63,6 +71,21 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         return form == null ? null : INITIAL.get(family(form));
     }
 
+    public static boolean snowFox(@Nullable Identifier form) {
+        return FormIdentifiers.SNOW_FOX_SP.equals(FormIdMigration.canonical(form));
+    }
+
+    public static boolean snowRanged(PlayerEntity player) {
+        return player instanceof ServerPlayerEntity server
+                ? PowerUtils.getResourceValue(server, FormIdentifiers.SNOW_FOX_SWITCH_STATE) == 1
+                : player != null && player.getWorld().isClient
+                && PowerUtils.getClientResourceValue(player, FormIdentifiers.SNOW_FOX_SWITCH_STATE) == 1;
+    }
+
+    public static @Nullable Pair initial(Identifier form, boolean ranged) {
+        return ranged && snowFox(form) ? RANGED_DEFAULT : initial(form);
+    }
+
     public static boolean familiar(Identifier form) {
         return FormIdentifiers.FAMILIAR_FOX_SP.equals(family(form));
     }
@@ -72,35 +95,54 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     }
 
     public static int poolSize(@Nullable Identifier form) {
+        if (snowFox(form)) return 8;
         return hasMemories(form) ? 4 : initial(form) == null ? 0 : 2;
     }
 
+    /** The menu addresses both sets at once. Each set lists two native skills then two memories. */
     public static String skill(Identifier form, int index) {
-        Pair pair = index < 2 ? initial(form) : MEMORIES.get(family(form));
-        if (pair == null || index < 0 || index >= 4) {
+        if (index < 0 || index >= poolSize(form)) {
             throw new IllegalArgumentException("Unknown skill index " + index + " for form " + form);
         }
-        return pair.slot(index == 0 || index == 2);
+        boolean ranged = index >= RANGED_START;
+        Pair pair = isMemory(index) ? (ranged ? RANGED_MEMORIES : MEMORIES.get(family(form))) : initial(form, ranged);
+        return pair.slot(index % 2 == 0);
+    }
+
+    public static boolean isMemory(int index) {
+        return index % RANGED_START >= 2;
     }
 
     public Pair equipped(Identifier form) {
+        return equipped(form, snowFox(form) && snowRanged(owner));
+    }
+
+    public Pair equipped(Identifier form, boolean ranged) {
+        if (ranged && snowFox(form)) return snowRanged;
         return equipped.getOrDefault(family(form), initial(form));
     }
 
+    /** Gameplay addresses the four skills of the active stance. */
     public static int slotOf(PlayerEntity player, Identifier form, int index) {
-        if (player == null || index < 0 || index >= poolSize(form)) return index < 2 ? index : -1;
+        if (index < 0 || index >= RANGED_START) return -1;
+        return slotOf(player, form, index, snowFox(form) && snowRanged(player));
+    }
+
+    public static int slotOf(PlayerEntity player, Identifier form, int index, boolean ranged) {
+        if (index < 0 || index >= RANGED_START) return -1;
+        if (player == null || index >= poolSize(form)) return index < 2 ? index : -1;
         FormSkillLoadout data = FormSkills.LOADOUT.getNullable(player);
-        Pair pair = data == null ? initial(form) : data.equipped(form);
-        String id = skill(form, index);
+        Pair pair = data == null ? initial(form, ranged) : data.equipped(form, ranged);
+        String id = skill(form, ranged && snowFox(form) ? index + RANGED_START : index);
         return pair.primary().equals(id) ? 0 : pair.secondary().equals(id) ? 1 : -1;
     }
 
     public boolean knows(Identifier form, int index) {
-        return index >= 0 && index < poolSize(form) && (index < 2 || learned.contains(skill(form, index)));
+        return index >= 0 && index < poolSize(form) && (!isMemory(index) || learned.contains(skill(form, index)));
     }
 
     boolean learn(Identifier form, int index) {
-        if (index < 2 || index >= poolSize(form) || !learned.add(skill(form, index))) return false;
+        if (!isMemory(index) || index >= poolSize(form) || !learned.add(skill(form, index))) return false;
         FormSkills.LOADOUT.sync(owner);
         return true;
     }
@@ -108,12 +150,14 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     void equip(Identifier form, boolean primarySlot, int skillIndex) {
         if (!knows(form, skillIndex)) return;
         Identifier key = family(form);
-        Pair current = equipped(form);
+        boolean ranged = skillIndex >= RANGED_START;
+        Pair current = equipped(form, ranged);
         String id = skill(form, skillIndex);
         if (id.equals(current.slot(primarySlot))) return;
         Pair next = id.equals(current.slot(!primarySlot)) ? current.reversed()
                 : primarySlot ? new Pair(id, current.secondary()) : new Pair(current.primary(), id);
-        if (next.equals(initial(form))) equipped.remove(key);
+        if (ranged) snowRanged = next;
+        else if (next.equals(initial(form))) equipped.remove(key);
         else equipped.put(key, next);
         FormSkills.LOADOUT.sync(owner);
     }
@@ -124,40 +168,58 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     @Override
     public void writeToNbt(NbtCompound nbt) {
         NbtCompound forms = new NbtCompound();
-        equipped.forEach((key, pair) -> {
-            NbtCompound slots = new NbtCompound();
-            slots.putString("primary", pair.primary());
-            slots.putString("secondary", pair.secondary());
-            forms.put(key.toString(), slots);
-        });
+        equipped.forEach((key, pair) -> forms.put(key.toString(), writePair(pair)));
         nbt.put("forms", forms);
+        // Include the default ranged order when melee is reversed, to distinguish it from old saves.
+        if (equipped.containsKey(FormIdentifiers.SNOW_FOX_SP) || !snowRanged.equals(RANGED_DEFAULT)) {
+            nbt.put("snowRanged", writePair(snowRanged));
+        }
         NbtCompound knowledge = new NbtCompound();
         for (String id : learned) knowledge.putBoolean(id, true);
         nbt.put("familiarSkills", knowledge);
+    }
+
+    private static NbtCompound writePair(Pair pair) {
+        NbtCompound slots = new NbtCompound();
+        slots.putString("primary", pair.primary());
+        slots.putString("secondary", pair.secondary());
+        return slots;
+    }
+
+    private void readMemories(NbtCompound knowledge, Pair memories) {
+        if (knowledge.getBoolean(memories.primary())) learned.add(memories.primary());
+        if (knowledge.getBoolean(memories.secondary())) learned.add(memories.secondary());
+    }
+
+    private Pair readPair(NbtCompound slots, Pair initial, @Nullable Pair memories) {
+        Pair saved = new Pair(slots.getString("primary"), slots.getString("secondary"));
+        return !saved.primary().equals(saved.secondary()) && canEquip(saved.primary(), initial, memories)
+                && canEquip(saved.secondary(), initial, memories) ? saved : initial;
     }
 
     @Override
     public void readFromNbt(NbtCompound nbt) {
         learned.clear();
         NbtCompound knowledge = nbt.getCompound("familiarSkills");
-        for (Pair memories : MEMORIES.values()) {
-            if (knowledge.getBoolean(memories.primary())) learned.add(memories.primary());
-            if (knowledge.getBoolean(memories.secondary())) learned.add(memories.secondary());
-        }
+        for (Pair memories : MEMORIES.values()) readMemories(knowledge, memories);
+        readMemories(knowledge, RANGED_MEMORIES);
         equipped.clear();
         NbtCompound forms = nbt.getCompound("forms");
         for (String key : forms.getKeys()) {
             Identifier form = Identifier.tryParse(key);
             Pair initial = initial(form);
             if (initial == null || !forms.contains(key, NbtElement.COMPOUND_TYPE)) continue;
-            NbtCompound slots = forms.getCompound(key);
-            Pair saved = new Pair(slots.getString("primary"), slots.getString("secondary"));
             Identifier family = family(form);
-            Pair memories = MEMORIES.get(family);
-            if (!saved.equals(initial) && !saved.primary().equals(saved.secondary())
-                    && canEquip(saved.primary(), initial, memories) && canEquip(saved.secondary(), initial, memories)) {
-                equipped.put(family, saved);
-            }
+            Pair saved = readPair(forms.getCompound(key), initial, MEMORIES.get(family));
+            if (!saved.equals(initial)) equipped.put(family, saved);
+        }
+        if (nbt.contains("snowRanged")) {
+            snowRanged = readPair(nbt.getCompound("snowRanged"), RANGED_DEFAULT, RANGED_MEMORIES);
+        } else {
+            // Before separate loadouts the two modes always shared their slot order.
+            Pair melee = equipped.get(FormIdentifiers.SNOW_FOX_SP);
+            snowRanged = INITIAL.get(FormIdentifiers.SNOW_FOX_SP).reversed().equals(melee)
+                    ? RANGED_DEFAULT.reversed() : RANGED_DEFAULT;
         }
     }
 

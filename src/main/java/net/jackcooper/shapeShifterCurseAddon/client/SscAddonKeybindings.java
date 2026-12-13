@@ -149,6 +149,10 @@ public class SscAddonKeybindings {
 		}
 		Identifier form = getCurrentFormId();
 		String formPath = form == null ? null : form.getPath();
+		// Stance switching uses the physical primary slot even after its original skill is unequipped.
+		if (FormIdentifiers.SNOW_FOX_SP.equals(form) && MinecraftClient.getInstance().player.isSneaking()) {
+			return primary && slotPressed(formPath, true);
+		}
 		int slot = FormSkillLoadout.slotOf(MinecraftClient.getInstance().player, form, primary ? 0 : 1);
         return settleSecondary(primary, formPath, slot >= 0 && slotPressed(formPath, slot == 0));
     }

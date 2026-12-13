@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.SpellBoltRenderer;
+
 import io.github.apace100.apoli.ApoliClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -156,6 +158,10 @@ public class SscAddonClient implements ClientModInitializer {
 		DomainRenderer.register();
 		ExplosionRenderer.register();
 		DeathFinaleClient.register();
+		FinalityClient.register();
+		FrostWallClient.register();
+		SpellBoltRenderer.register();
+		StoneGolemClient.register();
 		SpiderMoonWeaverWebClient.register();
 		ParasiticFruitClient.register();
 		FrostSpikeClient.register();
@@ -183,6 +189,8 @@ public class SscAddonClient implements ClientModInitializer {
 		EvolutionBookHook.register();
 		FormSkillsScreen.register();
         FamiliarMemoryInput.register();
+        SnowMemoryInput.register();
+        SnowBladeParticles.register();
 		FormTutorialClient.register();
 		SscaStartBookHook.register();
 		BarPositionEditorScreen.registerEntry();

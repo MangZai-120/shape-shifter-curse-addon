@@ -29,7 +29,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
-    private final OrcafisGeometry geometry = new OrcafisGeometry();
+    private final GeoBoneCubes geometry = new GeoBoneCubes();
     private final OrcafisWaterPoseBlend waterPose = new OrcafisWaterPoseBlend();
     private final Matrix4f renderInverse = new Matrix4f();
     private Vec3d upperLip, lowerLip;

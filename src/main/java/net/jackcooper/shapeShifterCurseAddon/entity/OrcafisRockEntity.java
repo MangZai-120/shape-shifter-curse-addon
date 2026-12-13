@@ -47,8 +47,9 @@ public final class OrcafisRockEntity extends ProjectileEntity implements FlyingI
         Vec3d start = getPos(), velocity = getVelocity(), next = start.add(velocity);
         if (getWorld() instanceof ServerWorld world) {
             var hit = world.raycast(new RaycastContext(start,next,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,this));
-            if (hit.getType() != HitResult.Type.MISS) {
-                Vec3d impact = hit.getPos();
+            boolean struckIce = FrostWallPillarEntity.intercept(this, hit.getPos(), 36);
+            if (struckIce || hit.getType() != HitResult.Type.MISS) {
+                Vec3d impact = struckIce ? getPos() : hit.getPos();
                 setPosition(impact);
                 world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK,Blocks.TUFF.getDefaultState()),
                         impact.x,impact.y+.2,impact.z,55,.65,.22,.65,.25);
