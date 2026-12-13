@@ -121,7 +121,7 @@ public final class SpellHitHelper {
 		if (owner instanceof LivingEntity livingOwner) {
 			// 法术伤害专用类型（ssc_addon:spell_damage）：供法术抗性附魔精确识别（jackcooper）
 			DamageSource base = SpellDamageSource.of(target.getDamageSources(), livingOwner);
-			DamageSource source = center != null ? ImpactDamageSource.fromCenter(base, center)
+			DamageSource source = center != null ? ImpactDamageSource.fromCenter(base, center, center)
 					: emitter instanceof ProjectileEntity projectile ? ImpactDamageSource.fromFlight(base, projectile.getVelocity()) : base;
             damaged = CourtSpellLink.damage(court, owner, target, () -> {
                 if (!target.damage(source, damage)) return false;

@@ -21,6 +21,20 @@
       "power": "ssc_addon:form_axolotl_sp_play_dead",
       "focus": "SELF"
     },
+    "tide_guard": {
+      "kind": "ACTIVE",
+      "diagram": "SHIELD",
+      "icon": "ssc_addon:textures/gui/skill_icons/tide_guard.png",
+      "power": "ssc_addon:tide_guard",
+      "focus": "SELF"
+    },
+    "ebb_tide": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/ebb_tide.png",
+      "power": "ssc_addon:ebb_tide",
+      "focus": "SELF"
+    },
     "water_burst": {
       "kind": "ACTIVE",
       "diagram": "DASH",
@@ -1572,6 +1586,8 @@
       "vortex",
       "vortex_protection",
       "play_dead",
+      "tide_guard",
+      "ebb_tide",
       "water_burst",
       "spear_craft",
       "rain_wetness",

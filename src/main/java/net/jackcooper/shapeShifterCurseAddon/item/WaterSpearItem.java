@@ -99,9 +99,10 @@ public class WaterSpearItem extends TridentItem {
 			double z = target.getZ();
 
 			List<Entity> nearbyEntities = world.getOtherEntities(attacker, new Box(x - 1.5, y - 1.5, z - 1.5, x + 1.5, y + 1.5, z + 1.5));
+			var splash = ImpactDamageSource.fromCenter(world.getDamageSources().mobAttack(attacker), target.getPos());
 			for (Entity entity : nearbyEntities) {
 				if (entity instanceof LivingEntity living && entity != attacker && entity != target) {
-					living.damage(ImpactDamageSource.fromCenter(world.getDamageSources().mobAttack(attacker), target.getPos()), 4.0f);
+					living.damage(splash, 4.0f);
 				}
 			}
 

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
@@ -114,6 +115,7 @@ public final class NeoRuntime {
                 active.targetLock=CastRangeGuard.entity(living,b.range()*active.rangeMultiplier);
         }
         active.guidanceLock=CastRangeGuard.entity(style.target,style.range);
+        TideSkills.lower(p);
         active.beganTick=p.getServer().getTicks();ACTIVE.put(p.getUuid(),active);
         if(OcelotSpellLink.wind(p))
             SpellChannelManager.applyMovement(p,OcelotSpellLink.walkingMultiplier());

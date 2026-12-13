@@ -50,6 +50,7 @@ public final class ControlledAbilityInterruption {
         JumpKillManager.interruptControl(player);
         VenomSkillManager.interruptControl(player);
         AnubisWolfSpSummonWolves.interruptControl(player);
+        TideSkills.lower(player);
         WindDashManager.clear(player);
         WindSpiritClawManager.clear(player);
         SnowFoxSpFrostStorm.cancelCharging(player);

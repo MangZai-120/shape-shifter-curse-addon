@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
+import net.jackcooper.shapeShifterCurseAddon.ability.TideInterception;
 import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
@@ -198,7 +199,10 @@ public final class ExplosionManager {
 			}
 			int elapsed = sequence.elapsed();
 			// 分批伤害推进：每 tick ≤ DAMAGE_BATCH 个目标（每目标结算时验 isAlive，跳过批间死亡/卸载）。
-			if (!sequence.pendingTargets.isEmpty()) damageBatch(sequence);
+			if (!sequence.pendingTargets.isEmpty()) {
+				damageBatch(sequence);
+				if (sequence.pendingTargets.isEmpty()) TideInterception.finishExplosion(sequence.id);
+			}
 			// Only the paid channel's successful completion may trigger damage.
 			if ((!sequence.exploded && !isChargingOwner(server, sequence))
 					|| (sequence.exploded && sequence.pendingTargets.isEmpty()
@@ -228,8 +232,8 @@ public final class ExplosionManager {
 		Vec3d center = sequence.center;
 		ServerPlayerEntity owner = world.getServer().getPlayerManager().getPlayer(sequence.owner);
 		if (owner != null && owner.getWorld() != world) owner = null;
-		var source = owner == null ? SpellDamageSource.of(world.getDamageSources())
-				: ImpactDamageSource.fromCenter(SpellDamageSource.of(world.getDamageSources(), owner), center);
+		var source = ImpactDamageSource.fromCenter(owner == null ? SpellDamageSource.of(world.getDamageSources())
+				: SpellDamageSource.of(world.getDamageSources(), owner), center, sequence.id);
 		LivingEntity lastHit = null, killed = null;
 		boolean hitBurning = false;
 		int settle = Math.min(DAMAGE_BATCH, sequence.pendingTargets.size());

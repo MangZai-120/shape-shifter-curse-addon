@@ -154,7 +154,12 @@ public class SscAddonKeybindings {
 			return primary && slotPressed(formPath, true);
 		}
 		int slot = FormSkillLoadout.slotOf(MinecraftClient.getInstance().player, form, primary ? 0 : 1);
-        return settleSecondary(primary, formPath, slot >= 0 && slotPressed(formPath, slot == 0));
+        if (FormIdentifiers.AXOLOTL_SP.equals(form)) {
+            if (!primary && AxolotlSecondaryInput.waterBurstPressed()) return true;
+            return AxolotlSecondaryInput.skillPressed(slot);
+        }
+        if (!primary) AxolotlSecondaryInput.reset();
+        return slot >= 0 && slotPressed(formPath, slot == 0);
     }
 
     public static boolean slotPressed(String formPath, boolean primarySlot) {
@@ -172,16 +177,6 @@ public class SscAddonKeybindings {
 		return sscKey != null && sscKey.isPressed();
 	}
 
-	private static boolean settleSecondary(boolean primary, String form, boolean pressed) {
-		if (primary) return pressed;
-		if (FormIdentifiers.AXOLOTL_SP.getPath().equals(form)) {
-			return AxolotlSecondaryInput.filter(pressed);
-		}
-		AxolotlSecondaryInput.reset();
-		return pressed;
-	}
-
-	/** 判断给定 InputUtil 翻译键（键盘/鼠标）当前是否被物理按住。 */
 	private static boolean isPhysicalKeyDown(String translationKey) {
 		if (translationKey == null
 				|| translationKey.isEmpty()

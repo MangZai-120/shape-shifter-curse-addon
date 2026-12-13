@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
 
 import net.minecraft.item.ItemStack;
@@ -137,6 +138,7 @@ public final class NeoLegacyCasting {
         record.checks=session.checkpoints; // One owner per cast; the saved record shares its bounded event list.
         record.form=form;record.profile=profile(p);record.initial=d.burden;record.normal=normal;record.actual=session.quote.actual();
         record.dimension=p.getWorld().getRegistryKey().getValue().toString();d.add(record);
+        TideSkills.lower(p);
         ACTIVE.put(p.getUuid(),this);NeoRuntime.dirty(p);
     }
     public static Quote quote(ServerPlayerEntity p,Spell spell,int level,int duration,int normalCost) {

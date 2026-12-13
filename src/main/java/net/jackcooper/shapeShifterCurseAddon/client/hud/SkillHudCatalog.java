@@ -6,6 +6,7 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.client.SkillCooldownClient;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
@@ -377,6 +378,10 @@ public final class SkillHudCatalog {
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
     private static final Skill SHARED_LIFE = skill(FormSkillLoadout.SHARED_LIFE, FormSkillLoadout.SHARED_LIFE, false,
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
+    private static final Skill TIDE_GUARD = skill(FormSkillLoadout.TIDE_GUARD, FormSkillLoadout.TIDE_GUARD, false,
+            player -> TideSkills.canPay(player, true));
+    private static final Skill EBB = skill(FormSkillLoadout.EBB, FormSkillLoadout.EBB, false,
+            player -> TideSkills.canPay(player, false));
     private static final Skill TORNADO = skill(FormSkillLoadout.TORNADO, FormSkillLoadout.TORNADO, false);
     private static final Skill WIND_WALL = skill(FormSkillLoadout.WIND_WALL, FormSkillLoadout.WIND_WALL, false);
     private static final Skill HUNT_MARK = skill(FormSkillLoadout.HUNT_MARK, FormSkillLoadout.HUNT_MARK, false);
@@ -411,6 +416,8 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
             case FormSkillLoadout.LEND_LIFE -> LEND_LIFE;
             case FormSkillLoadout.SHARED_LIFE -> SHARED_LIFE;
+            case FormSkillLoadout.TIDE_GUARD -> TIDE_GUARD;
+            case FormSkillLoadout.EBB -> EBB;
             case FormSkillLoadout.TORNADO -> TORNADO;
             case FormSkillLoadout.WIND_WALL -> WIND_WALL;
             case FormSkillLoadout.HUNT_MARK -> HUNT_MARK;

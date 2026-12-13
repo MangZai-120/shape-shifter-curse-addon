@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.TideInterception;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
@@ -33,6 +34,13 @@ public abstract class DomainExplosionBoundaryMixin {
 	@Shadow @Final private double y;
 	@Shadow @Final private double z;
 	@Shadow @Final private World world;
+
+    @Inject(method = "collectBlocksAndDamageEntities", at = @At("HEAD"))
+    private void ssca$rememberBlastCenter(CallbackInfo ci) {
+        if (world instanceof ServerWorld && TideInterception.hasShields()) {
+            TideInterception.explosion(((Explosion)(Object)this).getDamageSource(), new Vec3d(x, y, z));
+        }
+    }
 
 	@Inject(method = "collectBlocksAndDamageEntities", at = @At("TAIL"))
 	private void ssca$filterCrossBoundaryBlocks(CallbackInfo ci) {

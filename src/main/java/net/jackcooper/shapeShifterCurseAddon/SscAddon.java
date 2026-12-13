@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPPortableBeacon;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPTotem;
@@ -511,6 +512,7 @@ public class SscAddon implements ModInitializer {
 		// 风灵被动：落地风涌（事件监听）；风压领域由 mixin（WindSpiritProjectilePressureMixin）驱动
 		WindSpiritLandingSurgeManager.register();
         WindFields.register();
+        TideSkills.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();
 		SscAddonInteractionEvents.register();
 		AnubisWolfSpSoulEnergy.registerEvents();

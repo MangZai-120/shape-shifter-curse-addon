@@ -7,6 +7,7 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaRescue;
 import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
@@ -841,6 +842,12 @@ public class SscAddonNetworking {
 		});
 
 		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
+        ServerPlayNetworking.registerGlobalReceiver(TideSkills.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 1) return;
+            int index = buf.readUnsignedByte();
+            if (index != 2 && index != 3) return;
+            ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> TideSkills.press(player, index)));
+        });
         ServerPlayNetworking.registerGlobalReceiver(NovaRescue.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes() != 1) return;
             int index = buf.readUnsignedByte();

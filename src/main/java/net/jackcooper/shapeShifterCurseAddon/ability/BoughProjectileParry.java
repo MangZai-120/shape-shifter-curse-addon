@@ -1,5 +1,13 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.entity.AllayClearMarkerEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.AllayFriendMarkerEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.ReturningMoonEntity;
+import net.minecraft.entity.projectile.FishingBobberEntity;
+import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
+import net.minecraft.entity.projectile.thrown.ExperienceBottleEntity;
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.BoughProjectileAccessor;
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.PersistentProjectileGroundAccessor;
 import net.jackcooper.shapeShifterCurseAddon.mixin.entity.ThrownEntityGravityAccessor;
@@ -75,6 +83,20 @@ final class BoughProjectileParry {
     static boolean airborne(ProjectileEntity shot) {
         return !shot.isRemoved() && !(shot instanceof PersistentProjectileEntity arrow
                 && ((PersistentProjectileGroundAccessor) arrow).ssca$isEmbedded());
+    }
+
+    static Vec3d barrierStep(ProjectileEntity shot) {
+        if (!airborne(shot) || shot instanceof FishingBobberEntity
+                || shot instanceof EnderPearlEntity || shot instanceof ExperienceBottleEntity
+                || shot instanceof AllayFriendMarkerEntity || shot instanceof AllayClearMarkerEntity
+                || shot instanceof PersistentProjectileEntity arrow && arrow.isNoClip()
+                || shot instanceof ReturningMoonEntity moon && moon.isReturning()
+                || shot instanceof FrostThornEntity thorn && (thorn.isHover() || thorn.isSuspended())) return Vec3d.ZERO;
+        Vec3d v = flightStep(shot);
+        if (shot instanceof FormSpellStyle.HomingProjectile guided && guided.ssca$isHoming()) {
+            v = guided.ssca$guidedVelocity(v);
+        }
+        return v;
     }
 
     static Vec3d flightStep(ProjectileEntity shot) {

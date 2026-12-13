@@ -5,6 +5,7 @@
         "entity_action": {
             "type": "apoli:and",
             "actions": [
+                { "type": "ssc_addon:lower_tide_guard" },
                 {
                     "type": "apoli:add_velocity",
                     "y": 1.2,

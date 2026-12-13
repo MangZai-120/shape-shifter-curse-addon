@@ -4,25 +4,18 @@ import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.jackcooper.shapeShifterCurseAddon.entity.AllayClearMarkerEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.AllayFriendMarkerEntity;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.entity.FoxFireballEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostBallEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.GuardianFoxfireEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritBoltEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.ReturningMoonEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.ThrownWaterSpearEntity;
-import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.AbstractFireballEntity;
-import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.projectile.TridentEntity;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.entity.projectile.thrown.ExperienceBottleEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 
@@ -30,16 +23,7 @@ final class WindWallReflection {
     private WindWallReflection() {}
 
     static boolean bounce(ServerWorld world, List<WindFields.Field> fields, ProjectileEntity shot) {
-        if (!BoughProjectileParry.airborne(shot) || shot instanceof FishingBobberEntity
-                || shot instanceof EnderPearlEntity || shot instanceof ExperienceBottleEntity
-                || shot instanceof AllayFriendMarkerEntity || shot instanceof AllayClearMarkerEntity
-                || shot instanceof PersistentProjectileEntity arrow && arrow.isNoClip()
-                || shot instanceof ReturningMoonEntity moon && moon.isReturning()
-                || shot instanceof FrostThornEntity thorn && (thorn.isHover() || thorn.isSuspended())) return false;
-        Vec3d v = BoughProjectileParry.flightStep(shot);
-        if (shot instanceof FormSpellStyle.HomingProjectile guided && guided.ssca$isHoming()) {
-            v = guided.ssca$guidedVelocity(v);
-        }
+        Vec3d v = BoughProjectileParry.barrierStep(shot);
         double a = v.horizontalLengthSquared();
         if (a < 1e-9) return false;
         WindFields.Field first = null;

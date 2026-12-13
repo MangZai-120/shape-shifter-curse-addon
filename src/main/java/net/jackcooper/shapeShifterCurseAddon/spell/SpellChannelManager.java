@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor;
 
@@ -275,6 +276,7 @@ public final class SpellChannelManager {
 		Channel channel = new Channel(player, spell, scroll, level, solo, token, mana, cooldown,
                 sourceValid, effect, settleCooldown, consumeUse,modifiers,style,lockRange,trigger==null?1:trigger.growth(),normalPower);
 		if(spell.requiresTargetBeforeChannel())channel.progress.release(token,initialTarget);
+		if (trigger == null) TideSkills.lower(player);
 		ACTIVE.put(player.getUuid(), channel);
 		RuneCastContext.run(channel.modifiers,channel.formationRange,()->spell.onChannelStarted(player, channel.progress.target()));
 		channel.bindLock(initialTarget);

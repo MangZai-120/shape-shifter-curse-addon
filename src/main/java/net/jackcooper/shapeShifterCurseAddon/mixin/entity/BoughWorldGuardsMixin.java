@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.TideInterception;
 import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.minecraft.entity.Entity;
@@ -23,6 +24,7 @@ abstract class BoughWorldGuardsMixin implements BoughStance.GuardWorld {
     private void ssca$cutCrossingProjectile(Entity entity, CallbackInfo ci) {
         if (!(entity instanceof ProjectileEntity shot)) return;
         ServerWorld world = (ServerWorld) (Object) this;
-        if (WindFields.reflect(world, shot) || BoughStance.cutCrossingProjectile(world, ssca$boughGuards, shot)) ci.cancel();
+        if (TideInterception.intercept(world, shot) || WindFields.reflect(world, shot)
+                || BoughStance.cutCrossingProjectile(world, ssca$boughGuards, shot)) ci.cancel();
     }
 }

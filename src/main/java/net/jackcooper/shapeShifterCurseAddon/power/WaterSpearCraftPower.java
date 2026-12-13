@@ -9,6 +9,7 @@ import io.github.apace100.apoli.power.factory.PowerFactory;
 import io.github.apace100.apoli.util.HudRender;
 import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataTypes;
+import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -38,7 +39,7 @@ public final class WaterSpearCraftPower extends CooldownPower {
 				|| player.isSpectator() || player.currentScreenHandler != player.playerScreenHandler
 				|| player.getItemCooldownManager().isCoolingDown(Items.ARROW) || AbilityUseGuard.blocked(player)
 				|| !PowerTypeRegistry.contains(ID) || !(PowerTypeRegistry.get(ID).get(player) instanceof WaterSpearCraftPower power)
-				|| !power.canUse()) {
+				|| TideSkills.guarding(player) || !power.canUse()) {
 			return TypedActionResult.pass(stack);
 		}
 		if (!world.isClient) {

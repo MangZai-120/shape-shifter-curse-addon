@@ -2,6 +2,9 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -143,10 +146,11 @@ public final class VortexChargeManager {
 	public static void start(ServerPlayerEntity player) {
 		if (CHARGING.containsKey(player.getUuid())) return;
 		if (player.hasStatusEffect(SscAddon.PURIFIED)) return;
-		if (!FormUtils.isAxolotlSP(player)) return;
+		if (!FormUtils.isAxolotlSP(player) || FormSkillLoadout.slotOf(player, FormIdentifiers.AXOLOTL_SP, 0) < 0) return;
 		if (!SkillCooldowns.ready(player, SKILL_ID)) return;
 		if (player.getAir() < airPerHitForHud(player)) return; // 与HUD使用同一实际起手费用
 		if (!SkillCooldowns.begin(player, SKILL_ID)) return;
+		TideSkills.lower(player);
 		ChargeState s = new ChargeState();
 		s.discounted = AxolotlSpPerks.hasWaterMagicEfficiency(player);
         s.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
@@ -246,6 +250,7 @@ public final class VortexChargeManager {
 		// 仿 RC-4 药水破碎的水花爆开（与水矛落地同款）
 		ParticleUtils.spawnWaterBurst(sw, player, player.getX(), player.getY() + 1, player.getZ(), 1.3);
 		if (damage <= 0) return; // 一次都没蓄到，仅取消
+		var source = ImpactDamageSource.fromCenter(player.getDamageSources().mobAttack(player), player.getPos());
 		Box box = player.getBoundingBox().expand(radius);
 		for (Entity e : sw.getOtherEntities(player, box)) {
 			if (!(e instanceof LivingEntity living)) continue;
@@ -253,7 +258,7 @@ public final class VortexChargeManager {
 			if (WhitelistUtils.isProtected(player, living)) continue;
 
 			// 伤害：所有受影响生物一律满额（用户定稿「伤害正常」，boss 也照常受伤）
-			living.damage(player.getDamageSources().mobAttack(player), (float) damage);
+			living.damage(source, (float) damage);
 
 			// 击退力度 = f(击退抗性等级, 是否为boss)：boss → 0（不击退不缓慢），普通怪按抗性分档
 			double scale = getMovementForceScale(living);

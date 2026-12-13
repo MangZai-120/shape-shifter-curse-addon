@@ -10,19 +10,30 @@ import net.minecraft.util.math.Vec3d;
 public final class ImpactDamageSource extends DamageSource {
     private final Vec3d vector;
     private final boolean flight;
+    private final Object pulse;
 
-    private ImpactDamageSource(DamageSource source, Vec3d vector, boolean flight) {
+    public Vec3d center() { return flight ? null : vector; }
+    public Object pulse() { return pulse; }
+
+
+    private ImpactDamageSource(DamageSource source, Vec3d vector, boolean flight, Object pulse) {
         super(source.getTypeRegistryEntry(), source.getSource(), source.getAttacker());
         this.vector = vector;
         this.flight = flight;
+        this.pulse = pulse == null ? this : pulse;
     }
 
     public static DamageSource fromCenter(DamageSource source, Vec3d center) {
-        return new ImpactDamageSource(source, center, false);
+        return new ImpactDamageSource(source, center, false, null);
+    }
+
+    /** 按目标创建伤害来源时，显式保留同一次范围结算的标识。 */
+    public static DamageSource fromCenter(DamageSource source, Vec3d center, Object pulse) {
+        return new ImpactDamageSource(source, center, false, pulse);
     }
 
     public static DamageSource fromFlight(DamageSource source, Vec3d velocity) {
-        return new ImpactDamageSource(source, velocity, true);
+        return new ImpactDamageSource(source, velocity, true, null);
     }
 
     public static Vec3d incoming(LivingEntity victim, DamageSource source) {

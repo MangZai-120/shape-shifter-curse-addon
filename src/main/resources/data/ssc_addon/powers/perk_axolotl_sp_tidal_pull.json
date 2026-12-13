@@ -15,8 +15,11 @@
       "compare_to": 20
     },
     "start_action": {
-      "type": "apoli:gain_air",
-      "value": -5
+      "type": "apoli:and",
+      "actions": [
+        { "type": "ssc_addon:lower_tide_guard" },
+        { "type": "apoli:gain_air", "value": -5 }
+      ]
     },
     "tier0_enable": true,
     "tier0_charge_time": 0,

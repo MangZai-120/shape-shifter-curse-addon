@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.skill;
 
 import java.util.Objects;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.ParasiticCombatTracker;
@@ -52,7 +53,7 @@ public final class FormSkillsHandler extends ScreenHandler {
 
     private static int lockReason(ServerPlayerEntity player) {
         if (ParasiticCombatTracker.isInCombat(player)) return IN_COMBAT;
-        if (FrostSpikeManager.hasActiveSkill(player) || MancianimaMemorySkills.isActive(player)
+        if (player.hasStatusEffect(SscAddon.PLAYING_DEAD) || FrostSpikeManager.hasActiveSkill(player) || MancianimaMemorySkills.isActive(player)
                 || SnowMemorySkills.hasActiveCast(player)
                 || SkillCastManager.get(player.getServerWorld()).hasActiveCast(player.getUuid())) {
             return USING_SKILL;
