@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
+import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -1093,7 +1094,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		// 普攻命中：仅近战玩家攻击算（排除魔法 / 间接魔法 / 起爆 AOE 等）
 		// 标准玩家近战伤害 source 类型为 player_attack
 		boolean isMeleeAttack = source.isOf(DamageTypes.PLAYER_ATTACK);
-		if (isMeleeAttack) {
+		if (isMeleeAttack && !BatSkills.isBlade(source)) {
 			BatDesmodusBloodThirst.onAttackHit(attacker, self);
 		}
 

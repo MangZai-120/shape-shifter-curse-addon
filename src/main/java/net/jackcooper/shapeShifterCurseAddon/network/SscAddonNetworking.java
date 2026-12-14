@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import io.netty.buffer.Unpooled;
@@ -844,7 +845,15 @@ public class SscAddonNetworking {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindSpiritClawManager.activateSecondaryBuff(player)));
 		});
 
-		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
+        ServerPlayNetworking.registerGlobalReceiver(BatSkills.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 1) return;
+            int index = buf.readUnsignedByte();
+            if (index != 2 && index != 3) return;
+            ServerPacketExecutor.execute(server, player, handler, () -> {
+                if (index == 2 && BatSkills.detach(player)) return;
+                runSkillAction(player, () -> BatSkills.start(player, index));
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(SandSkills.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes() != 1) return;
             int index = buf.readUnsignedByte();
@@ -892,6 +901,7 @@ public class SscAddonNetworking {
             if (index != 2 && index != 3) return;
             ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindFields.press(player, index)));
         });
+		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_WIND_DASH, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindDashManager.onKeyPress(player)));
 		});

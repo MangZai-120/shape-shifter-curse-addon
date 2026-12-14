@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.BloodSplash;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
@@ -134,6 +136,7 @@ public class SscAddonClient implements ClientModInitializer {
 		NineLivesHudRenderer.register();
 		AddonItemRendering.registerModelsAndColors();
 
+		HudRenderCallback.EVENT.register(BloodSplash::draw);
 		HudRenderCallback.EVENT.register(new SnowFoxSPManaBar());
 		HudRenderCallback.EVENT.register(SnowMantleBar::render);
 		HudRenderCallback.EVENT.register(new AllaySPManaBar());
@@ -193,6 +196,7 @@ public class SscAddonClient implements ClientModInitializer {
         PrismClient.register();
         JudgeClient.register();
         SandClient.register();
+        BatVisuals.register();
         WindFieldClient.register();
         NovaRescueClient.register();
 		FluorescentKeyClient.register();

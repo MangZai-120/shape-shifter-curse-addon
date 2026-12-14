@@ -7,12 +7,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -24,17 +18,14 @@ import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
-import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
-import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -42,9 +33,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -55,7 +44,7 @@ public final class SandSkills {
     public static final Identifier VISUAL = new Identifier("ssc_addon", "sand_state");
     public static final String TRAP = "ssc_addon:" + FormSkillLoadout.QUICKSAND;
     public static final String STRIDE = "ssc_addon:" + FormSkillLoadout.SAND_STRIDE;
-    public static final int FIELD_TICKS = 120, TRAVEL_TICKS = 100;
+    public static final int FIELD_TICKS = 160, TRAVEL_TICKS = 100;
     public static final int RADIUS = 5;
     private static final Map<ServerPlayerEntity, Quicksand> FIELDS = new IdentityHashMap<>();
     private static final Map<ServerPlayerEntity, SandStride> TRAVELS = new IdentityHashMap<>();
@@ -86,22 +75,11 @@ public final class SandSkills {
                 if (travel != null) travel.send(viewer, travel.remaining());
             }
         });
-        AttackBlockCallback.EVENT.register((p, w, hand, pos, face) -> action(p));
-        AttackEntityCallback.EVENT.register((p, w, hand, victim, hit) -> action(p));
-        UseBlockCallback.EVENT.register((p, w, hand, hit) -> action(p));
-        UseEntityCallback.EVENT.register((p, w, hand, target, hit) -> action(p));
-        UseItemCallback.EVENT.register((p, w, hand) -> travelling(p)
-                ? TypedActionResult.fail(p.getStackInHand(hand)) : TypedActionResult.pass(p.getStackInHand(hand)));
-        PlayerBlockBreakEvents.BEFORE.register((w,p,pos,state,be) -> !travelling(p));
-    }
-
-    private static ActionResult action(PlayerEntity player) {
-        return travelling(player) ? ActionResult.FAIL : ActionResult.PASS;
     }
 
     private static void clear(ServerPlayerEntity player) {
-        end(player, 2);
-        end(player, 3);
+        finish(player, 2);
+        finish(player, 3);
     }
 
     private static void tick(Map<ServerPlayerEntity, ? extends Cast> casts) {
@@ -139,7 +117,14 @@ public final class SandSkills {
         if (travel != null) travel.steer(x,z);
     }
 
+    /** Only an explicit second press can attack. Expiry and session cleanup just finish. */
     public static void end(ServerPlayerEntity p, int index) {
+        SandStride stride = index == 3 ? TRAVELS.get(p) : null;
+        if (stride != null && stride.remaining() > 0 && stride.valid()) stride.pierce();
+        finish(p, index);
+    }
+
+    private static void finish(ServerPlayerEntity p, int index) {
         Cast cast = index == 2 ? FIELDS.remove(p) : index == 3 ? TRAVELS.remove(p) : null;
         if (cast != null) cast.finish();
     }
@@ -176,14 +161,6 @@ public final class SandSkills {
     static boolean rooted(PlayerEntity p) {
         return p.hasStatusEffect(SscAddon.ROOTED) || p.hasStatusEffect(RegAddonEffects.SAND_BOUND)
                 || p.hasStatusEffect(RegAddonEffects.SPIDER_WEB_BOUND);
-    }
-
-    static boolean enemy(ServerPlayerEntity owner, LivingEntity target) {
-        if (owner == target || target.isSpectator() || !target.isAlive() || target instanceof ArmorStandEntity
-                || target instanceof PlayerEntity player && (player.isCreative() || !owner.shouldDamagePlayer(player)
-                || !owner.getServer().isPvpEnabled())) return false;
-        return !WhitelistUtils.ownedBy(owner,target) && !WhitelistUtils.isProtected(owner,target)
-                && !DomainManager.blocksTargeting(owner,target);
     }
 
     static boolean clearLine(ServerPlayerEntity owner, Vec3d from, LivingEntity target) {
@@ -246,6 +223,15 @@ public final class SandSkills {
             buf.writeLong(castId);
             buf.writeBoolean(this instanceof SandStride);
             buf.writeVarInt(Math.max(0,left));
+            if (left == 0 && this instanceof SandStride stride && stride.pierceOrigin != null) {
+                Vec3d origin = stride.pierceOrigin;
+                buf.writeDouble(origin.x).writeDouble(origin.y).writeDouble(origin.z);
+            } else if (left > 0 && this instanceof SandStride stride && stride.crossing != null) {
+                var path = stride.crossing;
+                buf.writeDouble(path.from().x).writeDouble(path.from().y).writeDouble(path.from().z);
+                buf.writeDouble(path.exit().x).writeDouble(path.exit().y).writeDouble(path.exit().z);
+                buf.writeByte((int)(path.arrival()-world.getTime()+1));
+            }
             ServerPlayNetworking.send(viewer, VISUAL, buf);
         }
     }

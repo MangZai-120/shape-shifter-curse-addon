@@ -75,7 +75,13 @@ public class AnubisWolfSpSoulEnergy {
     // 追猎每半秒只需要首个匹配。魂归每秒复用这次查询，累加到满值即止。
     public static void tick(ServerPlayerEntity player) {
         int phase = (player.age + player.getId()) % 20;
-        if (phase % 10 != 0 || !FormUtils.isAnubisWolfSP(player) || !player.isAlive() || player.isSpectator()) return;
+        if (phase % 4 != 0 && phase % 10 != 0) return;
+        if (!FormUtils.isAnubisWolfSP(player) || !player.isAlive() || player.isSpectator()) {
+            NetherSever.hideHint(player);
+            return;
+        }
+        if (phase % 4 == 0) NetherSever.updateHint(player);
+        if (phase % 10 != 0) return;
         boolean hunt = !SkillBlocker.isSkillBlocked(player, "anubis_wolf", "wither_hunt");
         int missing = phase == 0 && !SkillBlocker.isSkillBlocked(player, "anubis_wolf", "soul_return")
                 ? ResourceBars.maxOf(player, BarKeys.ANUBIS_SOUL) - getEnergy(player) : 0;
@@ -219,19 +225,21 @@ public class AnubisWolfSpSoulEnergy {
 		WITHER_SOURCES.remove(victim.getUuid());
 	}
 
-	/** 满能提示音：跨入满值时播（与原 addEnergy 内联逻辑等价）。 */
+	/** 仅在跨入满值时清除四招的旧冷却。保留瞄准和蓄力，成功施放仍按各招规则结算。 */
 	private static final BarTrigger ANUBIS_FULL_TRIGGER =
 			(player, oldV, newV, max) -> {
 				if (oldV < max && newV >= max) {
                     AnubisWolfSpDeathDomain.refreshAtFullSoul(player);
                     SkillCooldowns.reset(player, AnubisWolfSpSummonWolves.SKILL_ID);
+                    SkillCooldowns.reset(player, SoulFall.SKILL);
+                    SkillCooldowns.reset(player, NetherSever.SKILL);
 					AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
 							SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.PLAYERS, 0.6f, 1.2f);
 				}
 			};
 
 	static {
-		// 挂到统一框架（可插拔：移除本行即去掉音效，不影响其它逻辑）
+		// 所有积魂途径共用同一次满魂触发。
 		BarKeys.ANUBIS_SOUL.addTrigger(ANUBIS_FULL_TRIGGER);
 	}
 

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -83,9 +84,10 @@ public final class SoulFall {
                 return gone || now >= Math.max(mark.exposedUntil, mark.silenceUntil);
             });
         });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> NetherSever.disconnect(oldPlayer));
         PlayerSessionCleanup.register((handler, server) -> {
             cancel(handler.player);
-            NetherSever.cancel(handler.player);
+            NetherSever.disconnect(handler.player);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             AIMING.clear();
@@ -156,6 +158,8 @@ public final class SoulFall {
             SkillCooldowns.completed(p, SKILL, aim.cast);
             if (strike(p, point, enhanced)) SkillBarSync.countdown(p, SKILL, DURATION);
             visual(p, FALL, point, null, enhanced);
+            AddonSoundRange.play(aim.world, null, point.x, point.y, point.z, SoundEvents.BLOCK_BEACON_DEACTIVATE,
+                    SoundCategory.PLAYERS, 1.05f, 1f);
             AddonSoundRange.play(aim.world, null, point.x, point.y, point.z, SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE.value(),
                     SoundCategory.PLAYERS, 1.3f, .73f);
         }

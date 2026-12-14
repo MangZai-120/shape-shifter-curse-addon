@@ -1,5 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.TypeFilter;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
 import io.github.apace100.apoli.power.Power;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,6 +42,9 @@ import org.jetbrains.annotations.Nullable;
 public final class NetherSever {
     public static final String SKILL = "ssc_addon:" + FormSkillLoadout.NETHER_SEVER;
     public static final int CHARGE = 16;
+    public static final Identifier TARGET_HINT = new Identifier("ssc_addon", "sever_target");
+    private static final TypeFilter<Entity, LivingEntity> LIVING = TypeFilter.instanceOf(LivingEntity.class);
+    private static final Map<ServerPlayerEntity, ServerWorld> LIT = new IdentityHashMap<>();
     private static final RegistryKey<DamageType> DAMAGE = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, new Identifier(SKILL));
     private static final Map<ServerPlayerEntity, Lock> LOCKS = new IdentityHashMap<>();
     private record Lock(ServerWorld world, LivingEntity target, boolean enhanced, long cast, long end) {}
@@ -75,28 +83,76 @@ public final class NetherSever {
         return e instanceof PlayerEntity ? (enhanced ? 14 : 8) : (enhanced ? 20 : 15);
     }
 
+    private static int range(boolean enhanced) { return enhanced ? 32 : 16; }
+
     private static boolean qualifies(ServerPlayerEntity p, LivingEntity e, boolean enhanced) {
-        return health(e) <= limit(e, enhanced) && p.squaredDistanceTo(e) <= (enhanced ? 1024 : 256)
+        int radius = range(enhanced);
+        return health(e) <= limit(e, enhanced) && p.squaredDistanceTo(e) <= radius * radius
                 && SoulFall.eligible(p, e);
+    }
+
+    private static boolean automatic(ServerPlayerEntity p, LivingEntity e) {
+        return e instanceof PlayerEntity || e instanceof Monster || e instanceof EnderDragonEntity
+                || e instanceof MobEntity mob && mob.getTarget() == p;
+    }
+
+    private static @Nullable Vec3d aimedAt(LivingEntity target, Vec3d eye, Vec3d end) {
+        Box box = target.getBoundingBox().expand(target.getTargetingMargin());
+        return box.contains(eye) ? eye : box.raycast(eye, end).orElse(null);
+    }
+
+    // Only the server knows the complete whitelist, PvP settings and mob aggression.
+    // A single match is enough for the icon. Do not sort targets or search for landing spots here.
+    private static boolean hasTarget(ServerPlayerEntity p) {
+        if (!SoulFall.allowed(p, 3) || SoulFall.silenced(p) || AnomalyEffects.teleportBlocked(p)) return false;
+        var lock = LOCKS.get(p);
+        if (lock != null) return qualifies(p, lock.target, lock.enhanced);
+        if (!SkillCooldowns.ready(p, SKILL)) return false;
+        boolean enhanced = AnubisWolfSpSoulEnergy.isFullEnergy(p);
+        int radius = range(enhanced);
+        Vec3d eye = p.getEyePos(), end = eye.add(p.getRotationVector().multiply(radius));
+        var found = new ArrayList<LivingEntity>(1);
+        p.getServerWorld().collectEntitiesByType(LIVING, p.getBoundingBox().expand(radius),
+                e -> qualifies(p, e, enhanced) && (automatic(p, e) || aimedAt(e, eye, end) != null), found, 1);
+        return !found.isEmpty();
+    }
+
+    static void updateHint(ServerPlayerEntity p) {
+        setHint(p, hasTarget(p));
+    }
+
+    static void hideHint(ServerPlayerEntity p) {
+        if (!LIT.isEmpty()) setHint(p, false);
+    }
+
+    private static void setHint(ServerPlayerEntity p, boolean lit) {
+        ServerWorld previous = LIT.get(p);
+        if (lit ? previous == p.getServerWorld() : previous == null) return;
+        if (!lit) LIT.remove(p);
+        if (!ServerPlayNetworking.canSend(p, TARGET_HINT)) return;
+        if (lit) LIT.put(p, p.getServerWorld());
+        var buf = PacketByteBufs.create();
+        buf.writeIdentifier(p.getWorld().getRegistryKey().getValue());
+        buf.writeVarInt(p.getId());
+        buf.writeBoolean(lit);
+        ServerPlayNetworking.send(p, TARGET_HINT, buf);
     }
 
     // 只有准星能点名中立动物。次序为准星、有效生命、距离，选人不因普通墙面截断。
     private static List<LivingEntity> candidates(ServerPlayerEntity p, boolean enhanced, @Nullable LivingEntity exclude) {
-        int radius = enhanced ? 32 : 16;
+        int radius = range(enhanced);
         Vec3d eye = p.getEyePos(), end = eye.add(p.getRotationVector().multiply(radius));
         var choices = new ArrayList<LivingEntity>();
         LivingEntity aimed = null;
         double nearest = Double.MAX_VALUE;
         for (var e : p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(radius),
                 e -> e != exclude && qualifies(p, e, enhanced))) {
-            Box box = e.getBoundingBox().expand(e.getTargetingMargin());
-            Vec3d hit = box.contains(eye) ? eye : box.raycast(eye, end).orElse(null);
+            Vec3d hit = aimedAt(e, eye, end);
             if (hit != null && eye.squaredDistanceTo(hit) < nearest) {
                 aimed = e;
                 nearest = eye.squaredDistanceTo(hit);
             }
-            if (e instanceof PlayerEntity || e instanceof Monster || e instanceof EnderDragonEntity
-                    || e instanceof MobEntity mob && mob.getTarget() == p) choices.add(e);
+            if (automatic(p, e)) choices.add(e);
         }
         choices.sort(Comparator.comparingDouble(NetherSever::health).thenComparingDouble(e -> p.squaredDistanceTo(e)));
         if (aimed != null) {
@@ -121,7 +177,15 @@ public final class NetherSever {
                 SoundCategory.PLAYERS, 2.2f, enhanced ? .55f : .78f);
     }
 
-    static void clear() { LOCKS.clear(); }
+    static void clear() {
+        LOCKS.clear();
+        LIT.clear();
+    }
+
+    static void disconnect(ServerPlayerEntity p) {
+        LIT.remove(p);
+        cancel(p);
+    }
 
     static void cancel(ServerPlayerEntity p) {
         var lock = LOCKS.remove(p);

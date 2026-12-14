@@ -1,5 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.state.property.Properties;
+import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
+import net.minecraft.entity.damage.DamageSource;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -28,9 +32,10 @@ final class SandStride extends SandSkills.Cast {
     private Vec3d direction = Vec3d.ZERO;
     private Vec3d feet;
     private long inputTick;
-    private double wallTravel;
-    private Direction wallFace;
+    record Crossing(Vec3d from, Vec3d exit, BlockPos wall, long arrival) {}
+    Crossing crossing;
     LivingEntity striking;
+    Vec3d pierceOrigin;
 
     SandStride(ServerPlayerEntity owner) {
         super(owner, SandSkills.STRIDE, SandSkills.TRAVEL_TICKS);
@@ -48,23 +53,23 @@ final class SandStride extends SandSkills.Cast {
                 || !TeleportLanding.safe(world,owner,feet,true)) return false;
         Vec3d from = feet;
         boolean crossed = false;
-        if (direction.lengthSquared() > 0 && world.getTime()-inputTick < 15 && !SandSkills.rooted(owner)) {
+        if (crossing != null) {
+            // Never let the physical player occupy a solid block. Keep the entry until arrival.
+            if (world.getTime() >= crossing.arrival()) {
+                if (canCross(crossing.wall(),crossing.exit()) && !SandSkills.rooted(owner)) {
+                    feet = crossing.exit();
+                    crossed = true;
+                    play(SoundEvents.BLOCK_SAND_BREAK, .85f, .79f);
+                }
+                crossing = null;
+            }
+        } else if (direction.lengthSquared() > 0 && world.getTime()-inputTick < 15 && !SandSkills.rooted(owner)) {
             var ground = world.getBlockState(BlockPos.ofFloored(feet.x,feet.y-.04,feet.z));
             double speed = ground.isOf(Blocks.SAND) || ground.isOf(Blocks.RED_SAND) || ground.isOf(Blocks.SOUL_SAND) ? .5 : .35;
             Vec3d next = step(feet.add(direction.multiply(speed)));
-            if (next != null) {
-                feet = next;
-                wallTravel = 0;
-            } else {
-                Vec3d exit = crossWall(speed);
-                if (exit != null) {
-                    feet = exit;
-                    crossed = true;
-                    wallTravel = 0;
-                    play(SoundEvents.BLOCK_SAND_BREAK, .85f, .79f);
-                }
-            }
-        } else wallTravel = 0;
+            if (next != null) feet = next;
+            else beginCrossing(speed);
+        }
         owner.fallDistance = 0;
         owner.setVelocity(Vec3d.ZERO);
         owner.setSprinting(false);
@@ -92,40 +97,82 @@ final class SandStride extends SandSkills.Cast {
         return pos;
     }
 
-    /** Pay the horizontal distance before crossing. No tick ever leaves the player inside a block. */
-    private @Nullable Vec3d crossWall(double speed) {
-        if (AnomalyEffects.teleportBlocked(owner)) return null;
+    private void beginCrossing(double speed) {
         double half = owner.getWidth()*.5;
         Vec3d origin = feet.add(0,.35,0);
         var hit = world.raycast(new RaycastContext(origin,origin.add(direction.multiply(half*1.42+speed+.02)),
                 RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,owner));
         Direction face = hit.getSide();
-        if (hit.getType()!=HitResult.Type.BLOCK || !face.getAxis().isHorizontal()) {
-            wallTravel=0;
-            return null;
-        }
+        if (hit.getType()!=HitResult.Type.BLOCK || !face.getAxis().isHorizontal()) return;
         BlockPos wall = hit.getBlockPos();
         Vec3d normal = Vec3d.of(face.getVector()).negate();
         double dot = direction.dotProduct(normal);
         if (dot < .7 || !world.isChunkLoaded(wall) || !world.isChunkLoaded(wall.offset(face.getOpposite()))
-                || !world.getWorldBorder().contains(wall)) return null;
-        for (int y=0; y<=1; y++) {
-            var state = world.getBlockState(wall.up(y));
-            if (state.isAir() || !state.getFluidState().isEmpty() || state.getHardness(world,wall.up(y))<0
-                    || !state.isFullCube(world,wall.up(y))) return null;
-        }
-        if (!world.getBlockState(wall.down()).isSideSolidFullSquare(world,wall.down(),Direction.UP)) return null;
-        if (wallFace != face) wallTravel = 0;
-        wallFace = face;
-        double distance = hit.getPos().distanceTo(origin)+(1+half+.025)/dot;
+                || !world.getWorldBorder().contains(wall)) return;
+
+        // Fence rails are inset. Measure to the far grid face, not one block past the hit point.
+        double distance = (Vec3d.ofCenter(wall).subtract(feet).dotProduct(normal)+.5+half+.025)/dot;
         Vec3d exit = feet.add(direction.multiply(distance));
-        if (!TeleportLanding.safe(world,owner,exit,true) || !world.getBlockState(BlockPos.ofFloored(exit.add(0,-.04,0)))
-                .isSideSolidFullSquare(world,BlockPos.ofFloored(exit.add(0,-.04,0)),Direction.UP)) {
-            wallTravel = 0;
-            return null;
+        int ticks = MathHelper.ceil(distance/speed);
+        if (ticks < 2 || ticks > remaining() || !canCross(wall,exit)) return;
+        crossing = new Crossing(feet,exit,wall,world.getTime()+ticks-1);
+        sync(remaining());
+    }
+
+    private boolean canCross(BlockPos wall, Vec3d exit) {
+        if (AnomalyEffects.teleportBlocked(owner) || !world.isChunkLoaded(wall)
+                || !world.getBlockState(wall.down()).isSideSolidFullSquare(world,wall.down(),Direction.UP)
+                || !TeleportLanding.safe(world,owner,exit,true)) return false;
+        var lower = world.getBlockState(wall);
+        boolean fence = lower.isIn(BlockTags.FENCES) || lower.isIn(BlockTags.FENCE_GATES)
+                && !lower.getOrEmpty(Properties.OPEN).orElse(false);
+        for (int y=0; y<=1; y++) {
+            BlockPos pos=wall.up(y);
+            var state=world.getBlockState(pos);
+            if (fence && y==1 && state.isAir()) continue;
+            if (!state.getFluidState().isEmpty() || state.getHardness(world,pos)<0
+                    || !state.isFullCube(world,pos) && !(fence && (y==0 || state.isIn(BlockTags.FENCES)))) return false;
         }
-        wallTravel += speed;
-        return wallTravel >= distance ? exit : null;
+        BlockPos end=BlockPos.ofFloored(exit);
+        var beyond=world.getBlockState(end);
+        if (beyond.isIn(BlockTags.FENCES) || beyond.isIn(BlockTags.FENCE_GATES)
+                && !beyond.getOrEmpty(Properties.OPEN).orElse(false)) return false;
+        BlockPos floor = BlockPos.ofFloored(exit.add(0,-.04,0));
+        return world.getBlockState(floor).isSideSolidFullSquare(world,floor,Direction.UP);
+    }
+
+    void pierce() {
+        if (pierceOrigin != null || owner.hasVehicle() || owner.isSleeping() || owner.squaredDistanceTo(feet)>4
+                || AbilityUseGuard.fullyControlled(owner) || owner.hasStatusEffect(SscAddon.SHEEP_FORM)
+                || !TeleportLanding.safe(world, owner, feet, true)) return;
+        pierceOrigin = feet;
+        play(SoundEvents.BLOCK_POINTED_DRIPSTONE_LAND, .9f, 1.3f);
+        var source = ImpactDamageSource.fromCenter(owner.getDamageSources().playerAttack(owner), feet);
+        Box column = new Box(feet.x-1, feet.y, feet.z-1, feet.x+1, feet.y+2, feet.z+1);
+        for (var target : world.getEntitiesByClass(LivingEntity.class, column, e -> e != owner)) {
+            if (!AbilityUseGuard.enemy(owner,target) || !touches(feet,target)) continue;
+            // The crossing hit can happen on the immediately preceding tick.
+            int previous = target.timeUntilRegen;
+            if (struck.contains(target.getUuid())) target.timeUntilRegen = 0;
+            if (!hit(target,source,6f)) target.timeUntilRegen = previous;
+        }
+    }
+
+    private boolean touches(Vec3d point, LivingEntity target) {
+        var box = target.getBoundingBox();
+        double dx = point.x-MathHelper.clamp(point.x,box.minX,box.maxX);
+        double dz = point.z-MathHelper.clamp(point.z,box.minZ,box.maxZ);
+        return dx*dx + dz*dz <= 1 && SandSkills.clearLine(owner,point,target);
+    }
+
+    private boolean hit(LivingEntity target, DamageSource source, float damage) {
+        striking = target;
+        try {
+            if (target instanceof EnderDragonEntity dragon) return dragon.head.damage(source,damage);
+            return target.damage(source,damage);
+        } finally {
+            striking = null;
+        }
     }
 
     private void sweep(Vec3d from, Vec3d to) {
@@ -133,24 +180,14 @@ final class SandStride extends SandSkills.Cast {
         double length = step.horizontalLengthSquared();
         Box scan = new Box(from,to).expand(1,1.2,1);
         for (var e : world.getEntitiesByClass(LivingEntity.class, scan, e -> e!=owner && !struck.contains(e.getUuid()))) {
-            if (!SandSkills.enemy(owner,e)) continue;
+            if (!AbilityUseGuard.enemy(owner,e)) continue;
             double t = length==0 ? 0 : MathHelper.clamp(((e.getX()-from.x)*step.x+(e.getZ()-from.z)*step.z)/length,0,1);
             Vec3d closest = from.lerp(to,t);
             if (Math.abs(closest.y-e.getY())>1.01 && !(e instanceof EnderDragonEntity || e instanceof WitherEntity)) continue;
-            var box = e.getBoundingBox();
-            double dx=closest.x-MathHelper.clamp(closest.x,box.minX,box.maxX);
-            double dz=closest.z-MathHelper.clamp(closest.z,box.minZ,box.maxZ);
-            if (dx*dx+dz*dz > 1 || !SandSkills.clearLine(owner,closest,e)) continue;
+            if (!touches(closest,e)) continue;
             float damage = (6 + 2*GoldenSandstormErosionBrand.sandLayers(owner,e)) * (e instanceof PlayerEntity ? 1f : 1.5f);
             struck.add(e.getUuid());
-            striking = e;
-            try {
-                var source = owner.getDamageSources().indirectMagic(owner,owner);
-                if (e instanceof EnderDragonEntity dragon) dragon.head.damage(source,damage);
-                else e.damage(source,damage);
-            } finally {
-                striking = null;
-            }
+            hit(e,owner.getDamageSources().indirectMagic(owner,owner),damage);
         }
     }
 }

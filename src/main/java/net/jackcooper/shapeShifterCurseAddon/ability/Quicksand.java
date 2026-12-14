@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -74,7 +75,7 @@ final class Quicksand extends SandSkills.Cast {
                 e -> e != owner && !(e instanceof WitherEntity || e instanceof EnderDragonEntity))) {
             Vec3d offset = e.getPos().subtract(center);
             if (offset.horizontalLengthSquared() > radius * radius || Math.abs(offset.y) > 2
-                    || !SandSkills.enemy(owner, e)) continue;
+                    || !AbilityUseGuard.enemy(owner, e)) continue;
             double floor = BoughBindingRootsEffect.groundYInReach(e);
             if (!Double.isFinite(floor) || e.getY()-floor > 1.0001 || !SandSkills.clearLine(owner, center, e)) continue;
 

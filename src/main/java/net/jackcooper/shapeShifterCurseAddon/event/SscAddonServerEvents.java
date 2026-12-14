@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.event;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -132,6 +133,7 @@ public final class SscAddonServerEvents {
 				GoldenSandstormWitherSand.tick(player);
 				GoldenSandstormRegen.tick(player);
 				BatDesmodusBloodThirst.tick(player);
+                BatSkills.sample(player);
 				MancianimaPassive.tick(player);
 				VortexChargeManager.tick(player);
 				// 野猫系昼夜移速被动（代码实现：持久修饰符替代药水周期施加，消除 FOV 弹动）

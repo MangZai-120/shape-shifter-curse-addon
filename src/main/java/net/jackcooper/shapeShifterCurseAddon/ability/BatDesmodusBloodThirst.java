@@ -184,6 +184,8 @@ public final class BatDesmodusBloodThirst {
         if (hasBloodlustRing(player) && player.getHealth() >= player.getMaxHealth()) {
             player.damage(player.getDamageSources().magic(), 1.0f);
         }
+        // 已开始蓄力的血渴优先供血球使用，避免刚好50点时被衰减打断。
+        if (BatSkills.charging(player)) return;
         // 渴血石榴石：不论是否在战斗，血渴值每秒被动流失 1 点（永远在“渴”）。
         if (garnet) {
             int cur = getBlood(player);

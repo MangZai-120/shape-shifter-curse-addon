@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
+import net.minecraft.entity.player.PlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -49,11 +50,27 @@ public final class JudgeClient {
     private static int slot = -1;
     private static boolean fallDown, severDown, full;
 
+    private static int litPlayer = -1;
+
+    public static boolean hasSeverTarget(PlayerEntity player) {
+        return player != null && player.getWorld() == world && player.getId() == litPlayer;
+    }
+
     private JudgeClient() {}
 
     public static void register() {
         ParticleFactoryRegistry.getInstance().register(SscAddon.JUDGE_WOLF, sprites ->
                 (type, level, x, y, z, vx, vy, vz) -> new WolfSeal(level, x, y, z, sprites));
+        ClientPlayNetworking.registerGlobalReceiver(NetherSever.TARGET_HINT, (mc, handler, buf, response) -> {
+            var dim = buf.readIdentifier();
+            int id = buf.readVarInt();
+            if (buf.readableBytes() != 1) return;
+            boolean lit = buf.readBoolean();
+            AbilityVisualLifecycle.receiveOwner(mc, handler, dim, id, () -> {
+                useWorld(mc.world);
+                litPlayer = lit ? id : -1;
+            });
+        });
         ClientPlayNetworking.registerGlobalReceiver(SoulFall.VISUAL, (mc, handler, buf, response) -> {
             var dim = buf.readIdentifier();
             int kind = buf.readUnsignedByte(), owner = buf.readInt();
@@ -87,6 +104,7 @@ public final class JudgeClient {
     private static void useWorld(ClientWorld next) {
         if (world == next) return;
         world = next;
+        litPlayer = -1;
         EFFECTS.clear();
         slot = -1;
         fallDown = severDown = false;

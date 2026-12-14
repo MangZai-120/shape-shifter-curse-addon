@@ -1,5 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitView;
@@ -11,6 +16,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.BlockView;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(value = Camera.class, priority = 1200)
@@ -21,6 +27,35 @@ abstract class BrainFruitViewMixin {
     @Shadow private double clipToSpace(double distance) { throw new AssertionError(); }
     @Shadow private boolean thirdPerson;
     @Shadow private Entity focusedEntity;
+
+    // Replace only the eye anchor, before vanilla's third-person rotation and camera collision.
+    @WrapOperation(method = "update", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/Camera;setPos(DDD)V"))
+    private void ssca$skillView(Camera camera, double x, double y, double z, Operation<Void> original,
+                                @Local(argsOnly = true) float delta) {
+        var client = MinecraftClient.getInstance();
+        if (client.player != null && focusedEntity == client.player && camera == client.gameRenderer.getCamera()) {
+            Vec3d eye = BatVisuals.attachedEye(client.player, delta);
+            if (eye != null) {
+                original.call(camera, eye.x, eye.y, eye.z);
+                return;
+            }
+            Vec3d feet = SandClient.crossingFeet(client.player, delta);
+            if (feet != null) {
+                original.call(camera, feet.x, feet.y + client.player.getStandingEyeHeight(), feet.z);
+                return;
+            }
+        }
+        original.call(camera, x, y, z);
+    }
+
+    @ModifyExpressionValue(method = "update", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/Camera;clipToSpace(D)D"))
+    private double ssca$easeSandCamera(double distance, @Local(argsOnly = true) float delta) {
+        var client=MinecraftClient.getInstance();
+        return client.player != null && focusedEntity == client.player
+                ? SandClient.cameraDistance(focusedEntity,delta,distance) : distance;
+    }
 
     @WrapMethod(method = "update")
     private void ssca$orbitFruit(BlockView world, Entity focus, boolean third, boolean inverse, float delta, Operation<Void> original) {

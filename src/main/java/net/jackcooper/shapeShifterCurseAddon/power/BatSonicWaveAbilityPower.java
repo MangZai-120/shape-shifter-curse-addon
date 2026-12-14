@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -114,6 +117,8 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements Ski
 
 	@Override
 	public void onUse() {
+        if (entity instanceof ServerPlayerEntity player && (BatSkills.active(player)
+                || FormSkillLoadout.slotOf(player, FormIdentifiers.BAT_DESMODUS, 1) < 0)) return;
         if (entity instanceof ServerPlayerEntity syncPlayer
                 && !BalanceIntegration.isPlayerReady(syncPlayer)) return;
 		if (entity == null || entity.getWorld().isClient) return;

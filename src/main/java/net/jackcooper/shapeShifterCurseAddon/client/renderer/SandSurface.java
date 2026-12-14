@@ -63,17 +63,24 @@ public final class SandSurface {
         }
     }
 
-    private static double top(ClientWorld world,Vec3d p,double x,double z) {
+    private double top(ClientWorld world,Vec3d p,double x,double z) {
         var block=BlockPos.ofFloored(p.x+x,p.y+.999,p.z+z);
-        for(int k=0;k<3;k++,block=block.down()) {
+        for(int k=0;k<(stride?3:4);k++,block=block.down()) {
             var state=world.getBlockState(block);
             if (!state.getFluidState().isEmpty()) return Double.NaN;
             var shape=state.getCollisionShape(world,block);
             if (shape.isEmpty()) continue;
             double y=block.getY()+shape.getMax(Direction.Axis.Y);
-            return Math.abs(y-p.y)>1.01?Double.NaN:y;
+            // The top of a buried block is not an exposed step. Never stretch the wave up a wall.
+            if (y>p.y+.05 && !world.getBlockState(block.up()).getCollisionShape(world,block.up()).isEmpty())
+                return Double.NaN;
+            return y-p.y>1.01 || p.y-y>(stride?1.01:1.500001) ? Double.NaN : y;
         }
         return Double.NaN;
+    }
+
+    double edgeHeight(double radians) {
+        return ground[Math.floorMod((int)Math.round(radians * SEGMENTS / (2*Math.PI)),SEGMENTS)];
     }
 
     static void render(WorldRenderContext context) {
@@ -87,13 +94,21 @@ public final class SandSurface {
         if (sampled==null) return;
         var entity=ctx.world().getEntityById(effect.entityId);
         if (entity==null || !entity.getUuid().equals(effect.uuid)) return;
-        var pos=entity.getLerpedPos(ctx.tickDelta());
+        var crossing=SandClient.crossingFeet(entity,ctx.tickDelta());
+        var pos=crossing!=null ? crossing : entity.getLerpedPos(ctx.tickDelta());
         var eye=ctx.camera().getPos();
         if (eye.squaredDistanceTo(pos)>48*48) return;
         float t=ctx.world().getTime()-effect.start+ctx.tickDelta();
         var ms=ctx.matrixStack();
         ms.push();
         ms.translate(pos.x-eye.x,-eye.y,pos.z-eye.z);
+        if (effect.spikes != null) {
+            var base=effect.spikes;
+            ms.push();
+            ms.translate(base.x-pos.x,base.y,base.z-pos.z);
+            pierce(ms.peek(),buf,ctx.world().getTime()-effect.end+ctx.tickDelta());
+            ms.pop();
+        }
         if (stride) {
             float strength=MathHelper.clamp((effect.phase(ctx.tickDelta())-.28f)*1.6f,0,1);
             if (strength>0) {
@@ -104,6 +119,26 @@ public final class SandSurface {
             banks(ms.peek(),buf,t);
         }
         ms.pop();
+    }
+
+    // The points stay at the exit even if the player immediately moves away.
+    private static void pierce(MatrixStack.Entry pose, VertexConsumer buf, float age) {
+        for (int i=0;i<7;i++) {
+            float a=i*MathHelper.TAU/6f;
+            float r=i==0 ? 0 : .62f;
+            float x=MathHelper.cos(a)*r, z=MathHelper.sin(a)*r;
+            float width=i==0 ? .32f : .21f;
+            float growth=MathHelper.clamp((age-i%3*.28f)/2.1f,0,1);
+            float height=(i==0 ? 2 : i%2==0 ? 1.66f : 1.35f)*growth*MathHelper.clamp((9-age)/5,0,1);
+            for (int side=0;side<5;side++) {
+                float b=a+side*MathHelper.TAU/5, c=b+MathHelper.TAU/5;
+                float shade=.85f+.17f*MathHelper.cos(b);
+                vertex(pose,buf,x+width*MathHelper.cos(b),.01f,z+width*MathHelper.sin(b),0,1,shade);
+                vertex(pose,buf,x+width*MathHelper.cos(c),.01f,z+width*MathHelper.sin(c),.48f,1,shade);
+                vertex(pose,buf,x*1.29f,height,z*1.29f,.24f,0,1.22f);
+                vertex(pose,buf,x*1.29f,height,z*1.29f,.24f,0,1.22f);
+            }
+        }
     }
 
     private void wave(MatrixStack.Entry pose,VertexConsumer buf,float t,float strength,float speed) {

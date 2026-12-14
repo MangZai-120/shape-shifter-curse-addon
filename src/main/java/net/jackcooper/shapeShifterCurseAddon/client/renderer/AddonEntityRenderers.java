@@ -35,7 +35,8 @@ public final class AddonEntityRenderers {
 		EntityRendererRegistry.register(SscAddon.FOX_FIREBALL_ENTITY, ctx -> new FlyingItemEntityRenderer<>(ctx, 1F, true));
 		EntityRendererRegistry.register(SscAddon.FRIEND_MARKER_ENTITY_TYPE, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.CLEAR_MARKER_ENTITY_TYPE, FlyingItemEntityRenderer::new);
-		EntityRendererRegistry.register(SscAddon.INFECTION_SPORE_BOMB_ENTITY, FlyingItemEntityRenderer::new);
+		EntityRendererRegistry.register(SscAddon.BLOOD_ORB, BloodOrbRenderer::new);
+        EntityRendererRegistry.register(SscAddon.INFECTION_SPORE_BOMB_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.PARASITIC_SEED_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.WITCH_FAMILIAR_ENTITY, WitchFamiliarRenderer::new);
 		EntityRendererRegistry.register(SscAddon.TAMED_FAMILIAR_ENTITY, WitchFamiliarRenderer::new);

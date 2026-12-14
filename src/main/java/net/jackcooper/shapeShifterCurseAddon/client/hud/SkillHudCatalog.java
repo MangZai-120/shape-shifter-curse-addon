@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
+import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -379,10 +381,14 @@ public final class SkillHudCatalog {
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
     private static final Skill SHARED_LIFE = skill(FormSkillLoadout.SHARED_LIFE, FormSkillLoadout.SHARED_LIFE, false,
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
+    private static final Skill BAT_DIVE = skill(FormSkillLoadout.BAT_DIVE, FormSkillLoadout.BAT_DIVE, false);
+    private static final Skill BLOOD_ORB = skill(FormSkillLoadout.BLOOD_ORB, FormSkillLoadout.BLOOD_ORB, false,
+            BatSkills::canPay);
     private static final Skill QUICKSAND = skill(FormSkillLoadout.QUICKSAND, FormSkillLoadout.QUICKSAND, false);
     private static final Skill SAND_STRIDE = skill(FormSkillLoadout.SAND_STRIDE, FormSkillLoadout.SAND_STRIDE, false);
     private static final Skill SOUL_FALL = skill(FormSkillLoadout.SOUL_FALL, FormSkillLoadout.SOUL_FALL, false);
-    private static final Skill NETHER_SEVER = skill(FormSkillLoadout.NETHER_SEVER, FormSkillLoadout.NETHER_SEVER, false);
+    private static final Skill NETHER_SEVER = skill(FormSkillLoadout.NETHER_SEVER, FormSkillLoadout.NETHER_SEVER, false,
+            JudgeClient::hasSeverTarget);
     private static final Skill PRISM = skill(FormSkillLoadout.PRISM, FormSkillLoadout.PRISM, false);
     private static final Skill RICOCHET = skill(FormSkillLoadout.RICOCHET, FormSkillLoadout.RICOCHET, false);
     private static final Skill TIDE_GUARD = skill(FormSkillLoadout.TIDE_GUARD, FormSkillLoadout.TIDE_GUARD, false,
@@ -423,6 +429,8 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
             case FormSkillLoadout.LEND_LIFE -> LEND_LIFE;
             case FormSkillLoadout.SHARED_LIFE -> SHARED_LIFE;
+            case FormSkillLoadout.BAT_DIVE -> BAT_DIVE;
+            case FormSkillLoadout.BLOOD_ORB -> BLOOD_ORB;
             case FormSkillLoadout.QUICKSAND -> QUICKSAND;
             case FormSkillLoadout.SAND_STRIDE -> SAND_STRIDE;
             case FormSkillLoadout.SOUL_FALL -> SOUL_FALL;

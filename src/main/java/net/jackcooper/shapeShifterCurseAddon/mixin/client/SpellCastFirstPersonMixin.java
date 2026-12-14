@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -29,7 +30,7 @@ public abstract class SpellCastFirstPersonMixin {
     private void ssca$firstPersonPose(AbstractClientPlayerEntity player, float tickDelta, float pitch,
             Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
             VertexConsumerProvider consumers, int light, Operation<Void> original) {
-        if (SandClient.buried(player)) return;
+        if (SandClient.buried(player) || BatVisuals.attached(player)) return;
         if (hand == Hand.OFF_HAND && item.isOf(Items.FLINT_AND_STEEL) && AxolotlTailFlint.onTail(player)) {
             item = ItemStack.EMPTY;
         }

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.input;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import net.jackcooper.shapeShifterCurseAddon.client.TideClient;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
@@ -21,7 +22,7 @@ public class StunnedInputMixin {
 
 	@Unique
 	private boolean ssca$blocksHandActions() {
-		return player != null && (TideClient.holdingShield() || SandClient.buried(player) || player.hasStatusEffect(SscAddon.STUN)
+		return player != null && (TideClient.holdingShield() || SandClient.buried(player) || BatVisuals.active(player) || player.hasStatusEffect(SscAddon.STUN)
 				|| FrozenControl.blocked(player) || player.hasStatusEffect(SscAddon.SHEEP_FORM));
 	}
 

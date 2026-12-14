@@ -960,6 +960,20 @@
       "icon": "ssc_addon:textures/gui/skill_icons/wither_sand.png",
       "focus": "SELF"
     },
+    "bat_dive": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/bat_dive.png",
+      "power": "ssc_addon:bat_dive",
+      "focus": "TARGET"
+    },
+    "blood_orb": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/blood_orb.png",
+      "power": "ssc_addon:blood_orb",
+      "focus": "TARGET"
+    },
     "mist": {
       "kind": "ACTIVE",
       "diagram": "STEALTH",
@@ -1909,6 +1923,8 @@
       "mist",
       "mist_burst",
       "sonic",
+      "bat_dive",
+      "blood_orb",
       "blood_resource",
       "blood_stages",
       "blood_aura",

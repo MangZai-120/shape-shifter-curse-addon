@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandSurface;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandBody;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -35,7 +36,7 @@ abstract class BoughBindingRootsRenderMixin {
     private void ssca$hideBuriedPlayer(Entity entity, double x, double y, double z, float yaw, float delta,
                                         MatrixStack matrices, VertexConsumerProvider vertices, int light, CallbackInfo ci) {
         if (entity instanceof AbstractClientPlayerEntity player && (BoughDragRenderer.underground(player, delta)
-                || SandBody.hidden(player,delta))) ci.cancel();
+                || BatVisuals.attached(player) || SandBody.hidden(player,delta))) ci.cancel();
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", target =

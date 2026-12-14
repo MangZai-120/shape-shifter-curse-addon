@@ -1,5 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -43,14 +48,24 @@ public final class SandClient {
             boolean stride = buf.readBoolean();
             int duration = stride ? SandSkills.TRAVEL_TICKS : SandSkills.FIELD_TICKS;
             int left = buf.readVarInt();
-            if (left < 0 || left > duration || buf.isReadable()) return;
+            Vec3d spikes = stride && left == 0 && buf.readableBytes() == 24
+                    ? new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble()) : null;
+            Crossing path = stride && left > 0 && buf.readableBytes() == 49
+                    ? new Crossing(new Vec3d(buf.readDouble(),buf.readDouble(),buf.readDouble()),
+                    new Vec3d(buf.readDouble(),buf.readDouble(),buf.readDouble()),buf.readUnsignedByte()) : null;
+            if (left < 0 || left > duration || buf.isReadable()
+                    || spikes != null && !Double.isFinite(spikes.lengthSquared())
+                    || path != null && !path.valid()) return;
             AbilityVisualLifecycle.receive(mc,handler,dimension,() -> {
                 switchWorld(mc.world);
                 var effects = stride ? STRIDES : FIELDS;
                 var old = effects.get(uuid);
                 long now = current.getTime();
                 if (left == 0) {
-                    if (old != null && old.cast == cast) old.finish(now);
+                    if (old != null && old.cast == cast && old.entityId == entityId) {
+                        old.finish(now);
+                        old.spikes = spikes;
+                    }
                     return;
                 }
                 if (old == null || old.cast != cast || old.entityId != entityId) {
@@ -59,6 +74,7 @@ public final class SandClient {
                     if (old != null) old.dead = true;
                     mc.getSoundManager().play(new SandLoop(effect));
                 } else old.end = now + left;
+                if (path != null) effects.get(uuid).beginCrossing(path,now);
             });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h,mc) -> switchWorld(null));
@@ -110,6 +126,26 @@ public final class SandClient {
         return true;
     }
 
+    private record Crossing(Vec3d from, Vec3d to, int ticks) {
+        boolean valid() {
+            return ticks>0 && ticks<=16 && from.squaredDistanceTo(to)<=16 && Double.isFinite(from.lengthSquared());
+        }
+    }
+
+    public static @Nullable Vec3d crossingFeet(Entity player, float delta) {
+        if (STRIDES.isEmpty() || player.getWorld()!=current) return null;
+        Trace trace=STRIDES.get(player.getUuid());
+        if (trace==null || trace.entityId!=player.getId() || trace.path==null) return null;
+        return trace.interpolated(player,delta);
+    }
+
+    public static double cameraDistance(Entity player, float delta, double clipped) {
+        if (STRIDES.isEmpty() || player.getWorld()!=current) return clipped;
+        Trace trace=STRIDES.get(player.getUuid());
+        if (trace==null || trace.entityId!=player.getId()) return clipped;
+        return Math.min(clipped, MathHelper.lerp(delta, trace.previousDistance, trace.distance));
+    }
+
     static final class Trace {
         final UUID uuid;
         final int entityId;
@@ -118,9 +154,36 @@ public final class SandClient {
         final SandSurface surface;
         long end;
         boolean dead;
-        Vec3d point, last;
+        Vec3d point, last, spikes;
         float speed, yaw;
+        double previousDistance=4, distance=4;
         int riseTicks = 9;
+        private Crossing path;
+        private long pathStart;
+        private Vec3d viewFrom;
+
+        void beginCrossing(Crossing route,long now) {
+            if (path!=null && path.to.equals(route.to)) return;
+            path=route;
+            pathStart=now+1;
+            viewFrom=null;
+        }
+
+        @Nullable Vec3d interpolated(Entity player, float delta) {
+            long age=current.getTime()-pathStart;
+            if (age<0 || age>path.ticks) return null;
+            // A position confirmation can land one client tick either side of the path packet.
+            // Join to the actual previous and next positions, not two assumed tick boundaries.
+            if (age==path.ticks) {
+                Vec3d next=player.getPos();
+                return next.squaredDistanceTo(path.to)<.81 ? path.to.lerp(next,delta) : null;
+            }
+            if (viewFrom==null && delta<1) {
+                Vec3d lastFrame=player.getLerpedPos(0);
+                viewFrom=lastFrame.squaredDistanceTo(path.from)<.64 ? lastFrame : path.from;
+            }
+            return (viewFrom!=null ? viewFrom : path.from).lerp(path.to,(age+delta)/path.ticks);
+        }
 
         Trace(UUID uuid,int entityId,long cast,boolean stride,long end,int duration) {
             this.uuid=uuid; this.entityId=entityId; this.cast=cast;
@@ -134,6 +197,7 @@ public final class SandClient {
         }
 
         void finish(long now) {
+            path=null;
             if (now < end) {
                 end=now;
                 riseTicks=(int)MathHelper.clamp(now-start,1L,9L);
@@ -146,22 +210,49 @@ public final class SandClient {
             return MathHelper.clamp((left>=0?age:riseTicks+left)/9f,0,1);
         }
 
+        // In third person, vanilla shortens the whole boom in a single frame as a wall passes
+        // between the player and camera. Ease it in ahead of the obstacle and out after arrival.
+        private void approachWall(ClientWorld world, Entity player, Vec3d move) {
+            previousDistance=distance;
+            double desired=4;
+            if (path!=null) desired=0;
+            else if (move.horizontalLengthSquared()>.001 && world.getTime()<end) {
+                Vec3d from=point.add(0,.36,0);
+                Vec3d ahead=move.multiply(1,0,1).normalize().multiply(4.5);
+                var ray=world.raycast(new RaycastContext(from,from.add(ahead),
+                        RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,player));
+                if (ray.getType()==HitResult.Type.BLOCK) {
+                    var state=world.getBlockState(ray.getBlockPos());
+                    if (state.getCollisionShape(world,ray.getBlockPos()).getMax(Direction.Axis.Y)>1
+                            || !world.getBlockState(ray.getBlockPos().up()).isAir()) {
+                        desired=Math.max(0,from.distanceTo(ray.getPos())-.9);
+                    }
+                }
+            }
+            distance+=MathHelper.clamp(desired-distance,-.62,.16);
+        }
+
         boolean tick(ClientWorld world) {
             var e=world.getEntityById(entityId);
             long now=world.getTime();
-            if (now >= end+(stride?riseTicks:0) || e==null && now-start>5 || e!=null && (!e.isAlive() || !uuid.equals(e.getUuid()))) {
+            int tail = spikes != null ? 9 : stride ? riseTicks : 0;
+            if (now >= end+tail || e==null && now-start>5 || e!=null && (!e.isAlive() || !uuid.equals(e.getUuid()))) {
                 dead=true;
                 return true;
             }
             if (e==null) return false;
             last=point==null ? e.getPos() : point;
-            point=e.getPos();
+            if (path!=null && now>pathStart+path.ticks) path=null;
+            Vec3d crossing=SandClient.crossingFeet(e,1);
+            point=crossing!=null ? crossing : e.getPos();
             Vec3d move=point.subtract(last);
             float v=(float)move.horizontalLength();
             speed=MathHelper.lerp(.55f,speed,Math.min(1,v/.35f));
             if (v>.01) yaw=(float)Math.toDegrees(Math.atan2(-move.x,move.z));
             var local=MinecraftClient.getInstance().player;
             if (local==null || local.squaredDistanceTo(e)>48*48) return false;
+            if (stride && e==local && !MinecraftClient.getInstance().options.getPerspective().isFirstPerson())
+                approachWall(world, e, move);
             surface.sample(world,point,yaw);
             var rnd=world.random;
             if (stride && phase(0)>.25f) {
@@ -175,7 +266,9 @@ public final class SandClient {
                 for(int i=0;i<6;i++) {
                     double theta=i*Math.PI/3+now*.11;
                     double x=Math.cos(theta),z=Math.sin(theta);
-                    world.addParticle(DUST,point.x+x*SandSkills.RADIUS,point.y+.13,point.z+z*SandSkills.RADIUS,
+                    double ground=surface.edgeHeight(theta);
+                    if (!Double.isFinite(ground)) continue;
+                    world.addParticle(DUST,point.x+x*SandSkills.RADIUS,ground+.13,point.z+z*SandSkills.RADIUS,
                             -z*.18,.042,x*.18);
                 }
             }

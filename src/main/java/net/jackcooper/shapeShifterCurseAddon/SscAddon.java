@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon;
 
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.jackcooper.shapeShifterCurseAddon.entity.BloodOrbEntity;
+import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import java.util.Map;
@@ -378,8 +381,11 @@ public class SscAddon implements ModInitializer {
             registerEntity("brain_fruit", SpawnGroup.MISC, BrainFruitEntity::new, 1.4F, 1.6F, 64, 3);
 	public static final EntityType<FoxFireballEntity> FOX_FIREBALL_ENTITY =
 			registerEntity("fox_fireball", SpawnGroup.MISC, FoxFireballEntity::new, 0.25f, 0.25f, 64, 2);
-	// 寄生果蝠「感染孢子炸弹」投掷物
-	public static final EntityType<InfectionSporeBombEntity> INFECTION_SPORE_BOMB_ENTITY =
+	public static final EntityType<BloodOrbEntity> BLOOD_ORB =
+            registerEntity("blood_orb", SpawnGroup.MISC, BloodOrbEntity::new, 1.5f, 1.5f, 80, 2);
+
+    // 寄生果蝠「感染孢子炸弹」投掷物
+    public static final EntityType<InfectionSporeBombEntity> INFECTION_SPORE_BOMB_ENTITY =
 			registerEntity("infection_spore_bomb", SpawnGroup.MISC, InfectionSporeBombEntity::new, 0.25f, 0.25f, 64, 10);
 	// 寄生果蝠主技能「灵果寄生」投掷物
 	public static final EntityType<ParasiticSeedProjectile> PARASITIC_SEED_ENTITY =
@@ -520,7 +526,9 @@ public class SscAddon implements ModInitializer {
         TideSkills.register();
         PrismSkills.register();
         SoulFall.register();
+        AbilityUseGuard.register();
         SandSkills.register();
+        BatSkills.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();
 		SscAddonInteractionEvents.register();
 		AnubisWolfSpSoulEnergy.registerEvents();

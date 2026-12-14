@@ -28,6 +28,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
 
     public static final String FROST_SPIKES = "frost_spikes", FROST_FORGE = "frost_forge";
     public static final String LEND_LIFE = "nova_lend_life", SHARED_LIFE = "nova_shared_life";
+    public static final String BAT_DIVE = "bat_dive", BLOOD_ORB = "blood_orb";
     public static final String QUICKSAND = "quicksand", SAND_STRIDE = "sand_stride";
     public static final String SOUL_FALL = "soul_fall", NETHER_SEVER = "nether_sever";
     public static final String PRISM = "prism_pearl", RICOCHET = "ricochet_light";
@@ -62,17 +63,18 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     public static final int RANGED_START = 4;
     private static final Pair RANGED_DEFAULT = new Pair("snow_storm", "snow_ball");
     private static final Pair RANGED_MEMORIES = new Pair(SNOW_RECALL, SNOW_SIPHON);
-    private static final Map<Identifier, Pair> MEMORIES = Map.of(
-            FormIdentifiers.FAMILIAR_FOX_SP, new Pair(LANTERN, GUARDIAN),
-            FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair(SWAP, SUNSET),
-            FormIdentifiers.SNOW_FOX_SP, new Pair(SNOW_MANTLE, SNOW_BREATH),
-            FormIdentifiers.SNOW_FOX_FROSTSPINE, new Pair(HUNT_MARK, SUSPENDED_THORN),
-            FormIdentifiers.OCELOT_SP, new Pair(TORNADO, WIND_WALL),
-            FormIdentifiers.OCELOT_NOVA, new Pair(LEND_LIFE, SHARED_LIFE),
-            FormIdentifiers.AXOLOTL_SP, new Pair(TIDE_GUARD, EBB),
-            FormIdentifiers.AXOLOTL_FLUORESCENT, new Pair(PRISM, RICOCHET),
-            FormIdentifiers.ANUBIS_WOLF_SP, new Pair(SOUL_FALL, NETHER_SEVER),
-            FormIdentifiers.GOLDEN_SANDSTORM_SP, new Pair(QUICKSAND, SAND_STRIDE));
+    private static final Map<Identifier, Pair> MEMORIES = Map.ofEntries(
+            Map.entry(FormIdentifiers.FAMILIAR_FOX_SP, new Pair(LANTERN, GUARDIAN)),
+            Map.entry(FormIdentifiers.FAMILIAR_FOX_MANCIANIMA, new Pair(SWAP, SUNSET)),
+            Map.entry(FormIdentifiers.SNOW_FOX_SP, new Pair(SNOW_MANTLE, SNOW_BREATH)),
+            Map.entry(FormIdentifiers.SNOW_FOX_FROSTSPINE, new Pair(HUNT_MARK, SUSPENDED_THORN)),
+            Map.entry(FormIdentifiers.OCELOT_SP, new Pair(TORNADO, WIND_WALL)),
+            Map.entry(FormIdentifiers.OCELOT_NOVA, new Pair(LEND_LIFE, SHARED_LIFE)),
+            Map.entry(FormIdentifiers.AXOLOTL_SP, new Pair(TIDE_GUARD, EBB)),
+            Map.entry(FormIdentifiers.AXOLOTL_FLUORESCENT, new Pair(PRISM, RICOCHET)),
+            Map.entry(FormIdentifiers.ANUBIS_WOLF_SP, new Pair(SOUL_FALL, NETHER_SEVER)),
+            Map.entry(FormIdentifiers.GOLDEN_SANDSTORM_SP, new Pair(QUICKSAND, SAND_STRIDE)),
+            Map.entry(FormIdentifiers.BAT_DESMODUS, new Pair(BAT_DIVE, BLOOD_ORB)));
     private final Set<String> learned = new HashSet<>();
     private final PlayerEntity owner;
     private final Map<Identifier, Pair> equipped = new HashMap<>();
