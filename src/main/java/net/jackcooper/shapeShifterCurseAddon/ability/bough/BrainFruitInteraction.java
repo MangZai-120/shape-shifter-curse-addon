@@ -87,7 +87,10 @@ public final class BrainFruitInteraction {
                     (id, inventory, who) -> GenericContainerScreenHandler.createGeneric9x3(id, inventory, fruit.storage()), fruit.getName()));
             case "recover" -> { BrainFruitLife.recover(player, link); fruit.requestClose(); }
             case "rest" -> fruit.enter(player);
-            case "move" -> { fruit.requestClose(); BrainFruitProjection.begin(player, fruit); }
+            case "move" -> {
+                fruit.requestClose();
+                return BrainFruitProjection.begin(player, fruit) ? 1 : 0;
+            }
             default -> { return 0; }
         }
         return 1;

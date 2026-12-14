@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
@@ -32,6 +34,7 @@ final class BoughStanceMovement {
 
     void change(ServerPlayerEntity player, boolean prone) {
         clear(player);
+        if (!EvolutionTalents.isActive(player, prone ? BoughTree.POUNCE : BoughTree.RISE)) return;
         String cooldown = prone ? BoughStance.POUNCE_COOLDOWN : BoughStance.RISE_COOLDOWN;
         if (SkillCooldowns.remaining(player, cooldown) > 0) return;
         if (!prone) {

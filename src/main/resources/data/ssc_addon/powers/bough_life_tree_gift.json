@@ -1,3 +1,7 @@
 {
-  "type": "apoli:simple"
+  "type": "apoli:simple",
+  "condition": {
+    "type": "ssc_addon:has_talent",
+    "talent_id": "bough_gift"
+  }
 }

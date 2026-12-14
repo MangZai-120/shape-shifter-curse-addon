@@ -49,7 +49,9 @@ public class EvolutionRoute {
     public static class Branch {
         public final String id;
         public final String displayNameKey;
+        /** Only an explicitly preview-only branch may omit its destination. */
         public final Identifier spForm;
+        public boolean previewOnly() { return spForm == null; }
         public final List<String> requiresNodes;
 
         public Branch(String id, String displayNameKey, Identifier spForm, List<String> requiresNodes) {
@@ -108,12 +110,22 @@ public class EvolutionRoute {
         return branchChoiceLevel > 0 && !node.branch.isEmpty();
     }
 
+    public boolean previewOnly(EvolutionNode node) {
+        return !node.branch.isEmpty() && branches.get(node.branch).previewOnly();
+    }
+
+    public boolean hasOpenChoice() {
+        return branchChoiceLevel > 0 && branches.values().stream().anyMatch(branch -> !branch.previewOnly());
+    }
+
     public boolean isUnlocked(EvolutionComponent comp, EvolutionNode node) {
+        if (previewOnly(node)) return false;
         if (isBranchChoice(node)) return comp.hasGrantedLevel(branchChoiceLevel) && node.branch.equals(comp.getBranch());
         return comp.isUnlocked(node.id);
     }
 
     public boolean canChoose(EvolutionComponent comp, EvolutionNode node) {
+        if (previewOnly(node)) return false;
         return !isBranchChoice(node) || comp.getBranch().isEmpty() && comp.hasGrantedLevel(branchChoiceLevel)
                 && comp.getEvoLevel() >= branchChoiceLevel;
     }
@@ -178,6 +190,9 @@ public class EvolutionRoute {
                         : "evolution.ssc_addon." + routeId + ".branch." + bid;
                 Identifier spForm = b.has("sp_form") ? FormIdMigration
                         .canonical(Identifier.tryParse(b.get("sp_form").getAsString())) : null;
+                boolean preview = b.has("preview_only") && b.get("preview_only").getAsBoolean();
+                if (preview ? b.has("sp_form") : spForm == null)
+                    throw new IllegalArgumentException("Expected either a valid sp_form or preview_only in " + routeId + "/" + bid);
                 List<String> req = new ArrayList<>();
                 if (b.has("requires_nodes") && !b.get("requires_nodes").isJsonArray()) throw new IllegalArgumentException("requires_nodes must be an array");
                 if (b.has("requires_nodes") && b.get("requires_nodes").isJsonArray()) {
@@ -238,7 +253,8 @@ public class EvolutionRoute {
             }
         }
         for (Branch branch : branches.values()) {
-            if (branch.spForm == null) throw new IllegalArgumentException("Invalid sp_form in branch: " + branch.id);
+            if (branch.previewOnly() && branchChoiceLevel <= 0)
+                throw new IllegalArgumentException("Preview requires a final branch choice: " + branch.id);
             for (String required : branch.requiresNodes) {
                 if (!ids.contains(required)) throw new IllegalArgumentException("Unknown branch prerequisite: " + required);
             }

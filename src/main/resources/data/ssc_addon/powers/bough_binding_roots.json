@@ -2,8 +2,17 @@
   "type": "apoli:action_on_hit",
   "cooldown": 0,
   "condition": {
-    "type": "apoli:power_active",
-    "power": "ssc_addon:bough_upright_speed"
+    "type": "apoli:and",
+    "conditions": [
+      {
+        "type": "apoli:power_active",
+        "power": "ssc_addon:bough_upright_speed"
+      },
+      {
+        "type": "ssc_addon:has_talent",
+        "talent_id": "bough_bind"
+      }
+    ]
   },
   "damage_condition": {
     "type": "apoli:amount",
@@ -13,10 +22,14 @@
   "bientity_condition": {
     "type": "apoli:and",
     "conditions": [
-      { "type": "ssc_addon:not_actor_whitelisted" },
+      {
+        "type": "ssc_addon:not_actor_whitelisted"
+      },
       {
         "type": "apoli:target_condition",
-        "condition": { "type": "ssc_addon:in_bough_root_reach" }
+        "condition": {
+          "type": "ssc_addon:in_bough_root_reach"
+        }
       }
     ]
   },

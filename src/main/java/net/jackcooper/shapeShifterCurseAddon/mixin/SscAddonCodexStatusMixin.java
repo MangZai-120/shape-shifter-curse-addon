@@ -68,7 +68,7 @@ public class SscAddonCodexStatusMixin {
         }
 
         // 统计已解锁的可加点节点数
-        int unlockableCount = route.branchChoiceLevel > 0 ? 1 : 0;
+        int unlockableCount = route.hasOpenChoice() ? 1 : 0;
         int unlockedCount = 0;
         for (EvolutionNode node : nodes) {
             if (baseNodeId.equals(node.id) || (FormIdentifiers.UPGRADE_SNOW_FOX.equals(currentForm.getFormID()) && node.autoUnlock)) continue;

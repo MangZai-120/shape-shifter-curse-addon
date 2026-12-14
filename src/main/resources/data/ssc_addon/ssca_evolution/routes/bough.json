@@ -1,0 +1,44 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.bough.name",
+  "start_form": "ssc_addon:bough",
+  "base_node": "bough_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    45
+  ],
+  "branch_choice_level": 50,
+  "nodes": [
+    {"id": "bough_base", "icon": "minecraft:oak_sapling", "cost": 0, "prereqs": [], "col": 0, "row": 1, "auto_unlock": true},
+    {"id": "bough_root", "icon": "minecraft:rooted_dirt", "cost": 1, "prereqs": ["bough_base"], "col": 1, "row": 0},
+    {"id": "bough_pounce", "icon": "minecraft:rabbit_foot", "cost": 1, "prereqs": ["bough_base"], "col": 1, "row": 2},
+    {"id": "bough_bind", "icon": "minecraft:vine", "cost": 1, "prereqs": ["bough_root"], "col": 2, "row": 0},
+    {"id": "bough_rise", "icon": "minecraft:feather", "cost": 1, "prereqs": ["bough_root", "bough_pounce"], "col": 2, "row": 1},
+    {"id": "bough_parry", "icon": "minecraft:shield", "cost": 1, "prereqs": ["bough_pounce"], "col": 2, "row": 2},
+    {"id": "bough_gift", "icon": "minecraft:golden_apple", "cost": 1, "prereqs": ["bough_bind"], "col": 3, "row": 0},
+    {"id": "bough_venom", "icon": "minecraft:spider_eye", "cost": 1, "prereqs": ["bough_parry"], "col": 3, "row": 2},
+    {"id": "bough_soul", "icon": "minecraft:spore_blossom", "cost": 1, "prereqs": ["bough_gift", "bough_rise", "bough_venom"], "col": 4, "row": 1},
+    {"id": "bough_ring", "icon": "minecraft:barrier", "cost": 1, "prereqs": ["bough_soul"], "col": 5, "row": 0, "branch": "moon_ring"},
+    {"id": "bough_stone", "icon": "minecraft:barrier", "cost": 1, "prereqs": ["bough_soul"], "col": 5, "row": 2, "branch": "evolution_stone"}
+  ],
+  "branches": {
+    "moon_ring": {
+      "preview_only": true,
+      "requires_nodes": [
+        "bough_soul"
+      ]
+    },
+    "evolution_stone": {
+      "preview_only": true,
+      "requires_nodes": [
+        "bough_soul"
+      ]
+    }
+  }
+}

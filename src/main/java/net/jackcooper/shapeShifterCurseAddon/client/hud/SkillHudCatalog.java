@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import io.github.apace100.apoli.component.PowerHolderComponent;
@@ -54,8 +55,8 @@ import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 @Environment(EnvType.CLIENT)
 public final class SkillHudCatalog {
     private static final List<SkillHudLayout.Entry<Skill>> BOUGH_STANCE_BONUSES = List.of(
-            new SkillHudLayout.Entry<>(skill("bough_pounce", BoughStance.POUNCE_COOLDOWN, false), SkillHudLayout.Slot.LOWER),
-            new SkillHudLayout.Entry<>(skill("bough_rising_stride", BoughStance.RISE_COOLDOWN, false), SkillHudLayout.Slot.UPPER));
+            new SkillHudLayout.Entry<>(skill("bough_pounce", BoughStance.POUNCE_COOLDOWN, null, 0, BoughTree.POUNCE, false), SkillHudLayout.Slot.LOWER),
+            new SkillHudLayout.Entry<>(skill("bough_rising_stride", BoughStance.RISE_COOLDOWN, null, 0, BoughTree.RISE, false), SkillHudLayout.Slot.UPPER));
 
     private static final Identifier AXOLOTL_WATER_DASH_CD = new Identifier("ssc_addon", "form_upgrade_axolotl_dash_hud_water");
     private static final Identifier AXOLOTL_LAND_DASH_CD = new Identifier("ssc_addon", "form_upgrade_axolotl_dash_hud_land");
@@ -464,7 +465,6 @@ public final class SkillHudCatalog {
 
         public static List<SkillHudLayout.Entry<Skill>> entriesForHud(Identifier form, PlayerEntity player) {
                 if (form == null || player == null) return List.of();
-                if (BoughForm.ID.equals(form)) return BOUGH_STANCE_BONUSES;
                 if (player != hudCachePlayer || player.getWorld().getTime() != hudCacheTick) {
                         hudCachePlayer = player;
                         hudCacheTick = player.getWorld().getTime();
@@ -474,6 +474,11 @@ public final class SkillHudCatalog {
                 FormSkillLoadout.Pair equipped = FormSkills.LOADOUT.get(player).equipped(form, ranged);
                 var cached = HUD_CACHE.get(form);
                 if (cached != null && Objects.equals(cached.equipped(), equipped)) return cached.entries();
+                if (BoughForm.ID.equals(form)) {
+                        var entries = BOUGH_STANCE_BONUSES.stream().filter(entry -> isAvailable(entry.skill(), player)).toList();
+                        HUD_CACHE.put(form, new CachedHud(equipped, entries));
+                        return entries;
+                }
                 List<Skill> unlocked = forForm(form, player).stream().filter(skill -> isAvailable(skill, player)).toList();
                 var holder = PowerHolderComponent.KEY.get(player);
                 var component = RegPlayerFormComponent.PLAYER_FORM.get(player);

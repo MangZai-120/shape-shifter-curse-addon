@@ -64,7 +64,7 @@ public final class EvolutionManager {
         }
         if (route.branchChoiceLevel > 0) {
             EvolutionRoute.Branch chosen = route.branches.get(comp.getBranch());
-            return chosen != null && comp.hasGrantedLevel(route.branchChoiceLevel)
+            return chosen != null && !chosen.previewOnly() && comp.hasGrantedLevel(route.branchChoiceLevel)
                     && (targetForm == null || chosen.spForm.equals(targetForm));
         }
         List<String> branchNodes = route.getBranchNodeIds();

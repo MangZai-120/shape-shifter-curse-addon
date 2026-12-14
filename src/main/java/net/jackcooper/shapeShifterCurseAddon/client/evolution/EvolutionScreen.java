@@ -28,6 +28,7 @@ public class EvolutionScreen extends Screen {
     private final Screen parent;
     private EvolutionRoute displayedRoute;
     private EvolutionTreePlan plan;
+    private BoughEvolutionPage bough;
     private List<EvolutionNode> ordered = List.of();
     private final Map<Integer, Integer> rowTops = new HashMap<>();
     private String selectedId, waitingId;
@@ -54,7 +55,7 @@ public class EvolutionScreen extends Screen {
         super(Text.translatable("evolution.ssc_addon.screen.title"));
         this.parent = parent;
     }
-    private record Box(int x, int y, int w, int h) {
+    record Box(int x, int y, int w, int h) {
         static final Box EMPTY = new Box(0, 0, 0, 0);
         int right() { return x + w; }
         int bottom() { return y + h; }
@@ -82,7 +83,9 @@ public class EvolutionScreen extends Screen {
         amount.setMaxLength(5);
         amount.setTextPredicate(s -> s.length() <= 5 && s.chars().allMatch(c -> c >= '0' && c <= '9'));
         if (previous != null) amount.setText(previous);
-        amount.setChangedListener(s -> saveAmountAt = Util.getMeasuringTimeMs() + 500);
+        amount.setChangedListener(s -> {
+            if (bough == null) saveAmountAt = Util.getMeasuringTimeMs() + 500;
+        });
         if (!opened) {
             ClientPlayNetworking.send(SscAddonNetworking.PACKET_EVO_OPEN, PacketByteBufs.empty());
             opened = true;
@@ -112,10 +115,12 @@ public class EvolutionScreen extends Screen {
         plus = new Box(experienceBar.right() + 3, rowY - 3, 14, 15);
         custom = new Box(plus.right() + 4, rowY, fieldWidth, 12);
         maximum = new Box(custom.right() + 4, plus.y, maxWidth, plus.h);
+        refreshRoute();
+        if (bough != null) custom = BoughEvolutionPage.FIELD;
         if (amount != null) {
             amount.setX(custom.x); amount.setY(custom.y); amount.setWidth(custom.w);
         }
-        refreshRoute();
+        if (bough != null) return;
         layoutRows();
         clampScroll();
     }
@@ -124,6 +129,8 @@ public class EvolutionScreen extends Screen {
         if (current == displayedRoute) return;
         waitingId = null;
         displayedRoute = current;
+        bough = BoughEvolutionPage.fits(current) ? new BoughEvolutionPage(current, textRenderer) : null;
+        if (amount != null) setFocused(null);
         ordered = current == null ? List.of() : current.nodes.stream()
                 .sorted(Comparator.comparingInt((EvolutionNode n) -> n.col).thenComparingInt(n -> n.row)).toList();
         minDepth = ordered.stream().mapToInt(n -> n.col).min().orElse(0);
@@ -133,7 +140,9 @@ public class EvolutionScreen extends Screen {
                 current != null && current.branchChoiceLevel > 0 ? current.getBranchNodeIds() : List.of());
         if (current == null || current.getNode(selectedId) == null) {
             EvolutionComponent comp = component();
-            selectedId = ordered.stream().filter(n -> !n.autoUnlock && comp != null && !current.isUnlocked(comp, n) && current.canChoose(comp, n) && preMet(comp, n))
+            if (bough != null && comp != null && comp.getEvoLevel() == 0) {
+                selectedId = current.getBaseNodeId();
+            } else selectedId = ordered.stream().filter(n -> !n.autoUnlock && comp != null && !current.isUnlocked(comp, n) && current.canChoose(comp, n) && preMet(comp, n))
                     .map(n -> n.id).findFirst().orElse(ordered.isEmpty() ? null : ordered.get(0).id);
         }
         treeScroll = detailScroll = 0;
@@ -281,6 +290,17 @@ public class EvolutionScreen extends Screen {
                 EvolutionArtwork.attachedCoral(ctx, paper.x, paper.y, paper.w, paper.h, treeThumb.w > 0 ? treeThumb.x + 1 : -1);
             // Foreground and opaque paper must occupy different depth planes.
             ctx.getMatrices().translate(0, 0, 10);
+            if (bough != null && comp != null) {
+                ctx.getMatrices().translate(paper.x, paper.y, 0);
+                ctx.getMatrices().scale(paper.w/(float)BoughEvolutionPage.WIDTH, paper.h/(float)BoughEvolutionPage.HEIGHT, 1);
+                int x = (int)bookX(mx), y = (int)bookY(my);
+                int limit = investmentLimit(comp);
+                var node = selected();
+                String message = Util.getMeasuringTimeMs() < feedbackUntil ? paymentFeedback.getString() : "";
+                bough.draw(ctx,comp,node,canBuy(comp,node),node == null ? "" : purchaseLabel(comp,node),limit,message,x,y);
+                if (bough.paying) bough.drawPayment(ctx,comp,limit,amount,typedAmount(),x,y,delta);
+                return;
+            }
             drawHeader(ctx, comp, mx, my, delta);
             EvolutionInk.line(ctx, details.x - 7, details.y, details.x - 7, details.bottom());
             drawTree(ctx, comp);
@@ -334,7 +354,7 @@ public class EvolutionScreen extends Screen {
         double progress = next < 0 ? 1 : Math.max(0, Math.min(1, (exp - floor) / (double)Math.max(1, goal - floor)));
         ctx.fill(bx + 3, orbY + 6, bx + 3 + (int)((bw - 6) * progress), orbY + 9, INK);
         EvolutionArtwork.nine(ctx, "experience_bar", bx, orbY + 3, bw, 9);
-        int limit = canInvest(comp) && paymentAmount == 0 ? EvolutionExperience.available(client.player, comp) : 0;
+        int limit = investmentLimit(comp);
         int typed = typedAmount();
         button(ctx, plus, "+", typed > 0 && typed <= limit, plus.contains(mx, my));
         if (amount.getText().isEmpty() && !amount.isFocused()) {
@@ -460,7 +480,12 @@ public class EvolutionScreen extends Screen {
             ctx.drawText(textRenderer, line, confirm.x + (confirm.w - textRenderer.getWidth(line)) / 2, confirm.y - 35 + i * 10, INK, false);
         }
         centerText(ctx, comp.getPoints() + " / " + node.cost, confirm.x + confirm.w / 2, confirm.y - 13);
-        String label = displayedRoute.isUnlocked(comp, node) ? tr("evolution.ssc_addon.paper.unlocked")
+        String label = purchaseLabel(comp,node);
+        button(ctx, confirm, label, canBuy(comp, node), confirm.contains(mx, my));
+    }
+    private String purchaseLabel(EvolutionComponent comp, EvolutionNode node) {
+        if (displayedRoute.previewOnly(node)) return tr("evolution.ssc_addon.bough.locked");
+        return displayedRoute.isUnlocked(comp, node) ? tr("evolution.ssc_addon.paper.unlocked")
                 : waitingId != null ? tr("evolution.ssc_addon.paper.waiting")
                 : selectingRoute(comp, node) ? tr("evolution.ssc_addon.paper.start_route")
                 : node.autoUnlock ? tr("evolution.ssc_addon.paper.automatic")
@@ -468,8 +493,8 @@ public class EvolutionScreen extends Screen {
                 ? (comp.getBranch().isEmpty() ? tr("evolution.ssc_addon.paper.need_level", displayedRoute.branchChoiceLevel) : tr("evolution.ssc_addon.paper.other_branch"))
                 : !preMet(comp, node) ? tr("evolution.ssc_addon.paper.need_prerequisites")
                 : comp.getPoints() < node.cost ? tr("evolution.ssc_addon.paper.need_points") : tr("evolution.ssc_addon.screen.confirm");
-        button(ctx, confirm, label, canBuy(comp, node), confirm.contains(mx, my));
     }
+
     private void addLines(List<OrderedText> lines, String value) { lines.addAll(textRenderer.wrapLines(Text.literal(value), Math.max(1, details.w - 7))); }
     private void text(DrawContext ctx, String value, int x, int y) { ctx.drawText(textRenderer, value, x, y, INK, false); }
     private String tr(String key, Object... args) { return clean(Text.translatable(key, args)); }
@@ -541,7 +566,7 @@ public class EvolutionScreen extends Screen {
     }
     private void rememberAmount() {
         saveAmountAt = 0;
-        if (amount == null) return;
+        if (amount == null || bough != null) return;
         var holder = AutoConfig.getConfigHolder(SSCAddonClientConfig.class);
         if (!amount.getText().equals(holder.getConfig().evolutionCustomExperience)) {
             holder.getConfig().evolutionCustomExperience = amount.getText();
@@ -574,8 +599,58 @@ public class EvolutionScreen extends Screen {
                 && comp.hasStarted() && !comp.isJobChanging() && client.getNetworkHandler() != null
                 && ClientPlayNetworking.canSend(SscAddonNetworking.PACKET_EVO_INVEST);
     }
+    private int investmentLimit(EvolutionComponent comp) {
+        return canInvest(comp) && paymentAmount == 0 ? EvolutionExperience.available(client.player,comp) : 0;
+    }
+
+    private double bookX(double x) { return (x-paper.x)*BoughEvolutionPage.WIDTH/paper.w; }
+    private double bookY(double y) { return (y-paper.y)*BoughEvolutionPage.HEIGHT/paper.h; }
+
+    private void dismissPayment() {
+        bough.paying = false;
+        setFocused(null);
+    }
+
+    private void confirmPayment() {
+        int value = typedAmount();
+        if (value < 1 || value > investmentLimit(component())) return;
+        invest(false);
+        dismissPayment();
+    }
+
+    private boolean clickBough(double x, double y) {
+        var comp = component();
+        if (comp == null) return true;
+        int limit = investmentLimit(comp);
+        if (bough.paying) {
+            if (BoughEvolutionPage.FIELD.contains(x,y)) {
+                setFocused(amount);
+                amount.mouseClicked(x,y,0);
+            } else if (BoughEvolutionPage.CANCEL.contains(x,y)) dismissPayment();
+            else if (BoughEvolutionPage.PAY.contains(x,y)) confirmPayment();
+            else if (BoughEvolutionPage.MINUS.contains(x,y) && typedAmount()>1) amount.setText(Integer.toString(typedAmount()-1));
+            else if (BoughEvolutionPage.PLUS.contains(x,y) && typedAmount()<limit) amount.setText(Integer.toString(typedAmount()+1));
+            return true;
+        }
+        if (BoughEvolutionPage.BACK.contains(x,y)) close();
+        else if (BoughEvolutionPage.CONFIRM.contains(x,y)) buySelected();
+        else if (BoughEvolutionPage.MAX.contains(x,y)) invest(true);
+        else if (BoughEvolutionPage.INVEST.contains(x,y) && limit > 0) {
+            bough.paying = true;
+            setFocused(amount);
+            amount.setText(Integer.toString(bough.suggested(comp,limit)));
+            amount.setSelectionStart(0);
+            clickSound();
+        } else {
+            var node = bough.hit(x,y);
+            if (node != null) select(node);
+        }
+        return true;
+    }
+
     @Override public boolean mouseClicked(double mx, double my, int button) {
         layout();
+        if (bough != null) return button == 0 && clickBough(bookX(mx),bookY(my));
         if (button == 0) {
             if (custom.contains(mx, my)) {
                 setFocused(amount);
@@ -632,6 +707,7 @@ public class EvolutionScreen extends Screen {
         return super.mouseReleased(mx, my, button);
     }
     @Override public boolean mouseScrolled(double mx, double my, double amount) {
+        if (bough != null) return false;
         if (tree.contains(mx, my) || overScrollbar(tree, scrollbarThumb(tree, treeScroll, treeContentHeight), mx, my)) {
             treeScroll -= amount * 24; clampScroll(); return true;
         }
@@ -641,6 +717,12 @@ public class EvolutionScreen extends Screen {
         return super.mouseScrolled(mx, my, amount);
     }
     @Override public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (bough != null && bough.paying) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) dismissPayment();
+            else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) confirmPayment();
+            else return super.keyPressed(key, scanCode, modifiers);
+            return true;
+        }
         if (amount.isFocused()) {
             if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_TAB) {
                 setFocused(null);
@@ -654,7 +736,9 @@ public class EvolutionScreen extends Screen {
         if (key == GLFW.GLFW_KEY_TAB && !ordered.isEmpty()) {
             int current = Math.max(0, ordered.indexOf(selected())), direction = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
             EvolutionNode next = ordered.get(Math.floorMod(current + direction, ordered.size()));
-            select(next); treeScroll = rowTops.getOrDefault(next.col, 8) + nodeSize(next) / 2 + 4 - tree.h / 2.0; clampScroll(); return true;
+            select(next);
+            if (bough != null) return true;
+            treeScroll = rowTops.getOrDefault(next.col, 8) + nodeSize(next) / 2 + 4 - tree.h / 2.0; clampScroll(); return true;
         }
         return super.keyPressed(key, scanCode, modifiers);
     }

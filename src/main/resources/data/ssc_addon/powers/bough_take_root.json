@@ -1,7 +1,16 @@
 {
   "type": "ssc_addon:bough_take_root",
   "condition": {
-    "type": "apoli:power_active",
-    "power": "ssc_addon:bough_upright_speed"
+    "type": "apoli:and",
+    "conditions": [
+      {
+        "type": "apoli:power_active",
+        "power": "ssc_addon:bough_upright_speed"
+      },
+      {
+        "type": "ssc_addon:has_talent",
+        "talent_id": "bough_root"
+      }
+    ]
   }
 }

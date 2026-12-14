@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import com.google.common.collect.MapMaker;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -498,7 +500,8 @@ public final class BoughStance {
     }
 
     private static boolean canDefend(ServerPlayerEntity player) {
-        return player.isAlive() && !player.isSpectator() && !player.isSleeping() && isFeral(player);
+        return player.isAlive() && !player.isSpectator() && !player.isSleeping() && isFeral(player)
+                && EvolutionTalents.isActive(player, BoughTree.PARRY);
     }
 
     private static Vec3d guardMovement(ServerPlayerEntity player, CombatState state) {
