@@ -1,6 +1,7 @@
 {
   "abyssal.ebb_tide": { "subtitle": "subtitles.ssc_addon.abyssal.ebb_tide", "sounds": [{"name": "ssc_addon:abyssal/ebb_tide", "preload": true}] },
   "wind.rise": { "subtitle": "subtitles.ssc_addon.wind.rise", "sounds": [{"name": "ssc_addon:wind/rise", "preload": true}] },
+  "sand.flow": { "subtitle": "subtitles.ssc_addon.sand.flow", "sounds": [{"name": "ssc_addon:sand/flow", "preload": true}] },
   "wind.loop": { "subtitle": "subtitles.ssc_addon.wind.loop", "sounds": [{"name": "ssc_addon:wind/loop", "preload": true}] },
   "wind.rebound": { "subtitle": "subtitles.ssc_addon.wind.rebound", "sounds": [{"name": "ssc_addon:wind/rebound", "preload": true}] },
   "wind.fade": { "subtitle": "subtitles.ssc_addon.wind.fade", "sounds": [{"name": "ssc_addon:wind/fade", "preload": true}] },

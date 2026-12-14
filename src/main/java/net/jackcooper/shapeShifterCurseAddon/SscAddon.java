@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import java.util.Map;
 import java.util.UUID;
@@ -519,6 +520,7 @@ public class SscAddon implements ModInitializer {
         TideSkills.register();
         PrismSkills.register();
         SoulFall.register();
+        SandSkills.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();
 		SscAddonInteractionEvents.register();
 		AnubisWolfSpSoulEnergy.registerEvents();

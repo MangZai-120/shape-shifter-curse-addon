@@ -902,6 +902,20 @@
       "icon": "ssc_addon:textures/gui/skill_icons/death_domain.png",
       "focus": "TARGET"
     },
+    "quicksand": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/quicksand.png",
+      "power": "ssc_addon:quicksand",
+      "focus": "SELF"
+    },
+    "sand_stride": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/sand_stride.png",
+      "power": "ssc_addon:sand_stride",
+      "focus": "SELF"
+    },
     "sandstorm": {
       "kind": "ACTIVE",
       "diagram": "AREA",
@@ -1880,6 +1894,8 @@
     "ssc_addon:anubis_wolf_golden_sandstorm": [
       "sandstorm",
       "brand_detonate",
+      "quicksand",
+      "sand_stride",
       "erosion_mark",
       "erosion_burst",
       "sand_recovery",

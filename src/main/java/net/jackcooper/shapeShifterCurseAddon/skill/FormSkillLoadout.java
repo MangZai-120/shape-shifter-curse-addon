@@ -28,6 +28,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
 
     public static final String FROST_SPIKES = "frost_spikes", FROST_FORGE = "frost_forge";
     public static final String LEND_LIFE = "nova_lend_life", SHARED_LIFE = "nova_shared_life";
+    public static final String QUICKSAND = "quicksand", SAND_STRIDE = "sand_stride";
     public static final String SOUL_FALL = "soul_fall", NETHER_SEVER = "nether_sever";
     public static final String PRISM = "prism_pearl", RICOCHET = "ricochet_light";
     public static final String TIDE_GUARD = "tide_guard", EBB = "ebb_tide";
@@ -70,7 +71,8 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
             FormIdentifiers.OCELOT_NOVA, new Pair(LEND_LIFE, SHARED_LIFE),
             FormIdentifiers.AXOLOTL_SP, new Pair(TIDE_GUARD, EBB),
             FormIdentifiers.AXOLOTL_FLUORESCENT, new Pair(PRISM, RICOCHET),
-            FormIdentifiers.ANUBIS_WOLF_SP, new Pair(SOUL_FALL, NETHER_SEVER));
+            FormIdentifiers.ANUBIS_WOLF_SP, new Pair(SOUL_FALL, NETHER_SEVER),
+            FormIdentifiers.GOLDEN_SANDSTORM_SP, new Pair(QUICKSAND, SAND_STRIDE));
     private final Set<String> learned = new HashSet<>();
     private final PlayerEntity owner;
     private final Map<Identifier, Pair> equipped = new HashMap<>();

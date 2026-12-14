@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -45,6 +46,7 @@ final class SlotMemoryInput {
         Identifier channel;
         if (FormIdentifiers.OCELOT_SP.equals(id)) channel = WindFields.INPUT;
         else if (FormIdentifiers.OCELOT_NOVA.equals(id)) channel = NovaRescue.INPUT;
+        else if (FormIdentifiers.GOLDEN_SANDSTORM_SP.equals(id)) channel = SandSkills.INPUT;
         else if (FormIdentifiers.AXOLOTL_SP.equals(id)) channel = TideSkills.INPUT;
         else if (FormIdentifiers.AXOLOTL_FLUORESCENT.equals(id) || FormIdentifiers.AXOLOTL_ALING.equals(id)) channel = PrismSkills.INPUT;
         else {

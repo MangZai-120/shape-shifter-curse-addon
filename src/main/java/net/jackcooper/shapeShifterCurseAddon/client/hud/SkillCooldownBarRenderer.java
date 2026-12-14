@@ -231,7 +231,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 					countdown = true;
 				}
 			}
-			if (formId.equals(FormIdentifiers.GOLDEN_SANDSTORM_SP) && !skill.primary()) {
+			if (formId.equals(FormIdentifiers.GOLDEN_SANDSTORM_SP) && skill.cooldown() != null
+                    && "form_golden_sandstorm_sp_erosion_brand".equals(skill.cooldown().getPath())) {
 				// 金沙岚次技能（引爆标记）：场上没有任何可引爆烙印（黄/橙/红；绿色冷却不可引爆）→ 黑色遮罩
 				if (!ErosionBrandClientState.hasAnyDetonatable()) {
 					conditionBlocked = true;

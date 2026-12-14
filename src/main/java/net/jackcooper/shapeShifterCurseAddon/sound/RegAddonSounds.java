@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 public final class RegAddonSounds {
     public static final SoundEvent EBB_TIDE = SoundEvent.of(new Identifier("ssc_addon", "abyssal.ebb_tide"));
     public static final SoundEvent WIND_RISE = SoundEvent.of(new Identifier("ssc_addon", "wind.rise"));
+    public static final SoundEvent SAND_FLOW = SoundEvent.of(new Identifier("ssc_addon", "sand.flow"));
     public static final SoundEvent WIND_LOOP = SoundEvent.of(new Identifier("ssc_addon", "wind.loop"));
     public static final SoundEvent WIND_REBOUND = SoundEvent.of(new Identifier("ssc_addon", "wind.rebound"));
     public static final SoundEvent WIND_FADE = SoundEvent.of(new Identifier("ssc_addon", "wind.fade"));
@@ -85,6 +86,7 @@ public final class RegAddonSounds {
         register(EBB_TIDE);
         register(WIND_RISE);
         register(WIND_LOOP);
+        register(SAND_FLOW);
         register(WIND_REBOUND);
         register(WIND_FADE);
 	}

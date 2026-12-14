@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.effect;
 
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
@@ -19,6 +21,11 @@ public final class RegAddonEffects {
 
 	public static final StatusEffect CURSE_CIRCLE = Registry.register(Registries.STATUS_EFFECT,
 			new Identifier("ssc_addon", "curse_circle"), new StatusEffect(StatusEffectCategory.HARMFUL, 0xAA46E0) {});
+
+    public static final StatusEffect SAND_BOUND = Registry.register(Registries.STATUS_EFFECT,
+            new Identifier("ssc_addon", "sand_bound"), new StatusEffect(StatusEffectCategory.HARMFUL, 0xD89D39) {}
+                    .addAttributeModifier(EntityAttributes.GENERIC_MOVEMENT_SPEED,
+                            "e5b85b5e-c0ad-4974-b609-81b2f172cda3", -1, EntityAttributeModifier.Operation.MULTIPLY_TOTAL));
 
 	public static final StatusEffect BOUGH_BINDING_ROOTS = Registry.register(Registries.STATUS_EFFECT,
 			new Identifier("ssc_addon", "bough_binding_roots"), new BoughBindingRootsEffect());

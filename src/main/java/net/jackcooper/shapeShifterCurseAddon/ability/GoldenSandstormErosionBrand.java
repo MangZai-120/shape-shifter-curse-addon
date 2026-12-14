@@ -138,9 +138,17 @@ public class GoldenSandstormErosionBrand {
 	 * 该方法由 SscAddonActions 的 erosion_brand_hit biEntity action 触发
 	 */
 	public static void onPlayerAttack(ServerPlayerEntity player, LivingEntity target) {
-		if (CourtSpellLink.suppressLegacy()) return;
+		if (CourtSpellLink.suppressLegacy() || SandSkills.dealingStrideDamage(player, target)) return;
 		applyBrand(player, target, 1);
 	}
+    /** Read without extending the duration, clearing inactive entries or triggering a burst. */
+    static int sandLayers(ServerPlayerEntity player, LivingEntity target) {
+        var owned = ACTIVE_BRANDS.get(player.getUuid());
+        var brand = owned == null ? null : owned.get(target.getUuid());
+        return brand == null || brand.greenState || player.getWorld().getTime() >= brand.expiryTick
+                ? 0 : Math.min(3, brand.stacks);
+    }
+
 	public static void onSpellHit(ServerPlayerEntity player, LivingEntity target) {
 		if (WhitelistUtils.isProtected(player,target)) return;
 		applyBrand(player,target,1);

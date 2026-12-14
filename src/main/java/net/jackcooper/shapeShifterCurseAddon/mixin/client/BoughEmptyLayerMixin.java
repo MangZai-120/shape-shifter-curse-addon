@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandBody;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
@@ -21,6 +22,7 @@ public interface BoughEmptyLayerMixin {
     private boolean ssca$drawBoughCubes(GeoRenderer<?> renderer, MatrixStack matrices, GeoBone bone,
                                        VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a,
                                        @Local(argsOnly = true) RenderLayer layer) {
+        SandBody.selectBone(renderer, bone);
         return light != Integer.MAX_VALUE - 1 || !(renderer instanceof FormRenderer form)
                 || !(form.realModel.AnimationSystem instanceof BoughAnimation)
                 || !BoughGeometry.INSTANCE.isEmptyLayer(layer);

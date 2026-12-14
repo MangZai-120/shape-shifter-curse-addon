@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.effect;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
+import net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
@@ -17,7 +19,8 @@ public class StunnedJumpMixin {
 	@Inject(method = "jump", at = @At("HEAD"), cancellable = true)
 	private void onJump(CallbackInfo ci) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (self instanceof PlayerEntity player && player.hasStatusEffect(SscAddon.STUN)) {
+		if (self.hasStatusEffect(RegAddonEffects.SAND_BOUND)
+                || self instanceof PlayerEntity player && (player.hasStatusEffect(SscAddon.STUN) || SandSkills.travelling(player))) {
 			ci.cancel();
 		}
 

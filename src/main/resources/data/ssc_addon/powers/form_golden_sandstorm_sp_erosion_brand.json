@@ -9,8 +9,17 @@
         "key": "key.ssc_addon.sp_secondary"
     },
     "condition": {
-        "type": "apoli:sneaking",
-        "inverted": true
+        "type": "apoli:and",
+        "conditions": [
+            {
+                "type": "apoli:sneaking",
+                "inverted": true
+            },
+            {
+                "type": "ssc_addon:equipped_form_skill",
+                "index": 1
+            }
+        ]
     },
     "cooldown": 200,
     "fail_cooldown": 0,

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import io.netty.buffer.Unpooled;
 import dev.onyxstudios.cca.api.v3.component.ComponentProvider;
@@ -844,6 +845,20 @@ public class SscAddonNetworking {
 		});
 
 		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
+        ServerPlayNetworking.registerGlobalReceiver(SandSkills.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 1) return;
+            int index = buf.readUnsignedByte();
+            if (index != 2 && index != 3) return;
+            ServerPacketExecutor.execute(server, player, handler, () -> {
+                if (SandSkills.active(player, index)) SandSkills.end(player, index);
+                else if (!SandSkills.travelling(player)) runSkillAction(player, () -> SandSkills.start(player, index));
+            });
+        });
+        ServerPlayNetworking.registerGlobalReceiver(SandSkills.STEER, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 2) return;
+            byte x = buf.readByte(), z = buf.readByte();
+            ServerPacketExecutor.execute(server, player, handler, () -> SandSkills.steer(player, x, z));
+        });
         ServerPlayNetworking.registerGlobalReceiver(SoulFall.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes() != 1) return;
             int action = buf.readUnsignedByte();

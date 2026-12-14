@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
@@ -32,6 +33,7 @@ public final class AbilityUseGuard {
     }
 
     public static boolean blocked(LivingEntity entity) {
-        return fullyControlled(entity) || entity != null && entity.hasStatusEffect(SscAddon.SHEEP_FORM);
+        return fullyControlled(entity) || entity != null && entity.hasStatusEffect(SscAddon.SHEEP_FORM)
+                || entity instanceof ServerPlayerEntity player && SandSkills.travelling(player);
     }
 }
