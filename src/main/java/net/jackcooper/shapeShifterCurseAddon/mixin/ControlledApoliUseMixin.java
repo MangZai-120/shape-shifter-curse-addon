@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.apace100.apoli.networking.ModPacketsC2S;
@@ -20,6 +22,9 @@ public abstract class ControlledApoliUseMixin {
         if (active instanceof AbilityUseGuard.PowerOwner owner) {
             var entity = owner.ssca$abilityOwner();
             if (AbilityUseGuard.blocked(entity)) return;
+            if (entity instanceof ServerPlayerEntity player && SoulFall.silenced(player)
+                    && (!(active instanceof CooldownPower power)
+                    || !SkillCooldowns.isCasting(player, power.getType().getIdentifier().toString()))) return;
             if (entity instanceof ServerPlayerEntity player && TideSkills.guarding(player)
                     && active instanceof CooldownPower power && TideSkills.WATER_SPURT.equals(power.getType().getIdentifier())
                     && power.canUse()) TideSkills.lower(player);

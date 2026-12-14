@@ -119,6 +119,14 @@ public class WhitelistUtils {
         return isProtectedByOwner(attacker, target);
     }
 
+    public static boolean ownedBy(ServerPlayerEntity owner, LivingEntity target) {
+        if (target instanceof TameableEntity pet && owner.getUuid().equals(pet.getOwnerUuid())) return true;
+        for (String tag : target.getCommandTags()) {
+            if (owner.getUuidAsString().equals(extractOwnerUuid(tag))) return true;
+        }
+        return false;
+    }
+
     /** The familiar's combat orders always use its owner's friendly list. */
     public static boolean isProtectedByOwner(ServerPlayerEntity attacker, LivingEntity target) {
         if (target == attacker || target instanceof BrainFruitEntity fruit && attacker.getUuid().equals(fruit.owner())) return true;

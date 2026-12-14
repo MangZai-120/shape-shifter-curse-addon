@@ -228,6 +228,7 @@ public final class FrostSpikeManager {
 
 	/** 客户端「长按确认」→ 开始蓄力。次技能（凝棘）蓄力期间禁止凝聚新冰锥。 */
 	public static void startCharge(ServerPlayerEntity player) {
+        if (SoulFall.silenced(player)) return;
 		if (!canUse(player)) return;
 		State s = STATES.computeIfAbsent(player.getUuid(), k -> new State());
 		if (s.secondaryCharging) return; // 凝棘蓄力期间不能合成
@@ -290,6 +291,7 @@ public final class FrostSpikeManager {
 
 	/** 凝棘（次技能）开始蓄力：需身上有环绕冰锥才生效；进入后禁用主技能凝聚、移速降 10%。 */
 	public static void startSecondaryCharge(ServerPlayerEntity player) {
+        if (SoulFall.silenced(player)) return;
 		if (!equipped(player, 1)) return;
 		State s = STATES.get(player.getUuid());
 		if (s == null) return;

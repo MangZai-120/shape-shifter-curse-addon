@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import io.netty.buffer.Unpooled;
 import dev.onyxstudios.cca.api.v3.component.ComponentProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -843,6 +844,15 @@ public class SscAddonNetworking {
 		});
 
 		// 风灵「风之冲刺」：主技能键（服务端按当前阶段分支：起飞 / 悬浮中冲刺）
+        ServerPlayNetworking.registerGlobalReceiver(SoulFall.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 1) return;
+            int action = buf.readUnsignedByte();
+            if (action > SoulFall.SEVER) return;
+            ServerPacketExecutor.execute(server, player, handler, () -> {
+                if (action == SoulFall.CANCEL || action == SoulFall.RELEASE) SoulFall.press(player, action);
+                else if (!SoulFall.silenced(player)) runSkillAction(player, () -> SoulFall.press(player, action));
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(PrismSkills.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes() != 1) return;
             int index = buf.readUnsignedByte();

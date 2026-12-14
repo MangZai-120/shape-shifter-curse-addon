@@ -131,10 +131,12 @@ public class AnubisWolfSpDeathDomain {
 	 */
 	public static boolean execute(ServerPlayerEntity player) {
 		// 重复释放检查（CD 门禁已由 power 层 begin 统一拦截，修 P1-1：去掉内部二次 canBegin 防自锁）
-		if (ACTIVE_DOMAINS.containsKey(player.getUuid())) {
-			return false;
-		}
-		if (!SkillCooldowns.begin(player, SKILL_ID)) return false;
+        var old = ACTIVE_DOMAINS.get(player.getUuid());
+        if (old != null && (!AnubisWolfSpSoulEnergy.isFullEnergy(player)
+                || old.phase == Phase.CHARGING || old.phase == Phase.OPENING)) return false;
+        if (!SkillCooldowns.begin(player, SKILL_ID)) return false;
+        // 换域前归还地形和减益。旧 castId 不得结算新领域。
+        if (old != null) restoreImmediately(player);
 
 		// 直接开始蓄力，不做前置检查
 		// 创建领域数据
@@ -206,6 +208,18 @@ public class AnubisWolfSpDeathDomain {
 
 	/** Called before vanilla saves the disconnecting player's coordinates. */
 	public static void restoreOnDisconnect(ServerPlayerEntity player) {
+        restoreImmediately(player);
+    }
+
+    static void refreshAtFullSoul(ServerPlayerEntity player) {
+        var active = ACTIVE_DOMAINS.get(player.getUuid());
+        if (active != null && active.phase != Phase.CHARGING && active.phase != Phase.OPENING) {
+            SkillCooldowns.ended(player, SKILL_ID, active.castId);
+        }
+        SkillCooldowns.reset(player, SKILL_ID);
+    }
+
+    private static void restoreImmediately(ServerPlayerEntity player) {
 		clearPlayer(player);
 		var data = ACTIVE_DOMAINS.get(player.getUuid());
 		if (data != null && data.phase == Phase.CLEANUP) {
@@ -454,6 +468,7 @@ public class AnubisWolfSpDeathDomain {
 					SoundEvents.BLOCK_SOUL_SAND_BREAK, SoundCategory.PLAYERS, 1.0f, 1.5f);
 				SkillCooldowns.failed(player, SKILL_ID, data.castId);
 				ACTIVE_DOMAINS.remove(player.getUuid());
+                if (data.enhanced) AnubisWolfSpSoulEnergy.addEnergy(player, data.soulEnergySpent);
 				return;
 			}
 

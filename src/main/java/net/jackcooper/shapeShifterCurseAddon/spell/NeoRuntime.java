@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
 
@@ -84,7 +85,7 @@ public final class NeoRuntime {
     static void start(ServerPlayerEntity p,Hand hand,Blueprint b) {
         refreshForm(p);var d=data(p);
         if(b==null){message(p,"need_blueprint");return;}
-        if(blocked(p)||NeoLegacyCasting.isCasting(p)||NeoEffects.hasStored(p.getUuid())) {message(p,"blocked");return;}
+        if(SoulFall.silenced(p)||blocked(p)||NeoLegacyCasting.isCasting(p)||NeoEffects.hasStored(p.getUuid())) {message(p,"blocked");return;}
         if(!errors(b).isEmpty()||!d.knows(b)) {message(p,"invalid");return;}
         if(d.cooldowns.getOrDefault(b.identity(),0)>0) {message(p,"cooldown");return;}
         NeoEffects.Anchor anchor=NeoEffects.capture(p,b);

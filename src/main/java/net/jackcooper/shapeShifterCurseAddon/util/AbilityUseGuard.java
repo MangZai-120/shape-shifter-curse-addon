@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BrainFruitLife;
@@ -23,6 +24,11 @@ public final class AbilityUseGuard {
                 || entity.hasStatusEffect(SscAddon.FROZEN)
                 || entity.hasStatusEffect(SscAddon.PLAYING_DEAD)
                 || entity.hasStatusEffect(RegOtherStatusEffects.ENTANGLED_FULL_EFFECT));
+    }
+
+    /** 压制只检查新起手，已开始的多段、引导和释放继续沿用 blocked。 */
+    public static boolean cannotStart(LivingEntity entity) {
+        return blocked(entity) || SoulFall.silenced(entity);
     }
 
     public static boolean blocked(LivingEntity entity) {

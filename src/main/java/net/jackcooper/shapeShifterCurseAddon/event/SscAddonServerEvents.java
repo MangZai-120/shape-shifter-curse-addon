@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.event;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -151,7 +152,9 @@ public final class SscAddonServerEvents {
 				FluorescentTidalManager.tick(player);
 				FluorescentLaserManager.tick(player);
 				// 冥裁者凋零阶梯 / 凋零抗性追踪（凋零持续时长分层 + tick 跳过计数）
-				WitherFrenzyManager.tick(player);			// 食梦魔「入梦」状态推进（到期出梦清理 + 粉红描边同步）
+				AnubisWolfSpSoulEnergy.tick(player);
+				WitherFrenzyManager.tick(player);
+				// 食梦魔「入梦」状态推进（到期出梦清理 + 粉红描边同步）
 			NightmareDreamManager.tick(player);
 				// 食梦魔「恐惧」状态推进（入梦锁定/心跳/1s隐匿窗口/到期出梦+免疫）
 				NightmareFearManager.tick(player);

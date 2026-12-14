@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SpellBoltRenderer;
 
@@ -189,6 +190,7 @@ public class SscAddonClient implements ClientModInitializer {
         SlotMemoryInput.register();
         TideClient.register();
         PrismClient.register();
+        JudgeClient.register();
         WindFieldClient.register();
         NovaRescueClient.register();
 		FluorescentKeyClient.register();

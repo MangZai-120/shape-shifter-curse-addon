@@ -3,6 +3,7 @@
   "values": [
     "ssc_addon:spell_damage",
     "ssc_addon:calamity_pact",
-    "ssc_addon:anomaly_magic"
+    "ssc_addon:anomaly_magic",
+    "ssc_addon:nether_sever"
   ]
 }

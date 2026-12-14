@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor;
@@ -214,7 +215,7 @@ public final class SpellChannelManager {
     private static boolean startInternal(ServerPlayerEntity player,Spell spell,ItemStack scroll,int level,
             boolean solo,int token,int mana,int cooldown,BooleanSupplier sourceValid,Consumer<Vec3d> effect,
             IntConsumer settleCooldown,Runnable consumeUse,RuneModifiers modifiers,SpiderSpellLink.Trigger trigger,float normalPower) {
-        if (NeoRuntime.blocked(player)||NeoLegacyCasting.isCasting(player)) return false;
+        if (SoulFall.silenced(player)||NeoRuntime.blocked(player)||NeoLegacyCasting.isCasting(player)) return false;
         if (AnomalyTeleportGuard.isTeleportSpell(spell)
                 && AnomalyTeleportGuard.reject(player)) return false;
         if (!RuneScheme.validScroll(player,scroll,spell))return false;

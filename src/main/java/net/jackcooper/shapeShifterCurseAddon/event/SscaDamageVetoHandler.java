@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.event;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.entity.damage.DamageTypes;
@@ -44,7 +45,7 @@ public final class SscaDamageVetoHandler {
 			if (entity instanceof ServerPlayerEntity nova && !source.isOf(DamageTypes.GENERIC_KILL)
 					&& !source.isOf(DamageTypes.OUT_OF_WORLD)) {
 				if (NineLivesManager.isInvulnerable(nova)) return false;
-				if (FormUtils.isForm(nova, FormIdentifiers.OCELOT_NOVA) && NovaSkillManager.rollDodge(nova)) {
+				if (FormUtils.isForm(nova, FormIdentifiers.OCELOT_NOVA) && !NetherSever.executing(source) && NovaSkillManager.rollDodge(nova)) {
 					return false; // 闪避：概率免疫本次伤害（不受伤、不击退）
 				}
 			}

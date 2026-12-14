@@ -49,7 +49,6 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
 import net.jackcooper.shapeShifterCurseAddon.effect.FoxFireBurnOwnership;
 import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticleScope;
-import net.jackcooper.shapeShifterCurseAddon.util.FireballDebugLog;
 import net.minecraft.entity.FlyingItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -253,11 +252,7 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
                         && e.getBoundingBox().expand(hitRadius).contains(c)
                         && !piercedEntities.contains(e.getUuid()));
         for (LivingEntity e : list) {
-            if (this.getOwner() instanceof ServerPlayerEntity op && WhitelistUtils.isProtected(op, e)) {
-                FireballDebugLog.LOGGER.debug("PIERCE skipped (whitelist) target={}", e.getType());
-                continue;
-            }
-            float hpBefore = e.getHealth();
+            if (owner instanceof ServerPlayerEntity op && WhitelistUtils.isProtected(op, e)) continue;
             // 穿透段同样绕过受击无敌帧：普攻/近身霰击先命中时会留下无敌帧 + lastDamageTaken，
             // 若其 ≥ 8 伤则本段被原版「amount <= lastDamageTaken」规则整口吞掉（偶发穿透无伤根因）
             e.timeUntilRegen = 0;
@@ -265,8 +260,6 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
             float dmg = scaleFor(e, pierceDmg);
             boolean dmgOk = KillEmpowerManager.damage(e, magicSource(e, owner), dmg, !empowered);
             if (dmgOk) e.timeUntilRegen = 0;   // 命中后清：不留无敌帧反吞普攻
-            FireballDebugLog.LOGGER.debug("PIERCE target={} amount={} returned={} hp {} -> {}",
-                    e.getType(), pierceDmg, dmgOk, hpBefore, e.getHealth());
             piercedEntities.add(e.getUuid());
             applyFoxFireBurn(e);
             double ex = e.getX(), ey = e.getY() + e.getHeight() * 0.5, ez = e.getZ();
@@ -380,7 +373,6 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
                 dmg = (float) (explodeDamageBase - (explodeDamageBase - 1.0) * (dist - 2.0) / (explodeRadius - 2.0));
                 if (dmg < 1.0f) dmg = 1.0f;
             }
-            float hpBefore = e.getHealth();
             // 技能多段伤害绕过原版受击无敌帧：穿透段 8 伤命中后目标进入 10t 无敌窗口，
             // 后续爆炸 6 / 连锁 4 ≤ lastDamageTaken 会被 damage() 直接 return false 吞掉（丢伤害根因）。
             // 清零无敌计时让本技能自己的后续段全额生效（不影响其它伤害源）。
@@ -388,8 +380,6 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
             float scaledExplode = scaleFor(e, dmg);
             boolean dmgOk = KillEmpowerManager.damage(e, physicalSource(e, owner), scaledExplode, !empowered);
             if (dmgOk) e.timeUntilRegen = 0;   // 命中后清：不留无敌帧反吞普攻
-            FireballDebugLog.LOGGER.debug("EXPLODE target={} amount={} returned={} hp {} -> {}",
-                    e.getType(), dmg, dmgOk, hpBefore, e.getHealth());
             applyFoxFireBurn(e);
         }
         // 仅“直接碰到火球”的生物触发额外爆破（腰部火环 + 2 格连锁）；主爆炸范围内其他生物不触发；碰墙无直接目标则不触发

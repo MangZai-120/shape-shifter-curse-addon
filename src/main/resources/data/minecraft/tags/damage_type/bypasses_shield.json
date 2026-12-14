@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["ssc_addon:calamity_pact"]
+  "values": [
+    "ssc_addon:calamity_pact",
+    "ssc_addon:nether_sever"
+  ]
 }

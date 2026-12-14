@@ -808,6 +808,26 @@
       "icon": "ssc_addon:textures/gui/skill_icons/nova_explosion.png",
       "focus": "TARGET"
     },
+    "soul_fall": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/soul_fall.png",
+      "power": "ssc_addon:soul_fall",
+      "focus": "TARGET"
+    },
+    "nether_sever": {
+      "kind": "ACTIVE",
+      "diagram": "MARK",
+      "icon": "ssc_addon:textures/gui/skill_icons/nether_sever.png",
+      "power": "ssc_addon:nether_sever",
+      "focus": "TARGET"
+    },
+    "soul_return": {
+      "kind": "PASSIVE",
+      "diagram": "RESOURCE",
+      "icon": "ssc_addon:textures/gui/skill_icons/death_domain.png",
+      "focus": "SELF"
+    },
     "death_domain": {
       "kind": "ACTIVE",
       "diagram": "AREA",
@@ -1842,6 +1862,9 @@
       "death_domain",
       "enhanced_domain",
       "nether_wolves",
+      "soul_fall",
+      "nether_sever",
+      "soul_return",
       "soul_energy",
       "court_command",
       "soul_scrutiny",

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
 import io.github.apace100.apoli.power.Active;
 import io.github.apace100.apoli.power.Power;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
@@ -19,6 +20,7 @@ public abstract class ControlledActivePowerMixin implements AbilityUseGuard.Powe
 
     @Inject(method = "isActive", at = @At("HEAD"), cancellable = true, remap = false)
     private void ssca$blockControlledActivePower(CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof Active && AbilityUseGuard.blocked(entity)) cir.setReturnValue(false);
+        if ((Object) this instanceof Active && AbilityUseGuard.blocked(entity)
+                || NetherSever.excludesPower(entity, (Power) (Object) this)) cir.setReturnValue(false);
     }
 }

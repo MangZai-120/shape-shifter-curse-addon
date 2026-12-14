@@ -36,6 +36,7 @@ bin/
 /备忘录
 /unused_backup
 /计划
+/Bug&Ideas.md
 /版本号及形态命名规则.txt
 # AI agent tooling
 /.opencode/
@@ -54,11 +55,14 @@ hs_err_pid*.log
 replay_pid*.log
 # 本地运行日志（dev 运行产物）
 /logs/
+/_build_diag.log
+/minecraft-exported-logs-*.log
 
 # Build/run output
 /run/
 
 # IDE
+/.vscode/settings.json
 /qodana.yaml
 
 # Prerequisite source

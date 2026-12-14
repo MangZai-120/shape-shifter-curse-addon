@@ -1,4 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
+import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
+import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -1189,7 +1191,14 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 			Operation<Void> original, @Share("sunsetDamage") LocalFloatRef bonus) {
 		MancianimaBackstab hit = source == ssca$sunsetBonus ? null : MancianimaBackstab.capture(victim, source);
 		float before = victim instanceof ServerPlayerEntity ? victim.getHealth() + victim.getAbsorptionAmount() : 0;
-		original.call(victim, source, amount);
+        // 此处已经检查过无敌和攻击许可。冥断只结算一次有效生命，保留后续九命、脑果和图腾判断。
+        if (NetherSever.executing(source)) {
+            victim.getDamageTracker().onDamage(source, victim.getHealth());
+            victim.setAbsorptionAmount(0);
+            victim.setHealth(0);
+        } else {
+            original.call(victim, source, SoulFall.exposed(victim) ? amount * 1.3f : amount);
+        }
 		if (hit != null) bonus.set(hit.finish(victim));
 		// 在护甲、抗性和吸收结算后，原版图腾判定前，检查本次实际损失。
 		if (!(victim instanceof ServerPlayerEntity player) || before <= player.getHealth() + player.getAbsorptionAmount()) return;

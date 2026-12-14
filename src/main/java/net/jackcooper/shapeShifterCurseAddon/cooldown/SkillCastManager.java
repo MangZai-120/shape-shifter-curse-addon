@@ -203,7 +203,7 @@ public class SkillCastManager extends PersistentState {
      * 冷却未完 / 已在施放中 → 返回 -1（rejected）。
      */
     public long begin(ServerPlayerEntity player, String skillId, ResolvedConfig config) {
-        if (AbilityUseGuard.blocked(player)) return -1;
+        if (AbilityUseGuard.cannotStart(player)) return -1;
         if(OcelotSpellLink.wind(player)
                 &&!SpellChannelManager.onSkillAction(player))return -1;
         long now = now(player);
@@ -416,7 +416,7 @@ public class SkillCastManager extends PersistentState {
 
     /** 是否允许开始新施放（门禁统一入口）。 */
     public boolean canBegin(ServerPlayerEntity player, String skillId) {
-        if (AbilityUseGuard.blocked(player)) return false;
+        if (AbilityUseGuard.cannotStart(player)) return false;
         long now = now(player);
         restoreOnlineClock(player, skillId, now);
         CooldownState cd = cooldown(player.getUuid(), skillId);

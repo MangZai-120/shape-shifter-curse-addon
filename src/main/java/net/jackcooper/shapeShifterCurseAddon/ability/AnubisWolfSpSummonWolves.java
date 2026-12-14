@@ -132,6 +132,9 @@ public class AnubisWolfSpSummonWolves {
 	 * 玩家按下次要技能键触发
 	 */
 	public static boolean execute(ServerPlayerEntity player) {
+        if (AnubisWolfSpSoulEnergy.isFullEnergy(player)) {
+            return SkillCooldowns.ready(player, SKILL_ID) && AnubisWolfSpDeathDomain.execute(player);
+        }
 		// 重复释放检查（CD 门禁已由 power 层 begin 统一拦截，修 P1-1）
 		if (ACTIVE_SUMMONS.containsKey(player.getUuid())) {
 			return false;
@@ -286,6 +289,7 @@ public class AnubisWolfSpSummonWolves {
 		// 增强领域：先消散现有冥狼和召唤流程，确保能召满6只
 		SummonData oldData = ACTIVE_SUMMONS.remove(player.getUuid());
 		if (oldData != null) {
+            SkillCooldowns.aborted(player, SKILL_ID, oldData.castId);
 			dissipateWolves(player, oldData, player.getServerWorld());
 		}
 		// 消散IPlayerEntityMinion系统中残留的冥狼

@@ -9,55 +9,6 @@
             "should_render": false
         }
     },
-    "scan_wither": {
-        "type": "apoli:action_over_time",
-        "interval": 10,
-        "condition": {
-            "type": "ssc_addon:skill_disabled",
-            "form": "anubis_wolf",
-            "skill": "wither_hunt"
-        },
-        "entity_action": {
-            "type": "apoli:and",
-            "actions": [
-                {
-                    "type": "apoli:change_resource",
-                    "resource": "ssc_addon:form_anubis_wolf_sp_wither_hunt_wither_detected",
-                    "change": -1
-                },
-                {
-                    "type": "apoli:area_of_effect",
-                    "radius": 24,
-                    "bientity_condition": {
-                        "type": "apoli:and",
-                        "conditions": [
-                            {
-                                "type": "apoli:target_condition",
-                                "condition": {
-                                    "type": "apoli:living"
-                                }
-                            },
-                            {
-                                "type": "apoli:target_condition",
-                                "condition": {
-                                    "type": "apoli:status_effect",
-                                    "effect": "minecraft:wither"
-                                }
-                            }
-                        ]
-                    },
-                    "bientity_action": {
-                        "type": "apoli:actor_action",
-                        "action": {
-                            "type": "apoli:change_resource",
-                            "resource": "ssc_addon:form_anubis_wolf_sp_wither_hunt_wither_detected",
-                            "change": 1
-                        }
-                    }
-                }
-            ]
-        }
-    },
     "speed_boost": {
         "type": "apoli:conditioned_attribute",
         "modifier": {

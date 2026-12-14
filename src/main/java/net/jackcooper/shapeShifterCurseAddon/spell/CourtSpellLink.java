@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.jackcooper.shapeShifterCurseAddon.ability.*;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -95,7 +96,7 @@ public final class CourtSpellLink {
                 ||proposed.kind==1&&!FormUtils.isForm(p,FormIdentifiers.ANUBIS_WOLF_SP)||proposed.kind==2&&!FormUtils.isGoldenSandstormSP(p))return;
         var s=Store.get(p.getServer());var c=s.join(proposed,p.getServer().getOverworld().getTime());if(c==null)return;
         if(c.kind==2){if(c.hits.add(target.getUuid())){proposed.hits.add(target.getUuid());GoldenSandstormErosionBrand.onSpellHit(p,target);s.markDirty();}return;}
-        if(c.ordered||AnubisWolfSpSoulEnergy.getEnergy(p)<c.price)return;
+        if(c.ordered||NetherSever.reserved(p)||AnubisWolfSpSoulEnergy.getEnergy(p)<c.price)return;
         var world=p.getServerWorld();AnubisWolfMinionEntity wolf=null;boolean hasWolf=false;
         if(p instanceof IPlayerEntityMinion owner)for(UUID id:owner.shape_shifter_curse$getMinionsByMinionID(AnubisWolfMinionEntity.MinionID)){
             if(world.getEntity(id) instanceof AnubisWolfMinionEntity w&&w.isAlive()&&p.getUuid().equals(w.getOwnerUuid())){

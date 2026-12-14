@@ -378,6 +378,8 @@ public final class SkillHudCatalog {
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
     private static final Skill SHARED_LIFE = skill(FormSkillLoadout.SHARED_LIFE, FormSkillLoadout.SHARED_LIFE, false,
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
+    private static final Skill SOUL_FALL = skill(FormSkillLoadout.SOUL_FALL, FormSkillLoadout.SOUL_FALL, false);
+    private static final Skill NETHER_SEVER = skill(FormSkillLoadout.NETHER_SEVER, FormSkillLoadout.NETHER_SEVER, false);
     private static final Skill PRISM = skill(FormSkillLoadout.PRISM, FormSkillLoadout.PRISM, false);
     private static final Skill RICOCHET = skill(FormSkillLoadout.RICOCHET, FormSkillLoadout.RICOCHET, false);
     private static final Skill TIDE_GUARD = skill(FormSkillLoadout.TIDE_GUARD, FormSkillLoadout.TIDE_GUARD, false,
@@ -418,6 +420,8 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
             case FormSkillLoadout.LEND_LIFE -> LEND_LIFE;
             case FormSkillLoadout.SHARED_LIFE -> SHARED_LIFE;
+            case FormSkillLoadout.SOUL_FALL -> SOUL_FALL;
+            case FormSkillLoadout.NETHER_SEVER -> NETHER_SEVER;
             case FormSkillLoadout.PRISM -> PRISM;
             case FormSkillLoadout.RICOCHET -> RICOCHET;
             case FormSkillLoadout.TIDE_GUARD -> TIDE_GUARD;
