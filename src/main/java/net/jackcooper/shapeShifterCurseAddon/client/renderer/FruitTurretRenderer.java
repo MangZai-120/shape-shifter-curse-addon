@@ -2,6 +2,8 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
 import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.PlantKind;
+import net.jackcooper.shapeShifterCurseAddon.client.model.FruitTurretAnimations;
+import net.jackcooper.shapeShifterCurseAddon.client.model.SharedBoneAnimations;
 import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -13,6 +15,7 @@ import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import software.bernie.geckolib.core.animation.Animation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -27,9 +30,17 @@ public final class FruitTurretRenderer extends GeoEntityRenderer<FruitTurret> {
     static Identifier model(PlantKind k) {return RIGS.get(k.ordinal()).model();}
     static Identifier texture(PlantKind k) {return RIGS.get(k.ordinal()).texture();}
     private static final class Model extends GeoModel<FruitTurret> {
+        private static final Identifier[] COMMON = {new Identifier("ssc_addon","animations/fruit_plant.animation.json")};
+        private final SharedBoneAnimations clips = new SharedBoneAnimations(FruitTurretAnimations::withFoliage);
+
         @Override public Identifier getModelResource(FruitTurret p){return model(p.kind());}
         @Override public Identifier getTextureResource(FruitTurret p){return texture(p.kind());}
         @Override public Identifier getAnimationResource(FruitTurret p){return RIGS.get(p.kind().ordinal()).animation();}
+        @Override public Identifier[] getAnimationResourceFallbacks(FruitTurret p) { return COMMON; }
+
+        @Override public Animation getAnimation(FruitTurret plant, String name) {
+            return clips.resolve(super.getAnimation(plant, name), base -> super.getAnimation(plant, base));
+        }
     }
 
     public FruitTurretRenderer(EntityRendererFactory.Context context) {
