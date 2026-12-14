@@ -93,9 +93,7 @@ public final class FruitGarden {
     }
 
     public static boolean listed(ServerPlayerEntity p, LivingEntity target) {
-        return target == p || WhitelistUtils.ownedBy(p,target)
-                || p.getCommandTags().contains(AllaySPGroupHeal.WHITELIST_TAG_PREFIX+target.getUuidAsString())
-                || WhitelistUtils.isMobWhitelisted(p,target.getUuid());
+        return WhitelistUtils.explicitFriend(p, target);
     }
 
     // Compare only planted, loaded turrets during a mob's normal player search. Never overwrite revenge or taunts.

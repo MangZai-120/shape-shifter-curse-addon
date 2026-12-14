@@ -1,0 +1,13 @@
+SSCA | Moon Weaver
+All recordings are marked CC0 1.0 on OpenGameArt.
+https://creativecommons.org/publicdomain/zero/1.0/
+Trimmed, pitch-adjusted and mixed into mono Ogg Vorbis.
+
+qubodup | https://opengameart.org/content/wood-wobbling-rattling
+qubodup | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+Independent.nu | https://opengameart.org/content/35-wooden-crackshitsdestructions
+qubodup | https://opengameart.org/content/20-rustles-dry-leaves
+pin.ogg | qubodup-wobble2.wav, swosh-11.flac
+tighten.ogg | swosh-19.flac, qubodup-wobble1.wav, rustle15.flac
+open.ogg | swosh-15.flac, swosh-07.flac, rustle09.flac, qubodup-wobble1.wav
+snap.ogg | crack06.mp3.flac, swosh-03.flac, qubodup-wobble2.wav

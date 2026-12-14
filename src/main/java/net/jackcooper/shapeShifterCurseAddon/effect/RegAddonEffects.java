@@ -22,6 +22,11 @@ public final class RegAddonEffects {
 	public static final StatusEffect CURSE_CIRCLE = Registry.register(Registries.STATUS_EFFECT,
 			new Identifier("ssc_addon", "curse_circle"), new StatusEffect(StatusEffectCategory.HARMFUL, 0xAA46E0) {});
 
+    public static final StatusEffect MOON_CURTAIN = Registry.register(Registries.STATUS_EFFECT,
+            new Identifier("ssc_addon", "moon_curtain"), new StatusEffect(StatusEffectCategory.HARMFUL, 0xbfc4ce) {}
+                    .addAttributeModifier(EntityAttributes.GENERIC_MOVEMENT_SPEED,
+                            "17e45695-b980-407c-81a3-8a50e502bb61", -.60, EntityAttributeModifier.Operation.MULTIPLY_TOTAL));
+
     public static final StatusEffect GRUDGE = Registry.register(Registries.STATUS_EFFECT,
             new Identifier("ssc_addon","grudge_vine"),new StatusEffect(StatusEffectCategory.HARMFUL,0x65ae46) {});
 

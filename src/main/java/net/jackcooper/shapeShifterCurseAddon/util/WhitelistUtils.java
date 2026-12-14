@@ -119,6 +119,13 @@ public class WhitelistUtils {
         return isProtectedByOwner(attacker, target);
     }
 
+    /** Empty lists do not make every player friendly for placed traps. */
+    public static boolean explicitFriend(ServerPlayerEntity owner, LivingEntity target) {
+        return target == owner || ownedBy(owner, target)
+                || owner.getCommandTags().contains(AllaySPGroupHeal.WHITELIST_TAG_PREFIX + target.getUuidAsString())
+                || isMobWhitelisted(owner, target.getUuid());
+    }
+
     public static boolean ownedBy(ServerPlayerEntity owner, LivingEntity target) {
         if (target instanceof TameableEntity pet && owner.getUuid().equals(pet.getOwnerUuid())) return true;
         for (String tag : target.getCommandTags()) {

@@ -1126,6 +1126,20 @@
       "power": "ssc_addon:form_spider_moon_weaver_swing",
       "focus": "TARGET"
     },
+    "moon_snare": {
+      "kind": "ACTIVE",
+      "diagram": "WEB",
+      "icon": "ssc_addon:textures/gui/skill_icons/moon_snare.png",
+      "power": "ssc_addon:moon_snare",
+      "focus": "TARGET"
+    },
+    "moon_curtain": {
+      "kind": "ACTIVE",
+      "diagram": "WEB",
+      "icon": "ssc_addon:textures/gui/skill_icons/moon_curtain.png",
+      "power": "ssc_addon:moon_curtain",
+      "focus": "TARGET"
+    },
     "web_affinity": {
       "kind": "PASSIVE",
       "diagram": "SHIELD",
@@ -1971,6 +1985,8 @@
       "web_bridge",
       "web_swing",
       "web_tether",
+      "moon_snare",
+      "moon_curtain",
       "web_affinity",
       "moon_poison",
       "cocoon_hunter",

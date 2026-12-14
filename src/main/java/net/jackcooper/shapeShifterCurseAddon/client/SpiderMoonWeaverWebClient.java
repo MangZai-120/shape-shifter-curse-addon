@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -50,7 +51,8 @@ public final class SpiderMoonWeaverWebClient {
 	private static void onClientTick(MinecraftClient client) {
 		ClientPlayerEntity player = client.player;
 		KeyBinding key = SscAddonKeybindings.getPrimaryKey();
-		if (player == null || client.world == null || key == null || !FormUtils.isForm(player, FormIdentifiers.SPIDER_MOON_WEAVER)) {
+		if (player == null || client.world == null || key == null || !FormUtils.isForm(player, FormIdentifiers.SPIDER_MOON_WEAVER)
+                || FormSkillLoadout.slotOf(player, FormIdentifiers.SPIDER_MOON_WEAVER, 0) < 0) {
 			wasPressed = false;
 			modeKeyDown = false;
 			startSent = false;

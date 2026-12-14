@@ -31,6 +31,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.effect.BoughBindingRootsEffect;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.UniversalFormationManager;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerType;
@@ -128,6 +129,16 @@ public class SscAddonConditions {
 					if (!(actor instanceof ServerPlayerEntity player)) return true;
 					if (!(target instanceof LivingEntity living)) return true;
 					return !WhitelistUtils.isProtected(player, living);
+				}));
+
+		// 主动汲取只保护明确列出的玩家。先检查目标，避免其他数据包的生物标签绕过保护。
+		registerBiEntity(new ConditionFactory<>(new Identifier("ssc_addon", "player_drain_allowed"),
+				new SerializableData(), (data, pair) -> {
+					if (!(pair.getRight() instanceof PlayerEntity target)) return true;
+					return pair.getLeft() instanceof ServerPlayerEntity actor
+							&& target.isAlive() && !target.isSpectator() && !target.isCreative() && !target.isInvulnerable()
+							&& actor.getServer().isPvpEnabled() && actor.shouldDamagePlayer(target)
+							&& !WhitelistUtils.explicitFriend(actor, target) && !DomainManager.blocksTargeting(actor, target);
 				}));
 
 		// 食梦魔「入梦」门控（Apoli JSON 侧用）：actor（施加者）被 target（食梦魔）入梦 → false（效果不施加）。

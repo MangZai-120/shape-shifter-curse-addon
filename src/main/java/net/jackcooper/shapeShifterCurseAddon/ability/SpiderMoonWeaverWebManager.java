@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.entity.BridgeWebBullet;
 import net.jackcooper.shapeShifterCurseAddon.entity.WebMembraneBullet;
@@ -112,7 +113,8 @@ public final class SpiderMoonWeaverWebManager {
 	private SpiderMoonWeaverWebManager() {}
 
 	private static boolean isSpiderMoonWeaver(ServerPlayerEntity player) {
-		return FormUtils.isForm(player, FormIdentifiers.SPIDER_MOON_WEAVER);
+		return FormUtils.isForm(player, FormIdentifiers.SPIDER_MOON_WEAVER)
+                && FormSkillLoadout.slotOf(player, FormIdentifiers.SPIDER_MOON_WEAVER, 0) >= 0;
 	}
 
 	private static ManaComponent mana(ServerPlayerEntity player) {

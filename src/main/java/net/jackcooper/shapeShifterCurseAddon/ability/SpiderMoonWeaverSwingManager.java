@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpiderSwingBullet;
 import net.minecraft.entity.Entity;
@@ -156,7 +157,7 @@ public final class SpiderMoonWeaverSwingManager {
 
 	// ==== 次键：IDLE→发弹 / 否则→断丝 ====
 	public static void onSecondaryPress(ServerPlayerEntity player) {
-		if (!isSpiderMoonWeaver(player)) return;
+		if (!isSpiderMoonWeaver(player) || FormSkillLoadout.slotOf(player, FormIdentifiers.SPIDER_MOON_WEAVER, 1) < 0) return;
 		SwingState s = state(player);
 		if (s.state == STATE_IDLE) {
 			// 飞行中再按键 → 取消飞弹（→ remove → onBulletMiss → 5 秒 CD）

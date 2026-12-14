@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilk;
+import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilkManager;
+import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
@@ -846,6 +849,19 @@ public class SscAddonNetworking {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindSpiritClawManager.activateSecondaryBuff(player)));
 		});
 
+        ServerPlayNetworking.registerGlobalReceiver(MoonSilk.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() != 9) return;
+            int id = buf.readUnsignedByte();
+            float pitch = buf.readFloat(), yaw = buf.readFloat();
+            if (id >= MoonSilk.Action.values().length || !Float.isFinite(pitch) || Math.abs(pitch) > 90
+                    || !Float.isFinite(yaw)) return;
+            var action = MoonSilk.Action.values()[id];
+            ServerPacketExecutor.execute(server, player, handler, () -> {
+                Vec3d look = Vec3d.fromPolar(pitch, yaw);
+                if (action == MoonSilk.Action.CANCEL) MoonSilkManager.input(player, action, look);
+                else runSkillAction(player, () -> MoonSilkManager.input(player, action, look));
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(FruitGarden.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes()!=1) return;
             int action=buf.readUnsignedByte();

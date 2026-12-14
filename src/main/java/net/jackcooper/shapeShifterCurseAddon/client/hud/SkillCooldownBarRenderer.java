@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.client.MoonSilkClient;
+import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilk;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -135,6 +137,12 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 						config.showCdSeconds, conditionBlocked);
 				continue;
 			}
+            MoonSilk silk = skill == SkillHudCatalog.MOON_SNARE ? MoonSilk.SNARE
+                    : skill == SkillHudCatalog.MOON_CURTAIN ? MoonSilk.CURTAIN : null;
+            if (silk != null) {
+                drawSilk(context, player, skill, silk, cooldown, x, y, topSlot, config.cdMirrorRight, conditionBlocked);
+                continue;
+            }
 			double internalReady = readInternalReady(player, skill);
             if (formId.equals(FormIdentifiers.BAT_PARASITIC_FRUIT) && skill.cooldown() != null
                     && "form_bat_parasitic_fruit_parasitic_seed".equals(skill.cooldown().getPath())) {
@@ -380,6 +388,30 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		if (form == null || !SSCA_FORM_NAMESPACE.equals(form.getFormID().getNamespace())) return Panel.PAIR;
 		return SkillHudLayout.panelFor(SkillHudCatalog.entriesForHud(form.getFormID(), mc.player));
 	}
+
+    private void drawSilk(DrawContext context, PlayerEntity player, SkillHudCatalog.Skill skill, MoonSilk silk,
+                          Cooldown first, int x, int y, boolean primary, boolean mirror, boolean noMana) {
+        Cooldown second = readCooldown(player, silk.second, 0, true);
+        boolean canTrigger = silk == MoonSilk.CURTAIN && MoonSilkClient.canToggle();
+        boolean empty = first.remaining() > 0 && second.remaining() > 0;
+        drawSkillSlot(context, skill.resolveIcon(player), x, y, 0, 0, -1, primary, false, mirror,
+                !canTrigger && (noMana || empty), false);
+        int left = x + (mirror ? 29 : 2);
+        for (int i = 0; i < 2; i++) {
+            int bottom = y + (primary ? 32 : 26) - i * (INTERNAL_HEIGHT / 2);
+            Cooldown charge = i == 0 ? first : second;
+            int fill = charge.remaining() == 0 ? 11 : (int)Math.floor((1 - charge.fraction()) * 11);
+            context.fill(left, bottom-11, left+2, bottom, 0xff252332);
+            if (fill > 0) context.fill(left, bottom-fill, left+2, bottom,
+                    charge.remaining() == 0 ? 0xfff2f7ff : 0xff939cb6);
+            double ttl = MoonSilkClient.lifetime(silk, i);
+            if (ttl != 0) {
+                int edge = left + (mirror ? 2 : -1);
+                context.fill(edge, bottom-(int)Math.ceil(11 * Math.abs(ttl)), edge+1, bottom,
+                        ttl < 0 ? 0xff67e9ff : 0xfff7c96d);
+            }
+        }
+    }
 
 	private record Cooldown(int remaining, double fraction) {}
 

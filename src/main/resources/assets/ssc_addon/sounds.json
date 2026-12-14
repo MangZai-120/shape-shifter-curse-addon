@@ -1,4 +1,8 @@
 {
+  "silk.pin": { "subtitle": "subtitles.ssc_addon.silk.pin", "sounds": ["ssc_addon:silk/pin"] },
+  "silk.tighten": { "subtitle": "subtitles.ssc_addon.silk.tighten", "sounds": ["ssc_addon:silk/tighten"] },
+  "silk.open": { "subtitle": "subtitles.ssc_addon.silk.open", "sounds": ["ssc_addon:silk/open"] },
+  "silk.snap": { "subtitle": "subtitles.ssc_addon.silk.snap", "sounds": ["ssc_addon:silk/snap"] },
   "garden.pod": { "subtitle": "subtitles.ssc_addon.garden.pod", "sounds": ["ssc_addon:garden/pod", "ssc_addon:garden/pod_alt"] },
   "garden.lob": { "subtitle": "subtitles.ssc_addon.garden.lob", "sounds": ["ssc_addon:garden/lob"] },
   "garden.berry": { "subtitle": "subtitles.ssc_addon.garden.berry", "sounds": ["ssc_addon:garden/berry"] },

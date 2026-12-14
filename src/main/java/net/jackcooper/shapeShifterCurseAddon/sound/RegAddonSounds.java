@@ -6,6 +6,10 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 public final class RegAddonSounds {
+    public static final SoundEvent SILK_PIN = SoundEvent.of(new Identifier("ssc_addon", "silk.pin"));
+    public static final SoundEvent SILK_TIGHTEN = SoundEvent.of(new Identifier("ssc_addon", "silk.tighten"));
+    public static final SoundEvent SILK_OPEN = SoundEvent.of(new Identifier("ssc_addon", "silk.open"));
+    public static final SoundEvent SILK_SNAP = SoundEvent.of(new Identifier("ssc_addon", "silk.snap"));
     public static final SoundEvent EBB_TIDE = SoundEvent.of(new Identifier("ssc_addon", "abyssal.ebb_tide"));
     public static final SoundEvent WIND_RISE = SoundEvent.of(new Identifier("ssc_addon", "wind.rise"));
     public static final SoundEvent SAND_FLOW = SoundEvent.of(new Identifier("ssc_addon", "sand.flow"));
@@ -84,6 +88,10 @@ public final class RegAddonSounds {
         register(BOUGH_SPROUT);
         register(BOUGH_UNFURL);
         register(BOUGH_BLOOM);
+        register(SILK_PIN);
+        register(SILK_TIGHTEN);
+        register(SILK_OPEN);
+        register(SILK_SNAP);
         register(EBB_TIDE);
         register(WIND_RISE);
         register(WIND_LOOP);

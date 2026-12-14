@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilkManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
 import net.jackcooper.shapeShifterCurseAddon.entity.FruitShot;
@@ -540,6 +541,7 @@ public class SscAddon implements ModInitializer {
         SandSkills.register();
         BatSkills.register();
         FruitGarden.register();
+        MoonSilkManager.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();
 		SscAddonInteractionEvents.register();
 		AnubisWolfSpSoulEnergy.registerEvents();
