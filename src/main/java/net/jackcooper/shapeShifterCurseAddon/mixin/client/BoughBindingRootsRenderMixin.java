@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.FruitGardenClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandSurface;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandBody;
@@ -46,6 +47,7 @@ abstract class BoughBindingRootsRenderMixin {
         if (entity instanceof LivingEntity target) {
             BoughBindingRootsRenderer.render(target, delta, matrices, vertices, light);
             SandSurface.binding(target,delta,matrices,vertices);
+            FruitGardenClient.renderVines(target,delta,matrices,vertices,light);
         }
     }
 }

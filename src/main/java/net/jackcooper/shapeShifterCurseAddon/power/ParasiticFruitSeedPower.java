@@ -5,6 +5,8 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -126,7 +128,8 @@ public class ParasiticFruitSeedPower extends ActiveCooldownPower implements Skil
     public boolean throwChargedSeed(ServerPlayerEntity caster, int ticks, FruitSelection selection) {
         if (!FruitSelection.canRelease(ticks) || !isActive() || !isInternalCooldownReady()
                 || AbilityUseGuard.blocked(caster) || caster.hasStatusEffect(SscAddon.PURIFIED)
-                || !FormUtils.isForm(caster, FormIdentifiers.BAT_PARASITIC_FRUIT)) return false;
+                || !FormUtils.isForm(caster, FormIdentifiers.BAT_PARASITIC_FRUIT)
+                || FormSkillLoadout.slotOf(caster,FormIdentifiers.BAT_PARASITIC_FRUIT,0)<0) return false;
         boolean twinPod = TrinketUtils.isWearing(caster, SscAddon.TWIN_POD);
         int cost = BAL.i("energy_cost", ENERGY_COST) * (twinPod ? 2 : 1);
         if (!PowerUtils.hasResource(caster, FormIdentifiers.BAT_PARASITIC_FRUIT_SEED_ENERGY, cost)) {
@@ -243,6 +246,7 @@ public class ParasiticFruitSeedPower extends ActiveCooldownPower implements Skil
 
     /** Visual marker stands, spectators and targets in another world/domain cannot consume a seed. */
     public static boolean isValidSeedHost(ServerPlayerEntity caster, LivingEntity host) {
+        if (host instanceof FruitTurret) return false;
         return caster != null && host != null && host.isAlive() && !host.isSpectator()
                 && !(host instanceof ArmorStandEntity)
                 && caster.getWorld() == host.getWorld()

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
@@ -250,7 +251,8 @@ public final class VortexChargeManager {
 		// 仿 RC-4 药水破碎的水花爆开（与水矛落地同款）
 		ParticleUtils.spawnWaterBurst(sw, player, player.getX(), player.getY() + 1, player.getZ(), 1.3);
 		if (damage <= 0) return; // 一次都没蓄到，仅取消
-		var source = ImpactDamageSource.fromCenter(player.getDamageSources().mobAttack(player), player.getPos());
+		GrudgeVines.area(player,player.getPos(),radius);
+        var source = ImpactDamageSource.fromCenter(player.getDamageSources().mobAttack(player), player.getPos());
 		Box box = player.getBoundingBox().expand(radius);
 		for (Entity e : sw.getOtherEntities(player, box)) {
 			if (!(e instanceof LivingEntity living)) continue;

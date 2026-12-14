@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -234,6 +235,7 @@ public final class WindSpiritClawManager {
         float dmg = (float) BAL.d("base_damage", BASE_DAMAGE) * vanillaFactor * clawFactor;
 
         double radius = BAL.d("radius", RADIUS);
+        GrudgeVines.area(player,center,radius);
         Box box = new Box(center.subtract(radius, radius, radius), center.add(radius, radius, radius));
         for (Entity e : sw.getOtherEntities(player, box)) {
             if (!(e instanceof LivingEntity living)) continue;

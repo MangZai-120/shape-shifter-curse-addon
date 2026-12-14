@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
@@ -291,6 +292,7 @@ public class MistFormAbilityPower extends ActiveCooldownPower implements SkillCo
 		} else {
 			source = entity.getDamageSources().mobAttack(entity);
 		}
+		GrudgeVines.area(entity, entity.getPos(), aoeRadius());
 		Box box = entity.getBoundingBox().expand(aoeRadius());
 		double radiusSq = aoeRadius() * aoeRadius();
 		List<LivingEntity> targets = serverWorld.getEntitiesByClass(LivingEntity.class, box,

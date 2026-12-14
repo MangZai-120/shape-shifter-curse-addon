@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
@@ -243,6 +244,7 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
         explode(serverWorld,null,null);
     }
     private void explode(ServerWorld serverWorld,LivingEntity direct,BlockHitResult ground) {
+        if (getOwner() instanceof LivingEntity sender && damage>0) GrudgeVines.area(sender,getPos(),radius);
         var weave=((SpiderSpellLink.WebProjectile)this).ssca$weave();
         if(direct!=null)weave.direct();
 		double ix = this.getX();

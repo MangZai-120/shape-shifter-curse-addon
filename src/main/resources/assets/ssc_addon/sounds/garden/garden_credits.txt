@@ -1,0 +1,64 @@
+SSCA | Fruit bat garden sound credits
+
+All source clips below are marked CC0 1.0 on OpenGameArt.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The clips were trimmed, filtered, pitch-adjusted, mixed and encoded as mono Ogg Vorbis.
+
+qubodup | 20 Rustles of dry leaves
+https://opengameart.org/content/20-rustles-dry-leaves
+rustle04.flac, rustle05.flac, rustle06.flac, rustle09.flac, rustle10.flac, rustle15.flac, rustle18.flac
+
+Independent.nu | 35 wooden cracks/hits/destructions
+https://opengameart.org/content/35-wooden-crackshitsdestructions
+crack01.mp3.flac, crack03.mp3.flac, crack06.mp3.flac
+
+qubodup | Swish - bamboo stick weapon swhoshes
+https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+swosh-03.flac, swosh-07.flac, swosh-11.flac, swosh-15.flac, swosh-19.flac
+
+ezwa | 6 Short water splashes
+https://opengameart.org/content/6-short-water-splashes
+water_splash-01.flac, water_splash-02.flac, water_splash-03.flac, water_splash-04.flac, water_splash-05.flac, water_splash-06.flac
+
+Independent.nu | 8 wet squish, slurp impacts
+https://opengameart.org/content/8-wet-squish-slurp-impacts
+impactsplat01.mp3.flac, impactsplat03.mp3.flac, impactsplat04.mp3.flac, impactsplat06.mp3.flac
+
+Independent.nu | 5 break, crunch impacts
+https://opengameart.org/content/5-break-crunch-impacts
+impactcrunch01.mp3.flac, impactcrunch04.mp3.flac
+
+Julie Damsgaard / Spring Spring / Spring Enterprises | Magic Words + Healing Sound Effect
+https://opengameart.org/content/magic-words-healing-sound-effect
+magic-health_restore.wav
+
+angeloyazar | Object Dropping into Water
+https://opengameart.org/content/object-dropping-into-water-0
+drops-water_drops_1.ogg
+
+qubodup | Wood Wobbling & Rattling
+https://opengameart.org/content/wood-wobbling-rattling
+qubodup-wobble1.wav, qubodup-wobble2.wav
+
+Game file | Source clips
+
+pod.ogg | swosh-07.flac, qubodup-wobble2.wav, water_splash-04.flac
+pod_alt.ogg | qubodup-wobble2.wav, swosh-03.flac, water_splash-05.flac
+lob.ogg | qubodup-wobble1.wav, swosh-19.flac, rustle10.flac
+berry.ogg | impactsplat04.mp3.flac, rustle18.flac, swosh-11.flac
+pulse.ogg | water_splash-06.flac, drops-water_drops_1.ogg, magic-health_restore.wav, drops-water_drops_1.ogg
+pulse_alt.ogg | water_splash-03.flac, drops-water_drops_1.ogg, magic-health_restore.wav, drops-water_drops_1.ogg
+honey.ogg | swosh-15.flac, drops-water_drops_1.ogg, rustle09.flac
+impact.ogg | impactsplat03.mp3.flac, crack06.mp3.flac
+impact_alt.ogg | impactcrunch04.mp3.flac, impactsplat06.mp3.flac
+burst.ogg | impactsplat03.mp3.flac, impactsplat01.mp3.flac, water_splash-01.flac, crack03.mp3.flac
+mend.ogg | drops-water_drops_1.ogg, water_splash-02.flac
+mend_alt.ogg | drops-water_drops_1.ogg, water_splash-04.flac
+sprout.ogg | impactcrunch01.mp3.flac, rustle05.flac
+grow.ogg | rustle06.flac, rustle09.flac, drops-water_drops_1.ogg
+wilt.ogg | rustle15.flac, rustle10.flac
+break.ogg | crack03.mp3.flac, rustle04.flac, impactsplat03.mp3.flac
+root.ogg | impactcrunch04.mp3.flac, rustle18.flac
+bind.ogg | crack01.mp3.flac, swosh-15.flac, rustle06.flac, rustle05.flac, qubodup-wobble2.wav
+snap.ogg | crack06.mp3.flac, rustle18.flac, swosh-07.flac

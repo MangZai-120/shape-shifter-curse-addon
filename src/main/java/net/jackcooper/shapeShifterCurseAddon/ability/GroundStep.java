@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import java.util.Set;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -12,6 +13,7 @@ final class GroundStep {
     private GroundStep() {}
 
     static void sync(ServerPlayerEntity player, Vec3d position) {
+        if (GrudgeVines.bound(player)) return;
         if (ServerPlayNetworking.canSend(player, BoughStance.POUNCE_STEP)) {
             var stepPacket = PacketByteBufs.create();
             stepPacket.writeDouble(position.x).writeDouble(position.y).writeDouble(position.z);

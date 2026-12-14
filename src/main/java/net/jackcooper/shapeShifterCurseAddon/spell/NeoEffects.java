@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
@@ -232,6 +233,7 @@ public final class NeoEffects {
     }
     private static List<LivingEntity> effectTargets(ServerPlayerEntity p,NeoRuntime.Active a,Vec3d center,double radius) {
         boolean lunar=a.session.blueprint.output()==Core.LUNAR;
+        if (!lunar || a.session.reversed) GrudgeVines.area(p,center,radius);
         var list=targets(p,center,radius,lunar&&!a.session.reversed);
         if(lunar&&a.session.reversed&&p.squaredDistanceTo(center)<=radius*radius&&!list.contains(p))list.add(p);
         return list;

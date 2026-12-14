@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -448,7 +449,7 @@ public class TidalOrbEntity extends Entity implements FlyingItemEntity {
                 double nx = cx + dx * k;
                 double ny = cy + dy * k - t.getHeight() * 0.5;
                 double nz = cz + dz * k;
-                t.requestTeleport(nx, ny, nz);
+                if (!GrudgeVines.bound(t)) t.requestTeleport(nx, ny, nz);
                 t.setVelocity(t.getVelocity().multiply(0.15, 0.6, 0.15));
                 t.velocityModified = true;
             }

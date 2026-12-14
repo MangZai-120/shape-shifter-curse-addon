@@ -5,6 +5,7 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
@@ -320,6 +321,7 @@ public final class NovaSkillManager {
         int lethalRadius = session.lethalRadius();
         int maxRadius = session.maxRadius();
         float maxDamage = session.maxDamage();
+        GrudgeVines.area(player,player.getPos(),maxRadius);
         // 舍身代价（消耗 1 命）不在此处直接扣，改由结尾对自己引爆触发九命复活来扣，避免重复扣命。
         List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class,
                 player.getBoundingBox().expand(maxRadius), e -> e != player && e.isAlive());

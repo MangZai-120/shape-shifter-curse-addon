@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideInterception;
 import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
 
@@ -126,7 +127,8 @@ public final class ExplosionManager {
 		sequence.exploded = true;
 		// 伤害分批（2026-09-24 修卡顿）：引爆时只快照目标列表 + 标记已爆（视觉/音频立即生效），
 		// 实际伤害由 tick() 每 tick 结一批，密集场景伤害/死亡掉落尖峰被摊平（总伤害不变）。
-		double diameter = sequence.outerRadius * 2;
+		GrudgeVines.area(owner,center,sequence.outerRadius);
+        double diameter = sequence.outerRadius * 2;
 		sequence.pendingTargets = sequence.world.getEntitiesByClass(LivingEntity.class,
 				Box.of(center, diameter, diameter, diameter),
 				entity -> entity.isAlive() && !entity.isSpectator());

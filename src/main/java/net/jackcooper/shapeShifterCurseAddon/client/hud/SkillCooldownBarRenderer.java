@@ -136,7 +136,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				continue;
 			}
 			double internalReady = readInternalReady(player, skill);
-            if (formId.equals(FormIdentifiers.BAT_PARASITIC_FRUIT) && skill.primary()) {
+            if (formId.equals(FormIdentifiers.BAT_PARASITIC_FRUIT) && skill.cooldown() != null
+                    && "form_bat_parasitic_fruit_parasitic_seed".equals(skill.cooldown().getPath())) {
                 internalReady = RegParasiticFruitStateComponent.STATE.maybeGet(player)
                         .map(c -> c.chargeFraction()).orElse(-1.0);
             }

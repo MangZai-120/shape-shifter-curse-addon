@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.spell.spells;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
@@ -73,6 +74,7 @@ public class FrostNovaSpell extends Spell {
 		}
 		// 缓速 II，时长 4s（L1-2）/ 5s（L3-4）/ 6s（L5）
 		int slowTicks = negativeDuration(level);
+		GrudgeVines.area(caster,caster.getPos(),radius);
 		List<LivingEntity> targets = serverWorld.getEntitiesByClass(LivingEntity.class,
 				caster.getBoundingBox().expand(radius), e -> e != caster && e.isAlive());
 		int hitExpTen = ssc_addon$takePendingExp();

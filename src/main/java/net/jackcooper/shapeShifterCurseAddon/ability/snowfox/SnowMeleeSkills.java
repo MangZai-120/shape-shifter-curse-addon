@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability.snowfox;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.ability.SnowFoxSpMeleeAbility;
@@ -195,6 +196,7 @@ public final class SnowMeleeSkills {
     }
 
     private static void shatter(ServerPlayerEntity player, float remaining) {
+        if (remaining>0) GrudgeVines.area(player,player.getPos(),SHATTER_RADIUS);
         Vec3d center = player.getBoundingBox().getCenter();
         var world = player.getServerWorld();
         SnowFoxSounds.play(player, center, SoundEvents.BLOCK_GLASS_BREAK, 1.1f, .7f);

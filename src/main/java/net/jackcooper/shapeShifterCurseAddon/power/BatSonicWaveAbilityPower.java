@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -132,6 +133,7 @@ public class BatSonicWaveAbilityPower extends ActiveCooldownPower implements Ski
 	}
 
 	private void fire() {
+        GrudgeVines.area(entity,entity.getPos(),halfWidth());
 		ServerWorld world = (ServerWorld) entity.getWorld();
 		Vec3d eye = entity.getEyePos();
 		Vec3d look = entity.getRotationVec(1.0F).normalize();

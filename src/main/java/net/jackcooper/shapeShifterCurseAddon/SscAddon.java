@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
+import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
+import net.jackcooper.shapeShifterCurseAddon.entity.FruitShot;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.entity.BloodOrbEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
@@ -368,6 +371,8 @@ public class SscAddon implements ModInitializer {
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "judge_wolf"), FabricParticleTypes.simple());
     public static final DefaultParticleType NOVA_PAW =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "nova_paw"), FabricParticleTypes.simple());
+    public static final DefaultParticleType DEW_PULSE =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "dew_pulse"), FabricParticleTypes.simple());
     public static final DefaultParticleType WIND_RIBBON =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "wind_ribbon"), FabricParticleTypes.simple());
     public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =
@@ -381,7 +386,12 @@ public class SscAddon implements ModInitializer {
             registerEntity("brain_fruit", SpawnGroup.MISC, BrainFruitEntity::new, 1.4F, 1.6F, 64, 3);
 	public static final EntityType<FoxFireballEntity> FOX_FIREBALL_ENTITY =
 			registerEntity("fox_fireball", SpawnGroup.MISC, FoxFireballEntity::new, 0.25f, 0.25f, 64, 2);
-	public static final EntityType<BloodOrbEntity> BLOOD_ORB =
+	public static final EntityType<FruitTurret> FRUIT_TURRET =
+            registerEntity("fruit_turret", SpawnGroup.MISC, FruitTurret::new, .47f, .48f, 72, 2);
+    public static final EntityType<FruitShot> FRUIT_SHOT =
+            registerEntity("fruit_shot", SpawnGroup.MISC, FruitShot::new, .24f, .24f, 64, 1);
+
+    public static final EntityType<BloodOrbEntity> BLOOD_ORB =
             registerEntity("blood_orb", SpawnGroup.MISC, BloodOrbEntity::new, 1.5f, 1.5f, 80, 2);
 
     // 寄生果蝠「感染孢子炸弹」投掷物
@@ -529,6 +539,7 @@ public class SscAddon implements ModInitializer {
         AbilityUseGuard.register();
         SandSkills.register();
         BatSkills.register();
+        FruitGarden.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();
 		SscAddonInteractionEvents.register();
 		AnubisWolfSpSoulEnergy.registerEvents();
@@ -576,6 +587,7 @@ public class SscAddon implements ModInitializer {
 		FabricDefaultAttributeRegistry.register(AXOLOTL_SHIFTER_ENTITY, AxolotlShifterEntity.createAxolotlShifterAttributes());
 		FabricDefaultAttributeRegistry.register(GHOST_CAT_ENTITY, GhostCatEntity.createGhostCatAttributes());
         FabricDefaultAttributeRegistry.register(SOUL_LANTERN_ENTITY, SoulLanternEntity.attributes());
+        FabricDefaultAttributeRegistry.register(FRUIT_TURRET, FruitTurret.attributes());
         FabricDefaultAttributeRegistry.register(BRAIN_FRUIT_ENTITY, BrainFruitEntity.attributes());
 		FabricDefaultAttributeRegistry.register(LUNAR_SPIRIT_ENTITY, LunarSpiritEntity.createLunarSpiritAttributes());
 	}

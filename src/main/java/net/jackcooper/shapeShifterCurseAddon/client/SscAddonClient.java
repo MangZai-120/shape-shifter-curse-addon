@@ -197,6 +197,7 @@ public class SscAddonClient implements ClientModInitializer {
         JudgeClient.register();
         SandClient.register();
         BatVisuals.register();
+        FruitGardenClient.register();
         WindFieldClient.register();
         NovaRescueClient.register();
 		FluorescentKeyClient.register();

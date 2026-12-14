@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability.fruit;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -58,6 +59,7 @@ public final class ParasiticFruitAbility {
     public static boolean allowed(ServerPlayerEntity player) {
         return player.isAlive() && !player.isSpectator() && !player.isRemoved()
                 && FormUtils.isForm(player, FormIdentifiers.BAT_PARASITIC_FRUIT)
+                && FormSkillLoadout.slotOf(player, FormIdentifiers.BAT_PARASITIC_FRUIT, 0) >= 0
                 && !AbilityUseGuard.blocked(player) && !player.hasStatusEffect(SscAddon.PURIFIED)
                 && BalanceIntegration.isPlayerReady(player);
     }

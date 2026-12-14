@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,7 +160,7 @@ public final class SandSkills {
     }
 
     static boolean rooted(PlayerEntity p) {
-        return p.hasStatusEffect(SscAddon.ROOTED) || p.hasStatusEffect(RegAddonEffects.SAND_BOUND)
+        return GrudgeVines.bound(p) || p.hasStatusEffect(SscAddon.ROOTED) || p.hasStatusEffect(RegAddonEffects.SAND_BOUND)
                 || p.hasStatusEffect(RegAddonEffects.SPIDER_WEB_BOUND);
     }
 

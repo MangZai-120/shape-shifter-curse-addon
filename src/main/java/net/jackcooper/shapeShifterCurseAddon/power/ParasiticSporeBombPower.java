@@ -5,6 +5,7 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.power;
 
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.Active;
@@ -85,7 +86,8 @@ public class ParasiticSporeBombPower extends ActiveCooldownPower implements Skil
     @Override
     public boolean canUse() {
         if (entity instanceof ServerPlayerEntity sp) {
-            return SkillCooldowns.ready(sp, powerIdentifier());
+            return FormSkillLoadout.slotOf(sp, FormIdentifiers.BAT_PARASITIC_FRUIT, 1) >= 0
+                    && SkillCooldowns.ready(sp, powerIdentifier());
         }
         return entity.getWorld().getTime() >= internalCooldownEndTime;
     }

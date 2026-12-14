@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -259,6 +260,7 @@ public final class TideSkills {
         @Override boolean advance(int age) {
             if (age <= 0) return true;
             double edge = radius * Math.min(age, duration) / duration;
+            GrudgeVines.area(owner,origin,edge);
             Box box = new Box(origin.x-edge, origin.y, origin.z-edge, origin.x+edge, origin.y+3, origin.z+edge);
             for (var target : world.getEntitiesByClass(LivingEntity.class, box, e -> e != owner && e.isAlive() && !e.isSpectator())) {
                 if (struck.contains(target.getUuid()) || WhitelistUtils.isProtected(owner, target)) continue;

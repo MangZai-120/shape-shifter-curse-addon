@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -355,6 +356,7 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
         // 6 格球范围物理伤害；视线被方块阻挡的目标不受伤（爆炸不穿墙）
         double explodeRadius = BAL.d("explode_radius", EXPLODE_RADIUS);
         double explodeRadiusSq = explodeRadius * explodeRadius;
+        if (owner!=null) GrudgeVines.area(owner,getPos(),explodeRadius);
         Box box = new Box(x - explodeRadius, y - explodeRadius, z - explodeRadius,
                 x + explodeRadius, y + explodeRadius, z + explodeRadius);
         List<LivingEntity> affected = w.getEntitiesByClass(LivingEntity.class, box,
@@ -405,6 +407,7 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
         activeRings.add(new ActiveRing(UUID.randomUUID(), new float[]{(float) cx, (float) cy, (float) cz, 0f}));   // 腰部火环，由 tick 逐帧播放
         double chainRadius = BAL.d("chain_radius", CHAIN_RADIUS);
         double chainRadiusSq = chainRadius * chainRadius;
+        if (owner!=null) GrudgeVines.area(owner,center.getPos(),chainRadius);
         Box box = new Box(cx - chainRadius, cy - chainRadius, cz - chainRadius,
                 cx + chainRadius, cy + chainRadius, cz + chainRadius);
         List<LivingEntity> chained = w.getEntitiesByClass(LivingEntity.class, box,

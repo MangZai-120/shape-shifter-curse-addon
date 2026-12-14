@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
+import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.minecraft.entity.Entity;
@@ -16,7 +17,8 @@ public abstract class DomainProjectileBoundaryMixin {
 	@Inject(method = "canHit", at = @At("HEAD"), cancellable = true)
 	private void ssca$domainTarget(Entity target, CallbackInfoReturnable<Boolean> cir) {
 		ProjectileEntity projectile = (ProjectileEntity) (Object) this;
-		if (projectile.isRemoved() || Banishment.separated(projectile, target) || DomainManager.blocksPath(projectile.getWorld(), projectile.getPos(),
+		if (projectile.isRemoved() || target instanceof FruitTurret plant && plant.friendly(projectile.getOwner())
+                || Banishment.separated(projectile, target) || DomainManager.blocksPath(projectile.getWorld(), projectile.getPos(),
 				target.getBoundingBox().getCenter(), 0)) cir.setReturnValue(false);
 	}
 

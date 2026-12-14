@@ -54,6 +54,7 @@ public final class RegAddonSounds {
     public static final SoundEvent SOUL_LANTERN_FADE = SoundEvent.of(new Identifier("ssc_addon", "soul_lantern.fade"));
 
 	public static void register() {
+        for (GardenSound sound : GardenSound.values()) register(sound.event);
         register(BRAIN_FRUIT_DIG_IN);
         register(BRAIN_FRUIT_OUTER_OPEN);
         register(BRAIN_FRUIT_INNER_OPEN);

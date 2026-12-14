@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
@@ -381,6 +382,8 @@ public final class SkillHudCatalog {
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
     private static final Skill SHARED_LIFE = skill(FormSkillLoadout.SHARED_LIFE, FormSkillLoadout.SHARED_LIFE, false,
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
+    private static final Skill FRUIT_TURRET = skill(FormSkillLoadout.FRUIT_TURRET, FormSkillLoadout.FRUIT_TURRET, false, FruitGarden::canPay);
+    private static final Skill GRUDGE_VINE = skill(FormSkillLoadout.GRUDGE_VINE, FormSkillLoadout.GRUDGE_VINE, false, FruitGarden::canPay);
     private static final Skill BAT_DIVE = skill(FormSkillLoadout.BAT_DIVE, FormSkillLoadout.BAT_DIVE, false);
     private static final Skill BLOOD_ORB = skill(FormSkillLoadout.BLOOD_ORB, FormSkillLoadout.BLOOD_ORB, false,
             BatSkills::canPay);
@@ -429,6 +432,8 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
             case FormSkillLoadout.LEND_LIFE -> LEND_LIFE;
             case FormSkillLoadout.SHARED_LIFE -> SHARED_LIFE;
+            case FormSkillLoadout.FRUIT_TURRET -> FRUIT_TURRET;
+            case FormSkillLoadout.GRUDGE_VINE -> GRUDGE_VINE;
             case FormSkillLoadout.BAT_DIVE -> BAT_DIVE;
             case FormSkillLoadout.BLOOD_ORB -> BLOOD_ORB;
             case FormSkillLoadout.QUICKSAND -> QUICKSAND;
@@ -497,6 +502,8 @@ public final class SkillHudCatalog {
                 Identifier canonicalForm = FormIdMigration.canonical(form);
                 var learned = PERK_SKILLS.stream().filter(perk -> perk.isLearned(canonicalForm, component, holder))
                         .map(perk -> perk.forForm(canonicalForm)).filter(skill -> isAvailable(skill, player)).toList();
+                if (FormIdentifiers.BAT_PARASITIC_FRUIT.equals(canonicalForm) && unlocked.size()>2
+                        && FormSkillLoadout.slotOf(player,canonicalForm,0)<0) unlocked=unlocked.subList(0,2);
                 if (FormIdentifiers.UPGRADE_AXOLOTL.equals(canonicalForm)) {
                         // Movement keys do not occupy the spear/healing pair. Keep the unlocked
                         // underwater dash in the lower small slot, ahead of purchased Perks.

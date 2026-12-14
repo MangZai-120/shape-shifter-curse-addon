@@ -22,6 +22,9 @@ public final class RegAddonEffects {
 	public static final StatusEffect CURSE_CIRCLE = Registry.register(Registries.STATUS_EFFECT,
 			new Identifier("ssc_addon", "curse_circle"), new StatusEffect(StatusEffectCategory.HARMFUL, 0xAA46E0) {});
 
+    public static final StatusEffect GRUDGE = Registry.register(Registries.STATUS_EFFECT,
+            new Identifier("ssc_addon","grudge_vine"),new StatusEffect(StatusEffectCategory.HARMFUL,0x65ae46) {});
+
     public static final StatusEffect BLOOD_SPLASH = Registry.register(Registries.STATUS_EFFECT,
             new Identifier("ssc_addon", "blood_splash"), new StatusEffect(StatusEffectCategory.HARMFUL, 0x8C0925) {});
 

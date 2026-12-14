@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.spell.spells;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
 
@@ -112,6 +113,7 @@ public class VoidDevourSpell extends Spell {
 		}
 		// 落点 AOE：半径 effectiveRadius(level) 内敌人受伤害 + 失明（白名单免伤）
 		double radius = effectiveRadius(level);
+        if (power>0) GrudgeVines.area(caster,impact,radius);
 		var entities = serverWorld.getEntitiesByClass(LivingEntity.class,
 				new Box(impact, impact).expand(radius + 2),
 				e -> e != caster && e.isAlive());

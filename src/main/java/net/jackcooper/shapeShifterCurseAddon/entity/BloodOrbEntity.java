@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers;
 import net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects;
@@ -94,6 +95,7 @@ public final class BloodOrbEntity extends ThrownEntity {
         world.spawnParticles(ParticleTypes.EXPLOSION,center.x,center.y,center.z,1,0,0,0,0);
         var magic = new DamageSource(world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(DamageTypes.MAGIC), owner);
         var source = ImpactDamageSource.fromCenter(magic, center);
+        GrudgeVines.area(owner,center,4);
         for (var e : world.getEntitiesByClass(LivingEntity.class, new Box(center,center).expand(4), t -> t != owner)) {
             if (!AbilityUseGuard.enemy(owner, e)) continue;
             Vec3d aim = e.getBoundingBox().getCenter();

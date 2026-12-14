@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
@@ -1084,6 +1085,8 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	 */
 	@Inject(method = "damage", at = @At("RETURN"))
 	private void ssc_addon$batDesmodusOnHit(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValue() && source.getAttacker() instanceof LivingEntity attacker)
+            FruitGarden.hurt((LivingEntity)(Object)this,attacker);
 		if (!cir.getReturnValue()) return;
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (self.getWorld().isClient()) return;

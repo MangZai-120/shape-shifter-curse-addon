@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
@@ -73,7 +74,8 @@ public class FlameNovaSpell extends Spell {
 			radius *= rarityRadiusMultiplier();
 		}
 		radius=RuneCastContext.current().scale(radius,RuneModifiers.Stat.AREA);
-        List<LivingEntity> targets = serverWorld.getEntitiesByClass(LivingEntity.class,
+        GrudgeVines.area(caster,caster.getPos(),radius);
+		List<LivingEntity> targets = serverWorld.getEntitiesByClass(LivingEntity.class,
 				caster.getBoundingBox().expand(radius), e -> e != caster && e.isAlive());
 		LivingEntity lastHitTarget = null;
 		LivingEntity killedTarget = null;

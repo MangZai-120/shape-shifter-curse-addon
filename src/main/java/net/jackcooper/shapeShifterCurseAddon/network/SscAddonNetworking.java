@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
@@ -845,6 +846,12 @@ public class SscAddonNetworking {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> WindSpiritClawManager.activateSecondaryBuff(player)));
 		});
 
+        ServerPlayNetworking.registerGlobalReceiver(FruitGarden.INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes()!=1) return;
+            int action=buf.readUnsignedByte();
+            if (action>FruitGarden.THROW) return;
+            ServerPacketExecutor.execute(server,player,handler,() -> runSkillAction(player,() -> FruitGarden.press(player,action)));
+        });
         ServerPlayNetworking.registerGlobalReceiver(BatSkills.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes() != 1) return;
             int index = buf.readUnsignedByte();

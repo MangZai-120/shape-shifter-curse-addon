@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability.snowfox;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -91,6 +92,7 @@ final class SnowFoxWave {
         random = Random.create(p.getRandom().nextLong());
         scatterSpikes();
         Arrays.fill(tips,origin);
+        GrudgeVines.area(p,origin,2);
         var world = p.getServerWorld();
         for (var t : world.getEntitiesByClass(LivingEntity.class,SnowFoxRoll.bounds(origin,2),e -> SnowFoxRoll.enemy(p,e))) {
             if (SnowFoxRoll.nearest(t.getBoundingBox(),origin).squaredDistanceTo(origin) <= 4

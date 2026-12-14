@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -130,6 +131,7 @@ public final class Finality {
     }
 
     private void attract(ServerPlayerEntity caster) {
+        if (age % PULSE == 0 && power>0) GrudgeVines.area(caster,center,radius);
         for (var target : world.getEntitiesByClass(LivingEntity.class, bounds,
                 e -> FormSpellStyle.legalTarget(caster, e))) {
             Vec3d delta = center.subtract(target.getBoundingBox().getCenter());

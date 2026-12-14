@@ -106,7 +106,7 @@ public class ParasiticSeedProjectile extends ThrownItemEntity {
     /** 通用碰撞预过滤：忽略发射者本人。 */
     @Override
     protected boolean canHit(Entity entity) {
-        return super.canHit(entity) && entity != this.getOwner()
+        return !(entity instanceof FruitTurret) && super.canHit(entity) && entity != this.getOwner()
                 && !entity.isSpectator() && !(entity instanceof ArmorStandEntity);
     }
 }

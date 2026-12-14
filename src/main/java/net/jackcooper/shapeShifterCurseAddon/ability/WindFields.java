@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -211,6 +212,7 @@ public final class WindFields {
         }
 
         void affect(ServerWorld world, Map<LivingEntity, Double> modifiers) {
+            if (!wall && contains(owner.getBoundingBox().getCenter())) GrudgeVines.area(owner,pos,radius+1);
             Box bounds = new Box(pos.x-radius, pos.y-.01, pos.z-radius, pos.x+radius, pos.y+height, pos.z+radius);
             for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, bounds,
                     e -> e.isAlive() && !e.isSpectator() && e.isAttackable())) {

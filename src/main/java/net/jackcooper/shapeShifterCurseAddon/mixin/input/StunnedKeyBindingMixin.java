@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.input;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.effect.RegAddonEffects;
 import java.util.Set;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
@@ -53,7 +54,7 @@ public class StunnedKeyBindingMixin {
 		if (player.hasStatusEffect(SscAddon.STUN) || player.hasStatusEffect(SscAddon.PLAYING_DEAD)
 				|| TransformManager.transformTimer >= 0 || BoughTransformView.watching()) return true;
 		// 变羊保留移动；定身保留技能与攻击。
-		return movement ? player.hasStatusEffect(SscAddon.ROOTED) || player.hasStatusEffect(RegAddonEffects.SAND_BOUND)
+		return movement ? GrudgeVines.bound(player) || player.hasStatusEffect(SscAddon.ROOTED) || player.hasStatusEffect(RegAddonEffects.SAND_BOUND)
                 : player.hasStatusEffect(SscAddon.SHEEP_FORM);
 	}
 

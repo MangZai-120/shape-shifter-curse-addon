@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -176,7 +177,7 @@ public final class BatSkills {
                 || NeoLegacyCasting.isCasting(p) || FormSkillLoadout.slotOf(p, FormIdentifiers.BAT_DESMODUS, index) < 0
                 || SkillBlocker.isSkillBlocked(p, "bat_desmodus", index == 2 ? FormSkillLoadout.BAT_DIVE : FormSkillLoadout.BLOOD_ORB)) return;
         String id = index == 2 ? DIVE : ORB;
-        if ((index == 3 && !canPay(p)) || !SkillCooldowns.begin(p, id)) return;
+        if ((index == 2 && GrudgeVines.bound(p)) || (index == 3 && !canPay(p)) || !SkillCooldowns.begin(p, id)) return;
         PowerHolderComponent.getPowers(p, BatBlockAttachPower.class).stream().filter(BatBlockAttachPower::isAttached)
                 .findFirst().ifPresent(power -> power.detach(p, false));
         BatSkills skill = new BatSkills(p, id);

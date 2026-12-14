@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.minecraft.entity.player.PlayerEntity;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -27,12 +28,18 @@ public final class AbilityUseGuard {
     private AbilityUseGuard() { }
 
     public static boolean handsBusy(PlayerEntity player) {
+        return GrudgeVines.bound(player) || castingWithHandsLocked(player);
+    }
+
+    private static boolean castingWithHandsLocked(PlayerEntity player) {
         return SandSkills.travelling(player) || BatSkills.active(player);
     }
 
     public static void register() {
         AttackBlockCallback.EVENT.register((p, w, hand, pos, face) -> action(p));
-        AttackEntityCallback.EVENT.register((p, w, hand, victim, hit) -> action(p));
+        // Some spells query this callback to check whether a target is protected.
+        // Grudge Vines prevents an actual melee attack in PlayerEntity.attack.
+        AttackEntityCallback.EVENT.register((p,w,hand,victim,hit) -> castingWithHandsLocked(p) ? ActionResult.FAIL : ActionResult.PASS);
         UseBlockCallback.EVENT.register((p, w, hand, hit) -> action(p));
         UseEntityCallback.EVENT.register((p, w, hand, target, hit) -> action(p));
         UseItemCallback.EVENT.register((p, w, hand) -> handsBusy(p)
@@ -72,6 +79,6 @@ public final class AbilityUseGuard {
 
     public static boolean blocked(LivingEntity entity) {
         return fullyControlled(entity) || entity != null && entity.hasStatusEffect(SscAddon.SHEEP_FORM)
-                || entity instanceof ServerPlayerEntity player && handsBusy(player);
+                || entity instanceof ServerPlayerEntity player && castingWithHandsLocked(player);
     }
 }

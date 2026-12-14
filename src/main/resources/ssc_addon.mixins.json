@@ -171,6 +171,7 @@
         "entity.SnowFrostOwnershipMixin",
         "entity.MobEntityGoalAccessor",
         "entity.StoneGolemTargetMixin",
+        "entity.FruitTurretTargetMixin",
         "entity.SoulLanternGoalPriorityMixin",
 
         "entity.EntityTrackerEntryEffectSyncMixin",
@@ -194,6 +195,7 @@
         "effect.SscAddonTravelMixin",
         "player.OrcafisSwimmingMixin",
         "player.SscPlayerMixin",
+        "entity.GrudgeMovementMixin",
         "effect.StunnedJumpMixin",
         "item.TransformRelatedItemsMixin",
         "WanderingTraderTradeMixin",

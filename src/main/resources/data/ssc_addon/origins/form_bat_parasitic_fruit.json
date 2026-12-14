@@ -1,6 +1,8 @@
 {
     "name": "codex.form.ssc_addon.bat_parasitic_fruit.name",
     "powers": [
+        "ssc_addon:fruit_turret",
+        "ssc_addon:grudge_vine",
         "shape-shifter-curse:no_render_arm",
         "shape-shifter-curse:elytra_no_render",
         "shape-shifter-curse:form_bat_hit_wall_damage_reduce",

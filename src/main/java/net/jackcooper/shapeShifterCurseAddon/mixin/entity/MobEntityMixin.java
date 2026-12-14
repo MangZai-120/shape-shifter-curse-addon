@@ -1,4 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
+import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
+import net.minecraft.entity.mob.SlimeEntity;
+import net.minecraft.util.math.MathHelper;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 
 import net.minecraft.entity.EntityGroup;
@@ -185,6 +188,19 @@ public abstract class MobEntityMixin implements SoulLanternTaunt.Lured {
 			ssc_addon$lastSawProvokedTarget = -1;
 			return;
 		}
+
+        if (target instanceof FruitTurret plant) {
+            if (!plant.canBeHuntedBy(mob)) {
+                mob.setTarget(null);
+                return;
+            }
+            // Solid boxes stop at touching faces, while Box.intersects requires overlap.
+            if (mob instanceof SlimeEntity slime && slime.age % 10 == 0
+                    && slime.getBoundingBox().expand(MathHelper.EPSILON).intersects(plant.getBoundingBox())
+                    && slime.getVisibilityCache().canSee(plant)) {
+                slime.tryAttack(plant);
+            }
+        }
 
 		// 2. 真隐身脱战
 		if (target.hasStatusEffect(SscAddon.TRUE_INVISIBILITY) || Banishment.separated(mob, target)) {

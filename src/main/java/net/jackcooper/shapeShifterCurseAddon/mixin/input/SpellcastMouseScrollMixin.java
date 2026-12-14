@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.input;
 
+import net.jackcooper.shapeShifterCurseAddon.client.FruitGardenClient;
 import net.jackcooper.shapeShifterCurseAddon.client.SpellcastClient;
 import net.minecraft.client.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Mouse.class)
 public class SpellcastMouseScrollMixin {
+    @Inject(method = "onMouseButton", at = @At("HEAD"), cancellable = true)
+    private void ssca$plant(long window,int button,int action,int mods,CallbackInfo ci) {
+        if(button==0 && action==1 && FruitGardenClient.confirm()) ci.cancel();
+    }
+
 
 	@Inject(method = "onMouseScroll(JDD)V", at = @At("HEAD"), cancellable = true)
 	private void ssca$spellScroll(long window, double horizontal, double vertical, CallbackInfo ci) {

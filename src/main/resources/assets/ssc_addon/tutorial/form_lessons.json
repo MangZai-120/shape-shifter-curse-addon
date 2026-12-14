@@ -1055,6 +1055,20 @@
       "power": "ssc_addon:form_bat_parasitic_fruit_parasitic_seed",
       "focus": "TARGET"
     },
+    "fruit_turret": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/fruit_turret.png",
+      "power": "ssc_addon:fruit_turret",
+      "focus": "SELF"
+    },
+    "grudge_vine": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/grudge_vine.png",
+      "power": "ssc_addon:grudge_vine",
+      "focus": "TARGET"
+    },
     "spore": {
       "kind": "ACTIVE",
       "diagram": "AREA",
@@ -1940,6 +1954,8 @@
       "fruit_ground",
       "fruit_limit",
       "spore",
+      "fruit_turret",
+      "grudge_vine",
       "fruit_cloud",
       "seed_energy",
       "seed_food",
