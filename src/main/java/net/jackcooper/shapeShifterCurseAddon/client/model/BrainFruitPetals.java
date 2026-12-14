@@ -48,7 +48,7 @@ public final class BrainFruitPetals extends AnimationController<BrainFruitEntity
                 boneAnimationQueues.clear();
                 MolangParser.INSTANCE.setMemoizedValue(MolangQueries.ANIM_TIME, () -> tick / 20d);
                 EasingType easing = overrideEasingTypeFunction.apply(animatable);
-                // Closed idle has over 11,000 keys. Advance through each track once per loop.
+                // Advance through each petal track once per loop.
                 int channels = clip.boneAnimations().length * 3;
                 if (indices.length < channels) {
                     indices = new int[channels];

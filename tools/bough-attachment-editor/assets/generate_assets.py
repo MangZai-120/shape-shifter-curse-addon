@@ -5,6 +5,8 @@ import base64
 import hashlib
 import io
 import json
+import math
+import re
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -29,6 +31,17 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def initial_axis(value):
+    if isinstance(value, (int, float)):
+        return value
+    # Evaluate the Bough idle/leaf cosine at query.anim_time = 0 for the still preview.
+    wave = re.fullmatch(r"(-?[\d.]+) \+ ([\d.]+) \* math\.cos\(query\.anim_time \* [\d.]+ \+ ([\d.]+)\)", value)
+    if wave is None:
+        raise ValueError(f"Unsupported Bough pose expression {value!r}")
+    base, amplitude, phase = map(float, wave.groups())
+    return base + amplitude * math.cos(math.radians(phase))
+
+
 def first_pose(animation):
     pose = {}
     for bone, channels in animation["bones"].items():
@@ -42,8 +55,8 @@ def first_pose(animation):
                     value = value["post"] if "post" in value else value["pre"]
             if isinstance(value, (int, float)):
                 value = [value] * 3
-            assert len(value) == 3 and all(isinstance(v, (int, float)) for v in value)
-            pose[bone][channel] = value
+            assert len(value) == 3
+            pose[bone][channel] = [initial_axis(axis) for axis in value]
     return pose
 
 
