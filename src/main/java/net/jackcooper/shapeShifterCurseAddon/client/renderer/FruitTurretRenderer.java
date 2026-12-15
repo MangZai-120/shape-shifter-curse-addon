@@ -17,9 +17,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import software.bernie.geckolib.core.animation.Animation;
 import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public final class FruitTurretRenderer extends GeoEntityRenderer<FruitTurret> {
+public final class FruitTurretRenderer extends FruitRenderer<FruitTurret> {
     private static final RenderLayer FX=RenderLayer.getEntityTranslucentEmissive(new Identifier("minecraft","textures/misc/white.png"));
     private record Rig(Identifier model, Identifier texture, Identifier animation) {}
     private static final List<Rig> RIGS=PlantKind.TYPES.stream().map(k -> new Rig(
@@ -43,9 +42,21 @@ public final class FruitTurretRenderer extends GeoEntityRenderer<FruitTurret> {
         }
     }
 
+    private final List<Model> models;
+
     public FruitTurretRenderer(EntityRendererFactory.Context context) {
-        super(context,new Model());
+        this(context, PlantKind.TYPES.stream().map(kind -> new Model()).toList());
+    }
+
+    private FruitTurretRenderer(EntityRendererFactory.Context context, List<Model> models) {
+        super(context, models.get(0));
+        this.models = models;
         shadowRadius=.48f;
+    }
+
+    @Override public GeoModel<FruitTurret> getGeoModel() {
+        // Each animation processor retains its own bone table when different species share a frame.
+        return animatable == null ? super.getGeoModel() : models.get(animatable.kind().ordinal());
     }
 
     @Override protected void applyRotations(FruitTurret p,MatrixStack ms,float age,float yaw,float delta) {

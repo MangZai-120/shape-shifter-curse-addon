@@ -47,6 +47,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -209,11 +210,19 @@ public final class FruitGarden {
         return center;
     }
 
+    public static boolean isPlotLoaded(ServerWorld world, BlockPos pos) {
+        return world.getChunkManager().isChunkLoaded(ChunkSectionPos.getSectionCoord(pos.getX()),
+                ChunkSectionPos.getSectionCoord(pos.getZ()));
+    }
+
     public static boolean support(ServerWorld world, Vec3d pos) {
-        var ground=BlockPos.ofFloored(pos.add(0,-.01,0));
-        return world.isChunkLoaded(ground) && world.getWorldBorder().contains(ground)
-                && world.getBlockState(ground).isSideSolidFullSquare(world,ground,Direction.UP)
-                && world.getFluidState(BlockPos.ofFloored(pos.add(0,.01,0))).isEmpty();
+        var ground = BlockPos.ofFloored(pos.add(0, -.01, 0));
+        if (!world.getWorldBorder().contains(ground)) return false;
+        // Buried seeds tick after players leave. Reading through World can renew an UNKNOWN chunk ticket.
+        var chunk = world.getChunkManager().getWorldChunk(ChunkSectionPos.getSectionCoord(ground.getX()),
+                ChunkSectionPos.getSectionCoord(ground.getZ()));
+        return chunk != null && chunk.getBlockState(ground).isSideSolidFullSquare(world, ground, Direction.UP)
+                && chunk.getFluidState(BlockPos.ofFloored(pos.add(0, .01, 0))).isEmpty();
     }
 
     static FruitGarden garden(ServerPlayerEntity owner) {

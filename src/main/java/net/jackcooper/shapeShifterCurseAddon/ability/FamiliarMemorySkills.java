@@ -18,6 +18,7 @@ import net.jackcooper.shapeShifterCurseAddon.entity.SoulLanternEntity;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
+import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
@@ -97,7 +98,7 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
             nextShotMs = 0;
             restoreOrbit(player);
             FormSkills.FLAMES.sync(player);
-            player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.PLAYERS, 0.7F, 1.55F);
+            AddonSoundRange.play(player.getWorld(), null, player.getBlockPos(), SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.PLAYERS, 0.7F, 1.55F);
         }
     }
 
@@ -192,7 +193,7 @@ public final class FamiliarMemorySkills implements AutoSyncedComponent {
             if (!empowered) SkillCooldowns.force(player, FIRE, SkillCooldowns.cooldown(player, FIRE));
         }
         FormSkills.FLAMES.sync(player);
-        player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.PLAYERS, 0.35F, 1.8F);
+        AddonSoundRange.play(player.getWorld(), null, player.getBlockPos(), SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.PLAYERS, 0.35F, 1.8F);
     }
 
     private void tick(ServerPlayerEntity player) {

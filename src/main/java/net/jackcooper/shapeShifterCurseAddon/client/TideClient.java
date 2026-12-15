@@ -19,8 +19,10 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 
 public final class TideClient {
     private static final Map<Long, TideClient> ACTIVE = new HashMap<>();
@@ -30,6 +32,8 @@ public final class TideClient {
     private final int holder, duration;
     private final Vec3d origin;
     private final float radius;
+    private static final int WAVE_SLICES = 80;
+    private final float[] waveLimits;
     private int age;
     private int closing = -1;
 
@@ -39,6 +43,24 @@ public final class TideClient {
         this.duration = duration;
         this.origin = origin;
         this.radius = radius;
+        this.waveLimits = holder < 0 ? waveLimits(world, origin, radius) : null;
+    }
+
+    // Sample the stationary wave once. Match the server's collision layer and ignore fluids.
+    private static float[] waveLimits(ClientWorld world, Vec3d origin, float radius) {
+        var limits = new float[WAVE_SLICES + 1];
+        Vec3d start = origin.add(0, .65, 0);
+        for (int i = 0; i < WAVE_SLICES; i++) {
+            float angle = MathHelper.TAU * i / WAVE_SLICES;
+            float reach = radius + .2f;
+            Vec3d end = start.add(MathHelper.cos(angle) * reach, 0, MathHelper.sin(angle) * reach);
+            var hit = world.raycast(new RaycastContext(start, end, RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE, MinecraftClient.getInstance().player));
+            limits[i] = hit.getType() == HitResult.Type.MISS ? Float.POSITIVE_INFINITY
+                    : (float)start.distanceTo(hit.getPos());
+        }
+        limits[WAVE_SLICES] = limits[0];
+        return limits;
     }
 
     public static boolean holdingShield() {
@@ -86,6 +108,8 @@ public final class TideClient {
             float t = age/(float)duration;
             for (int i = 0; i < 32; i++) {
                 float a = (i + world.random.nextFloat()) * MathHelper.TAU/32;
+                int slice = Math.min(WAVE_SLICES - 1, (int)(a * WAVE_SLICES / MathHelper.TAU));
+                if (radius * t >= Math.min(waveLimits[slice], waveLimits[slice + 1])) continue;
                 float c = MathHelper.cos(a), s = MathHelper.sin(a);
                 double h = crest(a, age, t);
                 world.addParticle(i%3 == 0 ? ParticleTypes.BUBBLE_POP : ParticleTypes.SPLASH,
@@ -166,11 +190,14 @@ public final class TideClient {
     private void wave(MatrixStack.Entry view, VertexConsumer buf, Vec3d eye, float time, float fade) {
         float t = Math.min(1,time/duration);
         Vec3d center = origin.subtract(eye);
-        int slices = 80;
         float c0 = 1, s0 = 0, h0 = crest(0,time,t);
-        for (int i=0; i<slices; i++) {
-            float angle = MathHelper.TAU*(i+1)/slices;
+        for (int i=0; i<WAVE_SLICES; i++) {
+            float angle = MathHelper.TAU*(i+1)/WAVE_SLICES;
             float c1 = MathHelper.cos(angle), s1 = MathHelper.sin(angle), h1 = crest(angle,time,t);
+            if (radius*t >= Math.max(waveLimits[i], waveLimits[i+1]) + .35f) {
+                c0=c1; s0=s1; h0=h1;
+                continue;
+            }
             for (int j=0;j<HEIGHT.length-1;j++) {
                 wavePoint(view,buf,center,i,c0,s0,h0,j,t,fade);
                 wavePoint(view,buf,center,i+1,c1,s1,h1,j,t,fade);
@@ -183,7 +210,8 @@ public final class TideClient {
 
     private void wavePoint(MatrixStack.Entry view, VertexConsumer buf, Vec3d center, int i, float c, float s, float h,
                            int j, float t, float fade) {
-        double r = Math.max(0,radius*t+RADIAL[j]*Math.min(1,t*3));
+        double r = Math.min(waveLimits[i], Math.max(0,radius*t+RADIAL[j]*Math.min(1,t*3)));
+        fade = Math.max(fade, MathHelper.clamp((radius*t-waveLimits[i])/.35f, 0f, 1f));
         vertex(view,buf,center.x+c*r,center.y+.04+h*HEIGHT[j]*(1-fade),center.z+s*r,
                 i*.125f, j*.135f-t*1.45f, COLORS[j], ALPHA[j]*(1-fade)*Math.min(1,t*6));
     }

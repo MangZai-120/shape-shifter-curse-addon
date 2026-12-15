@@ -569,7 +569,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new BrainFruitPetals(this));
+        controllers.add(new BrainFruitPetals<>(this, "petals", this::petalAnimation));
     }
 
     public RawAnimation petalAnimation() {

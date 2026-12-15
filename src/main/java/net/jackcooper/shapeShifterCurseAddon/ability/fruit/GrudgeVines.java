@@ -74,7 +74,7 @@ public final class GrudgeVines {
         boolean tick(FruitGarden garden) {
             int t=(int)(garden.world.getTime()-start);
             if(t>=620) {remove(garden);return true;}
-            if(!garden.world.isChunkLoaded(BlockPos.ofFloored(pos)))return false;
+            if (!FruitGarden.isPlotLoaded(garden.world, BlockPos.ofFloored(pos))) return false;
             if(!FruitGarden.support(garden.world,pos)) {remove(garden);return true;}
             if(t%10==0) sync(garden,620-t);
             if(t<20 || t%2!=0) return false;

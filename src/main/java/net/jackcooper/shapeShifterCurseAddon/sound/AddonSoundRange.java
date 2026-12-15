@@ -38,6 +38,16 @@ public final class AddonSoundRange {
         SoundRangeRules.withActionScope(() -> source.playSound(event, volume, pitch));
     }
 
+    /** Server-only skill cues have no matching local playback. PlayerEntity.playSound excludes its source. */
+    public static void playIncludingSource(Entity source, SoundEvent event, float volume, float pitch) {
+        if (source instanceof PlayerEntity) {
+            play(source.getWorld(), null, source.getX(), source.getY(), source.getZ(),
+                    event, source.getSoundCategory(), volume, pitch);
+        } else {
+            play(source, event, volume, pitch);
+        }
+    }
+
     public static PlaySoundS2CPacket positionedPacket(RegistryEntry<SoundEvent> event, SoundCategory category,
                                                       double x, double y, double z, float volume, float pitch, long seed) {
         return new PlaySoundS2CPacket(extend(event, volume), category, x, y, z, volume, pitch, seed);

@@ -7,24 +7,15 @@ import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
-import software.bernie.geckolib.cache.object.GeoCube;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.util.RenderUtils;
 
 import static net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView.ease;
 
-public final class BrainFruitRenderer extends GeoEntityRenderer<BrainFruitEntity> {
-    private final Vector3f normal = new Vector3f();
-    private final Vector4f position = new Vector4f();
-
+public final class BrainFruitRenderer extends FruitRenderer<BrainFruitEntity> {
     public BrainFruitRenderer(EntityRendererFactory.Context context) {
         super(context, new BrainFruitModel());
         shadowRadius = 0.65F;
@@ -56,26 +47,6 @@ public final class BrainFruitRenderer extends GeoEntityRenderer<BrainFruitEntity
         }
         super.render(fruit, yaw, delta, matrices, vertices, light);
         matrices.pop();
-    }
-
-    @Override public void renderCube(MatrixStack matrices, GeoCube cube, VertexConsumer buffer, int light,
-                                     int overlay, float red, float green, float blue, float alpha) {
-        // Petals rotate at the bone. Resource packs can still add cube-local transforms.
-        if (cube.rotation().lengthSquared() != 0 || cube.pivot().lengthSquared() != 0) {
-            super.renderCube(matrices, cube, buffer, light, overlay, red, green, blue, alpha);
-            return;
-        }
-        var entry = matrices.peek();
-        for (var face : cube.quads()) {
-            if (face == null) continue;
-            entry.getNormalMatrix().transform(face.normal(), normal);
-            RenderUtils.fixInvertedFlatCube(cube, normal);
-            for (var vertex : face.vertices()) {
-                entry.getPositionMatrix().transform(position.set(vertex.position(), 1f));
-                buffer.vertex(position.x, position.y, position.z, red, green, blue, alpha, vertex.texU(),
-                        vertex.texV(), overlay, light, normal.x, normal.y, normal.z);
-            }
-        }
     }
 
     public static void registerItemRenderer() {

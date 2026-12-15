@@ -107,7 +107,7 @@ public final class FrostSpikeManager {
 		s.markEnd = SkillCastManager.now(player) + MARK.i("duration", MARK_TICKS);
 		SkillCooldowns.completed(player, MARK_ID);
 		player.sendMessage(Text.translatable("message.ssc_addon.frost_hunt_mark.locked", target.getDisplayName()), true);
-		AddonSoundRange.play(player, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.75f, 1.65f);
+		AddonSoundRange.playIncludingSource(player, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.75f, 1.65f);
 	}
 
 	private static LivingEntity markedTarget(ServerPlayerEntity player, State s) {
@@ -223,7 +223,7 @@ public final class FrostSpikeManager {
 		}
 		thorn.returnToSlot(player, slot);
 		s.slots[slot] = thorn;
-		AddonSoundRange.play(player, SoundEvents.BLOCK_AMETHYST_BLOCK_STEP, 0.55f, 1.35f);
+		AddonSoundRange.playIncludingSource(player, SoundEvents.BLOCK_AMETHYST_BLOCK_STEP, 0.55f, 1.35f);
 	}
 
 	/** 客户端「长按确认」→ 开始蓄力。次技能（凝棘）蓄力期间禁止凝聚新冰锥。 */

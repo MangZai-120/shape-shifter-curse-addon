@@ -76,7 +76,7 @@ public final class MancianimaMemorySkills {
             MancianimaSunset.apply(caster, target);
             caster.getServerWorld().spawnParticles(ParticleTypes.SMALL_FLAME, target.getX(), target.getEyeY(),
                     target.getZ(), 6, 0.16, 0.04, 0.16, 0.005);
-            AddonSoundRange.play(target, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 0.6F, 0.55F);
+            AddonSoundRange.playIncludingSource(target, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 0.6F, 0.55F);
         }
         mana.consumeMana(cost);
         SkillCooldowns.instant(caster, id);
@@ -126,6 +126,6 @@ public final class MancianimaMemorySkills {
         entity.fallDistance = 0;
         world.spawnParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getBodyY(0.5),
                 entity.getZ(), 12, 0.2, 0.35, 0.2, 0.08);
-        AddonSoundRange.play(entity, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 0.65F, 1.45F);
+        AddonSoundRange.playIncludingSource(entity, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 0.65F, 1.45F);
     }
 }

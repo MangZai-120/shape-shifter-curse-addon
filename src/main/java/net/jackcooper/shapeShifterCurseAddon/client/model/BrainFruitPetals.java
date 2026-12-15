@@ -5,13 +5,15 @@ import com.eliotlash.mclib.math.IValue;
 import com.eliotlash.mclib.utils.Interpolations;
 import java.util.Arrays;
 import java.util.Map;
-import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import java.util.function.Supplier;
+import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animatable.model.CoreGeoModel;
 import software.bernie.geckolib.core.animation.Animation;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.EasingType;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.keyframe.AnimationPoint;
 import software.bernie.geckolib.core.keyframe.Keyframe;
 import software.bernie.geckolib.core.keyframe.KeyframeStack;
@@ -19,26 +21,28 @@ import software.bernie.geckolib.core.molang.MolangParser;
 import software.bernie.geckolib.core.molang.MolangQueries;
 import software.bernie.geckolib.core.state.BoneSnapshot;
 
-/** The fruit has a single controller, so its running clip can write each bone directly. */
-public final class BrainFruitPetals extends AnimationController<BrainFruitEntity> {
+/** Both fruit types have a single controller. Geo Render Optimizer hooks this class's process method. */
+public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T> {
     private enum Channel { ROTATION, POSITION, SCALE }
 
+    private final Supplier<RawAnimation> selected;
     private Animation sampledClip;
     private double sampledTick;
     private int[] indices = new int[0];
     private double[] ends = new double[0];
 
-    public BrainFruitPetals(BrainFruitEntity fruit) {
-        super(fruit, "petals", state -> state.setAndContinue(fruit.petalAnimation()));
+    public BrainFruitPetals(T fruit, String name, Supplier<RawAnimation> selected) {
+        super(fruit, name, state -> state.setAndContinue(selected.get()));
+        this.selected = selected;
     }
 
     @Override
-    public void process(CoreGeoModel<BrainFruitEntity> model, AnimationState<BrainFruitEntity> state,
+    public void process(CoreGeoModel<T> model, AnimationState<T> state,
                         Map<String, CoreGeoBone> bones, Map<String, BoneSnapshot> snapshots,
                         double time, boolean strict) {
         // Keep GeckoLib in charge of transitions, loops, reloads and resource-pack events.
         if (animationState == State.RUNNING && !shouldResetTick && !needsAnimationReload && lastModel == model
-                && triggeredAnimation == null && currentRawAnimation == animatable.petalAnimation()) {
+                && triggeredAnimation == null && currentRawAnimation == selected.get()) {
             double tick = adjustTick(time);
             var clip = currentAnimation.animation();
             var events = clip.keyFrames();
@@ -64,7 +68,7 @@ public final class BrainFruitPetals extends AnimationController<BrainFruitEntity
                     slot += 3;
                     CoreGeoBone bone = bones.get(track.boneName());
                     if (bone == null) {
-                        if (strict) throw new IllegalStateException("Missing brain fruit bone " + track.boneName());
+                        if (strict) throw new IllegalStateException("Missing bone " + track.boneName() + " in " + clip.name());
                         continue;
                     }
                     BoneSnapshot pose = snapshots.get(track.boneName());

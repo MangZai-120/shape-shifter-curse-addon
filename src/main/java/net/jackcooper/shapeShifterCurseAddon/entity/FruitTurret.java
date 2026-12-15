@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.PlantKind;
+import net.jackcooper.shapeShifterCurseAddon.client.model.BrainFruitPetals;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.sound.GardenSound;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
@@ -37,12 +38,12 @@ import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class FruitTurret extends MobEntity implements GeoEntity {
     public static final int GROW = 100, LIFE = 600;
+    private static final int NUT_SAMPLE_TICKS = 6;
     private static final TrackedData<Integer> KIND = DataTracker.registerData(FruitTurret.class,TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Optional<UUID>> OWNER = DataTracker.registerData(FruitTurret.class,TrackedDataHandlerRegistry.OPTIONAL_UUID);
     private static final TrackedData<Long> PLANTED = DataTracker.registerData(FruitTurret.class,TrackedDataHandlerRegistry.LONG);
@@ -50,6 +51,7 @@ public final class FruitTurret extends MobEntity implements GeoEntity {
     private static final TrackedData<Float> AIM = DataTracker.registerData(FruitTurret.class,TrackedDataHandlerRegistry.FLOAT);
     private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
     private LivingEntity locked;
+    private Vec3d nutSample;
     private boolean mature;
     private float oldAngle, angle;
 
@@ -100,7 +102,7 @@ public final class FruitTurret extends MobEntity implements GeoEntity {
         return isDead() || elapsed()>=GROW+LIFE+23 || isRemoved() && getRemovalReason()!=RemovalReason.UNLOADED_TO_CHUNK;
     }
     public void ensureLoaded(ServerWorld world) {
-        if (getRemovalReason()==RemovalReason.UNLOADED_TO_CHUNK && world.isChunkLoaded(getBlockPos())) {
+        if (getRemovalReason() == RemovalReason.UNLOADED_TO_CHUNK && FruitGarden.isPlotLoaded(world, getBlockPos())) {
             unsetRemoved();
             world.spawnEntity(this);
         }
@@ -187,6 +189,7 @@ public final class FruitTurret extends MobEntity implements GeoEntity {
         if (start<0 || world.getTime()>=start+k.cycle) {
             if (start<0 && (age+getId())%4!=0 && t!=GROW) return;
             locked=find(p,k);
+            nutSample = null;
             start=locked!=null ? world.getTime() : -1;
             dataTracker.set(FIRING,start);
         }
@@ -194,13 +197,27 @@ public final class FruitTurret extends MobEntity implements GeoEntity {
         int frame=(int)(world.getTime()-start);
         if (k==PlantKind.POD && frame==15) locked=find(p,k);
         if (locked!=null && locked.isAlive() && k!=PlantKind.DEW) {
+            // Server players can have prevX/Z reset to their current position before the turret ticks.
+            if (k == PlantKind.NUT && frame == k.release - NUT_SAMPLE_TICKS) nutSample = locked.getPos();
             Vec3d to=locked.getPos().subtract(getPos());
             dataTracker.set(AIM,(float)Math.toDegrees(Math.atan2(-to.x,to.z)));
         }
         if (frame==k.release || k==PlantKind.POD && frame==k.release+15) {
-            if (locked==null || !valid(p,k,locked)) locked=find(p,k);
+            if (locked==null || !valid(p,k,locked)) {
+                locked=find(p,k);
+                nutSample = null;
+            }
             if (locked!=null) fire(world,p,k,frame);
         }
+    }
+
+    Vec3d nutLead(double flightTicks) {
+        if (nutSample == null) return Vec3d.ZERO;
+        Vec3d movement = locked.getPos().subtract(nutSample);
+        // Do not extrapolate a teleport or dash across the entire flight.
+        if (movement.horizontalLengthSquared() > NUT_SAMPLE_TICKS * NUT_SAMPLE_TICKS) return Vec3d.ZERO;
+        double scale = flightTicks / NUT_SAMPLE_TICKS;
+        return movement.multiply(scale, 0, scale);
     }
 
     private boolean valid(ServerPlayerEntity owner, PlantKind k, LivingEntity e) {
@@ -277,7 +294,7 @@ public final class FruitTurret extends MobEntity implements GeoEntity {
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this,"plant",0,state -> state.setAndContinue(clip())) {
+        controllers.add(new BrainFruitPetals<>(this, "plant", this::clip) {
             @Override protected double adjustTick(double time) {
                 if (shouldResetTick || getAnimationState()==State.TRANSITIONING) return super.adjustTick(time);
                 double dt=time-Math.floor(time);

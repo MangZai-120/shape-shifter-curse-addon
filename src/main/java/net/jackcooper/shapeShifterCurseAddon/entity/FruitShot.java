@@ -84,8 +84,7 @@ public final class FruitShot extends ThrownItemEntity {
         Vec3d span=aim.subtract(origin);
         if (kind==PlantKind.NUT) {
             double ticks=Math.max(14, Math.ceil(span.horizontalLength()*1.15));
-            Vec3d lead=victim.getPos().subtract(victim.prevX,victim.prevY,victim.prevZ).multiply(ticks,0,ticks);
-            if (lead.lengthSquared()>9) lead=lead.normalize().multiply(3);
+            Vec3d lead = plant.nutLead(ticks);
             double travel=(1-Math.pow(.99,ticks))/.01;
             shot.setVelocity(span.add(lead).add(0,shot.getGravity()*(ticks-travel)/.01,0).multiply(1/travel));
         } else {
@@ -167,7 +166,14 @@ public final class FruitShot extends ThrownItemEntity {
             world.spawnParticles(ParticleTypes.EXPLOSION,point.x,point.y,point.z,1,0,0,0,0);
             GardenSound.BURST.play(world, point);
         } else {
-            if (victim!=null && canHit(victim)) victim.damage(owner.getDamageSources().thrown(this,owner),k.amount);
+            if (victim!=null && canHit(victim)) {
+                Vec3d before = victim.getVelocity();
+                boolean damaged = victim.damage(owner.getDamageSources().thrown(this, owner), k.amount);
+                if (damaged && k == PlantKind.POD && victim.isAlive() && !before.equals(victim.getVelocity())) {
+                    // Scale the change after vanilla has applied knockback resistance, preserving existing motion.
+                    victim.setVelocity(before.lerp(victim.getVelocity(), .25));
+                }
+            }
             GardenSound.IMPACT.play(world, point, k == PlantKind.NUT ? .73f : 1.08f);
         }
         discard();
