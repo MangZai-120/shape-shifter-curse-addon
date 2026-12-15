@@ -14,7 +14,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.MathHelper;
 
 /** One status per heal. The client builds the ripple, pollen shell and lingering heal signs locally. */
-final class DewPulseParticle extends SpriteBillboardParticle {
+final class DewPulseParticle extends GroundPulseParticle {
     private static final float RADIUS = PlantKind.DEW.range;
     private static final int EXPAND = 12;
 
@@ -24,12 +24,7 @@ final class DewPulseParticle extends SpriteBillboardParticle {
     }
 
     private DewPulseParticle(ClientWorld world, double x, double y, double z, SpriteProvider sprites) {
-        super(world, x, y + .09, z);
-        setSprite(sprites.getSprite(0, 2));
-        maxAge = 20;
-        collidesWithWorld = false;
-        setBoundingBoxSpacing(RADIUS * 2, .6f);
-        setPos(x, y + .09, z);
+        super(world, x, y + .09, z, sprites.getSprite(0, 2), RADIUS, 20);
         var mc = MinecraftClient.getInstance();
         double distance = mc.gameRenderer.getCamera().getPos().squaredDistanceTo(x, y, z);
         if (distance > 48 * 48) {
@@ -67,30 +62,10 @@ final class DewPulseParticle extends SpriteBillboardParticle {
         return RADIUS * (1 - remaining * remaining);
     }
 
-    @Override public void tick() {
-        if (++age >= maxAge) markDead();
-    }
-
     @Override public void buildGeometry(VertexConsumer v, Camera camera, float delta) {
-        var eye = camera.getPos();
         float t = age + delta;
-        float r = spread(t);
-        float h = (float)(y - eye.y);
-        float opacity = .91f * MathHelper.clamp((maxAge - t) / 10, 0, 1);
-        float u = (float)(x - eye.x), w = (float)(z - eye.z);
-        float dz = h > 0 ? -r : r;
-        corner(v, u-r, h, w-dz, getMinU(), getMinV(), opacity);
-        corner(v, u-r, h, w+dz, getMinU(), getMaxV(), opacity);
-        corner(v, u+r, h, w+dz, getMaxU(), getMaxV(), opacity);
-        corner(v, u+r, h, w-dz, getMaxU(), getMinV(), opacity);
+        drawPulse(v, camera, spread(t), .91f * MathHelper.clamp((maxAge - t) / 10, 0, 1));
     }
-
-    private static void corner(VertexConsumer v, float x, float y, float z, float u, float w, float alpha) {
-        v.vertex(x, y, z).texture(u, w).color(1f, 1f, 1f, alpha)
-                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).next();
-    }
-
-    @Override public ParticleTextureSheet getType() { return ParticleTextureSheet.PARTICLE_SHEET_TRANSLUCENT; }
 
     private static final class Pollen extends SpriteBillboardParticle {
         private final boolean sign;

@@ -1,0 +1,17 @@
+SSCA | Jumping Spider
+Recorded sources catalogued as CC0 1.0 in the fruit garden and Bough sound archives.
+https://creativecommons.org/publicdomain/zero/1.0/
+Clips trimmed, filtered, pitch shifted and layered, then encoded as mono Ogg Vorbis.
+
+qubodup | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+Independent.nu | https://opengameart.org/content/35-wooden-crackshitsdestructions
+Independent.nu | https://opengameart.org/content/5-break-crunch-impacts
+FocusBay | Falling In Dirt.wav | https://freesound.org/people/FocusBay/sounds/210867/
+prozaciswack | Digging.wav | https://freesound.org/people/prozaciswack/sounds/82722/
+
+spring.ogg | swosh-07.flac, impactwood14.mp3.flac, swosh-11.flac
+plunge.ogg | swosh-15.flac, swosh-19.flac, Falling In Dirt
+bounce.ogg | impactwood07.mp3.flac, crack09.mp3.flac, swosh-05.flac, impactwood01.mp3.flac
+strike.ogg | impactwood14.mp3.flac, Falling In Dirt, impactcrunch04.mp3.flac, crack09.mp3.flac, swosh-11.flac
+slam.ogg | impactwood15.mp3.flac, impactwood07.mp3.flac, Falling In Dirt, crack04.mp3.flac, impactcrunch03.mp3.flac, Digging
+dart.ogg | swosh-11.flac, swosh-08.flac, impactwood14.mp3.flac

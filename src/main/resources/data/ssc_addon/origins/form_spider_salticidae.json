@@ -33,6 +33,8 @@
         "ssc_addon:form_sp_primary_cd_tick",
         "ssc_addon:form_spider_salticidae_jump_kill",
         "ssc_addon:form_spider_salticidae_venom",
+        "ssc_addon:stomp_leap",
+        "ssc_addon:fang_volley",
         "ssc_addon:form_spider_salticidae_spell_curse",
         "ssc_addon:form_sp_secondary_cd_tick"
     ],

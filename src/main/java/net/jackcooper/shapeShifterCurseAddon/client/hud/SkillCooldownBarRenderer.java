@@ -252,7 +252,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 			boolean snowActive = SkillHudCatalog.snowFollowUp(player, skill);
 			var timing = SkillCooldownClient.barTime(skill.cooldown(), now);
 			if (timing != null) {
-				internalReady = timing.fraction(now);
+				internalReady = skill == SkillHudCatalog.FANG_VOLLEY
+						? Math.ceil(timing.fraction(now) * 4) / 5.0 : timing.fraction(now);
 				countdown = !timing.charging(now);
 			}
 			if (formId.equals(FormIdentifiers.SNOW_FOX_SP) && skill.cooldown() != null

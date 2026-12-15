@@ -139,6 +139,11 @@ public final class JumpKillManager {
 		return FormUtils.isForm(player, FormIdentifiers.SPIDER_SALTICIDAE);
 	}
 
+	/** 独立保留的安全丝不占用动作，蓄力、飞扑与回拉期间不可起踏跃。 */
+	static boolean active(ServerPlayerEntity player) {
+		return STATES.containsKey(player.getUuid());
+	}
+
 	/** 客户端按下 sp_primary：优先判「安全丝拉回」（8s 窗口内，绕过 CD——跳杀 CD 8~12s 必然覆盖窗口）；否则开始蓄力。 */
 	public static void startCharge(ServerPlayerEntity player) {
 		if (!isSalticidae(player)) return;
@@ -159,6 +164,7 @@ public final class JumpKillManager {
 		if (!SkillCooldowns.ready(player, SKILL_ID)) return; // CD 中
 		if (STATES.containsKey(player.getUuid())) return; // 施法中不可重入
 		if (!SpiderSalticidaePerks.beginSkill(player, SKILL_ID, false)) return;
+		StompLeap.end(player);
         State s = new State();
         s.castId = SkillCooldowns.currentCastId(player, SKILL_ID);
 		s.chargeMax = SpiderSalticidaePerks.chargeTicks(player, BAL.i("charge_max", CHARGE_MAX));
@@ -275,6 +281,7 @@ public final class JumpKillManager {
 
 	/** 开始安全丝拉回：锚点从窗口表转入活动状态，phase=2。 */
 	private static void startRecall(ServerPlayerEntity player, SilkAnchor anchor) {
+		StompLeap.end(player);
 		SpiderSalticidaePerks.setSensing(player, false);
         State s = new State();
         State previous = STATES.get(player.getUuid());

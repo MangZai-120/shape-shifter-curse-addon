@@ -13,6 +13,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.WindFields;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
@@ -48,6 +49,7 @@ final class SlotMemoryInput {
         if (FormIdentifiers.OCELOT_SP.equals(id)) channel = WindFields.INPUT;
         else if (FormIdentifiers.OCELOT_NOVA.equals(id)) channel = NovaRescue.INPUT;
         else if (FormIdentifiers.GOLDEN_SANDSTORM_SP.equals(id)) channel = SandSkills.INPUT;
+        else if (FormIdentifiers.SPIDER_SALTICIDAE.equals(id)) channel = SscAddonNetworking.SALTICIDAE_INPUT;
         else if (FormIdentifiers.BAT_DESMODUS.equals(id)) channel = BatSkills.INPUT;
         else if (FormIdentifiers.AXOLOTL_SP.equals(id)) channel = TideSkills.INPUT;
         else if (FormIdentifiers.AXOLOTL_FLUORESCENT.equals(id) || FormIdentifiers.AXOLOTL_ALING.equals(id)) channel = PrismSkills.INPUT;

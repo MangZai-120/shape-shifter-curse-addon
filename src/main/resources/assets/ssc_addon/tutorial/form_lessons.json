@@ -1177,6 +1177,20 @@
       "power": "ssc_addon:form_spider_salticidae_jump_kill",
       "focus": "TARGET"
     },
+    "stomp_leap": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/stomp_leap.png",
+      "power": "ssc_addon:stomp_leap",
+      "focus": "TARGET"
+    },
+    "fang_volley": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "icon": "ssc_addon:textures/gui/skill_icons/fang_volley.png",
+      "power": "ssc_addon:fang_volley",
+      "focus": "TARGET"
+    },
     "safety_silk": {
       "kind": "ACTIVE",
       "diagram": "WEB",
@@ -2003,6 +2017,8 @@
       "silk_limits",
       "venom",
       "venom_dash",
+      "stomp_leap",
+      "fang_volley",
       "venom_fang",
       "spider_melee",
       "spider_jump",

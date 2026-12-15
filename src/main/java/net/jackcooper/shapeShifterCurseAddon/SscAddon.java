@@ -7,6 +7,9 @@ import net.jackcooper.shapeShifterCurseAddon.entity.FruitShot;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.entity.BloodOrbEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.FangVolley;
+import net.jackcooper.shapeShifterCurseAddon.ability.StompLeap;
+import net.jackcooper.shapeShifterCurseAddon.entity.ThrownFangEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import java.util.Map;
@@ -372,6 +375,12 @@ public class SscAddon implements ModInitializer {
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "judge_wolf"), FabricParticleTypes.simple());
     public static final DefaultParticleType NOVA_PAW =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "nova_paw"), FabricParticleTypes.simple());
+    public static final DefaultParticleType STOMP_BOUNCE =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_bounce"), FabricParticleTypes.simple());
+    public static final DefaultParticleType STOMP_STRIKE =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_strike"), FabricParticleTypes.simple());
+    public static final DefaultParticleType STOMP_SLAM =
+            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_slam"), FabricParticleTypes.simple());
     public static final DefaultParticleType DEW_PULSE =
             Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "dew_pulse"), FabricParticleTypes.simple());
     public static final DefaultParticleType WIND_RIBBON =
@@ -392,6 +401,8 @@ public class SscAddon implements ModInitializer {
     public static final EntityType<FruitShot> FRUIT_SHOT =
             registerEntity("fruit_shot", SpawnGroup.MISC, FruitShot::new, .24f, .24f, 64, 1);
 
+    public static final EntityType<ThrownFangEntity> THROWN_FANG =
+            registerEntity("thrown_fang", SpawnGroup.MISC, ThrownFangEntity::new, .2f, .2f, 64, 1);
     public static final EntityType<BloodOrbEntity> BLOOD_ORB =
             registerEntity("blood_orb", SpawnGroup.MISC, BloodOrbEntity::new, 1.5f, 1.5f, 80, 2);
 
@@ -540,6 +551,8 @@ public class SscAddon implements ModInitializer {
         AbilityUseGuard.register();
         SandSkills.register();
         BatSkills.register();
+        StompLeap.register();
+        FangVolley.register();
         FruitGarden.register();
         MoonSilkManager.register();
 		SscAddonServerEvents.registerServerLifecycleHandlers();

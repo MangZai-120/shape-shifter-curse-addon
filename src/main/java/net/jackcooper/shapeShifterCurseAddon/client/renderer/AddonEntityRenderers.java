@@ -37,6 +37,8 @@ public final class AddonEntityRenderers {
 		EntityRendererRegistry.register(SscAddon.CLEAR_MARKER_ENTITY_TYPE, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.FRUIT_TURRET, FruitTurretRenderer::new);
         EntityRendererRegistry.register(SscAddon.FRUIT_SHOT, FruitShotRenderer::new);
+        ThrownFangRenderer.registerModel();
+        EntityRendererRegistry.register(SscAddon.THROWN_FANG, ThrownFangRenderer::new);
         EntityRendererRegistry.register(SscAddon.BLOOD_ORB, BloodOrbRenderer::new);
         EntityRendererRegistry.register(SscAddon.INFECTION_SPORE_BOMB_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.PARASITIC_SEED_ENTITY, FlyingItemEntityRenderer::new);

@@ -23,7 +23,7 @@
     "head",
     "hat"
   ],
-  "animation_system": "shape-shifter-curse:default",
+  "animation_system": "ssc_addon:spider_salticidae",
   "animation_system_config": {
     "extra_parts_map": {
       "bipedRightHindLeg": "bipedRightHindLeg",

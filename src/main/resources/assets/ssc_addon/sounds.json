@@ -1,4 +1,10 @@
 {
+  "salticidae.spring": { "subtitle": "subtitles.ssc_addon.salticidae.spring", "sounds": [{"name": "ssc_addon:salticidae/spring", "preload": true}] },
+  "salticidae.plunge": { "subtitle": "subtitles.ssc_addon.salticidae.plunge", "sounds": [{"name": "ssc_addon:salticidae/plunge", "preload": true}] },
+  "salticidae.bounce": { "subtitle": "subtitles.ssc_addon.salticidae.bounce", "sounds": [{"name": "ssc_addon:salticidae/bounce", "preload": true}] },
+  "salticidae.strike": { "subtitle": "subtitles.ssc_addon.salticidae.strike", "sounds": [{"name": "ssc_addon:salticidae/strike", "preload": true}] },
+  "salticidae.slam": { "subtitle": "subtitles.ssc_addon.salticidae.slam", "sounds": [{"name": "ssc_addon:salticidae/slam", "preload": true}] },
+  "salticidae.dart": { "subtitle": "subtitles.ssc_addon.salticidae.dart", "sounds": [{"name": "ssc_addon:salticidae/dart", "preload": true}] },
   "silk.pin": { "subtitle": "subtitles.ssc_addon.silk.pin", "sounds": ["ssc_addon:silk/pin"] },
   "silk.tighten": { "subtitle": "subtitles.ssc_addon.silk.tighten", "sounds": ["ssc_addon:silk/tighten"] },
   "silk.open": { "subtitle": "subtitles.ssc_addon.silk.open", "sounds": ["ssc_addon:silk/open"] },

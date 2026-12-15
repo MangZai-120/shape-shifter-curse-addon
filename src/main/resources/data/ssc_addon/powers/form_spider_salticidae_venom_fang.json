@@ -4,9 +4,11 @@
         "type": "ssc_addon:salticidae_venom_fang"
     },
     "damage_condition": {
-        "type": "apoli:amount",
-        "comparison": ">",
-        "compare_to": 0
+        "type": "apoli:and",
+        "conditions": [
+            { "type": "apoli:amount", "comparison": ">", "compare_to": 0 },
+            { "type": "apoli:in_tag", "tag": "ssc_addon:salticidae_memory", "inverted": true }
+        ]
     },
     "bientity_condition": {
         "type": "apoli:and",

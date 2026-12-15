@@ -22,7 +22,6 @@ import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
 import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
-import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -42,7 +41,6 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -56,35 +54,6 @@ public final class BatSkills {
     public static final int FLIGHT = 6, BITE = 60, CHARGE = 25, BRAKE = 13;
     private static final int PER_TICK = 2;
     private static final Map<ServerPlayerEntity, BatSkills> ACTIVE = new IdentityHashMap<>();
-    private static final Map<ServerPlayerEntity, Samples> MOTION = new IdentityHashMap<>();
-
-    private static final class Samples {
-        Vec3d last, previous;
-    }
-
-    /** Horizontal motion packets update position but do not set the server player's velocity. */
-    public static void sample(ServerPlayerEntity p) {
-        if (!FormUtils.isBatDesmodus(p)) {
-            if (!MOTION.isEmpty()) MOTION.remove(p);
-            return;
-        }
-        Samples samples = MOTION.computeIfAbsent(p, ignored -> new Samples());
-        samples.previous = samples.last;
-        samples.last = p.getPos();
-    }
-
-    private static Vec3d momentum(ServerPlayerEntity player) {
-        Samples samples = MOTION.get(player);
-        Vec3d v = player.getVelocity();
-        if (samples != null && samples.last != null) {
-            Vec3d previous = samples.last;
-            if (player.getPos().squaredDistanceTo(previous) < 1e-8 && samples.previous != null) previous = samples.previous;
-            Vec3d delta = player.getPos().subtract(previous);
-            if (delta.lengthSquared() <= 9 && delta.lengthSquared() > 1e-8) v = delta;
-        }
-        if (player.isOnGround()) v = v.multiply(1,0,1);
-        return v.lengthSquared() > 9 ? v.normalize().multiply(3) : v;
-    }
 
     private final ServerPlayerEntity player;
     private final ServerWorld world;
@@ -104,7 +73,7 @@ public final class BatSkills {
         castId = SkillCooldowns.currentCastId(p, id);
         since = world.getTime();
         start = feet = p.getPos();
-        motion = ORB.equals(id) ? momentum(p) : p.getRotationVec(1).multiply(8.0 / FLIGHT);
+        motion = ORB.equals(id) ? PlayerMomentum.current(p) : p.getRotationVec(1).multiply(8.0 / FLIGHT);
     }
 
     public static void register() {
@@ -127,7 +96,7 @@ public final class BatSkills {
         PlayerSessionCleanup.register((handler, server) -> cancel(handler.player));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ACTIVE.clear();
-            MOTION.clear();
+            PlayerMomentum.clearAll();
         });
     }
 
@@ -157,7 +126,7 @@ public final class BatSkills {
     }
 
     private static void cancel(ServerPlayerEntity p) {
-        MOTION.remove(p);
+        PlayerMomentum.clear(p);
         var skill = ACTIVE.get(p);
         if (skill != null) skill.finish(false, false);
     }
@@ -230,16 +199,7 @@ public final class BatSkills {
     }
 
     private boolean safe(Vec3d pos) {
-        var box = player.getBoundingBox().offset(pos.subtract(player.getPos()));
-        return world.isChunkLoaded(BlockPos.ofFloored(pos)) && world.getWorldBorder().contains(box)
-                && box.minY >= world.getBottomY() && box.maxY < world.getTopY()
-                && !DomainManager.blocksTeleport(player, world, pos) && world.isSpaceEmpty(player, box);
-    }
-
-    private Vec3d advance(Vec3d velocity) {
-        Vec3d step = Entity.adjustMovementForCollisions(player, velocity,
-                player.getBoundingBox().offset(feet.subtract(player.getPos())), world, List.of());
-        return safe(feet.add(step)) ? step : Vec3d.ZERO;
+        return PlayerMomentum.safe(player, pos);
     }
 
     private void charge(int age) {
@@ -249,11 +209,9 @@ public final class BatSkills {
         }
         paid += PER_TICK;
         if (age <= BRAKE) {
-            Vec3d v = motion.multiply((BRAKE - age + .5) / BRAKE);
-            Vec3d step = advance(v);
-            motion = motion.multiply(Math.abs(step.x-v.x) < 1e-6 ? 1 : 0, Math.abs(step.y-v.y) < 1e-6 ? 1 : 0,
-                    Math.abs(step.z-v.z) < 1e-6 ? 1 : 0);
-            place(feet.add(step));
+            var step = PlayerMomentum.brake(player, feet, motion, age, BRAKE, Vec3d.ZERO);
+            motion = step.momentum();
+            place(feet.add(step.displacement()));
         } else place(feet);
         if (age < CHARGE) return;
         var orb = new BloodOrbEntity(world, player);
@@ -267,7 +225,7 @@ public final class BatSkills {
     }
 
     private void dive(int age) {
-        Vec3d step = advance(motion);
+        Vec3d step = PlayerMomentum.advance(player, feet, motion);
         double ratio = 1;
         for (int axis = 0; axis < 3; axis++) {
             double v = axis == 0 ? motion.x : axis == 1 ? motion.y : motion.z;

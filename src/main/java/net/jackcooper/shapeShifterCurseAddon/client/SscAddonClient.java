@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BloodSplash;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.StompVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
@@ -197,6 +198,8 @@ public class SscAddonClient implements ClientModInitializer {
         JudgeClient.register();
         SandClient.register();
         BatVisuals.register();
+        StompImpactParticle.register();
+        StompVisuals.register();
         FruitGardenClient.register();
         MoonSilkClient.register();
         WindFieldClient.register();

@@ -383,6 +383,8 @@ public final class SkillHudCatalog {
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
     private static final Skill SHARED_LIFE = skill(FormSkillLoadout.SHARED_LIFE, FormSkillLoadout.SHARED_LIFE, false,
             p -> hasResource(p, FormIdentifiers.OCELOT_NOVA_NINE_LIVES, 1));
+    private static final Skill STOMP_LEAP = skill(FormSkillLoadout.STOMP_LEAP, FormSkillLoadout.STOMP_LEAP, false);
+    static final Skill FANG_VOLLEY = skill(FormSkillLoadout.FANG_VOLLEY, FormSkillLoadout.FANG_VOLLEY, false);
     static final Skill MOON_SNARE = skill(FormSkillLoadout.MOON_SNARE, FormSkillLoadout.MOON_SNARE, false,
             p -> hasMana(p, MoonSilk.SNARE.cost));
     static final Skill MOON_CURTAIN = skill(FormSkillLoadout.MOON_CURTAIN, FormSkillLoadout.MOON_CURTAIN, false,
@@ -437,6 +439,8 @@ public final class SkillHudCatalog {
             case FormSkillLoadout.SNOW_SIPHON -> SNOW_SIPHON;
             case FormSkillLoadout.LEND_LIFE -> LEND_LIFE;
             case FormSkillLoadout.SHARED_LIFE -> SHARED_LIFE;
+            case FormSkillLoadout.STOMP_LEAP -> STOMP_LEAP;
+            case FormSkillLoadout.FANG_VOLLEY -> FANG_VOLLEY;
             case FormSkillLoadout.MOON_SNARE -> MOON_SNARE;
             case FormSkillLoadout.MOON_CURTAIN -> MOON_CURTAIN;
             case FormSkillLoadout.FRUIT_TURRET -> FRUIT_TURRET;

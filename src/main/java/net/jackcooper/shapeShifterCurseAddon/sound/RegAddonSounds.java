@@ -59,6 +59,7 @@ public final class RegAddonSounds {
 
 	public static void register() {
         for (GardenSound sound : GardenSound.values()) register(sound.event);
+        for (SalticidaeSound sound : SalticidaeSound.values()) register(sound.event);
         register(BRAIN_FRUIT_DIG_IN);
         register(BRAIN_FRUIT_OUTER_OPEN);
         register(BRAIN_FRUIT_INNER_OPEN);

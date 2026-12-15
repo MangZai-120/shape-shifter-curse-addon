@@ -57,6 +57,10 @@ import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.StompLeap;
+import net.jackcooper.shapeShifterCurseAddon.ability.FangVolley;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaSkillManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverDoubleJumpManager;
@@ -161,6 +165,7 @@ public class SscAddonNetworking {
 	public static final Identifier PACKET_FROST_SPIKE_SECONDARY_START = new Identifier("ssc_addon", "frost_spike_secondary_start");
 	/** C2S：寒棘狐凝棘（次技能） - 松开发射一根强化冰锥。无 payload。 */
 	public static final Identifier PACKET_FROST_SPIKE_SECONDARY_RELEASE = new Identifier("ssc_addon", "frost_spike_secondary_release");
+    public static final Identifier SALTICIDAE_INPUT = new Identifier("ssc_addon", "salticidae_input");
 	/** C2S：跳蛛跳杀 - 主键按下开始蓄力（蓄越久索敌越远）。无 payload。 */
 	public static final Identifier PACKET_JUMP_KILL_CHARGE_START = new Identifier("ssc_addon", "jump_kill_charge_start");
 	/** C2S：跳蛛跳杀 - 主键松开向前跳扑锁定目标。无 payload。 */
@@ -794,14 +799,30 @@ public class SscAddonNetworking {
 		});
 		// SSCA 跳蛛跳杀 - 蓄力开始 / 松开跳杀
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_JUMP_KILL_CHARGE_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> JumpKillManager.startCharge(player)));
+            ServerPacketExecutor.execute(server, player, handler, () -> {
+                if (FormSkillLoadout.slotOf(player, FormIdentifiers.SPIDER_SALTICIDAE, 0) < 0) return;
+                // 安全丝能打断下砸，只放行这次回拉，保留强控和变形限制。
+                if (StompLeap.locked(player)) {
+                    if (JumpKillManager.hasActiveSilk(player) && !AbilityUseGuard.fullyControlled(player)
+                            && !player.hasStatusEffect(SscAddon.SHEEP_FORM) && BalanceIntegration.isPlayerReady(player)
+                            && SpellChannelManager.onSkillAction(player)) {
+                        JumpKillManager.startCharge(player);
+                    }
+                    return;
+                }
+                runSkillAction(player, () -> JumpKillManager.startCharge(player));
+            });
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_JUMP_KILL_CHARGE_RELEASE, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillCleanup(player, () -> JumpKillManager.release(player)));
 		});
 		// SSCA 跳蛛毒液（次技能） - 按下触发
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_VENOM_SKILL_PRESS, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> VenomSkillManager.onPress(player)));
+            ServerPacketExecutor.execute(server, player, handler, () -> {
+                if (FormSkillLoadout.slotOf(player, FormIdentifiers.SPIDER_SALTICIDAE, 1) >= 0) {
+                    runSkillAction(player, () -> VenomSkillManager.onPress(player));
+                }
+            });
 		});
 		// SSCA 月织蛛蛛丝荡漾 - 摆荡中上报绳长 + 收放意图（服务端权威扣 mana）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_SWING_SYNC, (server, player, handler, buf, responseSender) -> {
@@ -867,6 +888,22 @@ public class SscAddonNetworking {
             int action=buf.readUnsignedByte();
             if (action>FruitGarden.THROW) return;
             ServerPacketExecutor.execute(server,player,handler,() -> runSkillAction(player,() -> FruitGarden.press(player,action)));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(SALTICIDAE_INPUT, (server, player, handler, buf, reply) -> {
+            if (buf.readableBytes() == 2) {
+                int side = buf.readByte(), forward = buf.readByte();
+                if (Math.abs(side) <= 1 && Math.abs(forward) <= 1) {
+                    ServerPacketExecutor.execute(server, player, handler, () -> StompLeap.steer(player, side, forward));
+                }
+                return;
+            }
+            if (buf.readableBytes() != 1) return;
+            int index = buf.readUnsignedByte();
+            if (index != 2 && index != 3) return;
+            ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> {
+                if (index == 2) StompLeap.press(player);
+                else FangVolley.start(player);
+            }));
         });
         ServerPlayNetworking.registerGlobalReceiver(BatSkills.INPUT, (server, player, handler, buf, reply) -> {
             if (buf.readableBytes() != 1) return;
