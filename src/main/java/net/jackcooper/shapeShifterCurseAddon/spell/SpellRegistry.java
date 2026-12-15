@@ -10,6 +10,7 @@ import net.minecraft.util.JsonHelper;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
@@ -73,6 +74,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
  */
 public final class SpellRegistry implements SimpleSynchronousResourceReloadListener {
 	private static final Map<Identifier, Spell> SPELLS = new LinkedHashMap<>();
+	// 卷轴只存本模组的路径。索引仅由注册填充，避免渲染每个面时重新构造并校验标识。
+	private static final Map<String, Identifier> LOCAL_IDS = new HashMap<>();
 	/** 原始 JSON 文本镜像（id path → json），供 S2C 同步给客机。 */
 	private volatile Map<String, String> rawJson = Map.of();
     private volatile Map<String, SpellConfig> serverConfigs = Map.of();
@@ -112,7 +115,11 @@ public final class SpellRegistry implements SimpleSynchronousResourceReloadListe
 	// ---- 行为类注册（mod 初始化期，一次性）----
 
 	public static void register(Spell spell) {
-		SPELLS.put(spell.getId(), spell);
+		Identifier id = spell.getId();
+		SPELLS.put(id, spell);
+		if ("ssc_addon".equals(id.getNamespace())) {
+			LOCAL_IDS.put(id.getPath(), id);
+		}
 	}
 
 	public static Spell get(Identifier id) {
@@ -124,7 +131,8 @@ public final class SpellRegistry implements SimpleSynchronousResourceReloadListe
 		if (path == null || path.isEmpty()) {
 			return null;
 		}
-		return SPELLS.get(new Identifier("ssc_addon", path));
+		Identifier id = LOCAL_IDS.get(path);
+		return SPELLS.get(id != null ? id : new Identifier("ssc_addon", path));
 	}
 
 	public static Collection<Spell> all() {

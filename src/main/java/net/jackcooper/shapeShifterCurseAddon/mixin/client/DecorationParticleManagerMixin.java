@@ -111,16 +111,17 @@ public abstract class DecorationParticleManagerMixin {
         AsyncParticleCompatibility.end();
         var client = client();
         if (client.player == null || camera.getFocusedEntity() != client.player || camera.isThirdPerson()
-                || !client.options.getPerspective().isFirstPerson()
-                || AutoConfig.getConfigHolder(SSCAddonClientConfig.class).getConfig().firstPersonParticleAvoidance
-                    == ParticleAvoidance.Strength.OFF) {
+                || !client.options.getPerspective().isFirstPerson()) {
+            ssca$clearRouting();
+            return;
+        }
+        var strength = AutoConfig.getConfigHolder(SSCAddonClientConfig.class).getConfig().firstPersonParticleAvoidance;
+        if (strength == ParticleAvoidance.Strength.OFF) {
             ssca$clearRouting();
             return;
         }
         AsyncParticleCompatibility.begin(camera, tickDelta);
-        // OFF 检查已过：本帧快照一次强度，cameraVisibility 帧内直读（end() 会连同失效）
-        AsyncParticleCompatibility.snapshotStrength(
-                AutoConfig.getConfigHolder(SSCAddonClientConfig.class).getConfig().firstPersonParticleAvoidance);
+        AsyncParticleCompatibility.snapshotStrength(strength);
         // 同一渲染帧的重复 pass：相机值/队列都没变，直接复用上一 pass 的路由结果
         if (ssca$sameFrameState(camera, tickDelta)) {
             ssca$frameParticles = ssca$routingResult;
@@ -173,7 +174,8 @@ public abstract class DecorationParticleManagerMixin {
             target = "Lnet/minecraft/client/particle/Particle;buildGeometry(Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/client/render/Camera;F)V"))
     private void ssca$drawWithOpacity(Particle particle, VertexConsumer vertices, Camera camera,
                                        float tickDelta, Operation<Void> original) {
-        if (!(particle instanceof OwnedDecoration decoration)) {
+        if (ssca$frameParticles == null || !(particle instanceof OwnedDecoration decoration)
+                || decoration.ssca$getDecorationOwner() == null) {
             original.call(particle, vertices, camera, tickDelta);
             return;
         }

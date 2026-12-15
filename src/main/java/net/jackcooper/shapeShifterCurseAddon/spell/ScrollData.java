@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.item.MagicScrollItem;
@@ -35,10 +36,8 @@ public final class ScrollData {
 	/** 读取卷轴绑定的魔法（无绑定或未注册返回 null）。 */
 	public static Spell getSpell(ItemStack stack) {
 		NbtCompound nbt = stack.getNbt();
-		if (nbt == null || !nbt.contains(NBT_SPELL)) {
-			return null;
-		}
-		return SpellRegistry.get(nbt.getString(NBT_SPELL));
+		NbtElement value = nbt == null ? null : nbt.get(NBT_SPELL);
+		return value != null && value.getType() == NbtElement.STRING_TYPE ? SpellRegistry.get(value.asString()) : null;
 	}
 
 	/** 剩余单独使用次数（未初始化时按等级对应品质的上限）。 */

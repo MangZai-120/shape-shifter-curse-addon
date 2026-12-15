@@ -1,46 +1,44 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
-import java.lang.reflect.Method;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 
 /**
- * Iris 光影阴影 pass 检测工具（软依赖，反射调用，未安装 Iris 时安全降级）。
+ * 通过 Iris 的可选 API 检测阴影渲染阶段。
  *
  * 用于修复 Apoli 的 LivingEntityRendererMixin.preventFeatureRendering
  * 在 Iris 阴影渲染重入路径下触发 sourceStage==null 的 NPE 崩溃。
  */
 public final class IrisShadowPassDetector {
 
-    private static Boolean irisPresent = null;
-    private static Method getInstanceMethod = null;
-    private static Method isRenderingShadowPassMethod = null;
-
     /** 当前线程是否处于「需要跳过 Apoli feature 判断」的渲染上下文。 */
     private static final ThreadLocal<SuppressionScope> SUPPRESS_POWER_QUERY = new ThreadLocal<>();
 
     private IrisShadowPassDetector() {}
 
-    /** 初始化 Iris 反射句柄，找不到则标记为不可用。 */
-    private static void init() {
-        if (irisPresent != null) return;
-        try {
-            Class<?> irisApiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-            getInstanceMethod = irisApiClass.getMethod("getInstance");
-            isRenderingShadowPassMethod = irisApiClass.getMethod("isRenderingShadowPass");
-            irisPresent = Boolean.TRUE;
-        } catch (Throwable t) {
-            // 未安装 Iris 或 API 不匹配，安全降级为「永不抑制」
-            irisPresent = Boolean.FALSE;
+    /** 首次查询时才解析可选 API。每次调用都读取当前实例和当前渲染阶段。 */
+    private static final class Iris {
+        static final MethodHandle SHADOW_PASS = resolve();
+
+        private static MethodHandle resolve() {
+            try {
+                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                var lookup = MethodHandles.publicLookup();
+                MethodHandle instance = lookup.findStatic(api, "getInstance", MethodType.methodType(api));
+                MethodHandle shadow = lookup.findVirtual(api, "isRenderingShadowPass", MethodType.methodType(boolean.class));
+                return MethodHandles.filterReturnValue(instance, shadow);
+            } catch (ReflectiveOperationException | LinkageError | SecurityException unavailable) {
+                return null;
+            }
         }
     }
 
     /** 是否真正处于 Iris 阴影 pass（Iris 未安装时恒为 false）。 */
     public static boolean isRenderingShadowPass() {
-        init();
-        if (irisPresent != Boolean.TRUE) return false;
+        if (Iris.SHADOW_PASS == null) return false;
         try {
-            Object instance = getInstanceMethod.invoke(null);
-            Object result = isRenderingShadowPassMethod.invoke(instance);
-            return Boolean.TRUE.equals(result);
+            return (boolean) Iris.SHADOW_PASS.invokeExact();
         } catch (Throwable t) {
             return false;
         }

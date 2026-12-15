@@ -181,6 +181,7 @@ public final class ExplosionRenderer {
 			if (client.world != world) { clearSequences(); world = client.world; }
 			if (world == null) return;
 			if(!RANGE_SUPPRESSED.isEmpty())RANGE_SUPPRESSED.values().removeIf(until->world.getTime()>until);
+			if (SEQUENCES.isEmpty()) return;
 			SEQUENCES.values().removeIf(view -> {
 				if (world.getTime() - view.receivedAt <= 45) return false;
 				view.effects.stop();
@@ -228,20 +229,21 @@ public final class ExplosionRenderer {
 		}
 	}
 
+	private static boolean hasExplosionCaster(ClientWorld scene) {
+		if (!CastingVisualState.hasVisuals()) return false;
+		for (var player : scene.getPlayers()) {
+			if (player.isAlive() && !player.isSpectator() && CastingVisualState.isExplosion(player.getUuid())) return true;
+		}
+		return false;
+	}
+
 	private static void render(WorldRenderContext context) {
 		if (context.world() == null) return;
-		Vec3d camera = context.camera().getPos();
 		Vec3d selected = SpellcastClient.targetSelectionPreview(context.tickDelta());
-		// 常态早退：无目标指针、无施法者法阵、无爆炸序列时不动渲染状态机，
-		// 直接 return（省 BUFFER.begin + 7 次 RenderSystem 切换 + 空绘制）。
-		boolean anyCaster = false;
-		for (var player : context.world().getPlayers()) {
-			if (player.isAlive() && !player.isSpectator() && CastingVisualState.isExplosion(player.getUuid())) {
-				anyCaster = true;
-				break;
-			}
-		}
-		if (selected == null && !anyCaster && (world == null || world != context.world() || SEQUENCES.isEmpty())) return;
+		// 选点指针、施法者法阵和爆炸余辉各自独立，任一存在都要绘制。
+		if (selected == null && (world != context.world() || SEQUENCES.isEmpty())
+				&& !hasExplosionCaster(context.world())) return;
+		Vec3d camera = context.camera().getPos();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		RenderSystem.disableCull();
@@ -277,7 +279,7 @@ public final class ExplosionRenderer {
 			matrices.pop();
 		}
 		// Spell ID travels with the shared casting visual state, including other players.
-		for (var player : context.world().getPlayers()) {
+		if (CastingVisualState.hasVisuals()) for (var player : context.world().getPlayers()) {
 			if (!player.isAlive() || player.isSpectator() || !CastingVisualState.isExplosion(player.getUuid())) continue;
 			Vec3d feet = player.getLerpedPos(context.tickDelta());
 			if (feet.squaredDistanceTo(camera) > ExplosionRules.VIEW_RANGE * ExplosionRules.VIEW_RANGE) continue;

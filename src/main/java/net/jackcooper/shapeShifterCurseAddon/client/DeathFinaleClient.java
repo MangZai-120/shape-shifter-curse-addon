@@ -64,14 +64,14 @@ public final class DeathFinaleClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { VIEWS.clear(); world = null; });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (world != client.world) { VIEWS.clear(); world = client.world; }
-            if (world != null) VIEWS.values().removeIf(v -> world.getTime() - v.received > 30);
+            if (world != null && !VIEWS.isEmpty()) VIEWS.values().removeIf(v -> world.getTime() - v.received > 30);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(DeathFinaleClient::renderWorld);
         HudRenderCallback.EVENT.register(DeathFinaleClient::renderHud);
     }
 
     private static void renderWorld(WorldRenderContext context) {
-        if (world == null || world != context.world() || context.consumers() == null) return;
+        if (VIEWS.isEmpty() || world == null || world != context.world() || context.consumers() == null) return;
         var camera = context.camera().getPos();
         var matrices = context.matrixStack();
         var vertices = context.consumers().getBuffer(RenderLayer.getDebugQuads());
@@ -114,6 +114,7 @@ public final class DeathFinaleClient {
     }
 
     private static void renderHud(DrawContext ctx, float delta) {
+        if (VIEWS.isEmpty()) return;
         var client = MinecraftClient.getInstance();
         if (world == null || client.world != world || client.player == null || !client.player.isAlive()
                 || client.player.isSpectator() || client.options.hudHidden) return;

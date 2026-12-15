@@ -6,7 +6,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.util.RenderUtils;
 
@@ -16,7 +15,7 @@ public final class GeoBoneCubes {
     private final Matrix3f localNormals = new Matrix3f();
     private final Quaternionf rotation = new Quaternionf();
     private final Vector3f normal = new Vector3f();
-    private final Vector4f vertex = new Vector4f();
+    private final Vector3f vertex = new Vector3f();
 
     void draw(MatrixStack matrices, GeoBone bone, VertexConsumer buffer, int light, int overlay,
               float red, float green, float blue, float alpha) {
@@ -50,7 +49,7 @@ public final class GeoBoneCubes {
                 var points = face.vertices();
                 for (int j = 0; j < points.length; j++) {
                     var point = points[j];
-                    position.transform(vertex.set(point.position(), 1));
+                    position.transformPosition(point.position(), vertex);
                     // In a perspective world pass the eye is at the origin. Test once per planar face.
                     if (cullBackFaces && j == 0 && normal.dot(vertex.x, vertex.y, vertex.z) > .0001f) break;
                     buffer.vertex(vertex.x, vertex.y, vertex.z, red, green, blue, alpha,

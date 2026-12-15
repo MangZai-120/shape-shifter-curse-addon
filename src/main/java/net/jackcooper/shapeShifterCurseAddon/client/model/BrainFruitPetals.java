@@ -30,6 +30,8 @@ public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T
     private double sampledTick;
     private int[] indices = new int[0];
     private double[] ends = new double[0];
+    private KeyframeStack<Keyframe<IValue>> sharedRotation;
+    private float rotationX, rotationY, rotationZ;
 
     public BrainFruitPetals(T fruit, String name, Supplier<RawAnimation> selected) {
         super(fruit, name, state -> state.setAndContinue(selected.get()));
@@ -62,6 +64,7 @@ public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T
                 }
                 sampledClip = clip;
                 sampledTick = tick;
+                sharedRotation = null;
                 int slot = 0;
                 for (var track : clip.boneAnimations()) {
                     int base = slot;
@@ -72,9 +75,17 @@ public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T
                         continue;
                     }
                     BoneSnapshot pose = snapshots.get(track.boneName());
-                    apply(track.rotationKeyFrames(), Channel.ROTATION, base, tick, easing, bone, pose);
-                    apply(track.positionKeyFrames(), Channel.POSITION, base + 1, tick, easing, bone, pose);
-                    apply(track.scaleKeyFrames(), Channel.SCALE, base + 2, tick, easing, bone, pose);
+                    if (track.rotationKeyFrames() == sharedRotation) {
+                        rotate(bone, pose, rotationX, rotationY, rotationZ);
+                    } else if (!track.rotationKeyFrames().xKeyframes().isEmpty()) {
+                        apply(track.rotationKeyFrames(), Channel.ROTATION, base, tick, easing, bone, pose);
+                    }
+                    if (!track.positionKeyFrames().xKeyframes().isEmpty()) {
+                        apply(track.positionKeyFrames(), Channel.POSITION, base + 1, tick, easing, bone, pose);
+                    }
+                    if (!track.scaleKeyFrames().xKeyframes().isEmpty()) {
+                        apply(track.scaleKeyFrames(), Channel.SCALE, base + 2, tick, easing, bone, pose);
+                    }
                 }
                 return;
             }
@@ -85,7 +96,6 @@ public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T
     private void apply(KeyframeStack<Keyframe<IValue>> frames, Channel channel, int slot, double tick,
                        EasingType easing, CoreGeoBone bone, BoneSnapshot pose) {
         var times = frames.xKeyframes();
-        if (times.isEmpty()) return;
         // GeckoLib bakes the three axes from the same timestamped vector. Locate it once.
         int index = indices[slot];
         double end = index == 0 ? times.get(0).length() : ends[slot];
@@ -94,15 +104,23 @@ public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T
         ends[slot] = end;
         double local = end > tick ? tick - (end - times.get(index).length()) : tick;
         boolean rotation = channel == Channel.ROTATION;
-        float x = sample(times.get(index), local, easing, rotation, true);
-        float y = sample(frames.yKeyframes().get(index), local, easing, rotation, true);
-        float z = sample(frames.zKeyframes().get(index), local, easing, rotation, false);
+        var xFrame = times.get(index);
+        var yFrame = frames.yKeyframes().get(index);
+        var zFrame = frames.zKeyframes().get(index);
+        float x = sample(xFrame, local, easing, rotation, true);
+        float y = sample(yFrame, local, easing, rotation, true);
+        float z = sample(zFrame, local, easing, rotation, false);
         switch (channel) {
             case ROTATION -> {
-                var bind = bone.getInitialSnapshot();
-                bone.updateRotation(bind.getRotX() + x, bind.getRotY() + y, bind.getRotZ() + z);
-                pose.updateRotation(bone.getRotX(), bone.getRotY(), bone.getRotZ());
-                pose.startRotAnim();
+                // Grouped petals share only the interpolated offset within this pass.
+                // Evaluate MoLang and custom easing separately for every bone.
+                if (constantLinear(xFrame, easing) && constantLinear(yFrame, easing) && constantLinear(zFrame, easing)) {
+                    sharedRotation = frames;
+                    rotationX = x;
+                    rotationY = y;
+                    rotationZ = z;
+                }
+                rotate(bone, pose, x, y, z);
             }
             case POSITION -> {
                 bone.updatePosition(x, y, z);
@@ -115,6 +133,18 @@ public class BrainFruitPetals<T extends GeoEntity> extends AnimationController<T
                 pose.startScaleAnim();
             }
         }
+    }
+
+    private static boolean constantLinear(Keyframe<IValue> frame, EasingType easing) {
+        return (easing == null ? frame.easingType() : easing) == EasingType.LINEAR
+                && frame.startValue() instanceof Constant && frame.endValue() instanceof Constant;
+    }
+
+    private static void rotate(CoreGeoBone bone, BoneSnapshot pose, float x, float y, float z) {
+        var bind = bone.getInitialSnapshot();
+        bone.updateRotation(bind.getRotX() + x, bind.getRotY() + y, bind.getRotZ() + z);
+        pose.updateRotation(bone.getRotX(), bone.getRotY(), bone.getRotZ());
+        pose.startRotAnim();
     }
 
     private static float sample(Keyframe<IValue> frame, double tick, EasingType easing, boolean rotation, boolean negate) {

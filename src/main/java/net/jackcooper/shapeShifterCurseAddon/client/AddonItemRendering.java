@@ -145,10 +145,7 @@ final class AddonItemRendering {
 						return 0xFFFFFF; // layer0 纸体不染色
 					}
 					Spell spell = ScrollData.getSpell(stack);
-					if (spell == null) {
-						return 0xB8B8B8; // 空白卷轴：灰白图案
-					}
-					return formationTint(FormationElement.byId(spell.getConfig().element));
+					return formationTint(spell == null ? null : spell.getElement());
 				},
 				RegAddonItems.MAGIC_SCROLL, RegAddonItems.SPELL_FORMATION
 		);

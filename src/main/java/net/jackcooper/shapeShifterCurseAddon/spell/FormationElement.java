@@ -2,6 +2,9 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 
 import net.minecraft.util.Formatting;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * 增强法阵的元素系别（jackcooper）。
  *
@@ -30,6 +33,13 @@ public enum FormationElement {
 	SPACE("space", 0xC9E8F5, Formatting.AQUA),
 	/** 通用系（不参与伤害/CD/耗蓝；形态能量转化，无对立）。 */
 	UNIVERSAL("universal", 0xB8B8B8, Formatting.GRAY);
+
+	private static final Map<String, FormationElement> BY_ID = new HashMap<>();
+	static {
+		for (FormationElement element : values()) {
+			BY_ID.put(element.id, element);
+		}
+	}
 
 	/** 系别 id（NBT / lang 前缀用）。 */
 	public final String id;
@@ -60,12 +70,7 @@ public enum FormationElement {
 
 	/** 按 id 解析（null 安全）。 */
 	public static FormationElement byId(String id) {
-		for (FormationElement e : values()) {
-			if (e.id.equals(id)) {
-				return e;
-			}
-		}
-		return null;
+		return BY_ID.get(id);
 	}
 
 	/** 系别名 lang key：formation.ssc_addon.element.&lt;id&gt;。 */
