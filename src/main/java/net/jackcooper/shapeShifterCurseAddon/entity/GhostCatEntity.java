@@ -9,7 +9,7 @@ import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -18,10 +18,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>由 {@code NightmareSpookManager} 在目标攻击幽灵苦力怕后生成（NoAI/无敌/对他人隐身，
  * 仅目标客户端经 SpookGhostVisibleMixin 显形）。服务端按阶段手动驱动位移：
  * 追跑 → 4 格起跳扑脸 → 贴身挥爪（12 魔法伤）→ 烟雾消散。
- * 客户端由 {@code GhostCatRenderer} 用 form_wild_cat_sp.geo 模型渲染
- * （程序化四足骨骼驱动，等效 SSC feral 姿态）。</p>
+ * 客户端用野猫模型和四足动作渲染，起跳由服务端的攻击标志同步。</p>
  */
 public class GhostCatEntity extends PathAwareEntity implements GeoAnimatable {
+	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+	private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
+	private static final RawAnimation POUNCE = RawAnimation.begin().thenPlayAndHold("jump");
 
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -44,8 +46,9 @@ public class GhostCatEntity extends PathAwareEntity implements GeoAnimatable {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		// 占位控制器（骨骼变换由渲染器程序化驱动）
-		controllers.add(new AnimationController<>(this, "movement", 3, state -> PlayState.CONTINUE));
+		// The server moves the cat with setPosition, so velocity alone cannot detect a stride.
+		controllers.add(new AnimationController<>(this, "movement", 1, state ->
+				state.setAndContinue(isAttacking() ? POUNCE : state.getLimbSwingAmount() > 0.01f ? RUN : IDLE)));
 	}
 
 	@Override
