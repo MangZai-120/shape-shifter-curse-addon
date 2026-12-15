@@ -62,8 +62,8 @@ public class SpUpgradeItem extends Item {
 		registerUpgrade("shape-shifter-curse", "spider_3", "ssc_addon", "spider_moon_weaver");
 		// 食梦魔：原版野猫 SP 形态 → 食梦魔（月髓环 + 诅咒之月夜进化）
 		registerUpgrade("shape-shifter-curse", "feral_cat_sp", "ssc_addon", "wild_cat_nightmare");
-		// 三阶雪狐先进入进化树，点满后在诅咒之月夜进化为寒棘狐。
-		registerUpgrade("shape-shifter-curse", "snow_fox_3", "ssc_addon", "snow_fox_upgrade");
+		// 永久雪狐可直接进化，进化雪狐须先选择寒棘狐分支。
+		registerUpgrade("shape-shifter-curse", "snow_fox_3", "ssc_addon", "snow_fox_frostspine");
 		registerUpgrade("ssc_addon", "snow_fox_upgrade", "ssc_addon", "snow_fox_frostspine");
 		// 进化使魔选择灵界之主后可用月髓环。
 		registerUpgrade("ssc_addon", "upgrade_familiar_fox", "ssc_addon", "familiar_fox_sp");

@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 public class EvolutionStoneItem extends Item {
 	private static final Map<Identifier, Identifier> TARGETS = Map.ofEntries(
 			Map.entry(new Identifier("shape-shifter-curse", "feral_cat_sp"), FormIdentifiers.WILD_CAT_SP),
-			Map.entry(new Identifier("shape-shifter-curse", "snow_fox_3"), FormIdentifiers.UPGRADE_SNOW_FOX),
+			Map.entry(new Identifier("shape-shifter-curse", "snow_fox_3"), FormIdentifiers.SNOW_FOX_SP),
 			Map.entry(FormIdentifiers.UPGRADE_SNOW_FOX, FormIdentifiers.SNOW_FOX_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "allay_sp"), FormIdentifiers.ALLAY_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "anubis_wolf_3"), FormIdentifiers.GOLDEN_SANDSTORM_SP),
