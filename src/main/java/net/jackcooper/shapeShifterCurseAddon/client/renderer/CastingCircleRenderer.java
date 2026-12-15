@@ -35,12 +35,13 @@ public final class CastingCircleRenderer {
 	}
 
 	public static void render(WorldRenderContext context) {
+		if (!CastingVisualState.hasVisuals()) return;
 		var client = MinecraftClient.getInstance();
 		if (client.world == null || context.consumers() == null) return;
 		Vec3d camera = context.camera().getPos();
 		for (var player : client.world.getPlayers()) {
-			if (!player.isAlive() || player.isSpectator() || player.isInvisible()
-					|| !CastingVisualState.hasCircle(player.getUuid()) || DomainRenderer.isCharging(player.getUuid())
+			if (!CastingVisualState.hasCircle(player.getUuid()) || !player.isAlive() || player.isSpectator()
+					|| player.isInvisible() || DomainRenderer.isCharging(player.getUuid())
 					|| CastingVisualState.isExplosion(player.getUuid()) || CastingVisualState.isDeathFinale(player.getUuid())) continue;
 			Vec3d feet = player.getLerpedPos(context.tickDelta());
 			if (feet.squaredDistanceTo(camera) > 32 * 32) continue;

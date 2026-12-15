@@ -8,6 +8,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -21,6 +22,7 @@ abstract class FruitRenderer<T extends Entity & GeoEntity> extends GeoEntityRend
     private final List<MatrixStack> boneMatrices = new ArrayList<>();
     private int depth;
     private final MatrixStack cubeMatrices = new MatrixStack();
+    private final Quaternionf rotation = new Quaternionf();
     private final Vector3f normal = new Vector3f();
     private final Vector4f position = new Vector4f();
 
@@ -46,7 +48,14 @@ abstract class FruitRenderer<T extends Entity & GeoEntity> extends GeoEntityRend
         if (depth == boneMatrices.size()) boneMatrices.add(new MatrixStack());
         MatrixStack pose = boneMatrices.get(depth);
         copyPose(matrices, pose);
-        RenderUtils.prepMatrixForBone(pose, bone);
+        RenderUtils.translateMatrixToBone(pose, bone);
+        RenderUtils.translateToPivotPoint(pose, bone);
+        // Match GeckoLib's Z, Y, X transforms. MatrixStack consumes each rotation immediately.
+        if (bone.getRotZ() != 0) pose.multiply(rotation.rotationZ(bone.getRotZ()));
+        if (bone.getRotY() != 0) pose.multiply(rotation.rotationY(bone.getRotY()));
+        if (bone.getRotX() != 0) pose.multiply(rotation.rotationX(bone.getRotX()));
+        RenderUtils.scaleMatrixForBone(pose, bone);
+        RenderUtils.translateAwayFromPivotPoint(pose, bone);
         renderCubesOfBone(pose, bone, buffer, light, overlay, red, green, blue, alpha);
         if (bone.isHidingChildren()) return;
         var children = bone.getChildBones();

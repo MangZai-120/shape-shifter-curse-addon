@@ -46,6 +46,9 @@ import net.minecraft.util.math.Vec3d;
 public final class FruitGardenClient {
     private static final List<Identifier> ICONS=PlantKind.TYPES.stream()
             .map(k -> new Identifier("ssc_addon","textures/gui/fruit/"+k.key+".png")).toList();
+    private static final List<Text> NAMES = PlantKind.TYPES.stream()
+            .<Text>map(kind -> Text.translatable("plant.ssc_addon." + kind.key)).toList();
+    private static final Text CONFIRM = Text.translatable("gui.ssc_addon.fruit_confirm");
     private static final Map<Vec3d,Marker> MARKERS=new HashMap<>();
     private static final Map<LivingEntity,Integer> WRAPS=new WeakHashMap<>();
     private static final GrudgeVineRenderer VINES = new GrudgeVineRenderer();
@@ -200,12 +203,11 @@ public final class FruitGardenClient {
             int ix=(int)(Math.sin(a)*60),iy=(int)(-Math.cos(a)*60);
             int w=selected==kind.ordinal()?38:32;
             ctx.drawTexture(ICONS.get(kind.ordinal()),ix-w/2,iy-w/2-4,w,w,0,0,64,64,64,64);
-            ctx.drawCenteredTextWithShadow(text,Text.translatable("plant.ssc_addon."+kind.key),ix,iy+13,0xffffff);
+            ctx.drawCenteredTextWithShadow(text, NAMES.get(kind.ordinal()), ix, iy+13, 0xffffff);
         }
-        Text hint=Text.translatable("gui.ssc_addon.fruit_confirm");
-        int width=text.getWidth(hint)/2;
+        int width=text.getWidth(CONFIRM)/2;
         ctx.fill(-width-6,98,width+6,114,0xb0142029);
-        ctx.drawCenteredTextWithShadow(text,hint,0,102,0xf7ffcd);
+        ctx.drawCenteredTextWithShadow(text,CONFIRM,0,102,0xf7ffcd);
         ms.pop();
     }
 

@@ -52,6 +52,9 @@ public final class CastingVisualState {
 	public record Cancellation(Vec3d position,int color,long started) {}
 	public record Suppression(Identifier dimension,UUID caster,Vec3d position,int color,UUID explosionSequence) {}
 	public static Collection<Cancellation> cancellations(){return CANCELLATIONS.values();}
+	public static boolean hasVisuals() {
+		return !ACTIVE.isEmpty() || !CANCELLATIONS.isEmpty();
+	}
 	public static Suppression readSuppression(PacketByteBuf buf) {
 		var dimension=buf.readIdentifier();var caster=buf.readUuid();
 		var position=new Vec3d(buf.readDouble(),buf.readDouble(),buf.readDouble());
@@ -148,7 +151,7 @@ public final class CastingVisualState {
 
 	private static void tick(MinecraftClient client) {
 		checkWorld(client);
-		if (client.world == null) return;
+		if (client.world == null || !hasVisuals()) return;
 		long now = client.world.getTime();
 		ACTIVE.values().removeIf(entry -> now > entry.expiresAt);
 		if(!CANCELLATIONS.isEmpty())CANCELLATIONS.values().removeIf(entry->now-entry.started()>ExplosionRules.AFTER_GLOW_TICKS);

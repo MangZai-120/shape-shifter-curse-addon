@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilk;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
@@ -34,6 +35,7 @@ import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +78,7 @@ public final class SkillHudCatalog {
                 if (internalCooldown.getPath().equals("form_axolotl_fluorescent_shot_cd"))
                     return balanceInt("abilities.fluorescent_laser", "shot_ticks", internalTicks);
                 if (internalCooldown.getPath().equals("form_mancianima_link_cd"))
-                    return clientExtra("ssc_addon:form_familiar_fox_mancianima_soul_teleport", "link", internalTicks);
+                    return clientExtra(cooldown, "link", internalTicks);
             }
             return internalTicks;
         }
@@ -114,9 +116,8 @@ public final class SkillHudCatalog {
     }
 
     /** 客户端读技能 power 的 extra_cooldowns（power 数据随数据包同步到客户端）。 */
-    private static int clientExtra(String powerId, String key, int fallback) {
+    private static int clientExtra(Identifier id, String key, int fallback) {
         var player = MinecraftClient.getInstance().player;
-        Identifier id = Identifier.tryParse(powerId);
         if (player == null || id == null || !PowerTypeRegistry.contains(id)) return fallback;
         // 用 PowerType<?> 局部变量接住 raw 返回值，避免 unchecked 泛型警告（同 SkillCooldownBarRenderer 模式）
         PowerType<?> type = PowerTypeRegistry.get(id);
@@ -153,6 +154,18 @@ public final class SkillHudCatalog {
     private static boolean moonWeaverAttackMode(PlayerEntity player) {
         return RegSpiderMoonWeaverStateComponent.SPIDER_MOON_WEAVER_STATE.get(player).getMode()
                 == SpiderMoonWeaverStateComponent.MODE_ATTACK;
+    }
+
+    private static final Map<FruitSelection, Identifier> FRUIT_ICONS = new EnumMap<>(FruitSelection.class);
+    static {
+        for (FruitSelection selection : FruitSelection.values()) {
+            FRUIT_ICONS.put(selection, new Identifier("ssc_addon", "textures/gui/skill_icons/fruit_" + selection.key() + ".png"));
+        }
+    }
+
+    private static Identifier fruitIcon(PlayerEntity player) {
+        var state = RegParasiticFruitStateComponent.STATE.getNullable(player);
+        return FRUIT_ICONS.get(state == null ? FruitSelection.AUTO : state.selection());
     }
 
     private static final Map<String, List<Skill>> FORMS = new HashMap<>();
@@ -262,10 +275,7 @@ public final class SkillHudCatalog {
         FORMS.put("bat_parasitic_fruit", List.of(
                 skill("parasitic_seed", "form_bat_parasitic_fruit_parasitic_seed", true),
                 skill("spore_bomb", "form_bat_parasitic_fruit_spore_bomb", false),
-                new Skill(new Identifier("ssc_addon", "textures/gui/skill_icons/fruit_auto.png"), null, null, 0, null, false, null,
-                        p -> new Identifier("ssc_addon", "textures/gui/skill_icons/fruit_" +
-                                RegParasiticFruitStateComponent.STATE.maybeGet(p)
-                                        .map(c -> c.selection().key()).orElse("auto") + ".png"))));
+                new Skill(FRUIT_ICONS.get(FruitSelection.AUTO), null, null, 0, null, false, null, SkillHudCatalog::fruitIcon)));
         pair("golden_sandstorm_sp", "wither_sand", "form_golden_sandstorm_sp_wither_sand", "brand_detonation", "form_golden_sandstorm_sp_erosion_brand");
         pair("ocelot_nova", "nova_explosion", "form_ocelot_nova_charge", "spirit_leap", "form_ocelot_nova_leap");
         pair("ocelot_wind_spirit", "wind_dash", "form_ocelot_wind_spirit_wind_dash", "wind_claws", "form_ocelot_wind_spirit_claw_buff");
@@ -283,7 +293,7 @@ public final class SkillHudCatalog {
                 skill("purify", "form_allay_sp_purify_key_activation", true),
                 // 群体治疗：需能量 100（服务端 mana_resource >= 100）
                 skill("group_heal", "form_allay_sp_group_heal_key_activation", false,
-                        p -> hasResource(p, new Identifier("ssc_addon", "form_allay_sp_mana_resource"), 100)))); // 门槛值与 form_allay_sp_group_heal.json 同步维护
+                        p -> hasResource(p, FormIdentifiers.ALLAY_MANA_RESOURCE, 100)))); // 门槛值与 form_allay_sp_group_heal.json 同步维护
         FORMS.put("fallen_allay_sp", List.of(
                 skill("summon_vex", "form_fallen_allay_sp_active_vex_key_activation", true),
                 skill("shadow_scream", "form_fallen_allay_sp_active_scream_key_activation", false)));
@@ -520,8 +530,7 @@ public final class SkillHudCatalog {
                         // Movement keys do not occupy the spear/healing pair. Keep the unlocked
                         // underwater dash in the lower small slot, ahead of purchased Perks.
                         var extras = new ArrayList<Skill>();
-                        unlocked.stream().filter(skill -> powerId("form_upgrade_axolotl_dash_hud_water")
-                                .equals(skill.cooldown())).forEach(extras::add);
+                        unlocked.stream().filter(SkillHudCatalog::upgradeAxolotlMovement).forEach(extras::add);
                         extras.addAll(learned);
                         unlocked = unlocked.stream().filter(skill -> !upgradeAxolotlMovement(skill)).toList();
                         learned = List.copyOf(extras);
@@ -540,6 +549,6 @@ public final class SkillHudCatalog {
         }
 
         private static boolean upgradeAxolotlMovement(Skill skill) {
-                return powerId("form_upgrade_axolotl_dash_hud_water").equals(skill.cooldown());
+                return AXOLOTL_WATER_DASH_CD.equals(skill.cooldown());
         }
 }

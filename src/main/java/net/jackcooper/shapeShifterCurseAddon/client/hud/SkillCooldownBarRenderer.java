@@ -72,10 +72,12 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 	public static final int SLOT_STEP = 34;
 	public static final int PANEL_HEIGHT = 68;
 	private static final int INTERNAL_HEIGHT = 24;
+	// 只缓存技能栏固定标识的字符串，冷却数据仍逐帧读取最新同步快照。
+	private final Map<Identifier, String> cooldownKeys = new HashMap<>();
 	private final Map<Identifier, Integer> trackedMaxValues = new HashMap<>();
 	/** 朔望蓄力锚：CHARGING 资源 0→1 跳变时刻（涨条分母用会话时长 balance）。 */
 	private long novaChargeAnchor = Long.MIN_VALUE;
-	/** readInternalReady 的按 tick 缓存（skillId → 0~1；同一 tick 内帧间直读，免每帧 getPower 扫描）。 */
+	/** 同一刻内复用辅助栏进度。 */
 	private final Map<Identifier, Double> internalReadyCache = new HashMap<>();
 	private long internalCacheTick = Long.MIN_VALUE;
 	private Identifier lastFormId;
@@ -90,6 +92,7 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		PlayerEntity player = mc.player;
 		if (player != lastPlayer || mc.world != lastWorld) {
 			trackedMaxValues.clear();
+			internalReadyCache.clear();
 			lastFormId = null;
 			lastPlayer = player;
 			lastWorld = mc.world;
@@ -99,6 +102,7 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		Identifier formId = form == null ? null : form.getFormID();
 		if (!Objects.equals(formId, lastFormId)) {
 			trackedMaxValues.clear();
+			internalReadyCache.clear();
 			lastFormId = formId;
 			novaChargeAnchor = Long.MIN_VALUE; // 换形态重置朔望蓄力锚（防残留锚跨形态误算）
 		}
@@ -122,7 +126,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		boolean frostspine = formId.equals(FormIdentifiers.SNOW_FOX_FROSTSPINE);
 		// 悬棘的辅助条专用于悬停倒计时，计数固定在另一个槽位，不随放置和开火跳动。
 		boolean countOnTop = frostspine && skills.get(0).skill() != SkillHudCatalog.SUSPENDED_THORN;
-		for (var entry : skills) {
+		for (int i = 0; i < skills.size(); i++) {
+			var entry = skills.get(i);
 			var skill = entry.skill();
 			boolean topSlot = panel.mainSlots == 1 || entry.slot() == SkillHudLayout.Slot.PRIMARY;
 			int x = topSlot ? layout.primaryX() : layout.secondaryX();
@@ -146,8 +151,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 			double internalReady = readInternalReady(player, skill);
             if (formId.equals(FormIdentifiers.BAT_PARASITIC_FRUIT) && skill.cooldown() != null
                     && "form_bat_parasitic_fruit_parasitic_seed".equals(skill.cooldown().getPath())) {
-                internalReady = RegParasiticFruitStateComponent.STATE.maybeGet(player)
-                        .map(c -> c.chargeFraction()).orElse(-1.0);
+                var state = RegParasiticFruitStateComponent.STATE.getNullable(player);
+                internalReady = state == null ? -1 : state.chargeFraction();
             }
 			if (frostspine && topSlot == countOnTop) {
 				int thorns = ClientTickCache.hoverThornCount();
@@ -343,22 +348,23 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 
 	private double readInternalReady(PlayerEntity player, SkillHudCatalog.Skill skill) {
 		Identifier id = skill.internalCooldown();
-		if (id == null || skill.internalTicks() <= 0 || !PowerTypeRegistry.contains(id)) return -1;
-		PowerType<?> type = PowerTypeRegistry.get(id);
-		// getPower 的 O(power数) 扫描按 (skillId, tick) 缓存：进度每 tick 变化，帧间直读
+		if (id == null || !PowerTypeRegistry.contains(id)) return -1;
 		long tick = player.getWorld().getTime();
 		if (tick != internalCacheTick) {
 			internalCacheTick = tick;
 			internalReadyCache.clear();
 		}
-		double hit = internalReadyCache.getOrDefault(id, Double.NaN);
-		if (!Double.isNaN(hit)) return hit;
+		Double hit = internalReadyCache.get(id);
+		if (hit != null) return hit;
+		int ticks = skill.internalTicks();
+		if (ticks <= 0) return -1;
+		PowerType<?> type = PowerTypeRegistry.get(id);
 		Power power = PowerHolderComponent.KEY.get(player).getPower(type);
 		double value;
 		if (!(power instanceof CooldownPower) && !(power instanceof VariableIntPower)) {
 			value = -1;
 		} else {
-			value = 1.0 - readCooldown(player, id, 0, false).remaining() / (double) skill.internalTicks();
+			value = 1.0 - readCooldown(player, id, 0, false).remaining() / (double) ticks;
 		}
 		internalReadyCache.put(id, value);
 		return value;
@@ -421,7 +427,8 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		PowerType<?> type = PowerTypeRegistry.contains(id) ? PowerTypeRegistry.get(id) : null;
 		Power power = type == null ? null : PowerHolderComponent.KEY.get(player).getPower(type);
 		if (skillSlot) {
-			var state = SkillCooldownClient.get(id.toString(), power instanceof SkillCooldownHolder);
+			String key = cooldownKeys.computeIfAbsent(id, Identifier::toString);
+			var state = SkillCooldownClient.get(key, power instanceof SkillCooldownHolder);
 			if (state != null) {
 				int remaining = state.remainingNow(SkillCooldownClient.now());
 				return new Cooldown(remaining, Math.min(1.0, remaining / (double) Math.max(1, state.total())));

@@ -243,14 +243,20 @@ public class WhitelistUtils {
     }
 
     private static boolean hasOwnerTag(LivingEntity entity) {
-        return entity.getCommandTags().stream()
-                .anyMatch(t -> t.startsWith("owner:") || t.startsWith("ssc_owner:"));
+        return hasEitherPrefix(entity.getCommandTags(), "owner:", "ssc_owner:");
     }
 
     /** 玩家白名单 tag 与生物白名单 tag 任一存在，都视为名单非空。 */
     private static boolean hasAnyWhitelistEntry(Set<String> tags) {
-        return tags.stream().anyMatch(t -> t.startsWith(AllaySPGroupHeal.WHITELIST_TAG_PREFIX)
-                || t.startsWith(WHITELIST_MOB_TAG_PREFIX));
+        return hasEitherPrefix(tags, AllaySPGroupHeal.WHITELIST_TAG_PREFIX, WHITELIST_MOB_TAG_PREFIX);
+    }
+
+    private static boolean hasEitherPrefix(Set<String> tags, String first, String second) {
+        if (tags.isEmpty()) return false;
+        for (String tag : tags) {
+            if (tag.startsWith(first) || tag.startsWith(second)) return true;
+        }
+        return false;
     }
 
     /**
