@@ -12,7 +12,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import java.util.*;
+
+import java.util.List;
+import java.util.Map;
 
 @Mixin(value=AccessoryUtils.class,remap=false)
 public class DualAccessoryQueriesMixin {
@@ -27,9 +29,7 @@ public class DualAccessoryQueriesMixin {
     @Inject(method="getEntitySlot(Lnet/minecraft/entity/LivingEntity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;",at=@At("HEAD"),cancellable=true,remap=true)
     private static void ssca$list(LivingEntity entity,String backend,String group,String name,CallbackInfoReturnable<List<ItemStack>> cir) {
         if(backend!=null&&!backend.equals("auto"))return;
-        var result=new ArrayList<ItemStack>();
-        for(int i=0;;i++) {var slot=DualAccessoryEquipment.find(entity,group,name,i);if(slot==null)break;result.add(slot.stack());}
-        cir.setReturnValue(result);
+        cir.setReturnValue(DualAccessoryEquipment.stacks(entity, group, name));
     }
     @Inject(method="setEntitySlot",at=@At("HEAD"),cancellable=true)
     private static void ssca$write(LivingEntity entity,String backend,String group,String name,int index,ItemStack stack,CallbackInfo ci) {

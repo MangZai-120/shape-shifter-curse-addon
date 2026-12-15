@@ -21,6 +21,14 @@ public final class BrainFruitRenderer extends FruitRenderer<BrainFruitEntity> {
         shadowRadius = 0.65F;
     }
 
+    static void prepareAnimations(MinecraftClient client) {
+        var sample = new BrainFruitEntity(SscAddon.BRAIN_FRUIT_ENTITY, client.world);
+        if (client.getEntityRenderDispatcher().getRenderer(sample) instanceof BrainFruitRenderer renderer) {
+            sample.getAnimatableInstanceCache().getManagerForId(renderer.getInstanceId(sample));
+            prepareModel(renderer.getGeoModel(), sample);
+        }
+    }
+
     @Override public void render(BrainFruitEntity fruit, float yaw, float delta, MatrixStack matrices, VertexConsumerProvider vertices, int light) {
         float mound = fruit.moundStrength(delta);
         if (mound > 0) {

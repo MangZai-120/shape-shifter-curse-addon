@@ -27,6 +27,7 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
     static final String[] CHANNELS = {"rotation", "position", "scale"};
     private Map<String, Clip> clips = Map.of();
     String[] bones = {};
+    BoughJumpPose jumpPose = new BoughJumpPose(bones);
 
     public Identifier getFabricId() { return FILE; }
 
@@ -42,6 +43,7 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             names.addAll(value.getAsJsonObject().getAsJsonObject("bones").keySet());
         }
         bones = names.toArray(String[]::new);
+        jumpPose = new BoughJumpPose(bones);
         var loaded = new HashMap<String, Clip>();
         animations.entrySet().forEach(e -> loaded.put(e.getKey(), new Clip(e.getValue().getAsJsonObject(), bones)));
         clips = loaded;

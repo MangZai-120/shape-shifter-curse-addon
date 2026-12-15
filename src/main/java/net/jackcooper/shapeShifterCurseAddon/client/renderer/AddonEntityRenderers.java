@@ -17,7 +17,11 @@ public final class AddonEntityRenderers {
 
 	public static void register() {
         EntityRendererRegistry.register(SscAddon.FAMILIAR_SOUL_ENTITY, FamiliarSpiritRenderer::new);
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> FamiliarSpiritRenderer.prepareAnimation(client));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            FamiliarSpiritRenderer.prepareAnimation(client);
+            FruitTurretRenderer.prepareAnimations(client);
+            BrainFruitRenderer.prepareAnimations(client);
+        });
 		EntityRendererRegistry.register(SscAddon.WATER_SPEAR_ENTITY, WaterSpearEntityRenderer::new);
 
 		EntityRendererRegistry.register(SscAddon.FROST_BALL_ENTITY, FlyingItemEntityRenderer::new);

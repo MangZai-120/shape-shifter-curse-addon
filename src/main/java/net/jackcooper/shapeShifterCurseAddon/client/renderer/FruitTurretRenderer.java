@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
 import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.PlantKind;
 import net.jackcooper.shapeShifterCurseAddon.client.model.FruitTurretAnimations;
 import net.jackcooper.shapeShifterCurseAddon.client.model.SharedBoneAnimations;
@@ -30,11 +31,14 @@ public final class FruitTurretRenderer extends FruitRenderer<FruitTurret> {
     static Identifier texture(PlantKind k) {return RIGS.get(k.ordinal()).texture();}
     private static final class Model extends GeoModel<FruitTurret> {
         private static final Identifier[] COMMON = {new Identifier("ssc_addon","animations/fruit_plant.animation.json")};
+        private final Rig rig;
         private final SharedBoneAnimations clips = new SharedBoneAnimations(FruitTurretAnimations::withFoliage);
 
-        @Override public Identifier getModelResource(FruitTurret p){return model(p.kind());}
+        Model(Rig rig) { this.rig = rig; }
+
+        @Override public Identifier getModelResource(FruitTurret p){return rig.model();}
         @Override public Identifier getTextureResource(FruitTurret p){return texture(p.kind());}
-        @Override public Identifier getAnimationResource(FruitTurret p){return RIGS.get(p.kind().ordinal()).animation();}
+        @Override public Identifier getAnimationResource(FruitTurret p){return rig.animation();}
         @Override public Identifier[] getAnimationResourceFallbacks(FruitTurret p) { return COMMON; }
 
         @Override public Animation getAnimation(FruitTurret plant, String name) {
@@ -45,13 +49,21 @@ public final class FruitTurretRenderer extends FruitRenderer<FruitTurret> {
     private final List<Model> models;
 
     public FruitTurretRenderer(EntityRendererFactory.Context context) {
-        this(context, PlantKind.TYPES.stream().map(kind -> new Model()).toList());
+        this(context, RIGS.stream().map(Model::new).toList());
     }
 
     private FruitTurretRenderer(EntityRendererFactory.Context context, List<Model> models) {
         super(context, models.get(0));
         this.models = models;
         shadowRadius=.48f;
+    }
+
+    static void prepareAnimations(MinecraftClient client) {
+        var sample = new FruitTurret(SscAddon.FRUIT_TURRET, client.world);
+        if (client.getEntityRenderDispatcher().getRenderer(sample) instanceof FruitTurretRenderer renderer) {
+            sample.getAnimatableInstanceCache().getManagerForId(renderer.getInstanceId(sample));
+            for (var model : renderer.models) prepareModel(model, sample);
+        }
     }
 
     @Override public GeoModel<FruitTurret> getGeoModel() {

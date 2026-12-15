@@ -122,7 +122,7 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		Layout layout = panelLayout(anchor.getLeft() + config.cdBarPosOffsetX,
 				anchor.getRight() + config.cdBarPosOffsetY,
 				config.cdMirrorRight, width, height, panel);
-		drawPanel(context, layout.primaryX(), layout.primaryY(), config.cdMirrorRight, panel);
+		drawHudBackground(context, layout, config.cdMirrorRight, panel, skills);
 		boolean frostspine = formId.equals(FormIdentifiers.SNOW_FOX_FROSTSPINE);
 		// 悬棘的辅助条专用于悬停倒计时，计数固定在另一个槽位，不随放置和开火跳动。
 		boolean countOnTop = frostspine && skills.get(0).skill() != SkillHudCatalog.SUSPENDED_THORN;
@@ -326,7 +326,7 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 					countdown = true;
 				}
 			}
-			drawSkillSlot(context, skill.resolveIcon(player), x, y,
+			drawSkillContents(context, skill.resolveIcon(player), x, y,
 					conditionBlocked ? 0 : cooldownShade,
 					cooldownSeconds,
 					internalReady, topSlot, config.showCdSeconds,
@@ -401,7 +401,7 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
         Cooldown second = readCooldown(player, silk.second, 0, true);
         boolean canTrigger = silk == MoonSilk.CURTAIN && MoonSilkClient.canToggle();
         boolean empty = first.remaining() > 0 && second.remaining() > 0;
-        drawSkillSlot(context, skill.resolveIcon(player), x, y, 0, 0, -1, primary, false, mirror,
+        drawSkillContents(context, skill.resolveIcon(player), x, y, 0, 0, -1, primary, false, mirror,
                 !canTrigger && (noMana || empty), false);
         int left = x + (mirror ? 29 : 2);
         for (int i = 0; i < 2; i++) {
@@ -475,11 +475,35 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 		if (panel.mainSlots == 2) context.fill(barX, y + 36, barX + 2, y + 60, 0xFF8B8B8B);
 	}
 
+	// 各槽底色互不重叠。先与辅助条底色一起提交，再按原顺序绘制图标、遮罩和读秒。
+	@SuppressWarnings("deprecation")
+	private static void drawHudBackground(DrawContext context, Layout layout, boolean mirrorRight, Panel panel,
+	                                      List<SkillHudLayout.Entry<SkillHudCatalog.Skill>> skills) {
+		int x = layout.primaryX(), y = layout.primaryY();
+		context.draw(() -> {
+			drawPanel(context, x, y, mirrorRight, panel);
+			if (panel.mainSlots > 0) fillIcon(context, mainIconX(x, mirrorRight), mainIconY(y, true), ICON_SIZE);
+			if (panel.mainSlots == 2) fillIcon(context, mainIconX(layout.secondaryX(), mirrorRight),
+					mainIconY(layout.secondaryY(), false), ICON_SIZE);
+			for (int i = panel.mainSlots; i < skills.size(); i++) {
+				var slot = skills.get(i).slot();
+				fillIcon(context, x + panel.extraX(slot, mirrorRight) + 2, y + panel.extraY(slot) + 2,
+						SkillHudLayout.EXTRA_ICON_SIZE);
+			}
+		});
+	}
+
+	private static int mainIconX(int x, boolean mirrorRight) { return x + (mirrorRight ? 3 : 10); }
+	private static int mainIconY(int y, boolean primary) { return y + (primary ? 10 : 4); }
+
+	private static void fillIcon(DrawContext context, int x, int y, int size) {
+		context.fill(x, y, x + size, y + size, 0xFF8B8B8B);
+	}
+
 	private static void drawExtraSlot(DrawContext context, Identifier icon, int x, int y, Cooldown cooldown,
 	                                  boolean showSeconds, boolean blocked) {
 		int iconSize = SkillHudLayout.EXTRA_ICON_SIZE;
 		int ix = x + 2, iy = y + 2;
-		context.fill(ix, iy, ix + iconSize, iy + iconSize, 0xFF8B8B8B);
 		context.getMatrices().push();
 		context.getMatrices().translate(ix, iy, 0);
 		context.getMatrices().scale(iconSize / 32.0f, iconSize / 32.0f, 1);
@@ -515,17 +539,17 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 	                                double cooldownFraction, int seconds, double internalReadyFraction,
 	                                boolean primary, boolean showSeconds, boolean mirrorRight,
 	                                boolean conditionBlocked) {
-		drawSkillSlot(context, icon, x, y, cooldownFraction, seconds, internalReadyFraction,
+		fillIcon(context, mainIconX(x, mirrorRight), mainIconY(y, primary), ICON_SIZE);
+		drawSkillContents(context, icon, x, y, cooldownFraction, seconds, internalReadyFraction,
 				primary, showSeconds, mirrorRight, conditionBlocked, false);
 	}
 
-	private static void drawSkillSlot(DrawContext context, Identifier icon, int x, int y,
+	private static void drawSkillContents(DrawContext context, Identifier icon, int x, int y,
 	                                 double cooldownFraction, int seconds, double internalReadyFraction,
 	                                 boolean primary, boolean showSeconds, boolean mirrorRight,
 	                                 boolean conditionBlocked, boolean countdown) {
-		int iconX = x + (mirrorRight ? 3 : 10);
-		int iconY = y + (primary ? 10 : 4);
-		context.fill(iconX, iconY, iconX + ICON_SIZE, iconY + ICON_SIZE, 0xFF8B8B8B);
+		int iconX = mainIconX(x, mirrorRight);
+		int iconY = mainIconY(y, primary);
 		context.getMatrices().push();
 		context.getMatrices().translate(iconX, iconY, 0);
 		context.getMatrices().scale(ICON_SIZE / 32.0f, ICON_SIZE / 32.0f, 1.0f);

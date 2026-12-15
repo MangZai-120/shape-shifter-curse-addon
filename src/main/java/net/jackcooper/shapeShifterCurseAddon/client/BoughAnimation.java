@@ -292,6 +292,12 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         }
     }
 
+    // Resolve the gait, jump and tail controllers at client startup. The first player to
+    // transform still gets a fresh state, with no preview player retained in PLAYERS.
+    static void prepareMotion() {
+        new Motion();
+    }
+
     private static final class Motion {
         final BoughHeadLook.State look = new BoughHeadLook.State();
         final BoughJumpMotion jump = new BoughJumpMotion();
@@ -615,7 +621,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             for (int i = 0; i < names.length; i++) {
                 bones[i] = model.getCachedGeoBone(names[i]);
                 if (bones[i] != null) boneOffsets.put(bones[i], i * BoughClips.STRIDE);
-                if (names[i].matches("tail_[1-6]")) {
+                if (names[i].length() == 6 && names[i].startsWith("tail_")
+                        && names[i].charAt(5) >= '1' && names[i].charAt(5) <= '6') {
                     boneLayers[i] = TAIL;
                 } else {
                     for (GeoBone bone = bones[i]; bone != null; bone = bone.getParent()) {
@@ -628,7 +635,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             tailAim = new BoughTailAim(model.getCachedGeoBone("tail_6"), names);
             BoughGeometry.removeFlatSides(current);
             headLook = new BoughHeadLook(model.getCachedGeoBone("BipedHead"), model.getCachedGeoBone("Head"));
-            jumpPose = new BoughJumpPose(names);
+            jumpPose = CLIPS.jumpPose;
         }
         var socket = socketName == null ? null : model.getCachedGeoBone(socketName);
         if (names.length == 0) return socket;

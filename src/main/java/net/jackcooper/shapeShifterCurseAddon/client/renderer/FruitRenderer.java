@@ -10,6 +10,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import org.joml.Quaternionf;
 import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -23,6 +24,16 @@ abstract class FruitRenderer<T extends Entity & GeoEntity> extends GeoEntityRend
 
     FruitRenderer(EntityRendererFactory.Context context, GeoModel<T> model) {
         super(context, model);
+    }
+
+    // Prepare only the baked tracks. Playing them here would advance the model clock
+    // and could trigger sounds or particles from a resource pack before a real spawn.
+    static <T extends Entity & GeoEntity> void prepareModel(GeoModel<T> model, T sample) {
+        model.getBakedModel(model.getModelResource(sample));
+        var animations = GeckoLibCache.getBakedAnimations().get(model.getAnimationResource(sample));
+        if (animations != null) {
+            for (String name : animations.animations().keySet()) model.getAnimation(sample, name);
+        }
     }
 
     private static void copyPose(MatrixStack source, MatrixStack target) {

@@ -29,6 +29,7 @@ public final class BoughClient {
     private BoughClient() {}
 
     public static void register() {
+        BoughAnimation.prepareMotion();
         BrainFruitCamera.register();
         BoughTransformView.register();
         BrainFruitBurrowSound.register();

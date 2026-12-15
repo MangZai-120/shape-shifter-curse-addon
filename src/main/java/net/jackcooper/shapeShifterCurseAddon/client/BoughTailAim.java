@@ -67,7 +67,8 @@ final class BoughTailAim {
         tailStart = root;
         jointAngles = new float[chain.length - tailStart];
         trailPose = new float[names.length * BoughClips.STRIDE];
-        jumpPose = new BoughJumpPose(names);
+        var clips = BoughClips.INSTANCE;
+        jumpPose = names == clips.bones ? clips.jumpPose : new BoughJumpPose(names);
         if (tip != null) {
             bladeRoot.set(tip.getPivotX(), tip.getPivotY(), tip.getPivotZ()).div(16f);
             bladeTip.set(bladeRoot);
