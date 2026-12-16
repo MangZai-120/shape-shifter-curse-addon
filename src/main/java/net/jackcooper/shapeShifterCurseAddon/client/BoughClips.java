@@ -58,6 +58,7 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
         // Each clip is sampled on its own clock, including when rendering a trail or a figurine.
         // Never set GeckoLib's global query.anim_time during these passes.
         private final Variable time = new Variable("query.anim_time", 0);
+        private final Variable pressure = new Variable("variable.press", 0);
 
         Clip(JsonObject clip, String[] names) {
             length = clip.get("animation_length").getAsFloat();
@@ -66,6 +67,7 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             tracks = new Track[names.length * 3];
             MathBuilder expressions = new MathBuilder();
             expressions.register(time);
+            expressions.register(pressure);
             expressions.functions.put("math.cos", CosDegrees.class);
             for (int i = 0; i < names.length; i++) {
                 JsonObject bone = channels.getAsJsonObject(names[i]);
@@ -81,8 +83,21 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             sample(seconds, pose, 0, pose.length, false);
         }
 
+        void sampleBrace(float seconds, float lean, float[] pose) {
+            pressure.set(lean);
+            sample(seconds, pose);
+        }
+
         void sampleBone(int offset, float seconds, float[] pose) {
             sample(seconds, pose, offset, STRIDE, false);
+        }
+
+        void offsetFromStart(float[] gait, float[] sample, int offset, float weight) {
+            Track rotation = tracks[offset / 3];
+            if (rotation == null) return;
+            for (int axis = 0; axis < 3; axis++) {
+                sample[offset + axis] += weight * MathHelper.wrapDegrees(gait[offset + axis] - rotation.values[axis]);
+            }
         }
 
         void sample(float seconds, float[] pose, int offset, int channels, boolean relative) {
@@ -119,12 +134,14 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
         final float[] times, values;
         private final IValue[] motion;
         private final boolean[] catmull;
+        private final float[] ease;
 
         Track(JsonElement data, MathBuilder expressions, String bone, String channel) {
             if (data.isJsonArray()) {
                 times = new float[1];
                 values = new float[3];
                 catmull = null;
+                ease = null;
                 IValue[] axes = null;
                 for (int a = 0; a < 3; a++) {
                     var axis = data.getAsJsonArray().get(a).getAsJsonPrimitive();
@@ -150,11 +167,18 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
             times = new float[entries.size()];
             values = new float[times.length * 3];
             boolean[] curved = null;
+            float[] handles = null;
             for (int i = 0; i < entries.size(); i++) {
                 times[i] = Float.parseFloat(entries.get(i).getKey());
                 JsonElement key = entries.get(i).getValue();
                 if (key.isJsonObject()) {
                     var frame = key.getAsJsonObject();
+                    if (frame.has("ease")) {
+                        if (handles == null) handles = new float[2 * times.length];
+                        var pair = frame.getAsJsonArray("ease");
+                        handles[2 * i] = pair.get(0).getAsFloat();
+                        handles[2 * i + 1] = pair.get(1).getAsFloat();
+                    }
                     if (frame.has("lerp_mode") && frame.get("lerp_mode").getAsString().equals("catmullrom")) {
                         if (curved == null) curved = new boolean[times.length];
                         curved[i] = true;
@@ -164,6 +188,24 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
                 for (int a = 0; a < 3; a++) values[i * 3 + a] = key.getAsJsonArray().get(a).getAsFloat();
             }
             catmull = curved;
+            ease = handles;
+        }
+
+        // Blockbench's flat Bezier handles share a time coordinate on all three axes.
+        // Solve the time curve once, then use its parameter for the value curve.
+        private float eased(int lo, int hi, float mix) {
+            float span = times[hi] - times[lo];
+            float a = MathHelper.clamp(ease[lo * 2 + 1] / span, 0, 1);
+            float b = 1 - MathHelper.clamp(ease[hi * 2] / span, 0, 1);
+            float u = mix;
+            for (int i = 0; i < 5; i++) {
+                float v = 1 - u;
+                float x = u * (3 * v * (a * v + b * u) + u * u);
+                float dx = 3 * (a * v * v + 2 * (b - a) * u * v + (1 - b) * u * u);
+                if (dx < 1e-6f || Math.abs(x - mix) < 1e-6f) break;
+                u = MathHelper.clamp(u - (x - mix) / dx, 0, 1);
+            }
+            return u * u * (3 - 2 * u);
         }
 
         void sample(float t, float[] out, int offset, boolean relative, boolean scale, boolean loop) {
@@ -175,6 +217,7 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
                 hi = Math.min(hi, times.length - 1);
             }
             float mix = lo == hi ? 0 : (t - times[lo]) / (times[hi] - times[lo]);
+            if (lo != hi && ease != null) mix = eased(lo, hi, mix);
             boolean spline = lo != hi && catmull != null && (catmull[lo] || catmull[hi]);
             // Blockbench uses the keys inside the repeated endpoints for a looping spline.
             boolean wrap = loop && times.length >= 3;

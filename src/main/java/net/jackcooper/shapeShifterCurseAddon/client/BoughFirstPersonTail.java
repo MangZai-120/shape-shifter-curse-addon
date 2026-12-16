@@ -51,6 +51,14 @@ final class BoughFirstPersonTail {
 
     static void setContactView(boolean value) { contactView = value; }
 
+    static Matrix4f workRoot(Camera camera) {
+        // Turn the entire rig about the raised grip so a flat pickaxe is visible in profile.
+        return ROOT.rotationY(-camera.getYaw() * MathHelper.RADIANS_PER_DEGREE)
+                .rotateX(camera.getPitch() * MathHelper.RADIANS_PER_DEGREE)
+                .scale(VIEW_SCALE).translate(-.98f, -.36f, 2.04f)
+                .rotateY(41 * MathHelper.RADIANS_PER_DEGREE).translate(.375f, -1.27f, -1.84f);
+    }
+
     static RenderLayer trailLayer() {
         return contactView ? BoughContactLayers.TRAIL
                 : RenderLayer.getEntityTranslucentEmissive(SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE);

@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.forms.FormEyeHeights;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -27,7 +28,8 @@ abstract class BoughFeralViewMixin {
     private void ssca$hideMountedSword(MatrixStack matrices, VertexConsumerProvider buffers, int light,
                                        LivingEntity entity, float limb, float speed, float delta, float age,
                                        float yaw, float pitch, CallbackInfo ci) {
-        if (entity instanceof PlayerEntity player && BoughWeapons.mainHandOnTail(player)) ci.cancel();
+        if (entity instanceof PlayerEntity player
+                && (BoughWeapons.mainHandOnTail(player) || BoughAnimation.carriesBlockItem(player))) ci.cancel();
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", remap = true,

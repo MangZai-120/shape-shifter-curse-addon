@@ -22,6 +22,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
@@ -32,6 +36,7 @@ import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
 import net.onixary.shapeShifterCurseFabric.util.ClientUtils;
+import net.onixary.shapeShifterCurseFabric.util.FeralRenderUtils;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -148,11 +153,12 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             motion.parry.capture(player, delta, matrices);
             sampledPass = -1;
         }
-        if (!BoughTailWeaponItem.mounted(player).isEmpty()) hiddenBlade = hideVisibleBone(model, "tail_6");
+        boolean working = carriesBlockItem(player);
+        if (!working && !BoughTailWeaponItem.mounted(player).isEmpty()) hiddenBlade = hideVisibleBone(model, "tail_6");
         if (!LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) return;
         hiddenHead = hideVisibleBone(model, "BipedHead");
         BoughAction action = motion == null ? null : motion.visibleAction(player.age + delta);
-        if (action != null && (action.isTailStrike() || action.isBlock()) && BoughStance.isFeral(player)) {
+        if (working || action != null && (action.isTailStrike() || action.isBlock()) && BoughStance.isFeral(player)) {
             // The first-person pass draws the tail once, in the same frame as its trail.
             hiddenTail = hideVisibleBone(model, "tail_1");
         }
@@ -182,7 +188,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             var texture = form.realModel.getTextureResource(form.realAnimatable);
             int overlay = OverlayTexture.packUv(0, OverlayTexture.getV(player.hurtTime > 0));
             animation.tailAim.drawTail(motion.pose, stroke.root, form, ctx, player, RenderLayer.getEntityTranslucent(texture),
-                    renderer.getLight(player, dt), overlay, true);
+                    renderer.getLight(player, dt), overlay, true, null);
         } finally {
             form.clearPlayer();
             matrices.pop();
@@ -193,10 +199,39 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         matrices.translate(0, 0, -firstPersonBodyDistance(player));
     }
 
+    private static void drawWorkTail(WorldRenderContext ctx, AbstractClientPlayerEntity player, Motion motion) {
+        var form = FormRenderUtils.searchFirstRenderer(player, f -> f.realModel.AnimationSystem instanceof BoughAnimation);
+        if (form == null) return;
+        var animation = (BoughAnimation) form.realModel.AnimationSystem;
+        var renderer = (PlayerEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        float delta = ctx.tickDelta();
+        var matrices = ctx.matrixStack();
+        matrices.push();
+        form.setPlayer(player, "slim".equals(player.getModel()));
+        try {
+            animation.pose(form, form.realModel, renderer, player, player.limbAnimator.getSpeed(delta), delta, null, false);
+            if (animation.tailAim == null) return;
+            BoughFirstPersonTail.translateToViewCenter(matrices, 1);
+            var root = BoughFirstPersonTail.workRoot(ctx.camera());
+            // The flat leaf has opposing faces at the same depth, visible up close in this pass.
+            var layer = RenderLayer.getEntityTranslucentCull(form.realModel.getTextureResource(form.realAnimatable));
+            animation.tailAim.drawTail(motion.pose, root, form, ctx, player, layer, renderer.getLight(player, delta),
+                    OverlayTexture.DEFAULT_UV, false, motion.work);
+        } finally {
+            form.clearPlayer();
+            matrices.pop();
+        }
+    }
+
     static void drawLocalTail(WorldRenderContext ctx) {
         var player = MinecraftClient.getInstance().player;
         if (player == null || ctx.consumers() == null) return;
         Motion motion = PLAYERS.get(player);
+        if (motion != null && motion.work != null && carriesBlockItem(player)
+                && ctx.camera().getFocusedEntity() == player && !ctx.camera().isThirdPerson()) {
+            if (!player.isInvisible() && !ClientUtils.isOpenInventoryScreen) drawWorkTail(ctx, player, motion);
+            return;
+        }
         if (motion == null || motion.trail == null && (motion.attack == null || !motion.attack.isTailStrike())) return;
         float now = player.age + ctx.tickDelta();
         BoughAction action = motion.visibleAction(now);
@@ -276,7 +311,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         Motion motion = PLAYERS.get(player);
         if (motion != null && motion.trail != null && tailAim != null) motion.trail.captureBlade(tailAim, player, delta);
         if (tailAim != null && hiddenTail == null) {
-            tailAim.drawMountedWeapon(form, player, matrices, buffers, light, OverlayTexture.DEFAULT_UV);
+            BoughBlockMotion work = carriesBlockItem(player) ? motion.work : null;
+            tailAim.drawMountedItem(form, player, matrices, buffers, light, OverlayTexture.DEFAULT_UV, work, delta);
         }
         if (hiddenBlade != null) {
             hiddenBlade.setHidden(false);
@@ -326,6 +362,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float sweepPitch;
         final BoughTailTurn tailTurn = new BoughTailTurn();
         final BoughHammerDrag hammer = new BoughHammerDrag();
+        BoughBlockMotion work;
+        boolean remoteMining;
         final Transition[] layers = {new Transition(), new Transition(), new Transition()};
 
         float hammerBlend(float now) {
@@ -387,6 +425,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     static void pounce(PlayerEntity player) {
         Motion motion = PLAYERS.computeIfAbsent(player, ignored -> new Motion());
+        motion.work = null;
+        motion.remoteMining = false;
         motion.pounceStarted = player.age + MinecraftClient.getInstance().getTickDelta();
         motion.revision++;
         updateLocomotion(player, motion);
@@ -400,6 +440,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             return;
         }
         Motion motion = PLAYERS.computeIfAbsent(player, key -> new Motion());
+        motion.work = null;
+        motion.remoteMining = false;
         if (attack.isTailStrike()) BoughParryVisual.end(player);
         motion.revision++;
         float now = player.age + MinecraftClient.getInstance().getTickDelta();
@@ -436,6 +478,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
 
     static void parry(PlayerEntity player, BoughAction action, BoughParryVisual stroke) {
         Motion motion = PLAYERS.computeIfAbsent(player, key -> new Motion());
+        motion.work = null;
+        motion.remoteMining = false;
         if (motion.parry != null) stroke.blendFromTail(motion.pose, player.age + MinecraftClient.getInstance().getTickDelta());
         motion.attack = null;
         motion.trail = null;
@@ -499,6 +543,64 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return motion == null ? null : motion.transformation;
     }
 
+    public static boolean carriesBlockItem(PlayerEntity player) {
+        Motion motion = PLAYERS.get(player);
+        if (motion == null || motion.work == null) return false;
+        float now = player.age + MinecraftClient.getInstance().getTickDelta();
+        return motion.work.carrying(now) && motion.work.matches(player.getMainHandStack()) && canWork(player, motion);
+    }
+
+    public static void observeMining(PlayerEntity player, boolean mining) {
+        Motion motion = PLAYERS.get(player);
+        if (mining && BoughStance.isFeral(player) && BoughStance.mouthTool(player.getMainHandStack())) {
+            motion = PLAYERS.computeIfAbsent(player, key -> new Motion());
+            motion.remoteMining = true;
+        } else if (motion != null) {
+            motion.remoteMining = false;
+        }
+    }
+
+    private static boolean canWork(PlayerEntity player, Motion motion) {
+        return BoughStance.isFeral(player) && player.isAlive() && !player.isSpectator() && !player.isSleeping()
+                && !(player.getVehicle() instanceof BrainFruitEntity) && !player.isUsingItem()
+                && !TRANSFORM_FROM_HUMAN.equals(motion.gait.name) && !"pounce".equals(motion.gait.name)
+                && motion.visibleAction(player.age + MinecraftClient.getInstance().getTickDelta()) == null
+                && BoughBlockMotion.available();
+    }
+
+    static void blockWork(PlayerEntity player, Item item, boolean mining) {
+        if (!BoughStance.isFeral(player)) return;
+        var hand = player.getMainHandStack();
+        if (!hand.isOf(item) && !(hand.isEmpty() && item instanceof BlockItem)) return;
+        if (!(item instanceof BlockItem) && !BoughStance.mouthTool(hand)) return;
+        if (FeralRenderUtils.isFeralMouthItemBlackListed(Registries.ITEM.getId(item))) return;
+        Motion motion = PLAYERS.computeIfAbsent(player, key -> new Motion());
+        if (!canWork(player, motion)) return;
+        // Held mining is polled on the world tick. Using that frame's render fraction here
+        // would gradually stretch a six-tick loop at variable frame rates.
+        float now = mining ? player.age : player.age + MinecraftClient.getInstance().getTickDelta();
+        if (motion.work == null || !motion.work.held.isOf(item) || !motion.work.carrying(now)) {
+            motion.work = new BoughBlockMotion(hand.isEmpty() ? new ItemStack(item) : hand, now);
+        } else {
+            motion.work.use(now, mining);
+        }
+        motion.revision++;
+    }
+
+    private static void tickBlockWork(PlayerEntity player, Motion motion) {
+        var client = MinecraftClient.getInstance();
+        boolean mining = player == client.player ? client.interactionManager != null && client.interactionManager.isBreakingBlock()
+                : motion.remoteMining && player.handSwinging;
+        if (mining && BoughStance.mouthTool(player.getMainHandStack())) {
+            blockWork(player, player.getMainHandStack().getItem(), true);
+        }
+        if (motion.work != null && (!motion.work.tick(player) || !canWork(player, motion))) {
+            motion.work = null;
+            motion.remoteMining = false;
+            motion.revision++;
+        }
+    }
+
     static void tickMotion(ClientWorld world) {
         for (PlayerEntity p : world.getPlayers()) {
             boolean bough = BoughStance.isBough(p);
@@ -513,7 +615,10 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             if (!fromHuman) motion.transformation = null;
             else if (!bough && motion.transformation == null) motion.transformation = new BoughTransformView(p);
             if (motion.transformation != null) motion.transformation.tick(p, bough);
-            if (bough) updateLocomotion(p, motion);
+            if (bough) {
+                updateLocomotion(p, motion);
+                tickBlockWork(p, motion);
+            }
         }
     }
 
@@ -763,6 +868,9 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         if (action != null && action.isTailStrike()) {
             tailAim.apply(p, delta, attackTime, action, motion.sweepPitch, fullBody ? attackPose : basePose, attackPose);
         }
+        if (action == null && motion.work != null && feral && !curled && !transforming && !p.isSleeping()) {
+            motion.work.apply(now, base.equals("idle_ctrl") && !motion.jump.airborne(), names, basePose, attackPose);
+        }
         for (int i = 0; i < bones.length; i++) {
             int offset = i * BoughClips.STRIDE;
             Transition layer = motion.layers[boneLayers[i]];
@@ -917,7 +1025,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         return t * t * (3f - 2f * t);
     }
 
-    private static void blendBone(float[] from, float[] target, float[] out, int offset, float weight) {
+    static void blendBone(float[] from, float[] target, float[] out, int offset, float weight) {
         if (weight >= 1f) {
             System.arraycopy(target, offset, out, offset, BoughClips.STRIDE);
             return;

@@ -8,6 +8,7 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
 import net.jackcooper.shapeShifterCurseAddon.ability.AxolotlTailFlint;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
 import net.minecraft.item.Items;
 import net.jackcooper.shapeShifterCurseAddon.client.UpgradeAxolotlSpearRenderState;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -31,6 +32,7 @@ public abstract class SpellCastFirstPersonMixin {
             Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
             VertexConsumerProvider consumers, int light, Operation<Void> original) {
         if (SandClient.buried(player) || BatVisuals.attached(player)) return;
+        if (hand == Hand.MAIN_HAND && BoughAnimation.carriesBlockItem(player)) return;
         if (hand == Hand.OFF_HAND && item.isOf(Items.FLINT_AND_STEEL) && AxolotlTailFlint.onTail(player)) {
             item = ItemStack.EMPTY;
         }

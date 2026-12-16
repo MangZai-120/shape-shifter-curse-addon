@@ -13,6 +13,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import org.joml.Matrix3f;
@@ -27,6 +28,13 @@ import java.util.Arrays;
 import java.util.Collections;
 
 final class BoughTailAim {
+    private static final Identifier GRIP_MODEL = new Identifier("ssc_addon", "geo/equipment/bough_work_grip.geo.json");
+    private static final Identifier GRIP_TEXTURE = new Identifier("ssc_addon", "textures/equipment/bough_work_grip.png");
+    private static final Quaternionf GRIP = new Quaternionf().rotationZYX(-.79f * MathHelper.RADIANS_PER_DEGREE,
+            -10.80101f * MathHelper.RADIANS_PER_DEGREE, -144.12523f * MathHelper.RADIANS_PER_DEGREE);
+    private static final Quaternionf TOOL = new Quaternionf().rotationZYX(0,
+            -7f * MathHelper.RADIANS_PER_DEGREE, 99f * MathHelper.RADIANS_PER_DEGREE);
+    private static final Quaternionf HANDLE = new Quaternionf().rotationY(-MathHelper.HALF_PI).rotateZ(MathHelper.PI / 4);
     private final GeoBone[] chain;
     private final Quaternionf spearRotation = new Quaternionf();
     private final Quaternionf beltRotation = new Quaternionf();
@@ -172,19 +180,50 @@ final class BoughTailAim {
         renderedBones.pop();
     }
 
-    void drawMountedWeapon(FormRenderer renderer, PlayerEntity player, MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay) {
+    void drawMountedItem(FormRenderer renderer, PlayerEntity player, MatrixStack matrices, VertexConsumerProvider buffers,
+                         int light, int overlay, BoughBlockMotion work, float delta) {
         ItemStack accessory = BoughTailWeaponItem.mounted(player);
-        if (chain.length == 0 || accessory.isEmpty() && !BoughWeapons.mainHandOnTail(player)) return;
+        if (chain.length == 0 || work == null && accessory.isEmpty() && !BoughWeapons.mainHandOnTail(player)) return;
         matrices.push();
         try {
             // Same SSC pre-render origin as the axolotl's tail flint.
             matrices.translate(0.5, 0.51, 0.5);
             for (GeoBone bone : chain) RenderUtils.prepMatrixForBone(matrices, bone);
-            if (accessory.isEmpty()) drawSwordAtTip(player, matrices, buffers, light, overlay);
+            if (work != null) drawWorkItem(work, renderer, player, matrices, buffers, light, overlay, delta);
+            else if (accessory.isEmpty()) drawSwordAtTip(player, matrices, buffers, light, overlay);
             else drawTailWeapon(accessory, renderer, matrices, buffers, light, overlay, null, false);
         } finally {
             matrices.pop();
         }
+    }
+
+    private void drawWorkItem(BoughBlockMotion work, FormRenderer renderer, PlayerEntity player, MatrixStack matrices,
+                              VertexConsumerProvider buffers, int light, int overlay, float delta) {
+        ItemStack stack = work.displayed(player, player.age + delta);
+        if (stack.isEmpty()) return;
+        // The grip is a fixed child of tail_6 in the approved Blockbench rig. Neither item
+        // has a second swing transform or a look-direction constraint.
+        matrices.translate(bladeRoot.x, bladeRoot.y + 12.8f / 16, bladeRoot.z - 2.93f / 16);
+        matrices.multiply(GRIP);
+        if (!work.placing) matrices.multiply(TOOL);
+        var grip = GeckoLibCache.getBakedModels().get(GRIP_MODEL);
+        if (grip != null) {
+            var layer = RenderLayer.getEntityCutoutNoCull(GRIP_TEXTURE);
+            String name = work.placing ? "block" : "tool";
+            var bone = grip.getBone(name).orElseThrow(() -> new IllegalStateException("Missing " + name + " in " + GRIP_MODEL));
+            renderer.renderCubesOfBone(matrices, bone, buffers.getBuffer(layer), light, overlay, 1, 1, 1, 1);
+        }
+        if (work.placing) {
+            matrices.translate(0, 0, .74f / 16);
+            matrices.scale(.35625f, .35625f, .35625f);
+        } else {
+            // Flat item textures have a diagonal handle running from bottom left to top right.
+            matrices.multiply(HANDLE);
+            matrices.scale(.88f, .88f, .88f);
+            matrices.translate(.14f, .14f, 0);
+        }
+        MinecraftClient.getInstance().getItemRenderer().renderItem(stack, ModelTransformationMode.NONE,
+                light, overlay, matrices, buffers, player.getWorld(), player.getId());
     }
 
     private void drawTailWeapon(ItemStack stack, FormRenderer renderer, MatrixStack matrices, VertexConsumerProvider buffers,
@@ -260,11 +299,11 @@ final class BoughTailAim {
                          WorldRenderContext ctx, PlayerEntity player, RenderLayer layer, int light, int overlay) {
         sampleTracks(strike, seconds, null, 0, false);
         BoughAnimation.blendHammerReturn(player, player.age + ctx.tickDelta(), trailPose);
-        drawTail(trailPose, root, renderer, ctx, player, layer, light, overlay, false);
+        drawTail(trailPose, root, renderer, ctx, player, layer, light, overlay, false, null);
     }
 
     void drawTail(float[] pose, Matrix4f root, FormRenderer renderer, WorldRenderContext ctx, PlayerEntity player,
-                  RenderLayer layer, int light, int overlay, boolean parrying) {
+                  RenderLayer layer, int light, int overlay, boolean parrying, BoughBlockMotion work) {
         var matrices = ctx.matrixStack();
         var buffer = ctx.consumers().getBuffer(layer);
         boneMatrix.set(root);
@@ -278,10 +317,11 @@ final class BoughTailAim {
             matrices.multiplyPositionMatrix(boneMatrix);
             matrices.peek().getNormalMatrix().mul(boneMatrix.normal(boneNormal));
             boolean tip = i == chain.length - 1;
-            ItemStack accessory = tip ? BoughTailWeaponItem.mounted(player) : ItemStack.EMPTY;
+            ItemStack accessory = tip && work == null ? BoughTailWeaponItem.mounted(player) : ItemStack.EMPTY;
             if (accessory.isEmpty()) {
                 renderer.renderCubesOfBone(matrices, chain[i], buffer, light, overlay, 1f, 1f, 1f, 1f);
-                if (tip && BoughWeapons.mainHandOnTail(player)) drawSwordAtTip(player, matrices, ctx.consumers(), light, overlay);
+                if (tip && work != null) drawWorkItem(work, renderer, player, matrices, ctx.consumers(), light, overlay, ctx.tickDelta());
+                else if (tip && BoughWeapons.mainHandOnTail(player)) drawSwordAtTip(player, matrices, ctx.consumers(), light, overlay);
             } else {
                 drawTailWeapon(accessory, renderer, matrices, ctx.consumers(), light, overlay, pose, parrying);
             }

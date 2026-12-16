@@ -13,6 +13,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.Direction;
@@ -65,6 +66,16 @@ public final class BoughClient {
         });
         registerAnimation(BoughStance.ANIMATE, false);
         registerAnimation(BoughStance.ANIMATED_TRAIL, true);
+        ClientPlayNetworking.registerGlobalReceiver(BoughStance.BLOCK_WORK, (client, handler, buf, sender) -> {
+            int id = buf.readVarInt();
+            Item item = Item.byRawId(buf.readVarInt());
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler && client.world != null
+                        && client.world.getEntityById(id) instanceof PlayerEntity player) {
+                    BoughAnimation.blockWork(player, item, false);
+                }
+            });
+        });
     }
 
     private static void registerAnimation(Identifier channel, boolean animatedTrail) {
