@@ -1142,6 +1142,16 @@
         "legs": {"rotation":{"0":[0,0,0],"0.31667":[0,0.82,0.693],"0.66667":[0,-1.636,-1.414],"0.75":[0,0,0]},"position":["-0.000001 + 0.11964 * math.cos(query.anim_time * 480 + 89.9994)",0,-1.8]}
       }
     },
+    "hand_swing": {
+      "loop": false,
+      "animation_length": 0.3,
+      "bones": {
+        "BipedRightArm": {"rotation":{"0":{"post":[0,0,0],"lerp_mode":"catmullrom"},"0.025":{"post":[5,-7,0],"lerp_mode":"catmullrom"},"0.075":{"post":[25,-34,0],"lerp_mode":"catmullrom"},"0.1125":{"post":[40,-26,0],"lerp_mode":"catmullrom"},"0.15":{"post":[24,-14,0],"lerp_mode":"catmullrom"},"0.25":{"post":[3,-2,0],"lerp_mode":"catmullrom"},"0.3":{"post":[0,0,0],"lerp_mode":"catmullrom"}}},
+        "Arm_Left": {"rotation":{"0":{"post":[0,0,0],"lerp_mode":"catmullrom"},"0.025":{"post":[8,0,0],"lerp_mode":"catmullrom"},"0.075":{"post":[39,0,0],"lerp_mode":"catmullrom"},"0.1125":{"post":[10,0,0],"lerp_mode":"catmullrom"},"0.15":{"post":[1,0,0],"lerp_mode":"catmullrom"},"0.25":{"post":[0,0,0],"lerp_mode":"catmullrom"},"0.3":{"post":[0,0,0],"lerp_mode":"catmullrom"}}},
+        "BipedLeftArm": {"rotation":{"0":{"post":[0,0,0],"lerp_mode":"catmullrom"},"0.025":{"post":[5,7,0],"lerp_mode":"catmullrom"},"0.075":{"post":[25,34,0],"lerp_mode":"catmullrom"},"0.1125":{"post":[40,26,0],"lerp_mode":"catmullrom"},"0.15":{"post":[24,14,0],"lerp_mode":"catmullrom"},"0.25":{"post":[3,2,0],"lerp_mode":"catmullrom"},"0.3":{"post":[0,0,0],"lerp_mode":"catmullrom"}}},
+        "Arm_Right": {"rotation":{"0":{"post":[0,0,0],"lerp_mode":"catmullrom"},"0.025":{"post":[8,0,0],"lerp_mode":"catmullrom"},"0.075":{"post":[39,0,0],"lerp_mode":"catmullrom"},"0.1125":{"post":[10,0,0],"lerp_mode":"catmullrom"},"0.15":{"post":[1,0,0],"lerp_mode":"catmullrom"},"0.25":{"post":[0,0,0],"lerp_mode":"catmullrom"},"0.3":{"post":[0,0,0],"lerp_mode":"catmullrom"}}}
+      }
+    },
     "hand_attack_1": {
       "loop": false,
       "animation_length": 0.5,

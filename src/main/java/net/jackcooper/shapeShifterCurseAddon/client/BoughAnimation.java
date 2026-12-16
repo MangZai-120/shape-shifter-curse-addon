@@ -169,7 +169,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float dt = ctx.tickDelta();
         float now = player.age + dt;
         if (stroke.sampledTime != now || stroke.sampledPhase != stroke.phase(now) || animation.tailAim == null) {
-            animation.pose(form, form.realModel, renderer, player, player.limbAnimator.getSpeed(dt), dt, null);
+            animation.pose(form, form.realModel, renderer, player, player.limbAnimator.getSpeed(dt), dt, null, false);
         }
         if (animation.tailAim == null || stroke.sampledTime != now) return;
         var matrices = ctx.matrixStack();
@@ -568,12 +568,12 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     @Override
     public void processAnimation(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity p,
                                  float limbAngle, float distance, float delta, float progress, float headYaw, float headPitch) {
-        pose(form, model, renderer, p, distance, delta, null);
+        pose(form, model, renderer, p, distance, delta, null, false);
     }
 
     public Matrix4f attachmentTransform(FormRenderer form, PlayerEntityRenderer renderer, PlayerEntity player,
                                         float distance, float delta, String socketName) {
-        var socket = pose(form, form.realModel, renderer, player, distance, delta, socketName);
+        var socket = pose(form, form.realModel, renderer, player, distance, delta, socketName, false);
         return socket == null ? null : FormRenderUtils.computeModelMatrixStack(socket).peek().getPositionMatrix();
     }
 
@@ -593,7 +593,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float delta = sameRender ? sampledDelta : client.getTickDelta();
         var renderer = (PlayerEntityRenderer) client.getEntityRenderDispatcher().getRenderer(clientPlayer);
         var socket = pose(form, formModel, renderer, player,
-                sameRender ? sampledDistance : player.limbAnimator.getSpeed(delta), delta, "Head");
+                sameRender ? sampledDistance : player.limbAnimator.getSpeed(delta), delta, "Head", false);
         if (socket == null) return;
         if (sampledHeadAttachment == null) {
             sampledHeadAttachment = FormRenderUtils.computeModelMatrixStack(socket).peek().getPositionMatrix();
@@ -606,7 +606,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     }
 
     private GeoBone pose(FormRenderer form, FormModel model, PlayerEntityRenderer renderer, PlayerEntity p,
-                         float distance, float delta, String socketName) {
+                         float distance, float delta, String socketName, boolean firstPersonArm) {
         currentForm = form;
         var current = model.getBakedModel(model.getModelResource(form.realAnimatable));
         if (current != baked || names != CLIPS.bones) {
@@ -656,7 +656,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         boolean vanillaWeapon = !curled && usesVanillaWeaponArms(p, renderer.getModel());
         boolean firstPersonTail = motion.attack != null && motion.attack.isTailStrike()
                 && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(p);
-        if (inPlayerRender && sampledPass == renderPass && sampledMotion == motion && sampledAge == p.age
+        boolean cacheable = inPlayerRender && !firstPersonArm;
+        if (cacheable && sampledPass == renderPass && sampledMotion == motion && sampledAge == p.age
                 && sampledDelta == delta && sampledRevision == motion.revision && sampledBase.equals(base)
                 && sampledFeral == feral && sampledVanillaArms == vanillaWeapon && sampledFirstPersonTail == firstPersonTail
                 && sampledInventory == ClientUtils.isOpenInventoryScreen) {
@@ -722,7 +723,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             if (dragWeight > 0 && !motion.layers[TAIL].playingAction)
                 tailAim.sampleHammerGait(motion.gait, clock, dragWeight, basePose);
             motion.jump.overlay(jumpPose, basePose, now, false);
-            if (!curled && !feral && !transforming && !p.isSleeping() && !vanillaWeapon && action == null)
+            // HeldItemRenderer already swings the detached first-person arm.
+            if (!firstPersonArm && !curled && !feral && !transforming && !p.isSleeping() && !vanillaWeapon && action == null)
                 applyHandSwing(model, p, delta);
         }
         switch (base) {
@@ -808,7 +810,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         headLook.apply(motion.currentLook(), p, delta, base, feral,
                 pitchFraction, p.isSleeping() ? 0f : lookWeight);
         if (vanillaWeapon) applyWeaponArms(model, renderer);
-        sampledPass = inPlayerRender ? renderPass : -1;
+        sampledPass = cacheable ? renderPass : -1;
         sampledMotion = motion;
         sampledAge = p.age;
         sampledDelta = delta;
@@ -827,11 +829,10 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         float progress = player.getHandSwingProgress(delta);
         if (progress <= 0) return;
         Hand hand = player.preferredHand == Hand.OFF_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
-        boolean bareHand = player.getStackInHand(hand).isEmpty();
-        if (hand == Hand.OFF_HAND && bareHand) return;
-        // Mining still sends a main-hand swing when the player is empty-handed.
-        Arm side = bareHand ? Arm.RIGHT : hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
-        var swing = CLIPS.get(side == Arm.RIGHT ? BoughAction.HAND_1.clip : BoughAction.HAND_2.clip);
+        if (hand == Hand.OFF_HAND && player.getOffHandStack().isEmpty()) return;
+        Arm side = hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+        // Mining can restart halfway through a vanilla swing. The combo clips rely on full-body turns.
+        var swing = CLIPS.get("hand_swing");
         if (swing == null) return;
         // Apply the striking claw's motion relative to its gait; the other claw keeps carrying its item.
         GeoBone shoulders = model.getCachedGeoBone("BipedArms");
@@ -954,8 +955,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
                                                 PlayerEntityRenderer renderer, PlayerEntity player, ModelPart arm, ModelPart sleeve) {
         if (BoughStance.isFeral(player)) return null;
         float delta = MinecraftClient.getInstance().getTickDelta();
-        processAnimation(form, model, renderer, player, player.limbAnimator.getPos(delta),
-                player.limbAnimator.getSpeed(delta), delta, player.age + delta, 0, 0);
+        pose(form, model, renderer, player, player.limbAnimator.getSpeed(delta), delta, null, true);
         boolean right = arm == renderer.getModel().rightArm;
         GeoBone hand = model.getCachedGeoBone(right ? "BipedRightArm" : "BipedLeftArm");
         if (hand == null) return null;
