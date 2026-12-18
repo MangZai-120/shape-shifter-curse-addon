@@ -1,5 +1,7 @@
 # Moon Weaver
 
+**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#moon-weaver) to learn Lunar Snare, Moonveil. Equip them in the book out of combat.
+
 Moon Weaver is the Moon Essence Cross SP branch of the spider stage III, layering **web control, silk swing and double-jump mobility** on top of vanilla web hunting. The rhythm: control the field with webs first, then harvest with mobility.
 
 !!! warning "Irreversible"
@@ -32,7 +34,7 @@ Moon Weaver is the Moon Essence Cross SP branch of the spider stage III, layerin
 
 ### 1. Weaving Modes and Gestures
 
-Sneak and quickly double-tap the primary key to switch Bridge and Attack modes.
+Press SSC Active Ability (3) to switch between Bridge and Attack modes.
 
 The mode survives form changes. Hold and release normally to fire the current mode’s projectile. In Bridge mode, sneak-hold or double-tap-and-hold without sneaking to build a flat bridge.
 
@@ -142,3 +144,5 @@ The same level-one Moonlight Arrow compares human and Moon Weaver. The separate 
 | Arthropod weakness | Takes amplified burn damage |
 | Ground sluggish | Reduced movement speed on the ground |
 | Diet restriction | Mainly eats spider cocoons and string |
+
+[MCMod · Moon Weaver](https://www.mcmod.cn/item/984311.html)

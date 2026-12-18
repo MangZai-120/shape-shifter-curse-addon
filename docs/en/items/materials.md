@@ -6,7 +6,7 @@ This mod adds various materials, mainly used to craft evolution items and other 
 
 ## Evolution Shards
 
-Five scattered shards containing different essences, used to craft the [Evolution Stone](evolution_items.md#evolution-stone).
+These five early concepts are unavailable in 8.1.1. See the current [Evolution Stone recipe](evolution_items.md#evolution-stone). Only the Form Memory Shard below is used for memory items.
 
 ### Shadow Shard
 
@@ -44,7 +44,7 @@ Five scattered shards containing different essences, used to craft the [Evolutio
 
 **Coral Ball**
 
-A ball made of Active Coral, related to the SP Axolotl form's abilities.
+Use a [Coral Ball](https://www.mcmod.cn/item/923464.html) at the Shape Shifter Altar to craft an [Active Coral Necklace](trinkets.md#active-coral-necklace).
 
 ---
 
@@ -52,8 +52,12 @@ A ball made of Active Coral, related to the SP Axolotl form's abilities.
 
 ### Totem of Undying
 
-This mod modifies the Totem of Undying. It can be used to negate the death from a Moon Essence Cross explosion, so it doubles as an emergency burst option.
+As Crystal Sound, use a [Totem of Undying](https://www.mcmod.cn/item/925144.html) and keep it in your inventory. It can save you or an eligible ally within 20 blocks once. One active totem at a time, with 20 seconds between activations.
 
 ### Beacon
 
-The Beacon has been adjusted to accommodate the new status effects.
+As [Crystal Sound](../sp_forms/sp_allay.md), use a [Beacon](https://www.mcmod.cn/item/925145.html) without sneaking to toggle it. Keep it in your inventory. It spends one energy every three seconds to grant Haste II to you and eligible allies within 20 blocks.
+
+## Form Memory Shards and Orcafis materials
+
+[Form Memory Shards](https://www.mcmod.cn/item/1065807.html) make [memory stones and rings](../sp_forms/skills.md). One heart and one spine can replace four shards. Scales upgrade and repair armor. [Orcafis drops and smithing](../entities/orcafis.md)

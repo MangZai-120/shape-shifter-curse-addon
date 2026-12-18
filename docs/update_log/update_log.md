@@ -4,6 +4,19 @@
 
 ---
 
+### v8.1.1
+
+2026-12-16 · [Fabric 1.20.1 正式版](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj)修正树妖挖掘动画。
+
+### v8.1.0
+
+2026-12-16 · [发布说明](https://modrinth.com/mod/shape-shifter-curse-addon/version/HfDO30do) · [MC 百科日志](https://www.mcmod.cn/class/version/24327.html?jump=54188)
+
+- 新增[树妖](../sp_forms/bough.md)和[进化雪狐](../sp_forms/upgrade_snow_fox.md)。进化经验改为手动投入，开放的最终分支改为 50 级选一条。
+- [16 个形态可学习 30 个招式](../sp_forms/skills.md)。调整形态标识、存档同步、配色与合成配方。
+- 新增[使魔驯服与复生](../entities/familiar.md)、[蛇鲸龙和装备](../entities/orcafis.md)、形态摆件与《不死泉》前三章。
+- [法术](../spells/catalog.md)增加 11 个，支持独立的上、下一法术按键，并扩充卷轴交易。
+
 ### v8.0.0
 
 2026-11-16 发布，适用于 Minecraft 1.20.1 Fabric、SSC 1.10.0。

@@ -4,7 +4,7 @@
 
 ## 一、它能做什么
 
-进化加点的「**进化树**」已完全数据化：一个形态的**节点布局、解锁消耗、前置关系、分支、图标、发点等级、自动分支等级**全部写在一个 JSON 文件里，框架自动完成：
+进化加点的「**进化树**」已完全数据化：一个形态的**节点布局、解锁消耗、前置关系、分支、图标、发点等级、最终分支选择等级**全部写在一个 JSON 文件里，框架自动完成：
 
 - 加载（datapack reload 扫描）
 - 单机 / 多人同步
@@ -12,7 +12,7 @@
 - 节点解锁 / 前置校验 / 扣点
 - 进化树界面渲染
 - 形态识别（变成起点形态自动进入路线）
-- 继续进化门控（解锁全部分支节点才能用月髓环 / 进化石进化）
+- 继续进化门控（满级选定分支后只能用匹配的进化物品）
 
 !!! note "文件位置"
     route 文件放在 `src/main/resources/data/<命名空间>/ssca_evolution/routes/<route_id>.json`。
@@ -28,21 +28,21 @@
 | 能力门控（解锁后能力才生效） | ✅ 数据 | power JSON 挂 `ssc_addon:has_talent` 条件 |
 | 多人同步 | ✅ 自动 | 框架 S2C 同步 route 定义到客户端 |
 | **形态本体**（外观 / 模型 / 能力 power 注册） | ❌ 需 Java + 资源 | 与普通新增形态一样，**不属于进化框架** |
-| **客户端入口 / UI 触点** | ⚠️ 当前仍绑 familiar_fox | 见下方「四、当前仍需手改的 Java 触点」 |
+| 客户端入口 | 按路线选择 | 树妖使用专属页面，其余内置路线共用进化树界面 |
 
 !!! warning "结论"
-    **进化树这一层已经是纯 JSON**；但「让一个**全新形态**接入进化系统」还需要做形态本体，以及改几处客户端入口代码（目前硬编码了试点形态「进化使魔」）。
+    进化树配置与形态注册分开。新增形态还需注册本体、提供能力及模型资源，并检查道具进化映射。
 
 ## 三、route JSON 字段
 
 ```jsonc
 {
   "enabled": true,                                  // 是否开放（false 则入口不显示）
-  "display_name": "evolution.my_addon.fox.name",    // 路线名 lang key（可省略，自动生成）
-  "start_form": "my_addon:upgrade_familiar_fox",    // 进入该路线对应的形态 id
+  "display_name": "evolution.ssc_addon.familiar_fox.name",    // 路线名 lang key（可省略，自动生成）
+  "start_form": "ssc_addon:familiar_fox_upgrade",    // 进入该路线对应的形态 id
   "base_node": "familiar_fox_base",                 // 初始自动解锁节点（可省略=首个 auto_unlock 主线节点）
   "level_milestones": [5, 10, 15, 20, 30, 40, 45],  // 到达这些经验等级各发 1 点
-  "auto_branch_level": 50,                          // 到该等级自动解锁分支节点
+  "branch_choice_level": 50,                       // 到达该等级获得最终选择点
   "nodes": [ /* 见下 */ ],
   "branches": { /* 见下 */ }
 }
@@ -57,17 +57,19 @@
 | `cost` | | `1` | 解锁消耗点数 |
 | `prereqs` | | `[]` | 前置节点 id（**全部**解锁才满足，AND） |
 | `col` / `row` | | `0` | 进化树布局列 / 行 |
-| `auto_unlock` | | `false` | true = 满足前置即自动解锁、不消耗点数（如初始节点 / 分支节点） |
+| `auto_unlock` | | `false` | true = 满足前置即自动解锁、不消耗点数（如初始节点） |
 | `branch` | | `""` | 分支标记（`""`=主线；非空=该分支专属节点） |
-| `name` / `desc` | | 自动 | lang key，省略则自动用 `evolution.my_addon.<route>.node.<id>.name/.desc` |
+| `name` / `desc` | | 自动 | lang key，省略则自动用 `evolution.ssc_addon.<route>.node.<id>.name/.desc` |
 | `grants_powers` | | `[]` | 该节点关联的 power id（元数据，便于查阅；门控仍靠 power 自身的 has_talent） |
 
 ### 分支 `branches{}`
 
+8.1.1 内置路线用 `branch_choice_level`，必须高于最后一个普通里程碑且不超过 50。每条分支对应一个手动购买、`cost: 1` 的节点，节点的 `branch` 对应分支键。确认后锁定其余分支。`auto_branch_level` 用于自动分支逻辑。只展示的分支用 `"preview_only": true`，省略 `sp_form`，可参考 `bough.json`。
+
 ```jsonc
 "branches": {
-  "spirit_lord": { "sp_form": "my_addon:familiar_fox_sp",         "requires_nodes": ["fire_ring"] },
-  "mancianima":  { "sp_form": "my_addon:familiar_fox_mancianima", "requires_nodes": ["fire_ring"] }
+  "spirit_lord": { "sp_form": "ssc_addon:familiar_fox_spirit_realm_lord",         "requires_nodes": ["fire_ring"] },
+  "mancianima":  { "sp_form": "ssc_addon:familiar_fox_mancianima", "requires_nodes": ["fire_ring"] }
 }
 ```
 
@@ -97,8 +99,8 @@
 
 这部分**不属于进化框架**，参考现有 SP 形态做法：
 
-- `SscAddon.registerForms()` 代码注册形态 + `FormIdentifiers` 常量
-- `data/<ns>/ssc_form/<id>.json`（带 `originLayerID`）
+- `SscAddonForms.register()` 代码注册形态 + `FormIdentifiers` 常量
+- 形态分组通过 `RegPlayerForms.registerPlayerFormGroup` 注册，参考 `SscAddonForms` 中进化使魔的注册流程。
 - `assets/<ns>/ssc_form_model/...`（模型 / 贴图）
 - `data/<ns>/origins/form_<id>.json`（power 列表）
 - `data/origins/origin_layers/origin.json` 加该 origin id

@@ -2,12 +2,12 @@
 
 ## Prerequisites
 
-Requirements for the **SSCA 8.0.0 stable release**:
+Requirements for the **SSCA 8.1.1 stable release**:
 
 * **Minecraft** 1.20.1 and **Java** 17 or newer
 * **Fabric Loader** 0.14.21 or newer
 * **Fabric API** 0.83.0 or newer for Minecraft 1.20.1
-* **Shape Shifter Curse (SSC)** 1.10.0
+* **Shape Shifter Curse (SSC)** 1.10.1 recommended. The addon declares `>=1.10.0-`.
 * **GeckoLib** 4.8.4 or newer for Fabric 1.20.1
 
 ## Installation Steps
@@ -32,7 +32,9 @@ Requirements for the **SSCA 8.0.0 stable release**:
 
 ## Version Recommendation
 
-SSC 1.10.0 changed the form system and pairs with SSCA 8.0.0. For SSC 1.9.2 and older modpacks, match the dependency listed on the download. Older 1.21.1 test builds are separate downloads. [Download SSCA 8.0.0](https://modrinth.com/mod/shape-shifter-curse-addon/version/KWtJteVj)
+[Download Fabric 1.20.1 · SSCA 8.1.1](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj). Back up existing worlds before moving to 8.1. Form identifiers and saved data changed. Update both ends of a multiplayer installation together.
+
+[MCMod’s platform list](https://www.mcmod.cn/class/24327.html) also covers the 1.20.1 Forge port built for SSCF and separate 1.21.1 Fabric and NeoForge builds. Match the game version, loader and base mod to the specific download. Older SSC 1.9.2 packs need a build marked for that version. Trinkets is optional for the 8.1.1 Fabric addon. Check the dependencies of your SSC build as well.
 
 ## Compatibility
 

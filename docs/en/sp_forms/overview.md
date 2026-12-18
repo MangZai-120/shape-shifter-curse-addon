@@ -42,12 +42,20 @@ The Evolution Stone route does not require a Cursed Moon — long-press to use i
 
 ### Independent evolution paths
 
-When first opening the Shapeshifter's Book, choose a starting form under SSCA Evolution. Spend talent points to unlock abilities. Reach evolution level 50 and meet the branch requirements before using the corresponding evolution item.
+Before enabling the curse, open the book and choose **SSCA Evolution**. You can start as a Familiar, Axolotl, Snow Fox or Bough. If you already have a permanent SSC form, use the direct routes above.
+
+1. Open the evolution tree and spend vanilla **XP points** with the custom amount and + buttons, or use Max. For Bough, open the XP investment panel first. Every two points buy one evolution XP. Odd points carry over. Level 50 takes 10,690 vanilla XP from scratch.
+2. Buy each main node for one point after all its prerequisites. Familiar gains points at 5/10/15/20/30/40/45, Axolotl at 5/10/15/20/30/40, and Snow Fox and Bough at 5/10/15/20/25/30/40/45.
+3. At level 50, finish the main tree and spend the final point on **one** branch. Confirming locks the other branch. Hold use with the matching item for 1.6 seconds. The Cross still needs a Cursed Moon night. Bough can only preview its branches.
+
+Use a [Psionic Orb](../items/evolution_items.md#psionic-orb) to change starting forms. After evolving, check [learnable form skills](skills.md).
 
 | Starting form | Moon Essence Cross | Evolution Stone |
 | --- | --- | --- |
 | [Upgrade Familiar](upgrade_familiar_fox.md) | [Spirit Realm Lord](sp_familiar_fox.md) | [Mancianima](sp_familiar_fox_mancianima.md) |
 | [Upgrade Axolotl](upgrade_axolotl.md) | [Abyssal Overlord](sp_axolotl.md) | [Fluorescent Axolotl](sp_fluorescent.md) |
+| [Evolved Snow Fox](upgrade_snow_fox.md) | [Frostspine](sp_frostspine.md) | [Frost Spirit](sp_snow_fox.md) |
+| [Bough](bough.md) | Preview only | Preview only |
 
 ---
 
@@ -75,6 +83,10 @@ When first opening the Shapeshifter's Book, choose a starting form under SSCA Ev
 | [Salticidae](sp_salticidae.md) | Jumping Spider | Evolution Stone | Charged pounce / Venom |
 | [Fluorescent Axolotl](sp_fluorescent.md) | Deep Sea Glow | Evolution Stone | Tidal control / Array Laser |
 | [Aling](sp_fluorescent.md#aling) | Azure Port guardian | Story advancement and Cursed Moon sleep | Enhanced Tidal Surge / Triple Array Laser |
+| [Upgrade Familiar](upgrade_familiar_fox.md) | Evolution start | Book selection | Mana and fire |
+| [Upgrade Axolotl](upgrade_axolotl.md) | Evolution start | Book selection | Water combat and healing |
+| [Evolved Snow Fox](upgrade_snow_fox.md) | Evolution start | Book selection | Movement and ice |
+| [Bough](bough.md) | Original form | Book selection | Stances and regeneration |
 
 ---
 

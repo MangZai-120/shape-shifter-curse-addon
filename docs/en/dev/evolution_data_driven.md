@@ -4,7 +4,7 @@
 
 ## 1. What it does
 
-The **evolution tree** itself is now fully data-driven. A form's **node layout, unlock costs, prerequisites, branches, icons, point-granting levels and auto-branch level** all live in one JSON file, and the framework handles automatically:
+The **evolution tree** itself is now fully data-driven. A form's **node layout, unlock costs, prerequisites, branches, icons, point-granting levels and final branch choice level** all live in one JSON file, and the framework handles automatically:
 
 - Loading (datapack reload scan)
 - Singleplayer / multiplayer sync
@@ -12,7 +12,7 @@ The **evolution tree** itself is now fully data-driven. A form's **node layout, 
 - Node unlocking / prerequisite checks / point spending
 - Evolution tree screen rendering
 - Form recognition (entering the start form auto-joins the route)
-- Continue-evolution gating (all branch nodes unlocked before Moon-Ring / Evolution Stone can evolve)
+- Continue-evolution gating (the selected level 50 branch must match the evolution item)
 
 !!! note "File location"
     Route files go in `src/main/resources/data/<namespace>/ssca_evolution/routes/<route_id>.json`.
@@ -28,21 +28,21 @@ The **evolution tree** itself is now fully data-driven. A form's **node layout, 
 | Ability gating (ability only works after unlock) | ✅ Data | power JSON with `ssc_addon:has_talent` condition |
 | Multiplayer sync | ✅ Automatic | Framework S2C-syncs route definitions to clients |
 | **Form itself** (appearance / model / ability powers) | ❌ Needs Java + assets | Same as any new form, **not part of the evolution framework** |
-| **Client entry / UI hooks** | ⚠️ Still bound to familiar_fox | See "4. Java hooks that still need manual edits" |
+| Client entry | Route-dependent | Bough has a dedicated page. Other built-in routes share the tree screen. |
 
 !!! warning "Bottom line"
-    **The evolution tree layer is already pure JSON.** But making a **brand-new form** join the evolution system still requires building the form itself, plus editing a few client entry points (the pilot form "Upgrade Familiar Fox" is currently hardcoded).
+    A route configures the tree. Register the form and its powers, supply model resources and check the item-to-form mappings separately.
 
 ## 3. Route JSON fields
 
 ```jsonc
 {
   "enabled": true,                                  // open or not (false = hidden from entry)
-  "display_name": "evolution.my_addon.fox.name",    // route name lang key (optional, auto-generated)
-  "start_form": "my_addon:upgrade_familiar_fox",    // the form id this route enters
+  "display_name": "evolution.ssc_addon.familiar_fox.name",    // route name lang key (optional, auto-generated)
+  "start_form": "ssc_addon:familiar_fox_upgrade",    // the form id this route enters
   "base_node": "familiar_fox_base",                 // initial auto-unlocked node (optional = first auto_unlock main node)
   "level_milestones": [5, 10, 15, 20, 30, 40, 45],  // grant 1 point at each of these XP levels
-  "auto_branch_level": 50,                          // auto-unlock branch nodes at this level
+  "branch_choice_level": 50,                       // grant the final choice point
   "nodes": [ /* see below */ ],
   "branches": { /* see below */ }
 }
@@ -57,17 +57,19 @@ The **evolution tree** itself is now fully data-driven. A form's **node layout, 
 | `cost` | | `1` | Unlock cost in points |
 | `prereqs` | | `[]` | Prerequisite node ids (**all** must be unlocked, AND) |
 | `col` / `row` | | `0` | Tree layout column / row |
-| `auto_unlock` | | `false` | true = auto-unlock when prereqs met, no point cost (e.g. base / branch nodes) |
+| `auto_unlock` | | `false` | true = auto-unlock when prereqs met, no point cost (e.g. the base node) |
 | `branch` | | `""` | Branch tag (`""` = main line; non-empty = node exclusive to that branch) |
-| `name` / `desc` | | auto | lang keys; omit to auto-use `evolution.my_addon.<route>.node.<id>.name/.desc` |
+| `name` / `desc` | | auto | lang keys; omit to auto-use `evolution.ssc_addon.<route>.node.<id>.name/.desc` |
 | `grants_powers` | | `[]` | Associated power ids (metadata for reference; gating still via the power's own has_talent) |
 
 ### Branches `branches{}`
 
+The 8.1.1 routes use `branch_choice_level` above the last regular milestone and at most 50. Each branch needs exactly one manual node costing one point with its `branch` set to the branch key. Choosing locks the others. `auto_branch_level` controls automatic branches. For a preview, set `"preview_only": true` and omit `sp_form` as in `bough.json`.
+
 ```jsonc
 "branches": {
-  "spirit_lord": { "sp_form": "my_addon:familiar_fox_sp",         "requires_nodes": ["fire_ring"] },
-  "mancianima":  { "sp_form": "my_addon:familiar_fox_mancianima", "requires_nodes": ["fire_ring"] }
+  "spirit_lord": { "sp_form": "ssc_addon:familiar_fox_spirit_realm_lord",         "requires_nodes": ["fire_ring"] },
+  "mancianima":  { "sp_form": "ssc_addon:familiar_fox_mancianima", "requires_nodes": ["fire_ring"] }
 }
 ```
 
@@ -97,8 +99,8 @@ The **evolution tree** itself is now fully data-driven. A form's **node layout, 
 
 This is **not part of the evolution framework**. Follow existing SP forms:
 
-- Code-register the form in `SscAddon.registerForms()` + a `FormIdentifiers` constant
-- `data/<ns>/ssc_form/<id>.json` (with `originLayerID`)
+- Code-register the form in `SscAddonForms.register()` + a `FormIdentifiers` constant
+- Use `RegPlayerForms.registerPlayerFormGroup` for the form group. See the Upgrade Familiar registration in `SscAddonForms`.
 - `assets/<ns>/ssc_form_model/...` (model / texture)
 - `data/<ns>/origins/form_<id>.json` (power list)
 - Add the origin id to `data/origins/origin_layers/origin.json`

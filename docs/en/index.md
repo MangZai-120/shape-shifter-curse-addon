@@ -4,6 +4,14 @@
 
 Welcome to the official documentation of the **Shape Shifter Curse Addon**!
 
+## Start here
+
+This guide uses the defaults for **Fabric 1.20.1 · SSCA 8.1.1**. See [Installation](getting_started/installation.md) for other platforms. Older videos show the previous evolution interface.
+
+- **Starting out** · [Compare four evolution paths](sp_forms/overview.md), [Bough and Brain Fruit](sp_forms/bough.md) or [Evolved Snow Fox](sp_forms/upgrade_snow_fox.md).
+- **Already evolved** · [Learn and equip new moves](sp_forms/skills.md) or [browse 37 spells](spells/catalog.md).
+- **Survival** · [Tame and revive a Familiar](entities/familiar.md) · [Lure Orcafis and forge scale armor](entities/orcafis.md) · [Collect figurines](items/tools.md#figurines)
+
 ## Gameplay Video Tutorials
 
 Open a tutorial below to watch recorded gameplay with step-by-step instructions. Other forms are listed under **实机技能教程** in the sidebar. On a phone, open the navigation menu first.
@@ -91,6 +99,6 @@ See the [forms overview](sp_forms/overview.md) for the full roster and evolution
 
 ---
 
-**Supported Version**: Minecraft 1.20.1 (Fabric)
+**Guide platform**: Minecraft 1.20.1 (Fabric)
 
 **Mod Author**: MangZai 120

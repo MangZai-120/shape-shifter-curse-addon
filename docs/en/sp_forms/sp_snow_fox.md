@@ -1,5 +1,7 @@
 # SP Snow Fox — Frost Spirit
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#snow-fox) to learn Frost Mantle, Frost Breath, Returning Ice, Reclaim Frost. Equip them in the book out of combat. You can also select this branch at level 50 on the [evolution tree](upgrade_snow_fox.md).
+
 **Snow Fox SP / Frost Spirit**
 
 > "Frost is not mere slow.\
@@ -13,7 +15,7 @@ SP Snow Fox is a dual-mode frost form. Melee mode lets you teleport-strike for e
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:form_snow_fox_sp` |
+| Registry name | `ssc_addon:snow_fox_frost_spirit` |
 | Classification | SP evolution of the Snow Fox Stage 3 line |
 | Affinity | Frost / Snowfield |
 | Combat role | Dual-mode control / Melee insertion / Ranged storm |
@@ -50,8 +52,8 @@ Lock nearby targets and chain-teleport strike them:
 * Base damage **6**.
 * +**3** bonus damage against targets with Frost Freeze.
 * On success: costs **30 Frost**, cooldown **20 seconds**.
-* No valid target: fails, costs **20 Frost**, cooldown **5 seconds**.
-* Self damage reduction **65%** during the skill.
+* No valid target: costs **20 Frost** if available, with a **12-second** failure cooldown.
+* Default damage immunity during the attack is **100%**.
 
 ### Melee — Snow Pierce Dash (Secondary)
 
@@ -69,10 +71,10 @@ Charge, then summon a sustained storm at range:
 
 * Charge time **1.5 seconds**.
 * Max range **30 blocks**.
-* Costs **30 Frost**, cooldown **30 seconds**.
+* Costs 30 Frost. The 30-second cooldown starts when the storm ends.
 * Storm lasts **10 seconds**.
 * Damage radius **3.5 blocks**.
-* **2 damage every 0.5 seconds**.
+* Deals 2 physical damage per second to players and 3 to unprotected mobs.
 * Strong pull within **6 blocks**, weak pull within **10 blocks**, pull speed **0.1/tick**.
 
 ### Ranged — Ice Orb (Secondary)
@@ -82,7 +84,7 @@ Fire an ice orb applying Frost Fall:
 * Costs **15 Frost**, cooldown **5 seconds**.
 * Travel speed **0.75 blocks/tick**.
 * Max distance **50 blocks**, max lifetime **5 seconds**.
-* Applies **4 seconds of Frost Fall** on hit.
+* Applies **4 seconds of Frost Fall** on hit. The orb itself deals no direct damage.
 * With Frost Amulet, the orb splits into up to **2** tracking shards, search radius **5 blocks**.
 
 ---
@@ -91,7 +93,7 @@ Fire an ice orb applying Frost Fall:
 
 ### Frost
 
-Frost ranges **0–100**:
+Frost ranges from 0 to 100. Taking damage, switching modes or spending Frost on a skill pauses natural recovery for five seconds.
 
 * Normal environment: regen **3 per 20 ticks**.
 * Cold environment or certain conditions: **5 per 20 ticks**.
@@ -144,3 +146,5 @@ Melee mode for fast insertion: Snow Pierce Dash applies Frost Freeze, Teleport S
 
 > "You are not the blizzard itself.\
 > You are the first crack of ice the prey hears before the storm arrives."
+
+[MCMod · SP Snow Fox](https://www.mcmod.cn/item/922714.html)

@@ -1,5 +1,7 @@
 # Frostspine — Ice Spine
 
+**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#frostspine) to learn Hunt Mark, Suspended Thorn. Equip them in the book out of combat. You can also select this branch at level 50 on the [evolution tree](upgrade_snow_fox.md).
+
 Frostspine is the Moon Essence Cross SP branch of the snow fox stage III, a sibling of the Evolution Stone SP Snow Fox. Its core loop is **condensing orbiting ice spikes and rapid-firing them**: fan them out for defense, snipe for chip damage, or charge a Frostspine spike for one heavy blow — an offensive-defensive ice turret form.
 
 !!! warning "Irreversible"
@@ -81,3 +83,5 @@ Triple leap, snow-walking (no sinking in powder snow), cold resistance, fox affi
 | Armor restriction | No leggings or boots |
 | Sluggish | Slower mining and water movement |
 | Biome sensitivity | Warm biomes (desert/plains) reduce max health |
+
+[MCMod · Frostspine](https://www.mcmod.cn/item/984314.html)

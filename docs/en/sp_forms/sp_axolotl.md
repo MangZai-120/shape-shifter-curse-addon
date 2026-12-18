@@ -1,5 +1,7 @@
 ﻿# SP Axolotl — Abyssal Overlord
 
+**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#axolotl) to learn Tide Guard, Ebb Tide. Equip them in the book out of combat. You can also select this branch at level 50 on the [evolution tree](upgrade_axolotl.md).
+
 **Axolotl SP / Abyssal Overlord**
 
 > "The deep is not quiet water.\
@@ -13,7 +15,7 @@ SP Axolotl is a water-themed form built around **moisture, survival reduction, a
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:form_axolotl_sp` |
+| Registry name | `ssc_addon:axolotl_abyssal_overlord` |
 | Classification | SP evolution of the Axolotl Stage 3 line |
 | Affinity | Water / Abyss |
 | Combat role | Aquatic control / Melee burst / High survival |
@@ -32,33 +34,22 @@ SP Axolotl is a water-themed form built around **moisture, survival reduction, a
 
 ## Active Skills
 
-### Vortex Burst (Primary)
+### Vortex Burst (default primary)
 
-Create a vortex centered on yourself — pull first, then detonate:
+Tap to charge and tap again to release early. Pull nearby enemies within six blocks for up to four seconds. Knockback resistance weakens the pull. Each half-second adds 2 physical damage up to 16. The three-block burst launches movable targets and applies Slowness III for four seconds. It costs up to 20% moisture and has a 15-second cooldown on release.
 
-* Cooldown **20 seconds**, costs **20% moisture**.
-* Vortex lasts **3 seconds**, pulls non-whitelisted targets within **6 blocks**.
-* Self takes **50% reduced damage**, moves at **50%** speed during it.
-* On end, detonates in a **3-block** radius for **12 damage**.
-* Knockback parameters: vertical **0.6**, horizontal impact **0.8**.
-* Applies **Slowness III for 4 seconds** on hit.
+While charging, take 50% less damage, move at half speed and resist knockback. Hostile mobs subject to the pull in range deal no attack damage to the caster. This protection excludes allies and does not stop attackers immune to the pull.
 
-Uses default whitelist behavior — whitelisted targets not pulled, damaged, or controlled.
+### Playing Dead (default secondary)
 
-### Playing Dead (Secondary)
+For six seconds, reduce damage by **60%** and drop mob aggro within 64 blocks. Blindness and input restrictions prevent movement, attacks, mining and item use. Press again to end early. The 31-second cooldown starts on cast, leaving 25 seconds after a full use. Ending early starts a fresh 25-second cooldown.
 
-Manually enter a 6-second Playing Dead state:
-
-* Cooldown **36 seconds**, duration **6 seconds**.
-* **90% damage reduction**.
-* Forbids jumping, attacking, mining, item use.
-* Self gains Regeneration III, Blindness, and extreme Slowness.
-* Clears aggro from mobs targeting you within **64 blocks**.
-* With Active Coral Necklace, Regeneration drops to I but you gain Absorption V for **25 seconds**.
+- Without the necklace, heal 2.5 health every half second, up to 30.
+- An [Active Coral Necklace](../items/trinkets.md#active-coral-necklace) trades direct healing for absorption. A full use restores about 10 health and builds up to 40 total absorption. Remaining absorption from the skill lasts 30 seconds and then decays by 2 per second.
 
 ### Water Spear Crafting
 
-Leave your main hand empty, hold a normal arrow in your off hand, and right-click while carrying no [Water Spear](../items/tools.md#water-spear). This uses one arrow. In 8.0.0, the crafting cooldown is **3.5 seconds** after the spear is gone. In 8.0.1 development builds, block and entity interactions take priority, and crafting also costs 15 moisture.
+With no spear in your inventory, leave your main hand empty and use a normal offhand arrow in open air. This costs one arrow and 15 moisture. The cooldown is 3.5 seconds after the spear disappears. [Damage and storage](../items/tools.md#water-spear)
 
 ### Enhanced Water Burst
 
@@ -70,6 +61,10 @@ Triggered when switching from sprint to sneak on the ground:
 ---
 
 ## Passive Talents
+
+### Spell interactions
+
+Equipping a spellbook multiplies Ice cooldowns by 0.95. Submersion or exposure to rain multiplies casting disintegration gain by 0.85. Healing spells can spend 10 moisture to heal an injured ally for 1.5 times the normal amount. Additional targets can cost more moisture. Low moisture leaves normal healing intact. Playing Dead and natural recovery are unaffected.
 
 ### Rain Hydration
 
@@ -113,3 +108,5 @@ Vortex enemies to you, convert with detonation damage + Slowness III for teammat
 
 > "Water remembers every struggle.\
 > When an enemy is dragged into the vortex's heart, what you hear isn't waves — it's the deep closing its jaws."
+
+[MCMod · SP Axolotl](https://www.mcmod.cn/item/920745.html)

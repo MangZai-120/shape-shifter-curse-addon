@@ -2,7 +2,7 @@
 
 [Open the gameplay tutorial](../../tutorials/upgrade-familiar/index.html)
 
-Evolution points come from milestones in an independent evolution level; there are no additional kill or gathering quests. Every two newly earned vanilla XP count as one evolution XP, with a level cap of 50. Open the evolution page in the Shape Shifter Book, select a node and confirm its purchase. Each main node costs one point, all listed prerequisites are required, and final branches cost no additional points.
+**8.1.1** · The video shows the older progression screen. Open the book’s evolution tree and invest vanilla XP manually. Two points give one evolution XP and odd points carry over. Buy main nodes for one point each after meeting all prerequisites. [Compare all four paths](overview.md).
 
 Upgrade Familiar is a **standalone mid-state form** based on the vanilla familiar. Choosing it leaves the vanilla fixed evolution path in favor of the SSCA evolution-tree point system, unlocking abilities level by level and finally transforming into one of two SP forms.
 
@@ -26,6 +26,7 @@ Not evolved from the vanilla familiar with an item — instead, when first openi
 ## Core Resource: Mana
 
 * The Mana System node grants a mana bar (**initial cap 33 with natural regeneration; cap 103 with all main talents**).
+* At half your current mana cap or above, the shield cuts incoming damage by 15% without draining mana. Five seconds out of combat, base recovery is 1 mana per second, rising to 1.1 with Spirit Sight and 1.32 with Fire Ring as well.
 * Later nodes raise the cap and regen.
 * Mana can also be siphoned by sneaking and interacting with creatures, with rewards depending on target type and talents; skills cannot be cast when empty.
 
@@ -45,13 +46,11 @@ Gain 1 point each at levels **5/10/15/20/30/40/45** (7 total):
 | Spirit Sight | Outline glow for creatures in range | Buff Immunity |
 | Fire Ring | Active: replaces Spark — larger, stronger, longer ignition | Alchemy + Spirit Sight |
 
-With every main talent unlocked at level **50**, the two final branches (Spirit Realm Lord / Mancianima) unlock automatically.
+Complete all main nodes and reach level **50**. Spend the last point to choose **one** of the two branches. This locks the other branch. Use the corresponding item below.
 
 ***
 
 ## Final Transformation
-
-With the trunk fully unlocked (up to Fire Ring) and branches unlocked at level 50:
 
 | Branch | Condition | Target |
 | --- | --- | --- |
@@ -64,3 +63,5 @@ With the trunk fully unlocked (up to Fire Ring) and branches unlocked at level 5
 
 * All actives depend on mana — empty mana means no skills.
 * Familiar-based body: no leggings/boots, sluggish in water, less saturation from food.
+
+[MCMod · Upgrade Familiar](https://www.mcmod.cn/item/958821.html)

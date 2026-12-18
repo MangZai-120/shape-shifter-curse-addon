@@ -4,6 +4,19 @@
 
 ---
 
+### v8.1.1
+
+December 16, 2026 · [Fabric 1.20.1 release](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj). Corrected Bough’s mining animation.
+
+### v8.1.0
+
+December 16, 2026 · [Release notes](https://modrinth.com/mod/shape-shifter-curse-addon/version/HfDO30do) · [MCMod](https://www.mcmod.cn/class/version/24327.html?jump=54188)
+
+- Added [Bough](../sp_forms/bough.md) and [Evolved Snow Fox](../sp_forms/upgrade_snow_fox.md). Invest XP manually and select a single available branch at level 50.
+- [16 forms can learn 30 moves](../sp_forms/skills.md). Updated form IDs, saved data, synchronization, color settings and recipes.
+- Added [Familiar taming and revival](../entities/familiar.md), [Orcafis and scale armor](../entities/orcafis.md), figurines and the first three chapters of The Spring of Immortality.
+- Added [11 spells](../spells/catalog.md), Previous and Next Spell bindings and expanded scroll trades.
+
 ### v8.0.0
 
 Released November 16, 2026 for Minecraft 1.20.1 Fabric and SSC 1.10.0.

@@ -1,5 +1,7 @@
 # Parasitic Fruit Bat — Moving Orchard
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#bat-parasitic-fruit) to learn Fruit Turret, Grudge Vines. Equip them in the book out of combat.
+
 > "When the Evolution Stone presses the vitality of fruit and echo into a bat's wing bones, it is no longer merely a shadow in the night...\
 > You become the sower of a moving orchard, making seeds bloom inside allies and enemies alike."
 
@@ -11,7 +13,7 @@ The Parasitic Fruit Bat is a supportive bat variant born from the **Evolution St
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:bat_parasitic_fruit` |
+| Registry name | `ssc_addon:bat_parasitic_fruit` |
 | Classification | Bat Evolution Stone variant (a separate branch from Desmodus) |
 | Affinity | Parasitic Sower / Support |
 | Combat role | Team Support / Sustained Control / Area Debuffs |
@@ -161,3 +163,5 @@ It is not a frontline bruiser but a form that amplifies allies and weakens enemi
 ## Inner Monologue
 
 > "You can hear the faint flow of moisture inside flesh, and smell different scents from wounds, fear, and fatigue. Your instinct no longer seeks only fruit — it seeks bodies suitable for seeds to root in. Allies are moving orchards. So are enemies."
+
+[MCMod · Parasitic Fruit Bat](https://www.mcmod.cn/item/958818.html)

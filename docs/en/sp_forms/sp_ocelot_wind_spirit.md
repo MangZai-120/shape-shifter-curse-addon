@@ -1,5 +1,7 @@
 # Wind Spirit — Wind Hunter
 
+**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#ocelot-wind-spirit) to learn Tornado, Wind Wall. Equip them in the book out of combat.
+
 Wind Spirit is a special variant of the vanilla Ocelot permanent form, evolved via the **Moon Essence Cross** during a Cursed Moon night. It keeps the ocelot's hunting posture and adds mastery over wind — a feline form built around **rapid melee combos and aerial dashes**.
 
 *** 
@@ -89,3 +91,5 @@ Compare matching inputs and equipment against the upstream permanent ocelot form
 Wind Spirit allows ordinary sprinting, cooked food and shields, and removes the upstream extra hunger, exhaustion, water slowdown and related restrictions.
 
 Separate clips compare sprinting, cooked beef, frontal shielding and walking in water. Inherited health, climbing, jumps, night vision, fall immunity and armour-slot limits are retained without repeated demonstrations. Acquisition remains text-only; Perks and accessories are skipped.
+
+[MCMod · Wind Spirit](https://www.mcmod.cn/item/958819.html)

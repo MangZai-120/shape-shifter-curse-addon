@@ -8,7 +8,7 @@
     zh_cn: {form:'月织蛛',pending:'演示待重拍',title:'形态教程：',active:'主动技能',passive:'被动与特性',how:'如何触发',effect:'会发生什么',note:'小提示',previous:'上一页',next:'下一页',finish:'完成教程',contents:'目录',read:'返回页面',close:'关闭教程',back:'返回教程',enlarge:'点击此处放大视频',paired:'多视角实机对照',recipient:'受援方第一人称',observer:'实机演示：',self:'本人视角：',play:'播放演示',loading:'正在载入实机演示…',error:'视频加载失败，点击重试',hint:'视频可暂停和拖动进度 · 下方文字放大',scroll:'滚轮或上下键滚动文字',locked:'尚未解锁此能力；可以先了解触发方式。',cooldown:'基础冷却 {n} 秒 · ',closed:'教程已关闭',done:'教程已完成',return:'切回 Minecraft，继续你的冒险。',replay:'重新打开教程',wiki:'返回 Wiki'},
     en_us: {form:'Moon Weaver',pending:'Demonstration pending',title:'Form tutorial: ',active:'Active skill',passive:'Passive / trait',how:'How to use',effect:'What happens',note:'Tip',previous:'Previous',next:'Next',finish:'Finish',contents:'Contents',read:'Read page',close:'Close tutorial',back:'Back to tutorial',enlarge:'Click here to enlarge the video',paired:'Gameplay from multiple views',recipient:'Recipient first person',observer:'Gameplay: ',self:'First-person: ',play:'Play demonstration',loading:'Loading gameplay…',error:'Video failed to load. Retry',hint:'Pause or seek the video · Enlarge below',scroll:'Scroll or use Up / Down to read',locked:'Not unlocked yet. You can still read how it works.',cooldown:'Base cooldown {n}s · ',closed:'Tutorial closed',done:'Tutorial complete',return:'Return to Minecraft to continue your adventure.',replay:'Open tutorial again',wiki:'Back to Wiki'}
   };
-  const keys = {primary:['主技能键','primary skill key'],secondary:['副技能键','secondary skill key'],sneak:['潜行键','sneak key'],use:['使用键','use key'],attack:['攻击键','attack key'],jump:['跳跃键','jump key'],sprint:['疾跑键','sprint key']};
+  const keys = {primary:['主技能键','primary skill key'],secondary:['副技能键','secondary skill key'],tertiary:['三号技能键','third skill key'],sneak:['潜行键','sneak key'],use:['使用键','use key'],attack:['攻击键','attack key'],jump:['跳跃键','jump key'],sprint:['疾跑键','sprint key']};
   const state = {page:0,mode:'lesson',locale:params.get('lang')==='en_us'?'en_us':'zh_cn',indexScroll:0,rows:1,bodyScroll:0,scale:1,line:10,bodyHeight:1,portrait:false,soundBlocked:false,userMuted:false,volume:1};
   const clickSound = new Audio('ui/button-click.ogg'); clickSound.preload='none'; clickSound.volume=.4;
   const current = () => data.lessons[state.page], words = () => ui[state.locale];
@@ -25,7 +25,7 @@
   function keyText(name){return (params.get(name)||keys[name][state.locale==='zh_cn'?0:1]).slice(0,80);}
   function copy(id,text){
     const fragment=document.createDocumentFragment();let cursor=0;
-    for(const match of text.matchAll(/\{(primary|secondary|sneak|use|attack|jump|sprint)\}/g)){
+    for(const match of text.matchAll(/\{(primary|secondary|tertiary|sneak|use|attack|jump|sprint)\}/g)){
       fragment.append(text.slice(cursor,match.index));const key=document.createElement('strong');key.textContent=keyText(match[1]);fragment.append(key);cursor=match.index+match[0].length;
     }
     fragment.append(text.slice(cursor));el(id).replaceChildren(fragment);

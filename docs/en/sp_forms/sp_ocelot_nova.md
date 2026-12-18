@@ -1,5 +1,7 @@
 # Nova — Nine Lives
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#ocelot-nova) to learn Borrowed Life, Shared Life. Equip them in the book out of combat.
+
 Nova shares its origin with Wind Spirit — both evolve from the vanilla Ocelot permanent form — but walks a completely different path. Built around the **"cat has nine lives"** concept, it is an extreme-survival / deathless form: revive on the spot by spending lives, dodge by chance, leap around with Spirit Leap, and trade a life for a team-wipe explosion when cornered.
 
 ***
@@ -88,3 +90,5 @@ Compare matching sprint, food, shield, water movement and unarmed attack inputs.
 Nova can sprint, eat cooked food and use shields, and removes extra hunger, exhaustion and water slowdown. It also removes the upstream ocelot unarmed damage enhancement.
 
 Each clip compares the upstream form with Nova. Climbing, night vision, jumps, sneak acceleration, fall immunity and armour-slot limits are inherited without repeated footage. Acquisition remains text-only; Perks and accessories are excluded.
+
+[MCMod · Nova](https://www.mcmod.cn/item/958820.html)

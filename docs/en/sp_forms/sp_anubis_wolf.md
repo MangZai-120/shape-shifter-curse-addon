@@ -1,5 +1,7 @@
 # SP Anubis — Netherjudge
 
+**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#anubis-wolf) to learn Soulfall, Nether Sever. Equip them in the book out of combat.
+
 **SP Anubis / Netherjudge**
 
 > "You are no longer just the leader of an undead wolf pack.\
@@ -13,7 +15,7 @@ SP Anubis is an area-control form centered on **death domain, Netherwolf summons
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:anubis_wolf_netherjudge` |
+| Registry name | `ssc_addon:anubis_wolf_netherjudge` |
 | Classification | SP evolution of the Anubis Wolf Stage 3 line |
 | Affinity | Undead / Nether |
 | Combat role | Area reshaping / Summon control / Wither pressure |
@@ -145,3 +147,5 @@ Right-click a potion with a Wither Rose in the inventory, or reverse the two ing
 Consume one rose and one potion to create a Wither Potion. Drinking it applies Wither II for twenty seconds.
 
 The first clip shows the real inventory interaction and resulting item; the second shows the actual drinking effect. This is not a regeneration potion, so retain enough health and recovery options. Netherjudge can stack three basic drinkable Wither Potions.
+
+[MCMod · SP Anubis](https://www.mcmod.cn/item/938306.html)

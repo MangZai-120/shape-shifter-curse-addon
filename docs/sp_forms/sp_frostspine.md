@@ -1,5 +1,7 @@
 # 寒棘狐 —— 冰棘开屏
 
+**可学招式**　用[月髓忆环](skills.md#frostspine)学习猎印、悬棘，脱战后在书内装配。走[独立进化路线](upgrade_snow_fox.md)时，50 级须先选定本分支。
+
 [查看寒棘狐的实机教程](../tutorials/frostspine/index.html)
 
 **Frostspine**
@@ -99,3 +101,5 @@
 | 护甲限制 | 无法装备腿甲与靴子 |
 | 行动迟缓 | 挖掘与水中行动较为迟缓 |
 | 群系影响 | 所处生物群系会影响生命上限（沙漠/平原等温暖群系减血） |
+
+[MC 百科 · 雪狐（寒棘狐）](https://www.mcmod.cn/item/984314.html)

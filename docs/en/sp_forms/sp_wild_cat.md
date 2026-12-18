@@ -15,7 +15,7 @@ Wild Cat (SP) is an assassin form centered on **True Invisibility, reveal burst,
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:form_wild_cat_sp` |
+| Registry name | `ssc_addon:wild_cat_moonlight_phantom` |
 | Classification | SP evolution of the Wild Cat / Ocelot line |
 | Affinity | Moonlight / Jungle |
 | Combat role | Stealth assassin / Reveal burst / Disengage control |
@@ -130,3 +130,5 @@ Wild Cat (SP) excels at initiative and tempo, not at standing fights.
 
 > "You never had to prove you were still there.\
 > The last moonlight your enemy sees as they fall — that's the trace you leave behind."
+
+[MCMod · Wild Cat (SP)](https://www.mcmod.cn/item/921026.html)

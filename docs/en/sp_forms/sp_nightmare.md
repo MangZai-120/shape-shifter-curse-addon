@@ -45,7 +45,7 @@ The doubling is consumed once per Fear. The recording also shows targeting suppr
 
 With targets dreaming under your ownership, press the secondary key.
 
-A player sees and hears a private ghost creeper behind them. Ignoring it for three seconds causes no damage. Hitting it summons a ghost cat that deals twelve magic damage.
+A player sees and hears a private ghost creeper behind them. Ignoring it for three seconds causes no damage. A melee hit summons a [Ghostly Wild Cat](../entities/overview.md) that deals twelve magic damage.
 
 A mob takes twelve magic damage directly and its dream resets to twenty seconds. Cooldown is eight seconds; no targets means no cooldown. Separate recordings show ignoring, attacking and the mob result. No Nightmare Ring is equipped.
 
@@ -120,3 +120,5 @@ Observe actual maximum health as a human, upstream Feral Cat SP and Nightmare.
 This form subtracts four maximum health. With the ordinary twenty-health base, Nightmare has sixteen and upstream Feral Cat SP eighteen.
 
 Show the additional cost introduced by the addon. Inherited leg and foot armour restrictions remain text-only; Lifesaving Tail accessory effects are skipped.
+
+[MCMod · Nightmare](https://www.mcmod.cn/item/984313.html)

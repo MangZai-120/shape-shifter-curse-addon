@@ -20,7 +20,7 @@ Evolution items are key tools for SP form evolution. Different forms require dif
 
 ### Crafting Recipe
 
-Craft on a crafting table:
+Craft at the **Shape Shifter Altar** (100 ticks).
 
 | Material | Quantity |
 |----------|----------|
@@ -32,7 +32,7 @@ Craft on a crafting table:
 | Netherite Ingot | 1 |
 
 !!! note "Layout"
-    Put Gold Ingots in the corners and the Shaping Core in the center. Put the Emerald at the top, Redstone Dust on the left, Moondust Pure Crystal on the right, and Netherite Ingot at the bottom.
+    Put Gold Ingots in the corners and the Shaping Core in the center. Fill the four remaining slots with one each of the other ingredients in any order.
 
 ### Usage Conditions & Effects
 
@@ -45,7 +45,7 @@ Hold right-click for approximately 1.6 seconds. These are the normal Survival ou
 | Cursed Moon night and an unsupported form | Consumes the cross. Deals 10 base erosion damage and applies Slowness II, Weakness II, and Mining Fatigue II for 20 seconds |
 | Other times | Consumes the cross without starting a normal evolution |
 
-An Upgrade Familiar or Upgrade Axolotl with unfinished branches keeps the cross. Aling can use the cross to [return to Fluorescent](../sp_forms/sp_fluorescent.md#aling) at no item cost.
+Upgrade Familiar, Upgrade Axolotl and Evolved Snow Fox keep the Cross if no branch or the wrong branch is selected. Aling can use the cross to [return to Fluorescent](../sp_forms/sp_fluorescent.md#aling) at no item cost.
 
 ### Applicable Forms
 
@@ -76,7 +76,7 @@ An Upgrade Familiar or Upgrade Axolotl with unfinished branches keeps the cross.
 
 ### Crafting Recipe
 
-Shapeless crafting recipe:
+Use the **Shape Shifter Altar**. This recipe is shapeless and takes 100 ticks.
 
 | Material | Quantity |
 |----------|----------|
@@ -92,7 +92,7 @@ Shapeless crafting recipe:
 Hold right-click to use. Used for evolutions **not requiring the Cursed Moon**.
 
 - For a **non-target form** use: failure prompt, nothing happens
-- For an **eligible form**: starts transformation and consumes one stone in Survival. Upgrade Familiar and Upgrade Axolotl must meet their branch requirements first.
+- For an **eligible form**: starts transformation and consumes one stone in Survival. Upgrade Familiar, Upgrade Axolotl and Evolved Snow Fox must first select the matching branch at level 50. A mismatch leaves the stone intact.
 
 ### Applicable Forms
 
@@ -104,9 +104,13 @@ Hold right-click to use. Used for evolutions **not requiring the Cursed Moon**.
 - Parasitic Fruit Bat (Moving Orchard)
 - Fluorescent Axolotl, Nova, and Salticidae
 
+## Finding evolution items
+
+Shipwreck supply and treasure chests, Ancient City chests, Bastion Remnants and End City treasure chests (including ships) share one roll. A [Cross](https://www.mcmod.cn/item/920752.html) and a [Stone](https://www.mcmod.cn/item/921027.html) each have a 1.5% chance. The two results are mutually exclusive. [Form Memory Shards](../sp_forms/skills.md) roll separately.
+
 ## Psionic Orb
 
-Hold use to change between the two upgrade forms. The switch requires at least three unspent talent points and rolls back three progression milestones. Craft it with Amethyst Shards in the corners, Moondust Pure Crystals on the four edges, and an Ender Pearl in the center. [MCMod entry](https://www.mcmod.cn/item/987028.html)
+Craft at the **Shape Shifter Altar** with four Amethyst Shards in the corners, four Moondust Pure Crystals on the edges and an Ender Pearl in the center. Hold use to select another of the [four starting forms](../sp_forms/overview.md). You need at least three points earned, including spent points. Switching costs one orb and rolls the old path back three regular milestones. The new path awards points for the retained level. [MCMod](https://www.mcmod.cn/item/987028.html)
 
 ## Instinct Anchor and Release
 

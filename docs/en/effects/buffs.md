@@ -13,70 +13,28 @@ The signature survival skill of SP Axolotl.
 - **Type**: Defensive / Recovery
 - **Source**: SP Axolotl active skill
 - **Effects**:
-    - All mob aggro is removed
+    - Clears mob aggro within 64 blocks
     - Comes with **Blindness**
-    - **90% damage reduction**
-    - Rapid health regeneration
+    - **60% damage reduction**
+    - [Direct healing every half second, modified by the necklace](../sp_forms/sp_axolotl.md)
 
 ---
 
 ## True Invisibility
 
-**True Invisibility** (`effect.ssc_addon.true_invisibility`)
-
-The signature stealth ability of Wild Cat (SP).
-
-- **Type**: Stealth
-- **Source**: Wild Cat (SP) primary skill key
-- **Effects**:
-    - Completely invisible to **all creatures**
-    - Attacking or using items **breaks the invisibility**
-    - Manual cancel triggers **Weakness Spotting**
-
----
+[Moonlight Phantom](../sp_forms/sp_wild_cat.md) hides its model and armor for five seconds by default and moves 25% faster. Held items and particles remain visible. After five ticks of grace, attacking, mining and starting item use can break stealth.
 
 ## Invisibility Prep
 
-**Invisibility Prep** (`effect.ssc_addon.pre_invisibility`)
-
-The pre-cast state before True Invisibility.
-
-- **Type**: Preparation
-- **Source**: Wild Cat (SP) when activating the stealth skill
-- **Effects**: Brief preparation phase before True Invisibility kicks in
-
----
+[Preparation](https://www.mcmod.cn/item/922799.html) lasts one second at half speed. Purification can interrupt the windup or remove invisibility.
 
 ## Blue Fire Ring
 
-**Blue Fire Ring** (`effect.ssc_addon.blue_fire_ring`)
-
-The sustained AOE state of SP Familiar Fox.
-
-- **Type**: Offensive Enhancement
-- **Source**: SP Familiar Fox toggle skill
-- **Effects**:
-    - A blue fire ring orbiting your body
-    - Continuously burns nearby enemies
-    - Kills restore extra mana and health
-    - Drains mana over time
-
----
+[Blue Fire Ring](https://www.mcmod.cn/item/922800.html) marks an active ring. The skills of [Spirit Realm Lord](../sp_forms/sp_familiar_fox.md) and [Red](../sp_forms/sp_familiar_fox_red.md) handle damage, mana drain and kill bonuses.
 
 ## Weakness Spotting
 
-**Weakness Spotting** (`effect.ssc_addon.guaranteed_crit`)
-
-The burst buff Wild Cat (SP) gets when actively cancelling stealth.
-
-- **Type**: Offensive Enhancement
-- **Source**: Manually cancelling True Invisibility while in stealth
-- **Effects**:
-    - **5 seconds of guaranteed critical hits**
-    - **Speed II** effect
-- **Duration**: 5 seconds
-
----
+Press the invisibility skill again to break stealth and gain [Weakness Spotting](https://www.mcmod.cn/item/922801.html) and Speed II for five seconds. The effect adds 25% movement speed independently. Its guaranteed critical hits apply to ordinary non-sprinting melee attacks and exclude spells.
 
 ## Purification
 
@@ -108,29 +66,15 @@ The signature escape state of Desmodus (Vampire Bat).
 
 ## Regeneration
 
-**Regeneration** (`effect.ssc_addon.bat_regen`)
-
-The healing-fruit effect the Parasitic Fruit Bat plants on allies.
-
-- **Type**: Recovery
-- **Source**: Parasitic Fruit Bat's Parasitic Spiritfruit (allied host) / Infection Spore Bomb (allies)
-- **Effect**: Periodically restores health
-- **Note**: A separate custom recovery effect; some "no-buff" forms (e.g. SP Familiar Fox) are immune to it
-
----
+A friendly fruit immediately heals 2 or 4 health depending on combat and health. The [Regeneration marker](https://www.mcmod.cn/item/1038985.html) lasts three seconds. The icon alone does not grant periodic healing.
 
 ## Absorption
 
-**Absorption** (`effect.ssc_addon.bat_absorption`)
-
-The shield-fruit effect the Parasitic Fruit Bat plants on allies.
-
-- **Type**: Shield
-- **Source**: Parasitic Fruit Bat's Parasitic Spiritfruit (allied host)
-- **Effect**: Grants extra absorption health (yellow hearts) to soak damage
-- **Note**: A separate custom absorption effect; some "no-buff" forms (e.g. SP Familiar Fox) are immune to it
+During combat, friendly fruit can grant [Absorption](https://www.mcmod.cn/item/1038987.html) I at 50–80% health or II below 50%, worth two absorption points per level. It lasts 15 seconds by default. Humus Ring multiplies duration by 0.7. Expiration removes only the unused absorption from this source.
 
 ## Other Buffs
 
 - [Frost Armor](https://www.mcmod.cn/item/1038988.html) provides 8, 12, 16, 20, or 24 points of absorption by spell tier for 20 seconds by default.
 - [Energy Overflow](https://www.mcmod.cn/item/1038991.html) delivers the immediate energy restoration of splash and lingering universal energy potions. The amount depends on potion strength and the current form's resources.
+
+[Condensation Burst charge](https://www.mcmod.cn/item/1038989.html) is a hidden Mist Form marker. It has no separate icon and clears when charging completes or is cancelled.

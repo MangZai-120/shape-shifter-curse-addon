@@ -15,7 +15,7 @@ SP Fallen Allay is the dark-side evolution of the Allay line, aligned with the P
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:form_fallen_allay_sp` |
+| Registry name | `ssc_addon:allay_spirit_of_the_fallen` |
 | Classification | Fallen branch of SP Allay |
 | Affinity | Pillager faction |
 | Combat role | Vex summoning / Target marking / Battlefield disruption |
@@ -110,3 +110,5 @@ The core loop is to apply Glowing with Shadow Shriek, then summon Vexes for sust
 
 > "After the crystal sound shatters, it still echoes.\
 > Only this time, what answers you is no longer a companion, but the shrieking wings within the shadow."
+
+[MCMod · SP Fallen Allay](https://www.mcmod.cn/item/926014.html)

@@ -13,7 +13,7 @@ SP Allay is a support form centered on **mass purification, mass healing, and ra
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:form_allay_sp` |
+| Registry name | `ssc_addon:allay_crystal_sound` |
 | Classification | SP evolution of the Allay form |
 | Affinity | Crystal / Allay |
 | Combat role | Aerial support / Mass heal / Purify & dispel |
@@ -126,3 +126,5 @@ SP Allay belongs in the back line or aerial perspective. The primary purifies/in
 
 > "Crystal echoes vibrate in your chest.\
 > You know you are not hard, but as long as the song continues, the fallen still have one more chance to rise."
+
+[MCMod · SP Allay](https://www.mcmod.cn/item/925139.html)

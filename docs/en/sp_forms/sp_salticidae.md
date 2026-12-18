@@ -1,5 +1,7 @@
 # Salticidae (Jumping Spider)
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#salticidae) to learn Vaulting Stomp, Fang Volley. Equip them in the book out of combat.
+
 Salticidae is the Evolution Stone SP branch of the spider stage III, centered on **charged pounce kills + safety-silk recall** as its mobility-output loop, backed by venom AoE. Walls and the air are its true hunting grounds.
 
 !!! warning "Irreversible"
@@ -142,3 +144,5 @@ While hungry, the footage first tries string, then actually eats cooked beef and
 | Armor restriction | No chestplate, leggings, or boots |
 | Arthropod weakness | Takes amplified burn damage |
 | Ground sluggish | Reduced ground movement — walls and air are the real arena |
+
+[MCMod · Salticidae (Jumping Spider)](https://www.mcmod.cn/item/984312.html)

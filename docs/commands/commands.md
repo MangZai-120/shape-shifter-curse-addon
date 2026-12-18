@@ -17,6 +17,9 @@
 | 指令 | 说明 |
 | ---- | ---- |
 | `/ssc_addon set_mana <玩家> <非负整数>` | 设置目标已有的 SSC 魔力、霜寒值、悦灵魔力、雾血及胡狼灵魂能量，各自按上限截断 |
+| `/ssc_addon moon_dust_spellbook exp addon <正整数> [equipped]` | 给手持书加经验。加上 `equipped` 改为已装备的书 |
+| `/ssc_addon moon_dust_spellbook cd reset [玩家]` | 重置法术冷却，别名 `/ssc_addon reset_spell_cd [玩家]` |
+| `/ssc_addon give_unanalyzed_scroll <法术路径> [等级]` | 获取未解析卷轴，默认 1 级。用 Tab 选择法术，例 `fire_bolt` |
 | `/ssc_addon mark_owner <实体>` | 将执行者标记为所选实体的所有者，供狐火灼烧等效果判定来源 |
 | `/ssc_addon skill <形态> <技能> [玩家]` | 手动触发某形态的技能。形态可选 `snow_fox` / `anubis_wolf` / `allay` / `axolotl` / `wild_cat` / `familiar_fox` / `familiar_fox_red` |
 | `/ssc_addon block <玩家> <形态> <技能>` | 封禁某玩家的技能（`unblock` 解封、`list_blocks` 查看封禁列表） |
@@ -64,3 +67,19 @@
 /give @p ssc_addon:sp_upgrade_thing 1      # 月髓十字环
 /give @p ssc_addon:evolution_stone 1        # 进化石
 ```
+
+## 故事集 ID
+
+[MC 百科 · 故事集 ID](https://www.mcmod.cn/item/923280.html) · [指令](https://www.mcmod.cn/item/922952.html)
+
+用 `/ssc_addon list_books zh_cn` 查目录。例如 `/ssc_addon get_book 35 zh_cn` 取得《不死泉》第一章。英文书用 `en_us`。
+
+| ID | 故事 |
+| --- | --- |
+| 1～9 | [月痕：灵界之主](../lore/story_collection.md) |
+| 10～12 | [古老歌谣、隐晦箴言、月之环](../lore/moon_ring_poems.md) |
+| 13～17 | [FF-E-013](../lore/familiar_research.md)、[丛林的幽灵](../lore/jungle_ghost.md)、[千年纪](../lore/millennium_war.md)、[消失的驼铃](../lore/vanishing_camel_bells.md)、[契灵研究记录](../lore/mancianima_research.md) |
+| 18～26 | [索雷斯东路](../lore/soreth_east_road.md) |
+| 27～33 | [蔚蓝港编年史之荧光幼灵](../lore/azure_harbor.md) |
+| 34 | [纺月](../lore/spinning_the_moon.md) |
+| 35～37 | [不死泉](../lore/spring_of_immortality.md) |

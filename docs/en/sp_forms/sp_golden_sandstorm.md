@@ -1,5 +1,7 @@
 # Golden Sandstorm
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#golden-sandstorm) to learn Quicksand, Sand Stride. Equip them in the book out of combat.
+
 **Golden Sandstorm**
 
 > "Golden sand is not warm.\
@@ -13,7 +15,7 @@ Golden Sandstorm is the other evolution path of the Anubis Wolf Stage 3 line. In
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:anubis_wolf_golden_sandstorm` |
+| Registry name | `ssc_addon:anubis_wolf_golden_sandstorm` |
 | Classification | Sandstorm branch of Anubis Wolf Stage 3 |
 | Affinity | Undead / Desert |
 | Combat role | Brand-burst melee / Percent damage / Wither sustain |
@@ -114,3 +116,5 @@ Remain unprovoked around husks or qualifying transformative jackals.
 Neutrality covers husks and qualifying jackals rather than all undead. Ordinary zombies can still naturally acquire you as a target.
 
 Real AI clips show a neutral husk, retaliation after a deliberate attack, and natural zombie aggro. Stopping provocation and leaving sight still requires a recovery period; stopping attacks does not immediately erase aggro.
+
+[MCMod · Golden Sandstorm](https://www.mcmod.cn/item/942557.html)

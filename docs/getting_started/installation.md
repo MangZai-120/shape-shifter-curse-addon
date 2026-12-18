@@ -2,12 +2,12 @@
 
 ## 前置要求
 
-以下为 **SSCA 8.0.0 正式版**的前置要求：
+以下为 **SSCA 8.1.1 正式版**的前置要求：
 
 * **Minecraft** 1.20.1，**Java** 17 或更高
 * **Fabric Loader** 0.14.21 或更高
 * **Fabric API** 0.83.0 或更高，选用 1.20.1 对应文件
-* **幻形者诅咒（SSC）** 1.10.0
+* **幻形者诅咒（SSC）** 推荐 1.10.1，附属声明的版本范围为 `>=1.10.0-`。
 * **GeckoLib** 4.8.4 或更高，选用 Fabric 1.20.1 对应文件
 
 ## 安装步骤
@@ -32,7 +32,9 @@
 
 ## 版本建议
 
-SSC 1.10.0 更新了形态系统，配套使用 SSCA 8.0.0。仍在用 SSC 1.9.2 或旧整合包时，按对应下载文件标注的依赖配套。1.21.1 的旧测试文件是独立版本，安装时请核对游戏版本。[8.0.0 正式版下载](https://modrinth.com/mod/shape-shifter-curse-addon/version/KWtJteVj)
+[下载 Fabric 1.20.1 版 SSCA 8.1.1](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj)。8.1 改动了形态标识和存档数据。升级前先备份存档，联机时客户端和服务器一起更新。
+
+[MC 百科的平台列表](https://www.mcmod.cn/class/24327.html)还包括面向 SSCF 的 1.20.1 Forge 移植版，以及 1.21.1 的 Fabric 和 NeoForge 文件。按下载页选择对应的游戏版本、加载器和本体。旧整合包使用 SSC 1.9.2 时，请选标明兼容该版本的文件。Fabric 版 SSCA 8.1.1 将 Trinkets 列为可选依赖，另请核对 SSC 本体的前置。
 
 ## 兼容性
 

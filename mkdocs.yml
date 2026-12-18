@@ -1,6 +1,6 @@
 site_name: SSCA Wiki - 幻形者诅咒扩展包百科
 site_url: https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/
-site_description: 幻形者诅咒扩展包 (Shape Shifter's Curse Addon) 的非官方百科Wiki
+site_description: 幻形者诅咒扩展包 (Shape Shifter's Curse Addon) 的双语玩法指南
 site_author: 芒仔120
 
 repo_url: https://github.com/MangZai-120/shape-shifter-curse-addon
@@ -51,6 +51,9 @@ nav:
   - 法术异常与元素反应: spells/anomalies.md
 - SP形态:
   - 形态概述: sp_forms/overview.md
+  - 形态技能与换招: sp_forms/skills.md
+  - 树妖（脑果与尾击）: sp_forms/bough.md
+  - 进化雪狐: sp_forms/upgrade_snow_fox.md
   - SP使魔（灵界之主）: sp_forms/sp_familiar_fox.md
   - 红（一个传说罢了）: sp_forms/sp_familiar_fox_red.md
   - 契灵（禁忌兵器）: sp_forms/sp_familiar_fox_mancianima.md
@@ -80,7 +83,10 @@ nav:
 - 效果:
   - 增益效果: effects/buffs.md
   - 减益效果: effects/debuffs.md
-- 生物: entities/overview.md
+- 生物:
+  - 生物与召唤物: entities/overview.md
+  - 使魔驯服与复生: entities/familiar.md
+  - 蛇鲸龙与龙鳞装备: entities/orcafis.md
 - 指令: commands/commands.md
 - 开发者文档:
   - 进化加点 · 数据驱动加形态: dev/evolution_data_driven.md
@@ -97,6 +103,8 @@ nav:
   - 纺月: lore/spinning_the_moon.md
   - 契灵研究记录: lore/mancianima_research.md
   - 索雷斯东路: lore/soreth_east_road.md
+  - 蔚蓝港编年史之荧光幼灵: lore/azure_harbor.md
+  - 不死泉: lore/spring_of_immortality.md
 - 版本更新日志: update_log/update_log.md
 - 🌐 English:
   - Home: en/index.md
@@ -109,6 +117,9 @@ nav:
     - Spell Anomalies and Elemental Reactions: en/spells/anomalies.md
   - SP Forms:
     - Forms Overview: en/sp_forms/overview.md
+    - Form Skills and Loadouts: en/sp_forms/skills.md
+    - Bough and Brain Fruit: en/sp_forms/bough.md
+    - Evolved Snow Fox: en/sp_forms/upgrade_snow_fox.md
     - SP Familiar Fox (Spirit Realm Lord): en/sp_forms/sp_familiar_fox.md
     - Familiar Fox - Red (A Mere Legend): en/sp_forms/sp_familiar_fox_red.md
     - Mancianima (Forbidden Weapon): en/sp_forms/sp_familiar_fox_mancianima.md
@@ -138,7 +149,10 @@ nav:
   - Effects:
     - Buffs: en/effects/buffs.md
     - Debuffs: en/effects/debuffs.md
-  - Creatures: en/entities/overview.md
+  - Creatures:
+    - Creatures and Summons: en/entities/overview.md
+    - Taming and Reviving a Familiar: en/entities/familiar.md
+    - Orcafis and Scale Armor: en/entities/orcafis.md
   - Commands: en/commands/commands.md
   - Developer:
     - "Evolution Talents · Data-Driven Form Trees": en/dev/evolution_data_driven.md
@@ -155,6 +169,8 @@ nav:
     - Spinning the Moon: en/lore/spinning_the_moon.md
     - Mancianima Research: en/lore/mancianima_research.md
     - Soreth East Road: en/lore/soreth_east_road.md
+    - Chronicle of Azure Harbor: en/lore/azure_harbor.md
+    - The Spring of Immortality: en/lore/spring_of_immortality.md
   - Update Log: en/update_log/update_log.md
 plugins:
   - search

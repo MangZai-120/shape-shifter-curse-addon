@@ -1,5 +1,7 @@
 ﻿# Mancianima — Forbidden Weapon
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#familiar-fox-mancianima) to learn Switch Places, Sunset. Equip them in the book out of combat. You can also select this branch at level 50 on the [evolution tree](upgrade_familiar_fox.md).
+
 > "Mancianima is not the gods' blessing, but an answer torn from a god's corpse...\
 > Witches weld souls with Evolution Stones, forging the Familiar Fox into the Pillager faction's quietest, costliest forbidden weapon."
 
@@ -11,7 +13,7 @@ It still retains the Familiar Fox silhouette, but its fur, eye light, and spirit
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:form_familiar_fox_mancianima` |
+| Registry name | `ssc_addon:familiar_fox_mancianima` |
 | Classification | Sibling SP Familiar Fox branch (parallel Spirit Realm Lord lineage) |
 | Affinity | **Pillager (Illager) faction** — hostile to iron golems, villagers, wandering traders |
 | Combat role | Single-target hunter / weaponized assassin (chase + brand + true damage execute) |
@@ -129,3 +131,5 @@ Unlike the team-fight-oriented Spirit Realm Lord, Mancianima is best at **focusi
 
 > "The stabilization ritual still echoes in your soul: obey, lock, chase, clear.\
 > If the master is absent, the weapon will seek its next order on its own."
+
+[MCMod · Mancianima](https://www.mcmod.cn/item/947197.html)

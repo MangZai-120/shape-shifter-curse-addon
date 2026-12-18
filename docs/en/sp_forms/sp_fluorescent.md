@@ -1,5 +1,7 @@
 # Fluorescent — Deep Sea Glow
 
+**Learnable moves** · Use the [Evolution Memory Stone](skills.md#fluorescent) to learn Prism Pearl, Ricochet Light. Equip them in the book out of combat. You can also select this branch at level 50 on the [evolution tree](upgrade_axolotl.md).
+
 Fluorescent is the Evolution Stone SP branch of the axolotl line — an amphibious form built around **moisture management, tidal control, and charged laser bursts**. Nearly unbeatable in water, it must carefully manage moisture on land.
 
 !!! warning "Irreversible"
@@ -11,7 +13,7 @@ Fluorescent is the Evolution Stone SP branch of the axolotl line — an amphibio
 
 | Item | Description |
 | --- | --- |
-| Classification | Axolotl stage IV · Evolution Stone branch |
+| Classification | Permanent Axolotl · Evolution Stone branch |
 | Combat role | Water control / Charged laser burst / Survival |
 
 ***
@@ -20,7 +22,7 @@ Fluorescent is the Evolution Stone SP branch of the axolotl line — an amphibio
 
 | Condition | Requirement |
 | --- | --- |
-| Base form | Axolotl stage IV (or Upgrade Axolotl at max level with all branches unlocked) |
+| Base form | Permanent Axolotl (`shape-shifter-curse:axolotl_3`) or level 50 Upgrade Axolotl with Fluorescent selected |
 | Evolution item | Evolution Stone |
 
 ***
@@ -65,7 +67,7 @@ Inherited axolotl instincts — water breathing, underwater vision, swim speed, 
 
 ## Story Form: Aling { #aling }
 
-As Fluorescent, collect the seven *Azure Port Chronicle* books from loot chests and earn the Fluorescent advancement. On a Cursed Moon night, stay asleep for **100 ticks (5 seconds)** to transform permanently into **Aling**. Waking early cancels that attempt. You can later use the Moon Essence Cross to return to Fluorescent without consuming the item.
+As Fluorescent, collect the seven [Chronicle of Azure Harbor books](../lore/azure_harbor.md) from loot chests and earn the Fluorescent advancement. On a Cursed Moon night, stay asleep for **100 ticks (5 seconds)** to transform permanently into **Aling**. Waking early cancels that attempt. You can later use the Moon Essence Cross to return to Fluorescent without consuming the item.
 
 - On dry ground Aling loses 3 moisture every 27 ticks, compared with every 20 ticks for Fluorescent. The Vegetation perk cuts that loss to 1 per interval.
 - Aling has the triple Array Laser without the pendant. Its range, damage, and hit radius are 1.2 times those of the pendant-equipped Fluorescent version.
@@ -84,3 +86,5 @@ As Fluorescent, collect the seven *Azure Port Chronicle* books from loot chests 
 | No helmet | Inherited axolotl restriction |
 | Sluggish on land | Reduced land movement speed |
 | Charge risk | Fully immobilized while charging the laser |
+
+[MCMod · Fluorescent](https://www.mcmod.cn/item/987010.html)

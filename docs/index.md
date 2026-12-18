@@ -4,6 +4,14 @@
 
 欢迎来到 **幻形者诅咒扩展包 (Shape Shifter Curse Addon)** 的官方文档！
 
+## 从这里开始
+
+本指南以 **Fabric 1.20.1 · SSCA 8.1.1** 默认配置为准。其他平台见[安装指南](getting_started/installation.md)。旧版实机录像中的加点界面与现版有差异。
+
+- **开局选形态**　先看[四条进化路线](sp_forms/overview.md)，或直接了解[树妖与脑果](sp_forms/bough.md)、[进化雪狐](sp_forms/upgrade_snow_fox.md)。
+- **已有 SP 形态**　用[进化忆石与月髓忆环](sp_forms/skills.md)学习和装配招式，或查[七系 37 个法术](spells/catalog.md)。
+- **生存探索**　[驯服与复活使魔](entities/familiar.md) · [引来蛇鲸龙、锻造龙鳞套](entities/orcafis.md) · [收集形态摆件](items/tools.md#figurines)
+
 ## 实机视频教程
 
 点击下面的入口即可观看带操作说明的实机视频；其他形态请在左侧「实机技能教程」栏目中选择。手机上请先打开导航菜单。
@@ -91,6 +99,6 @@
 
 ---
 
-**支持版本**：Minecraft 1.20.1 (Fabric)
+**本指南对应版本**：Minecraft 1.20.1 (Fabric)
 
 **模组作者**：芒仔120

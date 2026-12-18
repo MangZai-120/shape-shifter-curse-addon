@@ -1,5 +1,7 @@
 # Desmodus (Vampire Bat) — Bloodthirster
 
+**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#bat-desmodus) to learn Hunting Dive, Blood Orb. Equip them in the book out of combat.
+
 > "When the power of the Moon Essence Cross soaks into the essence of a bat, it is no longer merely a wanderer of the night…\
 > You are the blood-craving vampire, hunter of the moonlit hours, the unheard whisper."
 
@@ -11,7 +13,7 @@ Desmodus is a special bat variant reforged by the power of the **Moon Essence Cr
 
 | Item | Description |
 | --- | --- |
-| Registry name | `my_addon:bat_desmodus` |
+| Registry name | `ssc_addon:bat_desmodus` |
 | Classification | Bat Moon Essence Cross variant (a separate branch from the Parasitic Fruit Bat) |
 | Affinity | Vampire / Hunter of the moonlit hours |
 | Combat role | High-mobility Melee / Blood Thirst Lifesteal / Sonic Control |
@@ -133,8 +135,8 @@ Compare equal-level self-healing with a human from the same starting health. Thi
 
 | Trinket | Effect |
 | --- | --- |
-| Blood Garnet | Blood Thirst gains **+50% faster**; but out-of-combat decay **+50%**, and passively loses 1 Blood Thirst per second |
-| Bloodlust Ring | **+15% extra lifesteal** at high Blood Thirst stages; but when at full health, lifesteal backfires for 1 true damage per second |
+| Blood Garnet | Basic hits, Sonic Wave and Condensation Burst grant **50% more** Blood Thirst. Dive hits and kills are unchanged; but out-of-combat decay **+50%**, and passively loses 1 Blood Thirst per second |
+| Bloodlust Ring | **+15% extra lifesteal** at high Blood Thirst stages; but when at full health, lifesteal backfires for 1 magic damage per second |
 
 ***
 
@@ -155,3 +157,5 @@ It is a top-tier melee hunter at night, but especially fragile by day and agains
 ## Inner Monologue
 
 > "The lure of blood calls to you at every moment. Each time night falls and moonlight pierces the clouds, your instincts surge to life — you hear every heartbeat, smell every trace of blood, and crave the bite and the feast. When the sun rises, you want only to hide in the deepest shadow, curling up to wait for night to return. You no longer belong to the world of light."
+
+[MCMod · Desmodus (Vampire Bat)](https://www.mcmod.cn/item/958817.html)
