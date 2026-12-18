@@ -251,7 +251,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
                 BoughFirstPersonTail.setContactView(BoughFirstPersonTail.needsContactView(player, ctx.camera(), ctx.tickDelta()));
                 if (striking && !player.isInvisible()) {
                     float pitch = MathHelper.lerp(motion.hammerBlend(now), motion.returningPitch, motion.sweepPitch);
-                    BoughFirstPersonTail.draw(ctx, player, (now - motion.attackStarted) / 20f, action, pitch);
+                    BoughFirstPersonTail.draw(ctx, player, action.clipTime((now - motion.attackStarted) / 20f), action, pitch);
                 }
             }
             if (motion.trail != null && motion.trail.localBlade != null) motion.trail.localBlade.drawLocal(ctx);
@@ -374,7 +374,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         BoughAction visibleAction(float now) {
             if (attack != null) {
                 BoughClips.Clip swing = CLIPS.get(attack.clip);
-                if (swing != null && now - attackStarted < swing.length * 20f) return attack;
+                if (swing != null && attack.clipTime((now - attackStarted) / 20f) < swing.length) return attack;
                 attack = null;
             }
             if (block != null) {
@@ -470,7 +470,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         if (outgoing == null) return;
         if (motion.returningPose == null || motion.returningPose.length != pose.length)
             motion.returningPose = new float[pose.length];
-        // The next blow can start on tick 22. Let the outgoing sweep keep travelling through the blend.
+        // If animation packets arrive close together, keep the outgoing sweep moving through the blend.
         outgoing.sample((now - motion.returningStarted) / 20f, motion.returningPose);
         for (int offset = 0; offset < pose.length; offset += BoughClips.STRIDE)
             blendBone(motion.returningPose, pose, pose, offset, blend);
@@ -790,7 +790,8 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         }
         BoughAction action = motion.visibleAction(now);
         boolean blocking = action != null && action.isBlock();
-        float attackTime = Math.max(0, (blocking ? motion.parry.phase(now) : now - motion.attackStarted) / 20);
+        float attackTime = action == null ? 0f : blocking ? motion.parry.phase(now) / 20f
+                : action.clipTime(Math.max(0f, now - motion.attackStarted) / 20f);
         BoughClips.Clip strike = action == null ? null : CLIPS.get(action.clip);
         // The authored thrust stretches the trunk across the eyes. Keep the local body in its
         // locomotion pose throughout the stroke, just as it is during a moving attack.

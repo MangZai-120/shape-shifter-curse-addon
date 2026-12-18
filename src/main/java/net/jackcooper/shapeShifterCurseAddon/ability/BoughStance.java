@@ -58,7 +58,7 @@ public final class BoughStance {
     public static final int HAND_1 = 8, HAND_2 = 9, HAND_3 = 10;
     public static final int HAMMER_LEFT = 11, HAMMER_RIGHT = 12, HAMMER_SLAM = 13;
     public static final int POUNCE = 14;
-    public static final int HAMMER_RECOVERY = 22, HAMMER_CONTACT = 12, SLAM_CONTACT = 14;
+    public static final int HAMMER_RECOVERY = 30, HAMMER_CONTACT = 12, SLAM_CONTACT = 14;
 
     public static boolean hammerSlash(int attack) {
         return attack == HAMMER_LEFT || attack == HAMMER_RIGHT;
@@ -76,8 +76,8 @@ public final class BoughStance {
     private static final TypeFilter<Entity, ProjectileEntity> PROJECTILES = TypeFilter.instanceOf(ProjectileEntity.class);
 
     public static final int CHARGE_TICKS = 30;
-    // All three tail clips are 0.83333 s, including the thrust's return from contact at tick six.
-    public static final int TAIL_RECOVERY_TICKS = 17;
+    // Earlier contact does not shorten the interval between attacks.
+    public static final int TAIL_RECOVERY_TICKS = 20;
     private static final int POST_ATTACK_BLOCK_DELAY = 10;
 
     // Respawn reuses the numeric entity ID. Pending swings belong to this player's lifetime.
@@ -370,7 +370,8 @@ public final class BoughStance {
         // The tail resolves every direct contact itself. Apply vanilla sword collateral only once per stroke.
         if (state.swordSwept || state.impactStroke == HAMMER_SLAM) return List.of();
         state.swordSwept = true;
-        return nearby.stream().filter(target -> !state.directTargets.contains(target)).toList();
+        return nearby.stream().filter(target -> !state.directTargets.contains(target)
+                && BoughTailStrike.canHitIndirectly(player, target)).toList();
     }
 
     static boolean hitAtContact(ServerPlayerEntity player, Entity target, float damage, List<? extends Entity> directTargets) {

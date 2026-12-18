@@ -12,9 +12,12 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayDeque;
 
 public final class BoughPounceMovement {
-    private static final ArrayDeque<PlayerPositionLookS2CPacket> steps = new ArrayDeque<>();
+    private record Step(PlayerPositionLookS2CPacket packet, Vec3d momentum) {}
+
+    private static final ArrayDeque<Step> steps = new ArrayDeque<>();
     private static ClientPlayerEntity owner;
     private static Vec3d nextDestination;
+    private static Vec3d nextMomentum;
     private static PlayerPositionLookS2CPacket applying;
 
     private BoughPounceMovement() {}
@@ -22,11 +25,14 @@ public final class BoughPounceMovement {
     static void register() {
         ClientPlayNetworking.registerGlobalReceiver(BoughStance.POUNCE_STEP, (client, handler, buf, sender) -> {
             Vec3d destination = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            Vec3d momentum = buf.readableBytes() >= 3 * Double.BYTES
+                    ? new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble()) : Vec3d.ZERO;
             client.execute(() -> {
                 if (client.getNetworkHandler() != handler || client.player == null) return;
                 if (owner != client.player) clear();
                 owner = client.player;
                 nextDestination = destination;
+                nextMomentum = momentum;
             });
         });
         ClientTickEvents.END_WORLD_TICK.register(world -> {
@@ -46,19 +52,22 @@ public final class BoughPounceMovement {
             return false;
         }
         nextDestination = null;
-        steps.addLast(packet);
+        steps.addLast(new Step(packet, nextMomentum));
         return true;
     }
 
     private static void applyStep(ClientPlayerEntity player) {
         double x = player.prevX, y = player.prevY, z = player.prevZ;
         double renderX = player.lastRenderX, renderY = player.lastRenderY, renderZ = player.lastRenderZ;
-        applying = steps.removeFirst();
+        Step step = steps.removeFirst();
+        applying = step.packet;
         try {
             player.networkHandler.onPlayerPositionLook(applying);
         } finally {
             applying = null;
         }
+        // Absolute teleports reset velocity. Restore the release only after its queued step is applied.
+        if (step.momentum.lengthSquared() > 0) player.setVelocity(step.momentum);
         // Vanilla confirmed the actual position. Keep the start of this tick for the camera and body.
         player.prevX = x;
         player.prevY = y;
@@ -72,6 +81,7 @@ public final class BoughPounceMovement {
     private static void clear() {
         steps.clear();
         nextDestination = null;
+        nextMomentum = null;
         owner = null;
     }
 }

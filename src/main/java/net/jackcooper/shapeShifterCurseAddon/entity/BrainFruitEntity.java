@@ -52,6 +52,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     private static final int ROOTED = 0, OPEN = 1, CLOSE = 2, BURROW = 3, TRAVEL = 4, SURFACE = 5, GROW = 6, EMPTY = 7, SHRINK = 8, CLOSE_AFTER_BIRTH = 9, NEST_CLOSE = 10, WITHER = 11;
     private static final int SPROUT = 12;
     private static final int OPEN_TICKS = BrainFruitOccupant.OPEN, CLOSE_TICKS = BrainFruitOccupant.CLOSE, SHRINK_TICKS = 26;
+    private static final int HEAL_INTERVAL = 3 * 20;
     private static final TrackedData<Byte> OCCUPANT = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.BYTE);
     private static final TrackedData<Long> OCCUPANT_START = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.LONG);
     private static final TrackedData<Long> PHASE_START = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.LONG);
@@ -78,6 +79,7 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
     };
     private static final TrackedData<Optional<UUID>> OWNER = DataTracker.registerData(BrainFruitEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
     private int ticksLeft;
+    private int injuredTicks;
     private BrainFruitJourney journey;
     private long nextMeal;
     private boolean packing;
@@ -404,6 +406,12 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         if (sprouting()) tickSprout(world);
         tickOccupant(world);
         int current = dataTracker.get(PHASE);
+        if (current == WITHER || current == EMPTY || getHealth() >= getMaxHealth()) {
+            injuredTicks = 0;
+        } else if (++injuredTicks >= HEAL_INTERVAL) {
+            injuredTicks = 0;
+            heal(1f);
+        }
         playPetalSounds(current, world.getTime() - dataTracker.get(PHASE_START));
         if (current == OPEN && ticksLeft == 1 && !packing) {
             if (tending || waitingForDeparture() || occupant().locked()) return;

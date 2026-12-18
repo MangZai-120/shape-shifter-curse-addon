@@ -40,7 +40,8 @@ public final class BrainFruitLife {
     private enum Planting { ROOTED, TRANSFORMATION, RESPAWN }
 
     private static final int REGROW_TICKS = 15 * 20;
-    private static final int RECOVER_ITEMS_TICKS = 5 * 60 * 20;
+    private static final int RECOVER_ITEMS_TICKS = 3 * 60 * 20;
+    private static final int LEGACY_RECOVER_ITEMS_TICKS = 5 * 60 * 20;
     private static final int FRUIT_LOAD_GRACE_TICKS = 5 * 20;
 
     private BrainFruitLife() {}
@@ -377,7 +378,9 @@ public final class BrainFruitLife {
         if (!stacks.isEmpty()) {
             NbtCompound bag = new NbtCompound();
             bag.put("Items", stacks);
-            bag.putLong("Ready", time(player) + RECOVER_ITEMS_TICKS);
+            long storedAt = time(player);
+            bag.putLong("StoredAt", storedAt);
+            bag.putLong("Ready", storedAt + RECOVER_ITEMS_TICKS); // Older releases read this deadline.
             link.belongings.add(bag);
         }
         player.getInventory().markDirty();
@@ -385,11 +388,18 @@ public final class BrainFruitLife {
 
     static void recover(ServerPlayerEntity owner, BrainFruitLinks.Link link) {
         boolean claimed = false;
+        long now = time(owner);
         long earliest = Long.MAX_VALUE;
         for (int i = 0; i < link.belongings.size();) {
             NbtCompound bag = link.belongings.getCompound(i);
-            if (bag.getLong("Ready") > time(owner)) {
-                earliest = Math.min(earliest, bag.getLong("Ready")); i++; continue;
+            // Old bags only recorded the five-minute deadline. Count time already spent waiting.
+            long storedAt = bag.contains("StoredAt", NbtElement.LONG_TYPE)
+                    ? bag.getLong("StoredAt") : bag.getLong("Ready") - LEGACY_RECOVER_ITEMS_TICKS;
+            long readyAt = storedAt + RECOVER_ITEMS_TICKS;
+            if (readyAt > now) {
+                earliest = Math.min(earliest, readyAt);
+                i++;
+                continue;
             }
             NbtList stacks = bag.getList("Items", NbtElement.COMPOUND_TYPE);
             for (int j = stacks.size() - 1; j >= 0; j--) {
@@ -413,7 +423,7 @@ public final class BrainFruitLife {
         links(owner).markDirty();
         owner.getInventory().markDirty();
         if (claimed) owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.claimed"), true);
-        else if (earliest != Long.MAX_VALUE) owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.wait", (earliest-time(owner)+19)/20), true);
+        else if (earliest != Long.MAX_VALUE) owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.wait", (earliest - now + 19) / 20), true);
         else owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.no_claim"), true);
     }
 

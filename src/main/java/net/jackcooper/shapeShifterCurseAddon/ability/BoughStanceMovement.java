@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
@@ -15,17 +16,19 @@ import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
 
 final class BoughStanceMovement {
-    private static final int POUNCE_TICKS = 4;
+    // Cumulative distances from takeoff. Each step slows by 0.2 blocks/tick into the release.
+    private static final double[] POUNCE_OFFSETS = {1.4, 2.6, 3.6, 4.4, 5.0};
+    private static final double EXIT_SPEED = 0.4;
     private static final int SPEED_TICKS = 60;
     private static final int COOLDOWN_TICKS = 60;
     private static final EntityAttributeModifier RISE_SPEED = new EntityAttributeModifier(
             UUID.fromString("259a2918-b33f-4ceb-852f-9c8462e953a6"), "Bough rising stride",
             0.40, EntityAttributeModifier.Operation.MULTIPLY_TOTAL);
 
-    private Vec3d step;
-    private Vec3d nextPosition;
+    private Vec3d direction;
+    private Vec3d takeoff;
     private long lastPush;
-    private int remainingPushes;
+    private int step;
     private int speedUntil;
 
     void change(ServerPlayerEntity player, boolean prone) {
@@ -43,9 +46,9 @@ final class BoughStanceMovement {
             // On the ground a downward gaze aims along the floor. In the air it still aims down.
             float pitch = player.getPitch();
             if (player.isOnGround()) pitch = Math.min(pitch, 0f);
-            step = Vec3d.fromPolar(pitch, player.getYaw()).multiply(3.0 / POUNCE_TICKS);
-            nextPosition = player.getPos().add(step);
-            remainingPushes = POUNCE_TICKS;
+            direction = Vec3d.fromPolar(pitch, player.getYaw()).normalize();
+            takeoff = player.getPos();
+            step = 0;
             if (push(player)) {
                 SkillCooldowns.force(player, cooldown, COOLDOWN_TICKS);
                 AddonSoundRange.play(player.getWorld(), null, player.getX(), player.getY(), player.getZ(),
@@ -57,31 +60,36 @@ final class BoughStanceMovement {
 
     void tick(ServerPlayerEntity player) {
         if (speedUntil != 0 && player.age >= speedUntil) clear(player);
-        if (step != null && lastPush != player.getWorld().getTime()) push(player);
+        if (direction != null && lastPush != player.getWorld().getTime()) push(player);
     }
 
     private boolean push(ServerPlayerEntity player) {
-        Vec3d movement = nextPosition.subtract(player.getPos());
-        var swept = player.getBoundingBox().stretch(movement);
+        Vec3d before = player.getPos();
+        Vec3d destination = takeoff.add(direction.multiply(POUNCE_OFFSETS[step++]));
+        Vec3d movement = destination.subtract(before);
         if (movement.lengthSquared() > 1.5 * 1.5 || player.hasVehicle() || !player.isAlive() || player.isSleeping()
-                || !player.getWorld().getWorldBorder().contains(swept) || !player.getWorld().isSpaceEmpty(player, swept)) {
+                || GrudgeVines.bound(player)) {
             clear(player);
             return false;
         }
-        // Keep the four destinations fixed at takeoff. Client packet timing must not add or lose a step.
-        Vec3d before = player.getPos();
-        player.move(MovementType.SELF, movement);
-        player.setVelocity(Vec3d.ZERO);
-        GroundStep.sync(player, player.getPos());
+        player.move(MovementType.SELF, PlayerMomentum.advance(player, before, movement));
+        if (player.squaredDistanceTo(before) <= 1.0E-8) {
+            clear(player);
+            return false;
+        }
+        boolean reached = player.squaredDistanceTo(destination) <= 1.0E-8;
+        boolean last = step == POUNCE_OFFSETS.length;
+        Vec3d momentum = last && reached ? direction.multiply(EXIT_SPEED) : Vec3d.ZERO;
+        player.setVelocity(momentum);
+        GroundStep.sync(player, player.getPos(), momentum);
         lastPush = player.getWorld().getTime();
-        if (--remainingPushes == 0 || player.getPos().squaredDistanceTo(nextPosition) > 1.0E-8) clear(player);
-        else nextPosition = nextPosition.add(step);
-        return player.getPos().squaredDistanceTo(before) > 1.0E-8;
+        if (last || !reached) clear(player);
+        return true;
     }
 
     void clear(ServerPlayerEntity player) {
-        step = null;
-        nextPosition = null;
+        direction = null;
+        takeoff = null;
         if (speedUntil != 0) {
             player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).removeModifier(RISE_SPEED);
             speedUntil = 0;

@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughParryStroke;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.client.world.ClientWorld;
@@ -66,6 +67,23 @@ enum BoughAction {
     boolean isTailStrike() { return kind == Kind.TAIL; }
 
     boolean isBlock() { return kind == Kind.BLOCK; }
+
+    private float windup() {
+        return switch (this) {
+            case THRUST -> BoughTailStrike.THRUST_CONTACT;
+            case SLASH_1, SLASH_2 -> BoughTailStrike.SLASH_CONTACT;
+            default -> 0f;
+        };
+    }
+
+    // Play the original windup at double speed, then follow the authored return at normal speed.
+    float clipTime(float elapsed) {
+        return elapsed + Math.min(elapsed, windup());
+    }
+
+    float elapsedTime(float clipTime) {
+        return clipTime - Math.min(clipTime * .5f, windup());
+    }
 
     static BoughAction forSector(BoughParryStroke.Sector sector) {
         return switch (sector) {

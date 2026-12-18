@@ -65,8 +65,8 @@ final class BoughStingerTrail {
         this.start = start;
         this.pitch = pitch;
         boolean thrust = action == BoughAction.THRUST;
-        from = thrust ? .225f : action.hammerSlash() ? .545f : .36f;
-        until = thrust ? .335f : action.hammerSlash() ? .675f : .477f;
+        from = action.elapsedTime(thrust ? .225f : action.hammerSlash() ? .545f : .36f);
+        until = action.elapsedTime(thrust ? .335f : action.hammerSlash() ? .675f : .477f);
         samples = new Edge[(int)Math.ceil((until - from) / STEP) + 1];
     }
 
@@ -125,14 +125,15 @@ final class BoughStingerTrail {
     }
 
     private Edge sample(PlayerEntity p, BoughClips.Clip strike, float seconds, float delta) {
+        float clipTime = action.clipTime(seconds);
         if (firstPerson) {
             // Preserve the blade's path relative to the wielder as the camera advances or turns.
-            rig.sampleFirstPersonBlade(strike, seconds, action.hammerSlash(), MODEL_SPACE, tip, base);
+            rig.sampleFirstPersonBlade(strike, clipTime, action.hammerSlash(), MODEL_SPACE, tip, base);
             return new Edge(new Vec3d(tip.x, tip.y, tip.z), new Vec3d(base.x, base.y, base.z));
         }
         float sampleTime = start + seconds * 20f;
         float gaitClock = jump == null ? sampleTime : jump.clock(sampleTime);
-        rig.sampleBlade(p, delta, seconds, action, pitch, strike, gait, gaitClock, jump, sampleTime, root, tip, base);
+        rig.sampleBlade(p, delta, clipTime, action, pitch, strike, gait, gaitClock, jump, sampleTime, root, tip, base);
         return worldEdge(p, delta);
     }
 
