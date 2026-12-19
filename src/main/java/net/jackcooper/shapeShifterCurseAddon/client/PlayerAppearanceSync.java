@@ -26,10 +26,12 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Repairs remote rendering; preserves existing powers when an Origin registry is replaced. */
 public final class PlayerAppearanceSync {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/player_appearance");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/player_appearance");
     private record Appearance(UUID uuid, String form, boolean keepOriginal, boolean color,
                               int primary, int accent1, int accent2, int eyeA, int eyeB,
                               boolean primaryReverse, boolean accent1Reverse, boolean accent2Reverse, boolean sound) {}

@@ -24,6 +24,8 @@ import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.AdvancedColorScr
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorPreviewTextures;
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorTutorialOverlay;
 import net.minecraft.util.Util;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 配色预设管理界面（v4：左上角固定预览 + 槽位列表可滚动）。
@@ -35,7 +37,7 @@ import net.minecraft.util.Util;
  *   底部：状态行 + 关闭
  */
 public class PalettePresetsScreen extends Screen {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssca-palette");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssca-palette");
     private final Screen parent;
 
     /** 每行的 widget 引用，便于滚动时统一更新 y/visible。 */

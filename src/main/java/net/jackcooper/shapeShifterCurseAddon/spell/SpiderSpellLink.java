@@ -25,10 +25,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** 蜘蛛施法联动：仅起手/实际碰撞/跳杀命中工作，不添加每tick扫描或网络消息。 */
 public final class SpiderSpellLink {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/spider_spell_link");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/spider_spell_link");
     private static final BalanceReader BAL = new BalanceReader("systems.form_casting");
     private SpiderSpellLink() {}
     public static int webCost() { return BAL.i("moon_weaver_projectile_mana",8); }

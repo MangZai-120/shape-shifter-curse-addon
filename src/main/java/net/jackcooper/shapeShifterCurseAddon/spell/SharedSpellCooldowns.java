@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 玩家级法术共享冷却（jackcooper，阶段 B / 计划书 §15.2）。
@@ -33,7 +35,7 @@ import net.minecraft.util.Identifier;
  * 旧卷轴自带较长 CD 时不被清空表清零）。</p>
  */
 public final class SharedSpellCooldowns extends PersistentState {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/spell_cooldowns");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/spell_cooldowns");
 	public static final Identifier SYNC = new Identifier("ssc_addon", "shared_spell_cooldowns");
 	// Client mirror only; never populated or cleared by server lifecycle events.
 	private static final Map<String, Long> CLIENT_ENDS = new HashMap<>();

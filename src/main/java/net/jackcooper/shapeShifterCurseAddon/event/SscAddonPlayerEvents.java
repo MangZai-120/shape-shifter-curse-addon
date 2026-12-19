@@ -59,6 +59,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.TypedActionResult;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * SSCA 玩家生命周期事件注册（从 SscAddon.registerPlayerEventHandlers 拆分而来）：
@@ -69,7 +71,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormCompon
  * - 断线时清理各技能静态状态 Map
  */
 public final class SscAddonPlayerEvents {
-	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/player_events");
+	private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/player_events");
 
 	private SscAddonPlayerEvents() {}
 

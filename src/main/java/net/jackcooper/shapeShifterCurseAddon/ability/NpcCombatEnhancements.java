@@ -24,10 +24,12 @@ import net.onixary.shapeShifterCurseFabric.minion.IMinion;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Server-only PvE additions. Every offensive addition rechecks the caster's whitelist. */
 public final class NpcCombatEnhancements {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/npc_combat");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/npc_combat");
     private static final BalanceReader BAL = new BalanceReader("abilities.npc_combat");
     private NpcCombatEnhancements() { }
 

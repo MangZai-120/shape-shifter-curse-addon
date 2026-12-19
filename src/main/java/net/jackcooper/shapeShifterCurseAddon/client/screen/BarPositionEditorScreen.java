@@ -32,6 +32,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
 import net.minecraft.nbt.NbtCompound;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * HUD 位置与显隐的可视化编辑界面。
@@ -47,7 +49,7 @@ import net.minecraft.nbt.NbtCompound;
  * 纯客户端本地显示配置，不涉及服务端同步。
  */
 public class BarPositionEditorScreen extends Screen {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/hud_position");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/hud_position");
 
     private static final Identifier VANILLA_WIDGETS = new Identifier("minecraft", "textures/gui/widgets.png");
     private static final Identifier VANILLA_ICONS = new Identifier("minecraft", "textures/gui/icons.png");

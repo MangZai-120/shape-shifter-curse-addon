@@ -22,10 +22,12 @@ import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
 import net.jackcooper.shapeShifterCurseAddon.util.ClientSaveUtils;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Each swatch edits one channel. Its checkbox controls whether the mask uses that color. */
 public class AdvancedColorScreen extends Screen {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/color_picker");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/color_picker");
     private final Screen parent;
 
     private AdvancedColorBridge.WorkingState working;

@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 白名单工具类 - 统一判断技能是否应跳过某目标
@@ -28,7 +30,7 @@ import java.util.List;
  * - 关闭：攻击性技能 isProtected → 永远 false；强化类 isBuffTarget → 跳过敌对/Monster/未驯服的 Angerable（蜂/野生狼/北极熊/铁傀儡/末影人/僵尸猪灵等）
  */
 public class WhitelistUtils {
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/whitelist");
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/whitelist");
 
     /** 自定义模式标志 tag：保留给 GUI 显示；实际判定统一遵循“名单空/非空”规则。 */
     public static final String CUSTOM_MODE_TAG = "ssc_allay_wl_mode:custom";

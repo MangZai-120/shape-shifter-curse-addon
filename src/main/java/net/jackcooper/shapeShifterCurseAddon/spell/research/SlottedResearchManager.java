@@ -82,7 +82,7 @@ public final class SlottedResearchManager {
             state.putIntArray("Inactive",evaluated.inactive().stream().toArray());state.putIntArray("Synergy",evaluated.synergy().stream().toArray());state.putIntArray("Suppressed",evaluated.suppressed().stream().toArray());
             state.putIntArray("Problems",evaluated.problems().stream().flatMapToInt(p->IntStream.of(p.first(),p.second())).filter(v->v>=0).distinct().toArray());}
         state.putIntArray("Meanings",meanings);state.putIntArray("Schools",schools);
-        if (!net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, FormationResearchNetworking.STATE)) return;
+        if (!ServerPlayNetworking.canSend(player, FormationResearchNetworking.STATE)) return;
         if(action==OPEN||action==COMPLETE)state.put("UnlockedReferences",UnlockedSpellReferences.write(knowledge,world,level));
         var packet=PacketByteBufs.create();packet.writeVarInt(syncId);packet.writeNbt(state);packet.writeText(text(key,arguments));
         packet.writeBoolean(key.equals("valid")||key.equals("completed"));packet.writeVarInt(-1);packet.writeVarInt(-1);packet.writeVarInt(0);
