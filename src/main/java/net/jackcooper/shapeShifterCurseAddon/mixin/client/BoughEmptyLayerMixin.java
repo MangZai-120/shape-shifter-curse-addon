@@ -11,6 +11,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Desc;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoRenderer;
 
@@ -18,7 +19,9 @@ import software.bernie.geckolib.renderer.GeoRenderer;
 public interface BoughEmptyLayerMixin {
     // SSC uses this light for its fullbright pass. Keep bone transforms and layer callbacks intact.
     @WrapWithCondition(method = "renderRecursively", at = @At(value = "INVOKE",
-            target = "Lsoftware/bernie/geckolib/renderer/GeoRenderer;renderCubesOfBone(Lnet/minecraft/client/util/math/MatrixStack;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lnet/minecraft/client/render/VertexConsumer;IIFFFF)V"), require = 1)
+            desc = @Desc(owner = GeoRenderer.class, value = "renderCubesOfBone",
+                    args = {MatrixStack.class, GeoBone.class, VertexConsumer.class, int.class, int.class,
+                            float.class, float.class, float.class, float.class})), require = 1)
     private boolean ssca$drawBoughCubes(GeoRenderer<?> renderer, MatrixStack matrices, GeoBone bone,
                                        VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a,
                                        @Local(argsOnly = true) RenderLayer layer) {

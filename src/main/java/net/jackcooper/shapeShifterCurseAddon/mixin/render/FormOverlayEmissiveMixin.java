@@ -15,6 +15,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderFeature;
@@ -22,6 +23,7 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Desc;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -29,7 +31,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = FormRenderFeature.class, remap = false)
 public abstract class FormOverlayEmissiveMixin {
     @ModifyExpressionValue(method = "rM_PartB", at = @At(value = "INVOKE",
-            target = "Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderUtils;getPlayerAllFormRenderer(Lnet/minecraft/entity/player/PlayerEntity;)Ljava/util/List;"), require = 0)
+            desc = @Desc(owner = FormRenderUtils.class, value = "getPlayerAllFormRenderer",
+                    args = PlayerEntity.class, ret = List.class)), require = 0)
     private static List<FormRenderer> ssca$bindOverlayPlayer(List<FormRenderer> forms, PlayerEntityRenderer renderer,
                                                              AbstractClientPlayerEntity player) {
         // Older SSC builds need the player bound before texture lookup. Reuse this pass's own list.
