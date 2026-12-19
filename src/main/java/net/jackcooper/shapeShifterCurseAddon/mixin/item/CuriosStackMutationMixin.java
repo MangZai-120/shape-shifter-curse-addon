@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets="net.minecraftforge.items.ItemStackHandler",remap=false)
 public class CuriosStackMutationMixin {
-    @Inject(method={"onContentsChanged","onLoad","setSize"},at=@At("RETURN"))
+    @Inject(method={"onContentsChanged","onLoad","setSize"},at=@At("RETURN"),require=0)
     private void ssca$changed(CallbackInfo ci) {OptionalAccessoryBridges.inventoryChanged(this);}
 }

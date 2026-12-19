@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Pseudo
 @Mixin(targets = "net.minecraftforge.common.ForgeHooks", remap = false)
 public abstract class ForgeSavedRegistryNamespaceMixin {
-    @ModifyVariable(method = "readAdditionalLevelSaveData", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    @ModifyVariable(method = "readAdditionalLevelSaveData", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
     private static NbtCompound ssc_addon$migrateSavedIds(NbtCompound root) {
         return ForgeSavedRegistryMigration.migrate(root);
     }
