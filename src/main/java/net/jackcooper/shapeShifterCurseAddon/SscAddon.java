@@ -584,7 +584,7 @@ public class SscAddon implements ModInitializer {
 		// SSCA 进化路线数据驱动加载器（datapack reload，扫描 data/<ns>/ssca_evolution/routes/*.json）
 		ResourceManagerHelper.get(ResourceType.SERVER_DATA)
 				.registerReloadListener(EvolutionRegistry.INSTANCE);
-		// SSCA 法术数值配置加载器（datapack reload，扫描 data/ssc_addon/spells/*.json，
+		// SSCA 法术数值配置加载器（datapack reload，扫描 data/ssc_addon/ssca_spells/*.json，
 		// 仿铁魔法「行为类 + JSON 数值」分离；缺文件回退 Java fallback 数值）
 		ResourceManagerHelper.get(ResourceType.SERVER_DATA)
 				.registerReloadListener(SpellRegistry.INSTANCE);

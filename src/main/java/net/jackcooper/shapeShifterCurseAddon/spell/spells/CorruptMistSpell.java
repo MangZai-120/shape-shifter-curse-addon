@@ -25,7 +25,7 @@ import net.minecraft.entity.effect.StatusEffects;
  * 持续每 2 秒受毒伤（中毒 I）+ 缓速，雾气持续 6 秒。即时施放，持续结算走
  * 服务端 tick 管理器（{@code CorruptMistManager}，按 UUID 隔离）。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/corrupt_mist.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/corrupt_mist.json}：
  * 基准半径 3 格 / 持续 6s（每 2s 一跳中毒 I 4s + 缓速 I 2s）/ cd 18s / 耗蓝 28；
  * 半径按 speed_multiplier 缩放。</p>
  */

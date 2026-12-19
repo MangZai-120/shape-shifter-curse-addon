@@ -11,7 +11,7 @@ import java.util.Arrays;
  * 单个法术的数值配置（jackcooper）。仿 Iron's Spellbooks 的「Java 行为类 + 外置数值」分离：
  * 本类只承载数值，行为（投射物/音效/粒子）仍在各 {@code Spell} 子类。
  *
- * <p>来源：{@code data/ssc_addon/spells/<id>.json}（数据包可覆盖）。任何字段缺失或非法时
+ * <p>来源：{@code data/ssc_addon/ssca_spells/<id>.json}（数据包可覆盖）。任何字段缺失或非法时
  * 回退 {@link #fallback()} 的 Java 内置默认值——日志警告、不崩溃；未配置消耗时禁止施法。</p>
  *
  * <p>字段一览（全部可选）：</p>

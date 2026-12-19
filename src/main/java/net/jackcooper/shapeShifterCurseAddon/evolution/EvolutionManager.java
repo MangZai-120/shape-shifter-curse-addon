@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import net.jackcooper.shapeShifterCurseAddon.compat.TransformSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
@@ -58,7 +59,10 @@ public final class EvolutionManager {
                     && !FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_AXOLOTL.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_SNOW_FOX.equals(nowFormId)
-                    && !FormIdentifiers.UPGRADE_BAT.equals(nowFormId);
+                    && !FormIdentifiers.UPGRADE_BAT.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_OCELOT.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_ANUBIS_WOLF.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_SPIDER.equals(nowFormId);
         }
         EvolutionComponent comp = get(player);
         if (!route.routeId.equals(comp.getRoute()) || comp.isJobChanging()) {
@@ -194,7 +198,7 @@ public final class EvolutionManager {
         if (node == null || node.cost < 0 || node.autoUnlock || route.isUnlocked(comp, node) || !route.canChoose(comp, node)) {
             return false;
         }
-        if (!prereqsMet(comp, node)) {
+        if (!EvolutionSelection.prerequisitesMet(comp, route.purchasePrerequisites(node), Set.of())) {
             return false;
         }
         if (!comp.spendPoints(node.cost)) {
@@ -219,6 +223,27 @@ public final class EvolutionManager {
     public static void tickPlayer(ServerPlayerEntity player) {
         EvolutionComponent comp = get(player);
         EvolutionTalents.reconcilePowers(player, comp);
+        // 仅处理已移除的两个旧起点。缺失的数据包路线仍然保留进度。
+        if (RegPlayerForms.ORIGINAL_BEFORE_ENABLE.isPlayerForm(player)) {
+            if (FormIdMigration.removedEvolution(comp.getRouteStartForm())) {
+                int refund = Math.min(comp.getExp(), EvolutionComponent.MAX_INVESTED_XP);
+                if (comp.isJobChanging()) cancelJobChange(player);
+                comp.reset();
+                if (refund > 0) player.addExperience(refund);
+                sync(player);
+                return;
+            }
+            if (comp.isJobChanging() && FormIdMigration.removedEvolution(comp.getJobChangeForm())) {
+                // 旧存档可能恰好在转职动画切换形态后、事务结算前保存。
+                EvolutionRoute previous = EvolutionRegistry.INSTANCE.getRoute(comp.getRoute());
+                if (previous != null && previous.startForm != null) {
+                    IForm original = RegPlayerForms.getPlayerForm(previous.startForm);
+                    if (original != null) FormUtils._setForm(player, original);
+                }
+                cancelJobChange(player);
+                return;
+            }
+        }
         // 转职（灵能宝珠）变身演出期间豁免：避免 nowForm 已切新形态但 route 未切时被下方「离开起点形态即重置」误清空。
         if (comp.isJobChanging()) {
             tickJobChange(player);

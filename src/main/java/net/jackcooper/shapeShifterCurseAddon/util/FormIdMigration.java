@@ -109,6 +109,10 @@ public final class FormIdMigration {
                 new Identifier(resource.getNamespace(), "form_" + resource.getPath()));
     }
 
+    public static boolean removedEvolution(String id) {
+        return "ssc_addon:wild_cat_upgrade".equals(id) || "ssc_addon:allay_upgrade".equals(id);
+    }
+
     /** Copy on change: callers may also retain the original save or packet for another consumer. */
     public static NbtCompound migrateComponentNbt(NbtCompound source) {
         NbtCompound result = source;
@@ -122,6 +126,13 @@ public final class FormIdMigration {
         for (String key : COMPONENT_FIELDS) {
             if (!source.contains(key, NbtElement.STRING_TYPE)) continue;
             String oldId = source.getString(key);
+            if (removedEvolution(oldId)) {
+                if (result == source) result = source.copy();
+                if (key.equals("nowFormID") || key.equals("currentForm")) {
+                    result.putString(key, "shape-shifter-curse:original_before_enable");
+                } else result.remove(key);
+                continue;
+            }
             String newId = canonical(oldId);
             if (oldId.equals(newId)) continue;
             if (result == source) result = source.copy();
@@ -131,8 +142,13 @@ public final class FormIdMigration {
             if (!source.contains(key, NbtElement.LIST_TYPE)) continue;
             NbtList list = source.getList(key, NbtElement.STRING_TYPE);
             NbtList changed = null;
-            for (int index = 0; index < list.size(); index++) {
+            for (int index = list.size() - 1; index >= 0; index--) {
                 String oldId = list.getString(index);
+                if (removedEvolution(oldId)) {
+                    if (changed == null) changed = list.copy();
+                    changed.remove(index);
+                    continue;
+                }
                 String newId = canonical(oldId);
                 if (oldId.equals(newId)) continue;
                 if (changed == null) changed = list.copy();

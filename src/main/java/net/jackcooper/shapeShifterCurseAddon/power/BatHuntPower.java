@@ -16,6 +16,7 @@ import net.jackcooper.shapeShifterCurseAddon.compat.BatEchoFeedback;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
@@ -122,13 +123,31 @@ public final class BatHuntPower extends Power {
         flightEnd = world.getTime() + 10;
         impulse(player, new Vec3d(-Math.sin(yaw) * horizontal, vertical, Math.cos(yaw) * horizontal).multiply(1.25));
         AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.ENTITY_BAT_TAKEOFF, SoundCategory.PLAYERS, .75f, 1.15f);
+                RegAddonSounds.BAT_SWOOP, SoundCategory.PLAYERS, 1f, 1.75f);
     }
 
     private static void impulse(ServerPlayerEntity player, Vec3d velocity) {
         player.setVelocity(velocity);
         player.velocityModified = true;
         player.fallDistance = 0;
+    }
+
+    public static boolean isSwooping(ServerPlayerEntity player) {
+        return FormUtils.isForm(player, FormIdentifiers.UPGRADE_BAT) && !landed(player)
+                && PowerHolderComponent.hasPower(player, BatHuntPower.class,
+                        hunt -> hunt.canSweep(player, player.getBoundingBox().getCenter()));
+    }
+
+    private static boolean landed(ServerPlayerEntity player) {
+        return player.isOnGround() || player.isTouchingWater() || player.isInLava() || player.horizontalCollision;
+    }
+
+    private boolean canSweep(ServerPlayerEntity player, Vec3d current) {
+        return previous != null && world == player.getWorld() && world.getTime() <= flightEnd
+                && current.squaredDistanceTo(previous) <= 9 && player.isAlive() && !player.isSpectator()
+                && !player.hasVehicle() && !player.isSleeping() && !player.hasStatusEffect(SscAddon.PURIFIED)
+                && !AbilityUseGuard.blocked(player) && !GrudgeVines.bound(player)
+                && EvolutionTalents.isActive(player, SWOOP);
     }
 
     @Override
@@ -143,23 +162,27 @@ public final class BatHuntPower extends Power {
         if (!echoes.isEmpty() && (now >= echoEnd || !EvolutionTalents.isActive(player, ECHO))) echoes.clear();
         if (previous == null) return;
         Vec3d current = player.getBoundingBox().getCenter();
-        Vec3d step = current.subtract(previous);
-        if (now > flightEnd || step.lengthSquared() > 9 || player.hasVehicle() || player.isSleeping()
-                || player.hasStatusEffect(SscAddon.PURIFIED) || AbilityUseGuard.blocked(player)
-                || GrudgeVines.bound(player) || !EvolutionTalents.isActive(player, SWOOP)) {
+        if (!canSweep(player, current)) {
             previous = null;
             return;
         }
+        Vec3d step = current.subtract(previous);
         // 用服务器实际收到的两帧位置扫掠。原地等待移动包时不能隔空命中。
         if (step.lengthSquared() > .0001) {
             LivingEntity hit = firstContact(player, current);
             previous = current;
             if (hit != null) {
-                previous = null;
                 boolean resonant = echoes.contains(hit.getUuid());
-                if (hit.damage(player.getDamageSources().playerAttack(player), resonant ? 8 : 5)) {
+                boolean damaged;
+                try {
+                    // 本次命中触发的荆棘反伤仍在冲刺内，弹起时已可受伤。
+                    damaged = hit.damage(player.getDamageSources().playerAttack(player), resonant ? 12 : 8);
+                } finally {
+                    previous = null;
+                }
+                if (damaged && world == player.getWorld()) {
                     world.spawnParticles(ParticleTypes.CRIT, current.x, current.y, current.z, 10, .22, .2, .22, .1);
-                    if (resonant && player.isAlive() && player.getWorld() == world) {
+                    if (resonant && player.isAlive()) {
                         impulse(player, new Vec3d(-step.x * .35, .68, -step.z * .35));
                         AddonSoundRange.play(world, null, current.x, current.y, current.z,
                                 SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, .85f, 1.4f);
@@ -169,9 +192,7 @@ public final class BatHuntPower extends Power {
             }
             world.spawnParticles(ParticleTypes.GLOW, current.x, current.y, current.z, 2, .18, .1, .18, .01);
         }
-        if (player.isOnGround() || player.isTouchingWater() || player.isInLava() || player.horizontalCollision) {
-            previous = null;
-        }
+        if (now >= flightEnd || landed(player)) previous = null;
     }
 
     private LivingEntity firstContact(ServerPlayerEntity player, Vec3d end) {

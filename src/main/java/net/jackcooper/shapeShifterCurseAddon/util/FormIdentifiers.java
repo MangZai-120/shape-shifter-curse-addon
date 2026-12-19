@@ -19,9 +19,12 @@ public class FormIdentifiers {
 	public static final Identifier WILD_CAT_SP = new Identifier("ssc_addon", "wild_cat_moonlight_phantom");
 	// 食梦魔（Nightmare）——野猫线月髓环进化形态；入梦机制（累计伤害触发 debuff 免疫 + 粉红描边）
 	public static final Identifier WILD_CAT_NIGHTMARE = new Identifier("ssc_addon", "wild_cat_nightmare");
-	// 风灵（月髓环豹猫）——原版豹猫永久形态 ocelot_3 经月髓环进化获得；注册名 ocelot_wind_spirit
+	public static final Identifier UPGRADE_OCELOT = new Identifier("ssc_addon", "ocelot_upgrade");
+	public static final Identifier UPGRADE_ANUBIS_WOLF = new Identifier("ssc_addon", "anubis_wolf_upgrade");
+	public static final Identifier UPGRADE_SPIDER = new Identifier("ssc_addon", "spider_upgrade");
+	// 风灵（月髓环豹猫）
 	public static final Identifier OCELOT_SP = new Identifier("ssc_addon", "ocelot_wind_spirit");
-	// 朔望（月髓环豹猫）——与风灵同为原版豹猫 ocelot_3 线；定位：九命灵猫（极限生存/不死）
+	// 朔望（进化石豹猫）
 	public static final Identifier OCELOT_NOVA = new Identifier("ssc_addon", "ocelot_nova");
 	// 朔望九命资源（0-9，被动死亡触发复活；HUD 用 NineLivesHudRenderer）
 	public static final Identifier OCELOT_NOVA_PAWS = new Identifier("ssc_addon", "nova_paws");

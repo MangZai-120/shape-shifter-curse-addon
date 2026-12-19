@@ -17,7 +17,7 @@ import net.minecraft.item.ItemStack;
  * 才开始 35 秒禁动蓄力。落点法阵立即出现，第 3 秒升柱、第 11 秒到顶保持，
  * 第 34.5 秒长出红白球，第 35 秒由完成的施法结算爆炸，含施法者与友军。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/explosion.json}：300 蓝 / 3 分钟 CD /
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/explosion.json}：300 蓝 / 3 分钟 CD /
  * custom 档 700t 禁动 / interrupt 3（同领域规格）。落点射线检测必须命中方块
  * （指天拒绝施放）。保留施法者脚下法阵，取消头顶法阵；打断同时移除落点演出。</p>
  */

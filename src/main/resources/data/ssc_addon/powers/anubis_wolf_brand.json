@@ -1,0 +1,17 @@
+{
+  "type": "ssc_addon:fail_aware_active_self",
+  "name": "power.ssc_addon.anubis_wolf_brand.name",
+  "description": "power.ssc_addon.anubis_wolf_brand.description",
+  "key": {
+    "key": "key.ssc_addon.sp_primary"
+  },
+  "entity_action": {
+    "type": "ssc_addon:anubis_wolf_brand"
+  },
+  "cooldown": 120,
+  "fail_cooldown": 0,
+  "cooldown_start": "on_release",
+  "hud_render": {
+    "should_render": false
+  }
+}

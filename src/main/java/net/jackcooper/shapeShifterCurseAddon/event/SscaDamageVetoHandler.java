@@ -4,11 +4,13 @@ import net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager;
 import net.minecraft.entity.mob.MobEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
+import net.jackcooper.shapeShifterCurseAddon.power.BatHuntPower;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.NetherSever;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.entity.damage.DamageTypes;
+import net.minecraft.registry.tag.DamageTypeTags;
 import net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NineLivesManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaSkillManager;
@@ -39,6 +41,8 @@ public final class SscaDamageVetoHandler {
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (source.getAttacker() instanceof MobEntity mob && GrudgeVines.bound(mob) && FrostArmorManager.isMeleeHit(source)) return false;
+            if (entity instanceof ServerPlayerEntity player && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                    && BatHuntPower.isSwooping(player)) return false;
             GrudgeVines.damage(entity,source,amount);
             if (entity instanceof ServerPlayerEntity player && (SandSkills.evades(player, source) || BatSkills.evades(player, source))) return false;
 			if (entity instanceof ServerPlayerEntity caster && VortexChargeManager.suppressesNpcAttack(caster, source.getAttacker())) {

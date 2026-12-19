@@ -1,4 +1,5 @@
 {
+  "bat.swoop": { "subtitle": "subtitles.ssc_addon.bat.swoop", "sounds": [{"name": "minecraft:mob/enderdragon/wings1", "preload": true}] },
   "salticidae.spring": { "subtitle": "subtitles.ssc_addon.salticidae.spring", "sounds": [{"name": "ssc_addon:salticidae/spring", "preload": true}] },
   "salticidae.plunge": { "subtitle": "subtitles.ssc_addon.salticidae.plunge", "sounds": [{"name": "ssc_addon:salticidae/plunge", "preload": true}] },
   "salticidae.bounce": { "subtitle": "subtitles.ssc_addon.salticidae.bounce", "sounds": [{"name": "ssc_addon:salticidae/bounce", "preload": true}] },

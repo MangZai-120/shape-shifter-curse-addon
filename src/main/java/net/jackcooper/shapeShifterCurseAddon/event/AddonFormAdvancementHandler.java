@@ -10,6 +10,7 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import java.util.List;
 
 /**
  * 附属形态“首次变身”成就触发器。
@@ -28,9 +29,22 @@ public final class AddonFormAdvancementHandler {
     /** 附属形态命名空间；只有该命名空间的形态才触发附属变身成就。 */
     private static final String ADDON_NAMESPACE = "ssc_addon";
     private static final Identifier EVOLUTION_FORM = new Identifier("ssc_addon", "evolution_form");
-    private static final Identifier FOX_ADVANCEMENT = new Identifier(ADDON_NAMESPACE, "on_transform_upgrade_familiar_fox");
-    private static final Identifier AXOLOTL_ADVANCEMENT = new Identifier(ADDON_NAMESPACE, "on_transform_upgrade_axolotl");
-    private static final Identifier BAT_ADVANCEMENT = new Identifier(ADDON_NAMESPACE, "on_transform_bat_upgrade");
+    // 早期路线的进度 ID 沿用旧形态名，读取旧存档时不能从当前形态 ID 直接推导。
+    private record EvolutionStart(String route, Identifier form, Identifier child) {
+        EvolutionStart(String route, Identifier form) {
+            this(route, form, new Identifier(ADDON_NAMESPACE, "on_transform_" + form.getPath()));
+        }
+    }
+
+    private static final List<EvolutionStart> EVOLUTION_STARTS = List.of(
+            new EvolutionStart("familiar_fox", FormIdentifiers.UPGRADE_FAMILIAR_FOX,
+                    new Identifier(ADDON_NAMESPACE, "on_transform_upgrade_familiar_fox")),
+            new EvolutionStart("axolotl", FormIdentifiers.UPGRADE_AXOLOTL,
+                    new Identifier(ADDON_NAMESPACE, "on_transform_upgrade_axolotl")),
+            new EvolutionStart("bat", FormIdentifiers.UPGRADE_BAT),
+            new EvolutionStart("ocelot", FormIdentifiers.UPGRADE_OCELOT),
+            new EvolutionStart("anubis_wolf", FormIdentifiers.UPGRADE_ANUBIS_WOLF),
+            new EvolutionStart("spider", FormIdentifiers.UPGRADE_SPIDER));
 
     private AddonFormAdvancementHandler() {
     }
@@ -45,11 +59,12 @@ public final class AddonFormAdvancementHandler {
         if (hasAdvancement(player, EVOLUTION_FORM)) return;
         var evolution = EvolutionManager.get(player);
         // 旧存档可能已经转职或离开路线。首次变身子成就会保留。
-        if ((evolution.hasStarted() && ("familiar_fox".equals(evolution.getRoute())
-                || "axolotl".equals(evolution.getRoute()) || "bat".equals(evolution.getRoute())))
-                || hasAdvancement(player, FOX_ADVANCEMENT) || hasAdvancement(player, AXOLOTL_ADVANCEMENT)
-                || hasAdvancement(player, BAT_ADVANCEMENT)) {
-            AdvancementUtils.grant(player, EVOLUTION_FORM);
+        for (EvolutionStart start : EVOLUTION_STARTS) {
+            if ((evolution.hasStarted() && start.route().equals(evolution.getRoute()))
+                    || hasAdvancement(player, start.child())) {
+                AdvancementUtils.grant(player, EVOLUTION_FORM);
+                return;
+            }
         }
     }
 
@@ -63,8 +78,7 @@ public final class AddonFormAdvancementHandler {
                 && finalForm != null
                 && ADDON_NAMESPACE.equals(finalForm.getFormID().getNamespace())) {
             Identifier formId = finalForm.getFormID();
-            if (FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(formId) || FormIdentifiers.UPGRADE_AXOLOTL.equals(formId)
-                    || FormIdentifiers.UPGRADE_BAT.equals(formId)) {
+            if (EVOLUTION_STARTS.stream().anyMatch(start -> start.form().equals(formId))) {
                 AdvancementUtils.grant(serverPlayer, EVOLUTION_FORM);
             }
             SscAddon.ON_TRANSFORM_ADDON_FORM.trigger(serverPlayer, formId);

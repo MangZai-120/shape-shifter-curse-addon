@@ -1,0 +1,89 @@
+{
+  "shape-shifter-curse:collar_of_tension": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:ocelot_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_ocelot_collar_of_tension_trinket"
+        ],
+        "remove": [
+          "shape-shifter-curse:barehand_attack_up",
+          "shape-shifter-curse:form_ocelot_3_sneaking_jump_clash",
+          "shape-shifter-curse:form_ocelot_2_arrow_dodge"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:collar_of_whiskers": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:ocelot_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_ocelot_collar_of_whiskers_trinket"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_ocelot_2_arrow_dodge"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:collar_of_whiskers_plus": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:ocelot_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_ocelot_collar_of_whiskers_trinket_plus"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_ocelot_2_arrow_dodge"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:digestion_fiber_ball": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:ocelot_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_ocelot_digestion_fiber_ball_trinket"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_ocelot_2_raw_meat_only"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:digestion_fiber_ball_plus": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:ocelot_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_ocelot_digestion_fiber_ball_trinket_plus"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_ocelot_2_raw_meat_only"
+        ]
+      }
+    }
+  }
+}

@@ -24,7 +24,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
  * 精确记录本法术补入的份额，受伤先消耗霜甲；到期或效果被移除时只移除霜甲剩余的份额。
  * 不改写金苹果等其他吸收效果的等级和持续时间。</p>
  *
- * <p>数值外置 {@code data/ssc_addon/spells/frost_armor.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/frost_armor.json}：
  * 基准 8 吸收（4 黄心）/ 持续 20s / cd 25s 每级 -2.5s / 耗蓝 25 每级 ×1.2（复利，与月辉诅咒系 buff 类一致）；
  * L1-L5 = 吸收 8/12/16/20/24 点（4/6/8/10/12 黄心），耗蓝 25/30/36/43/52，cd 25/22.5/20/17.5/15s。
  * 重复施放刷新时长（吸收量取 max，不叠加）。</p>

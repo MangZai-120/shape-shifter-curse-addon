@@ -22,7 +22,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
  * 月华治愈（月辉系，白色基底，jackcooper）：回复生命，按法术等级净化自身负面效果。
  * 无伤害魔法，power 语义 = 回复生命值。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/lunar_mend.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/lunar_mend.json}：
  * 基准回 5 HP / cd 12s / 耗蓝 20。每解除一级负面效果消耗一点净化预算。</p>
  */
 public class LunarMendSpell extends Spell {

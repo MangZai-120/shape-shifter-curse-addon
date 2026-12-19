@@ -5,8 +5,10 @@ import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_AnubisWolf3;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Bat3;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Ocelot3;
+import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Spider3;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import virtuoel.pehkui.api.ScaleData;
@@ -166,7 +168,7 @@ public final class SscAddonForms {
 		RegPlayerForms.registerPlayerForm(ocelotSpForm);
 		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_ocelot_wind_spirit")).registerForm(1, 5, ocelotSpForm));
 
-		// 朔望（月髓环豹猫）——与风灵同源，复用原版豹猫 Form_Ocelot3 模型动画，四足兽形；定位九命灵猫（生存/不死），技能待设计
+		// 朔望（进化石豹猫）
 		Form_Ocelot3 ocelotNovaForm = new Form_Ocelot3(FormIdentifiers.OCELOT_NOVA);
 		ocelotNovaForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
 		// 标记为 FERAL 四足兽体——与风灵同理，触发原版副手→背渲染
@@ -176,6 +178,14 @@ public final class SscAddonForms {
 		ocelotNovaForm.perkTree(RegPerks.T_Ocelot3PerkTree);
 		RegPlayerForms.registerPlayerForm(ocelotNovaForm);
 		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_ocelot_nova")).registerForm(1, 5, ocelotNovaForm));
+
+		// 进化豹猫先按路线加点，进入风灵或朔望后才加载共享的豹猫 Perk。
+		Form_Ocelot3 evolvedOcelot = new Form_Ocelot3(FormIdentifiers.UPGRADE_OCELOT);
+		evolvedOcelot.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
+		evolvedOcelot.bodyType(PlayerFormBodyType.FERAL);
+		evolvedOcelot.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.OCELOT, 0.6f)).OverwriteEyeScale(0.6f);
+		RegPlayerForms.registerPlayerForm(evolvedOcelot);
+		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_ocelot_upgrade")).registerForm(1, 5, evolvedOcelot));
 
 		// Fallen Allay SP
 		Form_FallenAllaySP fallenAllayForm = new Form_FallenAllaySP(FormIdentifiers.FALLEN_ALLAY_SP);
@@ -251,6 +261,11 @@ public final class SscAddonForms {
 		RegPlayerForms.registerPlayerForm(batParasiticFruitForm);
 		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_bat_parasitic_fruit")).registerForm(1, 12, batParasiticFruitForm));
 
+		registerEvolutionForm(new Form_AnubisWolf3(FormIdentifiers.UPGRADE_ANUBIS_WOLF),
+				PlayerFormBodyType.FERAL, FormBodyScales.ANUBIS_WOLF, 12);
+		registerEvolutionForm(new Form_Spider3(FormIdentifiers.UPGRADE_SPIDER),
+				PlayerFormBodyType.NORMAL, FormBodyScales.SPIDER, 12);
+
 		// 羊形态（羊了个羊法术专属，2026-09-29 用户定稿）——空壳 NormalForm：不挂任何 power（变羊后
 		// 技能/被动/魔法天然全失效，取代原 isActive 压制方案）；渲染由 SheepFormRenderMixin 画用户提供的
 		// 成年羊 geo 双层模型（本体+羊毛）；仅法术触发（BeepSheepFormManager 切换），
@@ -281,5 +296,16 @@ public final class SscAddonForms {
 		RegPlayerForms.registerPlayerForm(sheepSpellForm);
 		// 不注册 NormalGroup：无组形态不进随机初始形态池（InitialFormUtils 只从配置 id 池抽，本就不受影响；
 		// 不建组可确保不出现在任何组 UI/随机池）
+	}
+
+	// 起点的主动技能由进化节点授予，终阶才加载各自的 Perk 树。
+	private static void registerEvolutionForm(NormalForm form, PlayerFormBodyType body, float scale, int weight) {
+		form.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
+		form.bodyType(body);
+		float eyeScale = body == PlayerFormBodyType.FERAL ? 0.6f : 1.0f;
+		form.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(scale, eyeScale)).OverwriteEyeScale(eyeScale);
+		RegPlayerForms.registerPlayerForm(form);
+		var group = new Identifier("ssc_addon", "group_" + form.getFormID().getPath());
+		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(group).registerForm(1, weight, form));
 	}
 }

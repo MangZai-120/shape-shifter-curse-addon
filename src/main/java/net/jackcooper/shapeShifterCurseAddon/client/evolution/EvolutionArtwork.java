@@ -32,6 +32,13 @@ public final class EvolutionArtwork {
             "snow_fox_branch_moon_ring", "snow_fox_branch_stone",
             "bat", "bat_base", "bat_takeoff", "bat_glide", "bat_roost", "bat_forage", "bat_claws",
             "bat_nightfall", "bat_echo", "bat_swoop", "bat_branch_moon_ring", "bat_branch_stone",
+            "ocelot", "ocelot_base", "ocelot_stride", "ocelot_leap", "ocelot_climb", "ocelot_return",
+            "ocelot_silent", "ocelot_hiss", "ocelot_sweep", "ocelot_crosswind", "ocelot_branch_moon_ring", "ocelot_branch_stone",
+            "anubis_wolf", "anubis_wolf_base", "anubis_wolf_speed", "anubis_wolf_fear", "anubis_wolf_pack",
+            "anubis_wolf_wither", "anubis_wolf_drain", "anubis_wolf_execute", "anubis_wolf_brand", "anubis_wolf_reap",
+            "anubis_wolf_branch_moon_ring", "anubis_wolf_branch_stone",
+            "spider", "spider_base", "spider_climb", "spider_climb_web", "spider_night", "spider_venom",
+            "spider_fall", "spider_hands", "spider_shot", "spider_bridge", "spider_branch_moon_ring", "spider_branch_stone",
             "bough", "bough_root", "bough_pounce", "bough_bind", "bough_rise", "bough_parry",
             "bough_gift", "bough_venom", "bough_soul", "bough_unknown");
     static final Set<String> SKIN = Set.of("node_frame", "selected_frame", "label_frame", "confirm_frame",

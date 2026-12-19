@@ -45,8 +45,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 	private static final Identifier HEXAGRAM = texture("gui/infusion_altar_hexagram");
 	private static final Identifier SLOT_CELL = texture("gui/spellbook_slot");
 	private static final Identifier SLOT_LOCK = texture("gui/spellbook_slot_lock");
-	// 与 Curios / Trinkets 的 spellbook 槽配置直接共用原图；物品贴图是 3D 模型 UV，不能当槽图标。
-	private static final Identifier BOOK_ICON = texture("slot/spellbook");
+	private static final Identifier BOOK_ICON = texture("gui/infusion_altar_book");
 	private static final int INK = 0x393240, MUTED = 0x615B68, ACCENT = 0x65508A;
 	private static final int GOOD = 0x306540, MISSING = 0x8E432E;
 	private ButtonWidget upgradeButton;

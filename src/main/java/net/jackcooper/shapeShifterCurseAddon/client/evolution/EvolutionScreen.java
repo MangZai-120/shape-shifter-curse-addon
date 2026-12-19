@@ -24,13 +24,15 @@ import java.util.*;
 public class EvolutionScreen extends Screen {
     private static final int INK = EvolutionInk.INK, ROW_GAP = 44, BOUNDARY_GAP = 11;
     private static final float LABEL_SCALE = .8f;
-    private static final int LABEL_LINE_HEIGHT = 8, LABEL_INSET = 6, SCROLLBAR_WIDTH = 7;
+    private static final int LABEL_LINE_HEIGHT = 8, LABEL_INSET = 5, SCROLLBAR_WIDTH = 7;
     private final Screen parent;
     private EvolutionRoute displayedRoute;
     private EvolutionTreePlan plan;
     private BoughEvolutionPage bough;
     private List<EvolutionNode> ordered = List.of();
     private final Map<Integer, Integer> rowTops = new HashMap<>();
+    private record Label(List<OrderedText> lines, int width) {}
+    private final Map<EvolutionNode, Label> labels = new HashMap<>();
     private String selectedId, waitingId;
     private static int nextRequest;
     private int waitingRequest;
@@ -136,7 +138,8 @@ public class EvolutionScreen extends Screen {
         minDepth = ordered.stream().mapToInt(n -> n.col).min().orElse(0);
         minLane = ordered.stream().mapToInt(n -> n.row).min().orElse(0);
         maxLane = ordered.stream().mapToInt(n -> n.row).max().orElse(0);
-        plan = new EvolutionTreePlan(ordered.stream().map(n -> new EvolutionTreePlan.Node(n.id, n.col, n.row, n.cost, n.autoUnlock, n.prereqs)).toList(),
+        plan = new EvolutionTreePlan(ordered.stream().map(n -> new EvolutionTreePlan.Node(n.id, n.col, n.row,
+                        n.cost, n.autoUnlock, n.prereqs, current.purchasePrerequisites(n))).toList(),
                 current != null && current.branchChoiceLevel > 0 ? current.getBranchNodeIds() : List.of());
         if (current == null || current.getNode(selectedId) == null) {
             EvolutionComponent comp = component();
@@ -149,6 +152,12 @@ public class EvolutionScreen extends Screen {
     }
     private void layoutRows() {
         rowTops.clear();
+        labels.clear();
+        for (EvolutionNode node : ordered) {
+            List<OrderedText> lines = textRenderer.wrapLines(Text.literal(shortName(node)), labelWidth(node));
+            int widest = lines.stream().mapToInt(textRenderer::getWidth).max().orElse(0);
+            labels.put(node, new Label(lines, widest));
+        }
         int top = 8;
         int bottomPadding = BOUNDARY_GAP + 10;
         int[] depths = ordered.stream().mapToInt(n -> n.col).distinct().sorted().toArray();
@@ -189,14 +198,11 @@ public class EvolutionScreen extends Screen {
     private int labelWidth(EvolutionNode node) {
         return Math.max(1, (int)((cardWidthLimit(node) - 4 - LABEL_INSET * 2) / LABEL_SCALE));
     }
-    private List<OrderedText> labelLines(EvolutionNode node) {
-        return textRenderer.wrapLines(Text.literal(shortName(node)), labelWidth(node));
-    }
-    private int labelHeight(EvolutionNode node) { return labelLines(node).size() * LABEL_LINE_HEIGHT; }
+    private int labelHeight(EvolutionNode node) { return labels.get(node).lines().size() * LABEL_LINE_HEIGHT; }
     private int cardHeight(EvolutionNode node) { return nodeSize(node) + labelHeight(node) + 15; }
     private Box nodeCard(EvolutionNode n) {
         int size = nodeSize(n);
-        int label = labelLines(n).stream().mapToInt(textRenderer::getWidth).max().orElse(0);
+        int label = labels.get(n).width();
         int w = Math.max(size + 8, (int)Math.ceil(label * LABEL_SCALE) + 4 + LABEL_INSET * 2);
         return new Box(cx(n) - w / 2, cy(n) - size / 2 - 4, w, cardHeight(n));
     }
@@ -214,7 +220,7 @@ public class EvolutionScreen extends Screen {
         // This intersects with the tree viewport's existing scissor and restores it afterwards.
         ctx.enableScissor(content.x, content.y, content.right(), content.bottom());
         try {
-            List<OrderedText> lines = labelLines(node);
+            List<OrderedText> lines = labels.get(node).lines();
             for (int i = 0; i < lines.size(); i++) {
                 OrderedText line = lines.get(i);
                 ctx.getMatrices().push();
@@ -230,7 +236,9 @@ public class EvolutionScreen extends Screen {
     }
     private String shortName(EvolutionNode n) { return tr(n.nameKey).replace("技能：", ""); }
     private static String clean(Text text) { return Objects.requireNonNullElse(Formatting.strip(text.getString()), ""); }
-    private boolean preMet(EvolutionComponent comp, EvolutionNode n) { return EvolutionSelection.prerequisitesMet(comp, n, Set.of()); }
+    private boolean preMet(EvolutionComponent comp, EvolutionNode n) {
+        return EvolutionSelection.prerequisitesMet(comp, displayedRoute.purchasePrerequisites(n), Set.of());
+    }
     private boolean selectingRoute(EvolutionComponent comp, EvolutionNode n) {
         return comp != null && !comp.isOnSscaRoute() && !comp.isJobChanging() && displayedRoute != null && Objects.equals(displayedRoute.getBaseNodeId(), n.id);
     }
@@ -460,7 +468,15 @@ public class EvolutionScreen extends Screen {
         }
         if (node.autoUnlock && !node.branch.isEmpty()) addLines(lines, tr("evolution.ssc_addon.paper.auto_level", displayedRoute.autoBranchLevel));
         if (displayedRoute.isBranchChoice(node)) addLines(lines, tr("evolution.ssc_addon.paper.branch_choice", displayedRoute.branchChoiceLevel));
-        if (!preMet(comp, node)) addLines(lines, tr("evolution.ssc_addon.paper.all_prerequisites"));
+        if (!displayedRoute.isUnlocked(comp, node) && !preMet(comp, node)) {
+            // 旧档可能已拥有最后一招，但尚未补齐合流前的另一侧。
+            if (EvolutionSelection.prerequisitesMet(comp, node, Set.of())) {
+                for (String id : displayedRoute.purchasePrerequisites(node)) {
+                    if (!comp.isUnlocked(id)) addLines(lines, "- " + shortName(displayedRoute.getNode(id)));
+                }
+            }
+            addLines(lines, tr("evolution.ssc_addon.paper.all_prerequisites"));
+        }
         if (comp.isJobChanging()) addLines(lines, tr("evolution.ssc_addon.paper.job_changing"));
         detailContentHeight = lines.size() * 11;
         clampScroll();

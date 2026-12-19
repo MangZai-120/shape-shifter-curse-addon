@@ -24,7 +24,7 @@ import net.minecraft.text.Text;
  * 读条生命周期由统一管理器负责：禁主动走动/跳跃，转身/视角不受限（原版机制）；打断仅限受伤或自己再次长按施法键 1 秒，移动不算打断。
  * 读条完成 → {@code SpaceRecallManager.completeNow} 传送结算。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/space_recall.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/space_recall.json}：
  * 读条 8s / cd 60s（L5 30s，每级 -7.5s）/ 耗蓝 60（每级 +20%）。</p>
  */
 public class SpaceRecallSpell extends Spell {

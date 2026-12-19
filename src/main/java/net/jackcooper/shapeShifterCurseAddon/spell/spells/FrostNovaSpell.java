@@ -28,7 +28,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.SpellFxUtils;
 /**
  * 冰霜新星（冰系，绿色基底，jackcooper）：以自身为圆心爆发寒气，范围内造成伤害 + 缓速 II 4s。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/frost_nova.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/frost_nova.json}：
  * 基准 3 伤 / 半径 4 格 / cd 5s / 耗蓝 15；半径按 speed_multiplier 缩放（每级 +0.5 格），
  * 稀有度为蓝/橙时额外 +25%。
  * 纯控制向：不点燃（对比烈焰新星），缓速时长随等级微涨（L1 4s → L5 6s）。

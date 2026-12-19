@@ -1,0 +1,31 @@
+{
+  "type": "shape-shifter-curse:action_on_combat_hit",
+  "hidden": true,
+  "event": "critical",
+  "condition": {
+    "type": "apoli:inventory",
+    "process_mode": "items",
+    "slots": ["weapon.mainhand"],
+    "comparison": "==",
+    "compare_to": 0
+  },
+  "bientity_condition": {
+    "type": "apoli:and",
+    "conditions": [
+      { "type": "ssc_addon:not_actor_whitelisted" },
+      { "type": "ssc_addon:not_dream_blocked" }
+    ]
+  },
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:apply_effect",
+      "effect": {
+        "effect": "minecraft:slowness",
+        "duration": 20,
+        "amplifier": 0,
+        "show_particles": false
+      }
+    }
+  }
+}

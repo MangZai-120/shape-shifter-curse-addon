@@ -74,7 +74,10 @@ public enum Figurine implements StringIdentifiable {
     FALLEN_ALLAY_SP(FormIdentifiers.FALLEN_ALLAY_SP, Family.ALLAY, FormBodyScales.ALLAY),
     WILD_CAT_SP(FormIdentifiers.WILD_CAT_SP, Family.WILD_CAT, FormBodyScales.WILD_CAT),
     WILD_CAT_NIGHTMARE(FormIdentifiers.WILD_CAT_NIGHTMARE, Family.WILD_CAT, FormBodyScales.WILD_CAT),
-    UPGRADE_BAT(FormIdentifiers.UPGRADE_BAT, Family.BAT, FormBodyScales.BAT);
+    UPGRADE_BAT(FormIdentifiers.UPGRADE_BAT, Family.BAT, FormBodyScales.BAT),
+    UPGRADE_OCELOT(FormIdentifiers.UPGRADE_OCELOT, Family.OCELOT, FormBodyScales.OCELOT),
+    UPGRADE_ANUBIS_WOLF(FormIdentifiers.UPGRADE_ANUBIS_WOLF, Family.ANUBIS_WOLF, FormBodyScales.ANUBIS_WOLF),
+    UPGRADE_SPIDER(FormIdentifiers.UPGRADE_SPIDER, Family.SPIDER, FormBodyScales.SPIDER);
 
     public enum Family { ORIGINAL, BAT, AXOLOTL, OCELOT, FAMILIAR_FOX, SNOW_FOX, ANUBIS_WOLF, SPIDER, ALLAY, WILD_CAT, BOUGH }
 
@@ -120,9 +123,9 @@ public enum Figurine implements StringIdentifiable {
     public boolean isQuadruped() {
         return switch (this) {
             case OCELOT_3, FAMILIAR_FOX_3, SNOW_FOX_3, SNOW_FOX_3_SUB_MARBLED_POLECAT, ANUBIS_WOLF_3, FERAL_CAT_SP,
-                    OCELOT_SP, OCELOT_NOVA, FAMILIAR_FOX_SP, UPGRADE_FAMILIAR_FOX, FAMILIAR_FOX_MANCIANIMA,
+                    UPGRADE_OCELOT, OCELOT_SP, OCELOT_NOVA, FAMILIAR_FOX_SP, UPGRADE_FAMILIAR_FOX, FAMILIAR_FOX_MANCIANIMA,
                     FAMILIAR_FOX_RED, SNOW_FOX_SP, UPGRADE_SNOW_FOX, SNOW_FOX_FROSTSPINE, ANUBIS_WOLF_SP,
-                    GOLDEN_SANDSTORM_SP, WILD_CAT_SP, WILD_CAT_NIGHTMARE -> true;
+                    GOLDEN_SANDSTORM_SP, WILD_CAT_SP, WILD_CAT_NIGHTMARE, UPGRADE_ANUBIS_WOLF -> true;
             default -> false;
         };
     }

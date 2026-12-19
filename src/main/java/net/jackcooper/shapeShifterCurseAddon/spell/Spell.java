@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
 
 /**
  * 魔法（法术）抽象基类（jackcooper）。仿 Iron's Spellbooks 的「行为类 + 外置数值」分离：
- * 本类只负责行为与身份，<b>数值全部来自 {@link SpellConfig}</b>（{@code data/ssc_addon/spells/<id>.json}，
+ * 本类只负责行为与身份，<b>数值全部来自 {@link SpellConfig}</b>（{@code data/ssc_addon/ssca_spells/<id>.json}，
  * 数据包可覆盖；缺文件/缺字段回退 {@link SpellConfig#fallback()}）。
  *
  * <p>数值语义（均为「装入魔法书且卷轴满次数」时的基准值）：</p>

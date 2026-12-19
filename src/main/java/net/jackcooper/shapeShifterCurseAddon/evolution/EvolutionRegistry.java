@@ -27,13 +27,15 @@ import net.minecraft.world.World;
  * 单人内置服务端与客户端也必须隔离，延迟同步包不能回写服务端配置。</p>
  */
 public final class EvolutionRegistry implements SimpleSynchronousResourceReloadListener {
+    private static final Snapshot EMPTY = new Snapshot(Map.of(), Map.of(), Map.of());
     public static final EvolutionRegistry INSTANCE = new EvolutionRegistry();
     public static final EvolutionRegistry CLIENT = new EvolutionRegistry();
     private static final Identifier ID = new Identifier("ssc_addon", "ssca_evolution_routes");
     private static final String DIR = "ssca_evolution/routes";
 
-    private record Snapshot(Map<String, EvolutionRoute> routes, Map<String, String> rawJson) {}
-    private volatile Snapshot snapshot = new Snapshot(Map.of(), Map.of());
+    private record Snapshot(Map<String, EvolutionRoute> routes, Map<String, String> rawJson,
+                            Map<Identifier, EvolutionRoute> byStartForm) {}
+    private volatile Snapshot snapshot = EMPTY;
 
     private EvolutionRegistry() {
     }
@@ -96,17 +98,17 @@ public final class EvolutionRegistry implements SimpleSynchronousResourceReloadL
     }
 
     public static void clearClient() {
-        CLIENT.snapshot = new Snapshot(Map.of(), Map.of());
+        CLIENT.snapshot = EMPTY;
     }
 
     private static Snapshot validatedSnapshot(Map<String, EvolutionRoute> routes, Map<String, String> raw) {
-        Map<Identifier, String> forms = new LinkedHashMap<>();
+        Map<Identifier, EvolutionRoute> forms = new LinkedHashMap<>();
         for (EvolutionRoute route : routes.values()) {
-            if (route.startForm != null && forms.putIfAbsent(route.startForm, route.routeId) != null)
+            if (route.startForm != null && forms.putIfAbsent(route.startForm, route) != null)
                 throw new IllegalArgumentException("Multiple evolution routes use start_form " + route.startForm);
         }
         return new Snapshot(Collections.unmodifiableMap(new LinkedHashMap<>(routes)),
-                Collections.unmodifiableMap(new LinkedHashMap<>(raw)));
+                Collections.unmodifiableMap(new LinkedHashMap<>(raw)), Map.copyOf(forms));
     }
 
     public EvolutionRoute getRoute(String routeId) {
@@ -127,13 +129,7 @@ public final class EvolutionRegistry implements SimpleSynchronousResourceReloadL
         if (formId == null) {
             return null;
         }
-        formId = FormIdMigration.canonical(formId);
-        for (EvolutionRoute r : snapshot.routes.values()) {
-            if (formId.equals(r.startForm)) {
-                return r;
-            }
-        }
-        return null;
+        return snapshot.byStartForm.get(FormIdMigration.canonical(formId));
     }
 
     public EvolutionNode getNode(String routeId, String nodeId) {

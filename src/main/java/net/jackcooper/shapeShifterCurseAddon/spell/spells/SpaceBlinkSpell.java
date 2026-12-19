@@ -35,7 +35,7 @@ import net.minecraft.world.RaycastContext;
  * <p>瞄地时取碰撞面的实际高度，其余方向优先找有地面的落点。
  * 空中可落在射程内的净空处，所有位置均使用施法者当前姿势的碰撞箱。</p>
  *
- * <p>数值外置 {@code data/ssc_addon/spells/space_blink.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/space_blink.json}：
  * 基准距离 8 格（每级 +25%）/ cd 16s（L5 8s，每级 -2s）/ 耗蓝 30（每级 +25%）；
  * 吃空间法阵距离加成。</p>
  */

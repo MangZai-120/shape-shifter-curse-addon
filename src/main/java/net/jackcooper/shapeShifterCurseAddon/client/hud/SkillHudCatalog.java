@@ -5,6 +5,8 @@ import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OcelotTrailPower;
+import net.jackcooper.shapeShifterCurseAddon.ability.EvolutionSkill;
 import net.jackcooper.shapeShifterCurseAddon.power.BatHuntPower;
 import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
 import net.fabricmc.api.EnvType;
@@ -307,8 +309,21 @@ public final class SkillHudCatalog {
                 skill("vortex_impact", "form_axolotl_sp_vortex_charge", true, p -> p.getAir() >= VortexChargeManager.airPerHitForHud(p)),
                 skill("play_dead", "form_axolotl_sp_play_dead_activate", false),
                 skill("water_burst", "form_axolotl_sp_water_ball", false)));
+        FORMS.put("anubis_wolf_upgrade", List.of(
+                talent(EvolutionSkill.BRAND, true), talent(EvolutionSkill.REAP, false)));
+        FORMS.put("spider_upgrade", List.of(
+                skill("spider_shot", "shape-shifter-curse:form_spider_3_web_projectile", null, 0, "spider_shot", true,
+                        p -> hasMana(p, 6)),
+                skill("spider_bridge", "shape-shifter-curse:form_spider_3_web_bridge", null, 0, "spider_bridge", false,
+                        p -> hasMana(p, 6))));
+        FORMS.put("ocelot_upgrade", List.of(
+                skill("ocelot_crosswind", OcelotTrailPower.CROSSWIND, null, 0, OcelotTrailPower.CROSSWIND, true),
+                skill("ocelot_return", OcelotTrailPower.RETURN_ID, null, 0, OcelotTrailPower.RETURN, false, player -> {
+                    var cast = SkillCooldownClient.get(OcelotTrailPower.RETURN_ID);
+                    return player.isOnGround() || cast != null && cast.phase() == SkillCastManager.PHASE_ACTIVE;
+                })));
         FORMS.put("bat_upgrade", List.of(
-                skill("bat_swoop", BatHuntPower.SWOOP, null, 0, BatHuntPower.SWOOP, true, BatHuntPower::canLaunch),
+                skill("bat_swoop", BatHuntPower.SWOOP, null, 0, BatHuntPower.SWOOP, true, p -> ClientTickCache.canLaunchBat()),
                 skill("bat_echo", BatHuntPower.ECHO, null, 0, BatHuntPower.ECHO, false)));
         FORMS.put("snow_fox_upgrade", List.of(
                 skill("frost_spikes", "snow_fox_super_dive", null, 0, "super_dive", true),
@@ -332,6 +347,10 @@ public final class SkillHudCatalog {
     }
 
     private SkillHudCatalog() {}
+
+    private static Skill talent(EvolutionSkill talent, boolean primary) {
+        return skill(talent.node, talent.node, null, 0, talent.node, primary);
+    }
 
     private static Identifier powerId(String path) {
         return path == null ? null : new Identifier(path.contains(":") ? path : "ssc_addon:" + path);

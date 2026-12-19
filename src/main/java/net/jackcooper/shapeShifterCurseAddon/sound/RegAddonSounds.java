@@ -6,6 +6,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 public final class RegAddonSounds {
+    public static final SoundEvent BAT_SWOOP = SoundEvent.of(new Identifier("ssc_addon", "bat.swoop"));
     public static final SoundEvent SILK_PIN = SoundEvent.of(new Identifier("ssc_addon", "silk.pin"));
     public static final SoundEvent SILK_TIGHTEN = SoundEvent.of(new Identifier("ssc_addon", "silk.tighten"));
     public static final SoundEvent SILK_OPEN = SoundEvent.of(new Identifier("ssc_addon", "silk.open"));
@@ -60,6 +61,7 @@ public final class RegAddonSounds {
 	public static void register() {
         for (GardenSound sound : GardenSound.values()) register(sound.event);
         for (SalticidaeSound sound : SalticidaeSound.values()) register(sound.event);
+        register(BAT_SWOOP);
         register(BRAIN_FRUIT_DIG_IN);
         register(BRAIN_FRUIT_OUTER_OPEN);
         register(BRAIN_FRUIT_INNER_OPEN);

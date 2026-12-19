@@ -1,0 +1,174 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.spider.name",
+  "start_form": "ssc_addon:spider_upgrade",
+  "base_node": "spider_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    45
+  ],
+  "branch_choice_level": 50,
+  "require_full_branch_path": true,
+  "nodes": [
+    {
+      "id": "spider_base",
+      "icon": "minecraft:spider_spawn_egg",
+      "col": 0,
+      "row": 1,
+      "prereqs": [],
+      "cost": 0,
+      "auto_unlock": true
+    },
+    {
+      "id": "spider_night",
+      "icon": "minecraft:spider_eye",
+      "col": 1,
+      "row": 1,
+      "prereqs": [
+        "spider_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_night_vision"
+      ]
+    },
+    {
+      "id": "spider_climb",
+      "icon": "minecraft:vine",
+      "col": 2,
+      "row": 0,
+      "prereqs": [
+        "spider_night"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_climb"
+      ]
+    },
+    {
+      "id": "spider_climb_web",
+      "icon": "minecraft:cobweb",
+      "col": 2,
+      "row": 1,
+      "prereqs": [
+        "spider_night"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_climb_web",
+        "shape-shifter-curse:form_spider_web_break_speed"
+      ]
+    },
+    {
+      "id": "spider_venom",
+      "icon": "minecraft:fermented_spider_eye",
+      "col": 2,
+      "row": 2,
+      "prereqs": [
+        "spider_night"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_poison_immunity"
+      ]
+    },
+    {
+      "id": "spider_fall",
+      "icon": "minecraft:feather",
+      "col": 3,
+      "row": 0,
+      "prereqs": [
+        "spider_climb",
+        "spider_climb_web"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_falling_protection"
+      ]
+    },
+    {
+      "id": "spider_shot",
+      "icon": "minecraft:snowball",
+      "col": 3,
+      "row": 2,
+      "prereqs": [
+        "spider_venom"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_web_projectile"
+      ]
+    },
+    {
+      "id": "spider_hands",
+      "icon": "minecraft:shield",
+      "col": 4,
+      "row": 1,
+      "prereqs": [
+        "spider_fall",
+        "spider_shot"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_extra_hand_auxiliary_tools",
+        "shape-shifter-curse:form_spider_3_totem_of_undying_extra_slot",
+        "shape-shifter-curse:form_spider_3_auto_feed"
+      ]
+    },
+    {
+      "id": "spider_bridge",
+      "icon": "minecraft:scaffolding",
+      "col": 5,
+      "row": 1,
+      "prereqs": [
+        "spider_hands"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_spider_3_web_bridge"
+      ]
+    },
+    {
+      "id": "branch_moon_ring",
+      "icon": "minecraft:amethyst_shard",
+      "col": 6,
+      "row": 0,
+      "prereqs": [
+        "spider_bridge"
+      ],
+      "cost": 1,
+      "branch": "moon_ring"
+    },
+    {
+      "id": "branch_stone",
+      "icon": "minecraft:nether_star",
+      "col": 6,
+      "row": 2,
+      "prereqs": [
+        "spider_bridge"
+      ],
+      "cost": 1,
+      "branch": "evolution_stone"
+    }
+  ],
+  "branches": {
+    "moon_ring": {
+      "sp_form": "ssc_addon:spider_moon_weaver",
+      "requires_nodes": [
+        "spider_bridge"
+      ]
+    },
+    "evolution_stone": {
+      "sp_form": "ssc_addon:spider_salticidae",
+      "requires_nodes": [
+        "spider_bridge"
+      ]
+    }
+  }
+}

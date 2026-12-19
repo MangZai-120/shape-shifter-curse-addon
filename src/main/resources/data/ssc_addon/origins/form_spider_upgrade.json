@@ -1,0 +1,38 @@
+{
+  "powers": [
+    "shape-shifter-curse:form_spider_3_mana",
+    "shape-shifter-curse:form_spider_web_no_slow",
+    "shape-shifter-curse:can_loot_spider_fluid_cocoon",
+    "shape-shifter-curse:spider_friendly",
+    "shape-shifter-curse:hostile_iron_golem",
+    "shape-shifter-curse:form_spider_3_speed_down",
+    "shape-shifter-curse:form_spider_3_jump_lower_and_far",
+    "shape-shifter-curse:form_spider_3_step_height",
+    "shape-shifter-curse:form_spider_3_burn_damage_up",
+    "shape-shifter-curse:form_disable_chest_armor",
+    "shape-shifter-curse:form_disable_feet_armor",
+    "shape-shifter-curse:form_disable_leg_armor",
+    "shape-shifter-curse:can_eat_string",
+    "shape-shifter-curse:form_spider_3_mana_eat_string",
+    "shape-shifter-curse:form_spider_entity_group",
+    "shape-shifter-curse:form_spider_3_mana_recover",
+    "shape-shifter-curse:form_spider_3_make_cobweb",
+    "shape-shifter-curse:form_spider_3_spider_fluid_cocoon_only",
+    "shape-shifter-curse:form_spider_3_extra_slot_render",
+    "shape-shifter-curse:form_spider_3_make_web_composter",
+    "shape-shifter-curse:form_spider_3_mana_attack_cocooned_enemy",
+    "shape-shifter-curse:form_spider_sound",
+    "shape-shifter-curse:form_spider_sound_hurt",
+    "shape-shifter-curse:form_spider_sound_key",
+    "shape-shifter-curse:form_spider_3_step_sound_speed_up",
+    "shape-shifter-curse:form_tan_prevent_dirty_water_thirst"
+  ],
+  "icon": {
+    "item": "minecraft:spider_spawn_egg"
+  },
+  "order": 0,
+  "unchoosable": true,
+  "impact": 0,
+  "name": "origin.ssc_addon.form_spider_upgrade.name",
+  "description": "origin.ssc_addon.form_spider_upgrade.description"
+}

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.action;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OcelotTrailPower;
+import net.jackcooper.shapeShifterCurseAddon.ability.EvolutionSkill;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
 
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
@@ -114,6 +116,14 @@ public class SscAddonActions {
 						() -> data.<Consumer<Entity>>get("entity_action").accept(entity))));
 		registerBiEntity(BatEchoFeedback.factory());
 		BatEchoFeedback.registerLifecycle();
+		for (EvolutionSkill skill : EvolutionSkill.values()) {
+			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill.node), new SerializableData(),
+					(data, entity) -> skill.use(entity)));
+		}
+		for (String skill : new String[]{OcelotTrailPower.CROSSWIND, OcelotTrailPower.RETURN}) {
+			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
+					(data, entity) -> OcelotTrailPower.use(entity, skill)));
+		}
 		for (String skill : new String[]{BatHuntPower.ECHO, BatHuntPower.SWOOP}) {
 			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
 					(data, entity) -> BatHuntPower.use(entity, skill)));

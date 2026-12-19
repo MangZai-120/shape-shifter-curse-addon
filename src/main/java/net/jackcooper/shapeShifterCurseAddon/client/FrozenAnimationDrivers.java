@@ -73,12 +73,17 @@ public final class FrozenAnimationDrivers {
         // Orcafis drives both animation controllers from its own synchronized action clock.
         return entity != null && !(entity instanceof OrcafisEntity) && entity.deathTime == 0 && FrozenControl.blocked(entity);
     }
-    public static void sample(Entity entity, float delta) {
-        if (!(entity instanceof LivingEntity living)) return;
-        if (!living.isAlive() || living.deathTime > 0) { CLOCKS.remove(living); return; }
+    static boolean sample(Entity entity, float delta) {
+        if (!(entity instanceof LivingEntity living)) return false;
+        if (!living.isAlive() || living.deathTime > 0) {
+            CLOCKS.remove(living);
+            return false;
+        }
         boolean frozen = paused(living);
+        if (!frozen && CLOCKS.isEmpty()) return false;
         Timeline clock = frozen ? CLOCKS.computeIfAbsent(living, ignored -> new Timeline()) : CLOCKS.get(living);
         if (clock != null) sample(living, delta, clock, frozen);
+        return frozen;
     }
     private static void sample(LivingEntity living, float delta, Timeline clock, boolean frozen) {
         double time = clock.sample(living.age + (double)delta, frozen);
