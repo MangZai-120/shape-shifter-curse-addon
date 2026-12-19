@@ -69,6 +69,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormCompon
  * - 断线时清理各技能静态状态 Map
  */
 public final class SscAddonPlayerEvents {
+	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/player_events");
 
 	private SscAddonPlayerEvents() {}
 
@@ -103,8 +104,12 @@ public final class SscAddonPlayerEvents {
 			// 重连/换维度回归后：强制把契灵标记 + 金沙岚侵蚀印记状态重新同步给客户端，
 			// 避免重连后客户端 HUD/渲染缓存为空，直到下一次状态变更才被动恢复。
 			server.execute(() -> {
-				try { MancianimaMarkManager.resyncToPlayer(player); } catch (Throwable ignored) {}
-				try { GoldenSandstormErosionBrand.resyncToPlayer(player); } catch (Throwable ignored) {}
+				try { MancianimaMarkManager.resyncToPlayer(player); } catch (Throwable ignored) {
+					LOGGER.warn("Failed to resync familiar mark state on join", ignored);
+				}
+				try { GoldenSandstormErosionBrand.resyncToPlayer(player); } catch (Throwable ignored) {
+					LOGGER.warn("Failed to resync erosion brand state on join", ignored);
+				}
 			});
 			String welcomeTag = "ssc_addon_welcomed";
 			if (!player.getCommandTags().contains(welcomeTag)) {
@@ -119,9 +124,6 @@ public final class SscAddonPlayerEvents {
 							if (p == null) return;
 							String url = "https://github.com/MangZai-120/shape-shifter-curse-addon/issues";
 							String wikiUrl = "https://www.mcmod.cn/class/24327.html";
-							// 根据玩家客户端语言选择显示文本
-							String lang = SscAddon.PLAYER_LANGUAGES.getOrDefault(playerUuid, "en_us");
-							boolean isChinese = lang.toLowerCase(Locale.ROOT).startsWith("zh");
 							MutableText githubLink = Text.literal(url)
 									.setStyle(Style.EMPTY
 											.withColor(Formatting.AQUA)
@@ -132,28 +134,17 @@ public final class SscAddonPlayerEvents {
 											.withColor(Formatting.AQUA)
 											.withUnderline(true)
 											.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, wikiUrl)));
-							if (isChinese) {
-								// 第一行：欢迎+百科链接+bug说明+GitHub链接+崩溃说明
-								p.sendMessage(Text.empty()
-										.append(Text.literal("欢迎游玩幻形者诅咒扩展，游玩教程在MC百科上：").formatted(Formatting.GOLD))
-										.append(wikiLink)
-										.append(Text.literal("。由于作者水平有限，模组难免会有bug，如有bug请将日志发到GitHub上：").formatted(Formatting.GOLD))
-										.append(githubLink)
-										.append(Text.literal("；若后续更新版本导致崩溃请将崩溃日志以及必要信息文件发到模组的GitHub上，谢谢！").formatted(Formatting.GOLD)));
-								// 第二行：请不要只发送照片（蓄意空格）
-								p.sendMessage(Text.literal("请 不 要 只 发 送 照 片 过 来 谢 谢！").formatted(Formatting.RED));
-								// 第三行：ps提示
-								p.sendMessage(Text.literal("ps：此对话只显示这一次").formatted(Formatting.GRAY));
-							} else {
-								p.sendMessage(Text.empty()
-										.append(Text.literal("Welcome to Shape Shifter's Curse Addon! Tutorial is available on MCMOD Wiki: ").formatted(Formatting.GOLD))
-										.append(wikiLink)
-										.append(Text.literal(". Due to the author's limited expertise, the mod may have bugs. If you encounter any, please submit your logs on GitHub: ").formatted(Formatting.GOLD))
-										.append(githubLink)
-										.append(Text.literal("; If a future update causes a crash, please submit the crash log and necessary info files to the mod's GitHub, thank you!").formatted(Formatting.GOLD)));
-								p.sendMessage(Text.literal("Please do NOT only send screenshots, thank you!").formatted(Formatting.RED));
-								p.sendMessage(Text.literal("PS: This message will only be shown once.").formatted(Formatting.GRAY));
-							}
+							// 第一行：欢迎+百科链接+bug说明+GitHub链接+崩溃说明
+							p.sendMessage(Text.empty()
+									.append(Text.translatable("message.ssc_addon.welcome.before_wiki").formatted(Formatting.GOLD))
+									.append(wikiLink)
+									.append(Text.translatable("message.ssc_addon.welcome.before_github").formatted(Formatting.GOLD))
+									.append(githubLink)
+									.append(Text.translatable("message.ssc_addon.welcome.after_github").formatted(Formatting.GOLD)));
+							// 第二行：请不要只发送照片（蓄意空格）
+							p.sendMessage(Text.translatable("message.ssc_addon.welcome.no_screenshots").formatted(Formatting.RED));
+							// 第三行：ps提示
+							p.sendMessage(Text.translatable("message.ssc_addon.welcome.one_time").formatted(Formatting.GRAY));
 							});
 						});
 			}
