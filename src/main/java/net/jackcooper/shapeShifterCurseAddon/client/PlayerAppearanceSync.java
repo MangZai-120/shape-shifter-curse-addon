@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.loader.api.FabricLoader;
+import net.jackcooper.shapeShifterCurseAddon.compat.ConnectorCompat;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -43,8 +43,7 @@ public final class PlayerAppearanceSync {
     private PlayerAppearanceSync() {}
 
     public static void register() {
-        var loader = FabricLoader.getInstance();
-        if (loader.isModLoaded("connectormod") || loader.isModLoaded("connector")) {
+        if (ConnectorCompat.isConnector()) {
             registerLocalFormSync();
         }
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());

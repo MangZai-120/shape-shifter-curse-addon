@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.util.List;
 import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.compat.ConnectorCompat;
 import net.jackcooper.shapeShifterCurseAddon.compat.MixinSelection;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryPriorityUtils;
 
@@ -59,7 +60,7 @@ public class SscAddonMixinConfigPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (ACCESSORIES_VANILLA_CONSUMER.equals(mixinClassName)) {
             var loader = FabricLoader.getInstance();
-            return loader.isModLoaded("accessories") && !loader.isModLoaded("connectormod")
+            return loader.isModLoaded("accessories") && !ConnectorCompat.isConnector()
                     && !loader.isModLoaded("sodium")
                     && getClass().getClassLoader().getResource(SODIUM_WRITER + ".class") == null;
         }
