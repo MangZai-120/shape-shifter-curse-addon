@@ -62,10 +62,16 @@ public class InfusionAltarBlockEntity extends BlockEntity implements NamedScreen
 		SpellbookData.setLevel(book,SpellbookData.getLevel(book)+1);
 		SpellbookData.setExpTen(book,0);
 		this.lastSyncedFormations=null;
-		syncFormations();markDirty();
+		syncFormations();
 		world.playSound(null,pos,SoundEvents.BLOCK_BEACON_ACTIVATE,SoundCategory.BLOCKS,0.8f,1.4f);
-		if(player instanceof ServerPlayerEntity sp&&sp.currentScreenHandler!=null){
-			sp.currentScreenHandler.sendContentUpdates();sp.currentScreenHandler.updateToClient();
+		sendData(player);
+	}
+
+	/** 服务端：把升级后的槽位与属性变化立刻同步给当前打开的注魔台菜单。 */
+	private void sendData(PlayerEntity player) {
+		if (player instanceof ServerPlayerEntity sp && sp.currentScreenHandler != null) {
+			sp.currentScreenHandler.sendContentUpdates();
+			sp.currentScreenHandler.updateToClient();
 		}
 	}
 

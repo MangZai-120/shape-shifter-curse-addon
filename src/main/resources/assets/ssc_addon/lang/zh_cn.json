@@ -4323,5 +4323,12 @@
   "evolution.ssc_addon.snow_fox.node.branch_stone.desc": "选定后，使用进化石进化为寒霜之灵。",
   "subtitles.ssc_addon.snow_fox.gather": "寒霜凝聚",
   "subtitles.ssc_addon.snow_fox.frost_storm": "霜暴中雪粒翻卷",
-  "subtitles.ssc_addon.snow_fox.plunge": "雪狐俯冲"
+  "subtitles.ssc_addon.snow_fox.plunge": "雪狐俯冲",
+  "command.ssc_addon.evolution.unlock_all.success": "已将 %s 的 SSCA 进化路线设为全解锁",
+  "command.ssc_addon.evolution.reset.success": "已重置 %s 的 SSCA 进化数据",
+  "message.ssc_addon.welcome.before_wiki": "欢迎游玩幻形者诅咒扩展，游玩教程在MC百科上：",
+  "message.ssc_addon.welcome.before_github": "。由于作者水平有限，模组难免会有bug，如有bug请将日志发到GitHub上：",
+  "message.ssc_addon.welcome.after_github": "；若后续更新版本导致崩溃请将崩溃日志以及必要信息文件发到模组的GitHub上，谢谢！",
+  "message.ssc_addon.welcome.no_screenshots": "请 不 要 只 发 送 照 片 过 来 谢 谢！",
+  "message.ssc_addon.welcome.one_time": "ps：此对话只显示这一次"
 }

@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets="top.theillusivec4.curios.common.capability.CurioInventoryCapability$CurioInventoryWrapper",remap=false)
 public abstract class CuriosInventoryMutationMixin {
     @Shadow public abstract LivingEntity getWearer();
-    @Inject(method={"setCurios","readTag","loadInventory","reset","growSlotType","shrinkSlotType"},at=@At("RETURN"))
+    @Inject(method={"setCurios","readTag","loadInventory","reset","growSlotType","shrinkSlotType"},at=@At("RETURN"),require=0)
     private void ssca$changed(CallbackInfo ci) {DualAccessoryEquipment.changed(getWearer());}
 }

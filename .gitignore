@@ -39,11 +39,14 @@ bin/
 /Bug&Ideas.md
 /版本号及形态命名规则.txt
 # AI agent tooling
+/.codex/
 /.opencode/
 /.sisyphus/
 /openspec/
 AGENTS.md
 /记忆/
+/_dev/
+*.java~
 
 # 本地测试/调参文档（测试证据与记录，不入版本库）
 /docs/*

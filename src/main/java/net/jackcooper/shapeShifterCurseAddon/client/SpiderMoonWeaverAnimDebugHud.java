@@ -32,7 +32,6 @@ import java.lang.reflect.Field;
  */
 @Environment(EnvType.CLIENT)
 public final class SpiderMoonWeaverAnimDebugHud {
-
 	private static final Logger LOGGER = LoggerFactory.getLogger("SSCA_AnimDebug");
 	/** 日志记录是否已开启（由 /ssc_addon debug anim 指令切换）。 */
 	private static boolean recording = false;
@@ -146,7 +145,9 @@ public final class SpiderMoonWeaverAnimDebugHud {
 					}
 				}
 			}
-		} catch (Throwable ignored) { }
+		} catch (Throwable ignored) {
+			LOGGER.debug("Unable to inspect active animation stack", ignored);
+		}
 		return null;
 	}
 

@@ -112,6 +112,7 @@ public final class BrainFruitProjection {
 
     static boolean begin(ServerPlayerEntity player, BrainFruitEntity fruit) {
         if (!valid(player, fruit) || coolingDown(player)) return false;
+        if (!ServerPlayNetworking.canSend(player, VIEW)) return false;
         sessions.put(player.getUuid(), fruit);
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(fruit.getId());
@@ -121,7 +122,7 @@ public final class BrainFruitProjection {
 
     public static void end(ServerPlayerEntity player) {
         BrainFruitEntity fruit = sessions.remove(player.getUuid());
-        if (fruit == null) return;
+        if (fruit == null || !ServerPlayNetworking.canSend(player, VIEW)) return;
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(-1);
         ServerPlayNetworking.send(player, VIEW, buf);

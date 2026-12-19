@@ -71,6 +71,7 @@ public final class BrainFruitInteraction {
     }
 
     static void menu(ServerPlayerEntity player, BrainFruitEntity fruit) {
+        if (!ServerPlayNetworking.canSend(player, MENU)) return;
         var buf = PacketByteBufs.create();
         buf.writeVarInt(fruit.getId());
         ServerPlayNetworking.send(player, MENU, buf);

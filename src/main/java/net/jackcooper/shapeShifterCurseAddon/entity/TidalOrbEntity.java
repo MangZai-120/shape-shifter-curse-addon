@@ -494,6 +494,7 @@ public class TidalOrbEntity extends Entity implements FlyingItemEntity {
     }
 
     private void sendTetherSnapshot(ServerPlayerEntity player, int tick) {
+        if (!ServerPlayNetworking.canSend(player, SscAddonNetworking.PACKET_TIDAL_TETHER)) return;
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeVarInt(this.getId()); buf.writeVarInt(tetherSnapshot.length);
         for (int id : tetherSnapshot) buf.writeVarInt(id);

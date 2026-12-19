@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets="io.wispforest.accessories.impl.AccessoriesContainerImpl",remap=false)
 public class AccessoriesContainerMutationMixin {
-    @Inject(method={"markChanged","read","copyFrom"},at=@At("RETURN"))
+    @Inject(method={"markChanged","read","copyFrom"},at=@At("RETURN"),require=0)
     private void ssca$changed(CallbackInfo ci) {OptionalAccessoryBridges.accessoriesContainerChanged(this);}
 }

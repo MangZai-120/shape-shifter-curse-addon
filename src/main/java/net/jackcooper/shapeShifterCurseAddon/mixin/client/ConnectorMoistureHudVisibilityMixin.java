@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ConnectorMoistureHudVisibilityMixin {
     // These are Forge runtime names. No Forge classes are linked on native Fabric.
     @ModifyExpressionValue(method = "renderAir", remap = false, at = @At(value = "INVOKE", remap = false,
-            target = "Lnet/minecraft/world/entity/player/Player;isEyeInFluidType(Lnet/minecraftforge/fluids/FluidType;)Z"))
+            target = "Lnet/minecraft/world/entity/player/Player;isEyeInFluidType(Lnet/minecraftforge/fluids/FluidType;)Z"), require = 0)
     private boolean ssca$showFullMoistureForge(boolean submerged) {
         return submerged || MinecraftClient.getInstance().getCameraEntity() instanceof PlayerEntity player
                 && MoistureHudRules.requiresBar(player);
