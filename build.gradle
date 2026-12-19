@@ -14,6 +14,15 @@ loom {
     mixin {
         add sourceSets.main, "ssc-addon.refmap.json"
     }
+    // 固定 dev 启动身份，避免每次随机 Player### 变成新玩家（抄 SSCU 的 runs 配置）
+    runs {
+        client {
+            programArgs([
+                    "--username", "Dev",
+                    "--uuid", "12345678-1234-1234-1234-123456789012"
+            ])
+        }
+    }
 }
 
 repositories {
@@ -103,11 +112,11 @@ dependencies {
     modImplementation files(sscJar)
     // The local SSC JAR has no transitive metadata. Development runs need Satin.
     modRuntimeOnly("org.ladysnake:satin:1.14.0") { transitive = false }
-    
+
     // Team Reborn Energy API（TechReborn 等工业模组通用能量 API；3.0.0 适用 MC 1.19.4~1.20.4）
     // JiJ 打包进附属 jar：未安装任何工业模组时也能安全加载，能量转变器仅在检测到相邻能量方块时工作
     include modApi("teamreborn:energy:${project.tb_energy_version}")
-    
+
     // Player Animator
     modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_anim}"
 
@@ -124,7 +133,7 @@ dependencies {
     })
     modImplementation ("com.terraformersmc:modmenu:${project.modmenu_version}"){transitive = false}
     modImplementation "com.jamieswhiteshirt:reach-entity-attributes:${project.reach_version}"
-    
+
     // Irons Spellbooks (Forge) - Using compileOnly for API access
     modCompileOnly "curse.maven:irons-spells-n-spellbooks-855414:7552907" // Fr 1.20.1-3.15.2
 
@@ -140,7 +149,7 @@ dependencies {
     modCompileOnly "curse.maven:carry-on-274259:4882498"
     // EMI 配方查看器（可选依赖；本地 libs 手动引入——terraformersmc maven 重定向的 sleeping.town 网络不可达）
     modCompileOnly files("libs/emi-fabric-1.1.0+1.20.1.jar")
-    
+
     // Config & Components (Usually needed by Apoli/Origins)
     modApi("me.shedaniel.cloth:cloth-config-fabric:${project.clothconfig_version}") {
         exclude(group: "net.fabricmc.fabric-api")
@@ -153,7 +162,7 @@ dependencies {
     }
 
     // Calio (included in Apoli, but good to ensure availability)
-    // implementation "io.github.apace100:calio:${project.calio_version}" 
+    // implementation "io.github.apace100:calio:${project.calio_version}"
 }
 
 processResources {
@@ -167,7 +176,10 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
     it.options.release = 17
-    it.options.compilerArgs << '-Xlint:deprecation'
+    // 忽略Java源码过时警告
+    options.deprecation = false
+    // 屏蔽所有编译器警告
+    options.compilerArgs = ["-Xlint:-deprecation", "-Xlint:-removal", "-Xmaxerrs", "0", "-AdisableOverwriteChecker=true"]
 }
 
 java {
