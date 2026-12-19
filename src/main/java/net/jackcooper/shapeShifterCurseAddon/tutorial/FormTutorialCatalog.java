@@ -27,6 +27,7 @@ public final class FormTutorialCatalog {
             FormIdentifiers.ANUBIS_WOLF_SP,
             FormIdentifiers.GOLDEN_SANDSTORM_SP,
             FormIdentifiers.BAT_DESMODUS,
+            FormIdentifiers.UPGRADE_BAT,
             FormIdentifiers.SPIDER_MOON_WEAVER,
             FormIdentifiers.SPIDER_SALTICIDAE,
             FormIdentifiers.BAT_PARASITIC_FRUIT);

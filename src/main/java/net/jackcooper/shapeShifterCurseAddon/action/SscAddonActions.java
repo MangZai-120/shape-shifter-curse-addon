@@ -66,6 +66,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.compat.AnubisWolfSpPerks;
 import net.jackcooper.shapeShifterCurseAddon.compat.BatEchoFeedback;
+import net.jackcooper.shapeShifterCurseAddon.power.BatHuntPower;
 import net.jackcooper.shapeShifterCurseAddon.compat.GoldenSandstormPerks;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.entity.FoxFireballEntity;
@@ -113,6 +114,10 @@ public class SscAddonActions {
 						() -> data.<Consumer<Entity>>get("entity_action").accept(entity))));
 		registerBiEntity(BatEchoFeedback.factory());
 		BatEchoFeedback.registerLifecycle();
+		for (String skill : new String[]{BatHuntPower.ECHO, BatHuntPower.SWOOP}) {
+			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
+					(data, entity) -> BatHuntPower.use(entity, skill)));
+		}
 		registerSkillLifecycle("skill_begin", SkillCooldowns::begin);
 		registerSkillLifecycle("skill_released", SkillCooldowns::released);
 		registerSkillLifecycle("skill_completed", SkillCooldowns::completed);

@@ -30,6 +30,8 @@ public final class EvolutionArtwork {
             "branch_mancianima", "back_arrow", "snow_fox", "snow_fox_base", "running_jumps", "air_control",
             "snowball_throw", "ground_rebound", "falling_strike", "snowball_freeze", "super_dive", "rolling_charge",
             "snow_fox_branch_moon_ring", "snow_fox_branch_stone",
+            "bat", "bat_base", "bat_takeoff", "bat_glide", "bat_roost", "bat_forage", "bat_claws",
+            "bat_nightfall", "bat_echo", "bat_swoop", "bat_branch_moon_ring", "bat_branch_stone",
             "bough", "bough_root", "bough_pounce", "bough_bind", "bough_rise", "bough_parry",
             "bough_gift", "bough_venom", "bough_soul", "bough_unknown");
     static final Set<String> SKIN = Set.of("node_frame", "selected_frame", "label_frame", "confirm_frame",
@@ -82,10 +84,14 @@ public final class EvolutionArtwork {
                     430, bottom, 100, g.height - bottom);
         } else region(context, g, right, y, margin, height, 430, 0, 100, g.height);
     }
-    /** New routes supply only a transparent decorations/<route>.png on the shared 768x512 canvas. */
+    /** 加点页可单独提供边饰。未提供时沿用选形态页的通用边饰。 */
     static void decorations(DrawContext context, String route, int x, int y, int width, int height) {
-        String id = decoration(route);
-        if (MinecraftClient.getInstance().getResourceManager().getResource(resource(id)).isEmpty()) return;
+        ResourceManager resources = MinecraftClient.getInstance().getResourceManager();
+        String id = "decorations/tree/" + route;
+        if (resources.getResource(resource(id)).isEmpty()) {
+            id = decoration(route);
+            if (resources.getResource(resource(id)).isEmpty()) return;
+        }
         Graphic g = texture(id);
         if (g == null) return;
         if (!route.equals("axolotl")) {

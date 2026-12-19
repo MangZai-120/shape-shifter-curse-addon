@@ -30,6 +30,7 @@ public final class AddonFormAdvancementHandler {
     private static final Identifier EVOLUTION_FORM = new Identifier("ssc_addon", "evolution_form");
     private static final Identifier FOX_ADVANCEMENT = new Identifier(ADDON_NAMESPACE, "on_transform_upgrade_familiar_fox");
     private static final Identifier AXOLOTL_ADVANCEMENT = new Identifier(ADDON_NAMESPACE, "on_transform_upgrade_axolotl");
+    private static final Identifier BAT_ADVANCEMENT = new Identifier(ADDON_NAMESPACE, "on_transform_bat_upgrade");
 
     private AddonFormAdvancementHandler() {
     }
@@ -43,9 +44,11 @@ public final class AddonFormAdvancementHandler {
     private static void restoreEvolutionAdvancement(ServerPlayerEntity player) {
         if (hasAdvancement(player, EVOLUTION_FORM)) return;
         var evolution = EvolutionManager.get(player);
-        // 旧存档可能已经转职或离开路线。两个首次变身子成就会保留。
-        if ((evolution.hasStarted() && ("familiar_fox".equals(evolution.getRoute()) || "axolotl".equals(evolution.getRoute())))
-                || hasAdvancement(player, FOX_ADVANCEMENT) || hasAdvancement(player, AXOLOTL_ADVANCEMENT)) {
+        // 旧存档可能已经转职或离开路线。首次变身子成就会保留。
+        if ((evolution.hasStarted() && ("familiar_fox".equals(evolution.getRoute())
+                || "axolotl".equals(evolution.getRoute()) || "bat".equals(evolution.getRoute())))
+                || hasAdvancement(player, FOX_ADVANCEMENT) || hasAdvancement(player, AXOLOTL_ADVANCEMENT)
+                || hasAdvancement(player, BAT_ADVANCEMENT)) {
             AdvancementUtils.grant(player, EVOLUTION_FORM);
         }
     }
@@ -60,7 +63,8 @@ public final class AddonFormAdvancementHandler {
                 && finalForm != null
                 && ADDON_NAMESPACE.equals(finalForm.getFormID().getNamespace())) {
             Identifier formId = finalForm.getFormID();
-            if (FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(formId) || FormIdentifiers.UPGRADE_AXOLOTL.equals(formId)) {
+            if (FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(formId) || FormIdentifiers.UPGRADE_AXOLOTL.equals(formId)
+                    || FormIdentifiers.UPGRADE_BAT.equals(formId)) {
                 AdvancementUtils.grant(serverPlayer, EVOLUTION_FORM);
             }
             SscAddon.ON_TRANSFORM_ADDON_FORM.trigger(serverPlayer, formId);

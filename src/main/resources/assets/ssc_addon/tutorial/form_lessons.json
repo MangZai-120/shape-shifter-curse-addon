@@ -1683,6 +1683,77 @@
       "diagram": "RESOURCE",
       "icon": "ssc_addon:textures/gui/skill_icons/vortex_guide.png",
       "focus": "SELF"
+    },
+    "bat_base": {
+      "kind": "TRAIT",
+      "diagram": "FLIGHT",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_base.png",
+      "focus": "SELF",
+      "node": "bat_base"
+    },
+    "bat_takeoff": {
+      "kind": "PASSIVE",
+      "diagram": "FLIGHT",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_takeoff.png",
+      "focus": "SELF",
+      "node": "bat_takeoff"
+    },
+    "bat_glide": {
+      "kind": "PASSIVE",
+      "diagram": "FLIGHT",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_glide.png",
+      "focus": "SELF",
+      "node": "bat_glide"
+    },
+    "bat_roost": {
+      "kind": "PASSIVE",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_roost.png",
+      "focus": "SELF",
+      "node": "bat_roost"
+    },
+    "bat_echo": {
+      "kind": "ACTIVE",
+      "diagram": "MARK",
+      "icon": "ssc_addon:textures/gui/skill_icons/bat_echo.png",
+      "focus": "TARGET",
+      "node": "bat_echo",
+      "power": "ssc_addon:bat_echo"
+    },
+    "bat_forage": {
+      "kind": "PASSIVE",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_forage.png",
+      "focus": "SELF",
+      "node": "bat_forage"
+    },
+    "bat_claws": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_claws.png",
+      "focus": "SELF",
+      "node": "bat_claws"
+    },
+    "bat_nightfall": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat_nightfall.png",
+      "focus": "TARGET",
+      "node": "bat_nightfall"
+    },
+    "bat_swoop": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/bat_swoop.png",
+      "focus": "TARGET",
+      "node": "bat_swoop",
+      "power": "ssc_addon:bat_swoop"
+    },
+    "bat_final": {
+      "kind": "TRAIT",
+      "diagram": "EVOLUTION",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bat.png",
+      "focus": "SELF"
     }
   },
   "forms": {
@@ -2026,6 +2097,21 @@
       "spider_curse",
       "curse_fallback",
       "salt_diet"
+    ],
+    "ssc_addon:bat_upgrade": [
+      "evolution_exp",
+      "evolution",
+      "bat_base",
+      "bat_takeoff",
+      "bat_glide",
+      "bat_roost",
+      "bat_echo",
+      "bat_forage",
+      "bat_claws",
+      "bat_nightfall",
+      "bat_swoop",
+      "evolution_branches",
+      "bat_final"
     ]
   }
 }

@@ -73,7 +73,8 @@ public enum Figurine implements StringIdentifiable {
     ALLAY_CRYSTAL_SOUND(FormIdentifiers.ALLAY_SP, Family.ALLAY, FormBodyScales.ALLAY),
     FALLEN_ALLAY_SP(FormIdentifiers.FALLEN_ALLAY_SP, Family.ALLAY, FormBodyScales.ALLAY),
     WILD_CAT_SP(FormIdentifiers.WILD_CAT_SP, Family.WILD_CAT, FormBodyScales.WILD_CAT),
-    WILD_CAT_NIGHTMARE(FormIdentifiers.WILD_CAT_NIGHTMARE, Family.WILD_CAT, FormBodyScales.WILD_CAT);
+    WILD_CAT_NIGHTMARE(FormIdentifiers.WILD_CAT_NIGHTMARE, Family.WILD_CAT, FormBodyScales.WILD_CAT),
+    UPGRADE_BAT(FormIdentifiers.UPGRADE_BAT, Family.BAT, FormBodyScales.BAT);
 
     public enum Family { ORIGINAL, BAT, AXOLOTL, OCELOT, FAMILIAR_FOX, SNOW_FOX, ANUBIS_WOLF, SPIDER, ALLAY, WILD_CAT, BOUGH }
 

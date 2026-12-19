@@ -1,0 +1,106 @@
+{
+  "shape-shifter-curse:attach_hook": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:bat_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_bat_attach_hook_trinket"
+        ],
+        "remove": [
+          "shape-shifter-curse:drop_tool_after_digging",
+          "shape-shifter-curse:drop_weapon_after_hit"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:attach_hook_plus": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:bat_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_bat_attach_hook_trinket_plus"
+        ],
+        "remove": [
+          "shape-shifter-curse:drop_tool_after_digging",
+          "shape-shifter-curse:drop_weapon_after_hit"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:charm_of_hollow_fang": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:bat_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_bat_charm_of_hollow_fang_trinket"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_vegetarian",
+          "shape-shifter-curse:form_vegetarian_food_up"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:charm_of_hollow_fang_plus": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:bat_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_bat_charm_of_hollow_fang_trinket_plus"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_vegetarian",
+          "shape-shifter-curse:form_vegetarian_food_up"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:charm_of_night_crystal": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:bat_upgrade": {
+        "add": [],
+        "remove": [
+          "shape-shifter-curse:form_bat_2_sun_health"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:charm_of_night_crystal_plus": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:bat_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_bat_charm_of_night_crystal_trinket_plus"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_bat_2_sun_health"
+        ]
+      }
+    }
+  }
+}

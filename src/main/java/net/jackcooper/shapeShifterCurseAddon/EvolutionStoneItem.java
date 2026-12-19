@@ -35,6 +35,7 @@ public class EvolutionStoneItem extends Item {
 			Map.entry(new Identifier("shape-shifter-curse", "familiar_fox_3"), FormIdentifiers.FAMILIAR_FOX_MANCIANIMA),
 			Map.entry(FormIdentifiers.UPGRADE_FAMILIAR_FOX, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA),
 			Map.entry(new Identifier("shape-shifter-curse", "bat_3"), FormIdentifiers.BAT_PARASITIC_FRUIT),
+			Map.entry(FormIdentifiers.UPGRADE_BAT, FormIdentifiers.BAT_PARASITIC_FRUIT),
 			Map.entry(new Identifier("shape-shifter-curse", "axolotl_3"), FormIdentifiers.AXOLOTL_FLUORESCENT),
 			Map.entry(FormIdentifiers.UPGRADE_AXOLOTL, FormIdentifiers.AXOLOTL_FLUORESCENT),
 			Map.entry(new Identifier("shape-shifter-curse", "ocelot_3"), FormIdentifiers.OCELOT_NOVA),

@@ -5,6 +5,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
+import net.jackcooper.shapeShifterCurseAddon.power.BatHuntPower;
 import net.jackcooper.shapeShifterCurseAddon.evolution.BoughTree;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -306,6 +307,9 @@ public final class SkillHudCatalog {
                 skill("vortex_impact", "form_axolotl_sp_vortex_charge", true, p -> p.getAir() >= VortexChargeManager.airPerHitForHud(p)),
                 skill("play_dead", "form_axolotl_sp_play_dead_activate", false),
                 skill("water_burst", "form_axolotl_sp_water_ball", false)));
+        FORMS.put("bat_upgrade", List.of(
+                skill("bat_swoop", BatHuntPower.SWOOP, null, 0, BatHuntPower.SWOOP, true, BatHuntPower::canLaunch),
+                skill("bat_echo", BatHuntPower.ECHO, null, 0, BatHuntPower.ECHO, false)));
         FORMS.put("snow_fox_upgrade", List.of(
                 skill("frost_spikes", "snow_fox_super_dive", null, 0, "super_dive", true),
                 skill("snow_ball", "snow_fox_rolling_charge", null, 0, "rolling_charge", false)));

@@ -2,12 +2,9 @@ package net.jackcooper.shapeShifterCurseAddon.ability.snowfox;
 
 import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ServerTickingComponent;
-import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities;
 import net.jackcooper.shapeShifterCurseAddon.entity.SnowFoxShellEntity;
-import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
-import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -20,17 +17,13 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.util.hit.HitResult;
 import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.Set;
 
 public final class SnowFoxState implements AutoSyncedComponent, ServerTickingComponent {
     public enum Phase { IDLE, CHARGE, DIVE, SHELL, RECOVERY }
-    private static final Identifier POWERS = new Identifier("ssc_addon", "snow_fox_talents");
     private final PlayerEntity owner;
     private Phase phase = Phase.IDLE;
     private long since;
@@ -41,8 +34,6 @@ public final class SnowFoxState implements AutoSyncedComponent, ServerTickingCom
     private SnowFoxShellEntity hitShell;
     private SnowFoxWave wave;
     private float displayMass;
-    private boolean checkPowers = true;
-    private boolean wasFox;
 
     public SnowFoxState(PlayerEntity owner) { this.owner = owner; }
     public Phase phase() { return phase; }
@@ -136,12 +127,9 @@ public final class SnowFoxState implements AutoSyncedComponent, ServerTickingCom
 
     @Override public void serverTick() {
         if (!(owner instanceof ServerPlayerEntity p)) return;
-        boolean fox = FormUtils.isForm(p, FormIdentifiers.UPGRADE_SNOW_FOX);
-        if (checkPowers || fox != wasFox || (fox && p.age % 5 == 0)) reconcilePowers(p, fox);
-        wasFox = fox;
-        checkPowers = false;
         if (phase == Phase.IDLE && wave == null) return;
-        if (!fox || !p.isAlive() || p.isSpectator() || p.hasVehicle() || castWorld != p.getWorld()
+        if (!FormUtils.isForm(p, FormIdentifiers.UPGRADE_SNOW_FOX) || !p.isAlive()
+                || p.isSpectator() || p.hasVehicle() || castWorld != p.getWorld()
                 || AbilityUseGuard.blocked(p)) { interrupt(p); return; }
         if (wave != null && !wave.tick(p)) wave = null;
         switch (phase) {
@@ -202,28 +190,8 @@ public final class SnowFoxState implements AutoSyncedComponent, ServerTickingCom
         p.networkHandler.requestTeleport(pos.x, pos.y, pos.z, p.getYaw(), p.getPitch(), EnumSet.of(PositionFlag.X_ROT, PositionFlag.Y_ROT));
     }
 
-    private void reconcilePowers(ServerPlayerEntity player, boolean fox) {
-        var holder = PowerHolderComponent.KEY.get(player);
-        var route = fox ? EvolutionRegistry.INSTANCE.getRoute("snow_fox") : null;
-        Set<Identifier> wanted = new HashSet<>();
-        if (route != null) for (var node : route.nodes) {
-            if (!node.grantsPowers.isEmpty() && EvolutionTalents.isActive(player, node.id))
-                for (String id : node.grantsPowers) wanted.add(new Identifier(id));
-        }
-        boolean changed = false;
-        for (var existing : Set.copyOf(holder.getPowersFromSource(POWERS))) {
-            if (!wanted.remove(existing.getIdentifier())) {
-                holder.removePower(existing, POWERS);
-                changed = true;
-            }
-        }
-        for (var id : wanted) if (PowerTypeRegistry.contains(id))
-            changed |= holder.addPower(PowerTypeRegistry.get(id), POWERS);
-        if (changed) PowerHolderComponent.KEY.sync(player);
-    }
-
     @Override public void writeToNbt(NbtCompound nbt) { }
-    @Override public void readFromNbt(NbtCompound nbt) { checkPowers = true; }
+    @Override public void readFromNbt(NbtCompound nbt) { }
     @Override public void writeSyncPacket(PacketByteBuf buf, ServerPlayerEntity recipient) {
         buf.writeEnumConstant(phase); buf.writeLong(since); buf.writeFloat(displayMass);
     }

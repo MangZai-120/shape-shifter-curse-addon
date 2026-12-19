@@ -5,6 +5,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Bat3;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Ocelot3;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
@@ -204,6 +205,13 @@ public final class SscAddonForms {
 		goldenSandstormForm.perkTree(RegPerks.T_AnubisWolf3PerkTree);
 		RegPlayerForms.registerPlayerForm(goldenSandstormForm);
 		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_golden_sandstorm_sp")).registerForm(1, 12, goldenSandstormForm));
+
+		// 起点的技能由进化树控制，进入终阶后才加载共享的蝙蝠 Perk 树。
+		Form_Bat3 evolvedBat = new Form_Bat3(FormIdentifiers.UPGRADE_BAT);
+		evolvedBat.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune, HasSlowFall);
+		evolvedBat.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.BAT, 0.7f)).OverwriteEyeScale(0.7f);
+		RegPlayerForms.registerPlayerForm(evolvedBat);
+		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_bat_upgrade")).registerForm(1, 12, evolvedBat));
 
 		// 吸血蝙蝠（Desmodus）SP形态 - 复用蝙蝠模型/动画，经月髓环在诅咒之月夜进化获得
 		Form_BatDesmodus batDesmodusForm = new Form_BatDesmodus(FormIdentifiers.BAT_DESMODUS);

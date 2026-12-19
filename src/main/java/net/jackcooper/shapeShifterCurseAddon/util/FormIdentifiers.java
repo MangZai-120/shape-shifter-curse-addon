@@ -56,6 +56,7 @@ public class FormIdentifiers {
 	public static final Identifier SP_SECONDARY_CD = new Identifier("ssc_addon", "form_sp_secondary_cd");
 	// 阿努比斯之狼SP灵魂能量资源
 	public static final Identifier ANUBIS_WOLF_SP_SOUL_ENERGY = new Identifier("ssc_addon", "form_anubis_wolf_sp_soul_energy");
+	public static final Identifier UPGRADE_BAT = new Identifier("ssc_addon", "bat_upgrade");
 	// 吸血蝙蝠SP形态ID
 	public static final Identifier BAT_DESMODUS = new Identifier("ssc_addon", "bat_desmodus");
 	// 月织蛛SP形态ID（月髓环进化）

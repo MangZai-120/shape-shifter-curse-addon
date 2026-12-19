@@ -56,6 +56,7 @@ public class SpUpgradeItem extends Item {
 		registerUpgrade("shape-shifter-curse", "anubis_wolf_3", "ssc_addon", "anubis_wolf_sp");
 		// 吸血蝙蝠：原版蝙蝠三阶段永久态 → desmodus（月髓环 + 诅咒之月夜进化）
 		registerUpgrade("shape-shifter-curse", "bat_3", "ssc_addon", "bat_desmodus");
+		registerUpgrade("ssc_addon", "bat_upgrade", "ssc_addon", "bat_desmodus");
 		// 风灵：原版豹猫永久形态 ocelot_3 → 风灵（月髓环 + 诅咒之月夜进化）
 		registerUpgrade("shape-shifter-curse", "ocelot_3", "ssc_addon", "ocelot_wind_spirit");
 		// 月织蛛：原版蜘蛛三阶段永久态 → 月织蛛（月髓环 + 诅咒之月夜进化）

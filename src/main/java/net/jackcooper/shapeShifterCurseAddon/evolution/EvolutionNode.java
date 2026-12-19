@@ -39,8 +39,8 @@ public class EvolutionNode {
     public final boolean autoUnlock;
     /** 所属分支标记（""=主线）。 */
     public final String branch;
-    /** 该节点解锁后关联生效的 power id 列表（元数据；能力门控仍由 power JSON 的 has_talent 驱动）。 */
-    public final List<String> grantsPowers;
+    /** 服务端仅在此节点生效时授予的 Apoli 能力。 */
+    public final List<Identifier> grantsPowers;
 
     /** 兼容旧的硬编码构造（无 grants_powers）。 */
     public EvolutionNode(String id, String nameKey, String descKey, Item icon, int cost,
@@ -61,7 +61,7 @@ public class EvolutionNode {
         this.row = row;
         this.autoUnlock = autoUnlock;
         this.branch = branch == null ? "" : branch;
-        this.grantsPowers = grantsPowers == null ? List.of() : List.copyOf(grantsPowers);
+        this.grantsPowers = grantsPowers == null ? List.of() : grantsPowers.stream().map(Identifier::new).toList();
     }
 
     /**

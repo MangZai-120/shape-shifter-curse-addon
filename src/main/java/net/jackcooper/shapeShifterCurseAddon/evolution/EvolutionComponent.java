@@ -50,6 +50,9 @@ public class EvolutionComponent implements AutoSyncedComponent {
     private boolean migrated = false;
     /** 旧版 migrated=true 也可能跳过恢复，升级后按新版本再核对一次。 */
     private int expMigrationVersion = 0;
+    // 路线重载会替换对象。读档和换形后必须重新比对 Apoli 保留的来源。
+    private transient EvolutionRoute checkedPowerRoute;
+    private transient boolean powersDirty = true;
 
     /** 进化等级上限。 */
     public static final int EVO_LEVEL_CAP = 50;
@@ -80,6 +83,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
 
     public void setBranch(String branch) {
         this.branch = branch == null ? "" : branch;
+        powersDirty = true;
     }
 
     // ---------------- EXP ----------------
@@ -164,7 +168,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
     }
 
     public void markGrantedLevel(int level) {
-        if (level > 0 && level <= EVO_LEVEL_CAP) grantedLevels.add(level);
+        if (level > 0 && level <= EVO_LEVEL_CAP && grantedLevels.add(level)) powersDirty = true;
     }
 
     // ---------------- 进化形态驻留标志 ----------------
@@ -183,6 +187,14 @@ public class EvolutionComponent implements AutoSyncedComponent {
 
     public void setUnlockAll(boolean unlockAll) {
         this.unlockAll = unlockAll;
+        powersDirty = true;
+    }
+
+    boolean needsPowerUpdate(EvolutionRoute activeRoute) {
+        if (!powersDirty && checkedPowerRoute == activeRoute) return false;
+        checkedPowerRoute = activeRoute;
+        powersDirty = false;
+        return true;
     }
 
     /** 解锁资格记录，含管理全解锁；实际生效请查询 {@link EvolutionTalents#isActive}。 */
@@ -192,13 +204,14 @@ public class EvolutionComponent implements AutoSyncedComponent {
 
     public void unlock(String nodeId) {
         if (nodeId != null && !nodeId.isEmpty()) {
-            unlockedNodes.add(nodeId);
+            if (unlockedNodes.add(nodeId)) powersDirty = true;
         }
     }
 
     /** 清空已解锁节点（转职换形态时新技能树重开用）。 */
     public void clearUnlockedNodes() {
         unlockedNodes.clear();
+        powersDirty = true;
     }
 
     void clearLegacyBranches(EvolutionRoute route) {
@@ -209,6 +222,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
     /** 清空已发放里程碑记录（转职 / 迁移后按新进化等级重发用）。 */
     public void clearGrantedLevels() {
         grantedLevels.clear();
+        powersDirty = true;
     }
 
     /** 已发放里程碑数量（迁移检测：旧存档 exp=0 但发过点=有里程碑记录）。 */
@@ -279,6 +293,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
 
     /** 重置全部进化数据（/ssc_addon evolution reset）。 */
     public void reset() {
+        powersDirty = true;
         this.route = "";
         this.routeStartForm = "";
         this.branch = "";
@@ -296,6 +311,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
 
     @Override
     public void readFromNbt(NbtCompound nbt) {
+        powersDirty = true;
         this.route = nbt.getString("route");
         this.routeStartForm = FormIdMigration
                 .canonical(nbt.getString("routeStartForm"));

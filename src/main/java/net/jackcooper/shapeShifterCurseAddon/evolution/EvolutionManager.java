@@ -34,6 +34,7 @@ public final class EvolutionManager {
     }
 
     public static void sync(ServerPlayerEntity player) {
+        EvolutionTalents.reconcilePowers(player, get(player));
         RegEvolutionComponent.EVOLUTION.sync(player);
     }
 
@@ -56,7 +57,8 @@ public final class EvolutionManager {
             return !get(player).isOnSscaRoute()
                     && !FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_AXOLOTL.equals(nowFormId)
-                    && !FormIdentifiers.UPGRADE_SNOW_FOX.equals(nowFormId);
+                    && !FormIdentifiers.UPGRADE_SNOW_FOX.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_BAT.equals(nowFormId);
         }
         EvolutionComponent comp = get(player);
         if (!route.routeId.equals(comp.getRoute()) || comp.isJobChanging()) {
@@ -216,6 +218,7 @@ public final class EvolutionManager {
      */
     public static void tickPlayer(ServerPlayerEntity player) {
         EvolutionComponent comp = get(player);
+        EvolutionTalents.reconcilePowers(player, comp);
         // 转职（灵能宝珠）变身演出期间豁免：避免 nowForm 已切新形态但 route 未切时被下方「离开起点形态即重置」误清空。
         if (comp.isJobChanging()) {
             tickJobChange(player);

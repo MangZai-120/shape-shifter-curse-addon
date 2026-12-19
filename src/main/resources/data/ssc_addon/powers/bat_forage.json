@@ -1,0 +1,20 @@
+{
+  "type": "apoli:action_on_item_use",
+  "trigger": "finish",
+  "item_condition": {
+    "type": "apoli:ingredient",
+    "ingredient": [
+      {
+        "item": "minecraft:sweet_berries"
+      },
+      {
+        "item": "minecraft:glow_berries"
+      }
+    ]
+  },
+  "entity_action": {
+    "type": "apoli:heal",
+    "amount": 2
+  },
+  "hidden": true
+}

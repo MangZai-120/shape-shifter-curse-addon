@@ -1,0 +1,173 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.bat.name",
+  "start_form": "ssc_addon:bat_upgrade",
+  "base_node": "bat_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    45
+  ],
+  "branch_choice_level": 50,
+  "nodes": [
+    {
+      "id": "bat_base",
+      "icon": "minecraft:bat_spawn_egg",
+      "col": 0,
+      "row": 1,
+      "prereqs": [],
+      "cost": 0,
+      "auto_unlock": true
+    },
+    {
+      "id": "bat_takeoff",
+      "icon": "minecraft:rabbit_foot",
+      "col": 1,
+      "row": 0,
+      "prereqs": [
+        "bat_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_bat_3_jump_high",
+        "shape-shifter-curse:form_bat_3_jump_boost"
+      ]
+    },
+    {
+      "id": "bat_glide",
+      "icon": "minecraft:feather",
+      "col": 2,
+      "row": 0,
+      "prereqs": [
+        "bat_takeoff"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_bat_3_sky_speed"
+      ]
+    },
+    {
+      "id": "bat_roost",
+      "icon": "minecraft:pointed_dripstone",
+      "col": 3,
+      "row": 0,
+      "prereqs": [
+        "bat_glide"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_bat_3_block_attach"
+      ]
+    },
+    {
+      "id": "bat_echo",
+      "icon": "minecraft:echo_shard",
+      "col": 4,
+      "row": 0,
+      "prereqs": [
+        "bat_roost"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:bat_echo"
+      ]
+    },
+    {
+      "id": "bat_forage",
+      "icon": "minecraft:glow_berries",
+      "col": 1,
+      "row": 2,
+      "prereqs": [
+        "bat_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:bat_forage"
+      ]
+    },
+    {
+      "id": "bat_claws",
+      "icon": "minecraft:diamond_pickaxe",
+      "col": 2,
+      "row": 2,
+      "prereqs": [
+        "bat_forage"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_bat_diamond_mining_claw_tool"
+      ]
+    },
+    {
+      "id": "bat_nightfall",
+      "icon": "minecraft:black_dye",
+      "col": 3,
+      "row": 2,
+      "prereqs": [
+        "bat_claws"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_bat_3_damage_up_when_no_sun"
+      ]
+    },
+    {
+      "id": "bat_swoop",
+      "icon": "minecraft:phantom_membrane",
+      "col": 4,
+      "row": 2,
+      "prereqs": [
+        "bat_nightfall"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:bat_swoop"
+      ]
+    },
+    {
+      "id": "branch_moon_ring",
+      "icon": "minecraft:amethyst_shard",
+      "col": 5,
+      "row": 0,
+      "prereqs": [
+        "bat_echo",
+        "bat_swoop"
+      ],
+      "cost": 1,
+      "branch": "moon_ring"
+    },
+    {
+      "id": "branch_stone",
+      "icon": "minecraft:nether_star",
+      "col": 5,
+      "row": 2,
+      "prereqs": [
+        "bat_echo",
+        "bat_swoop"
+      ],
+      "cost": 1,
+      "branch": "evolution_stone"
+    }
+  ],
+  "branches": {
+    "moon_ring": {
+      "sp_form": "ssc_addon:bat_desmodus",
+      "requires_nodes": [
+        "bat_echo",
+        "bat_swoop"
+      ]
+    },
+    "evolution_stone": {
+      "sp_form": "ssc_addon:bat_parasitic_fruit",
+      "requires_nodes": [
+        "bat_echo",
+        "bat_swoop"
+      ]
+    }
+  }
+}
