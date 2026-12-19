@@ -145,6 +145,7 @@ public final class WrathMark {
         forcedTarget=null;
     }
     private static void send(ServerPlayerEntity victim,Set<UUID> ids,int ticks) {
+        if (!ServerPlayNetworking.canSend(victim, OUTLINES)) return;
         var buf=PacketByteBufs.create();
         buf.writeIdentifier(victim.getWorld().getRegistryKey().getValue());
         buf.writeUuid(victim.getUuid());

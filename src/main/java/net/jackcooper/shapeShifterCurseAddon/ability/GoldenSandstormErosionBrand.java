@@ -600,12 +600,10 @@ public class GoldenSandstormErosionBrand {
 			ACTIVE_BRANDS.remove(player.getUuid());
 			DIRTY_PLAYERS.remove(player.getUuid());
 			// 发送空同步包到客户端，清除发光缓存（防止切回形态时残留旧数据）
-			try {
+			if (ServerPlayNetworking.canSend(player, PACKET_BRAND_SYNC)) {
 				PacketByteBuf buf = PacketByteBufs.create();
 				buf.writeInt(0);
 				ServerPlayNetworking.send(player, PACKET_BRAND_SYNC, buf);
-			} catch (Exception ignored) {
-				// 发送失败时忽略
 			}
 			return;
 		}
@@ -654,12 +652,10 @@ public class GoldenSandstormErosionBrand {
 		}
 		DIRTY_PLAYERS.remove(player.getUuid());
 		// 发送空同步包到客户端
-		try {
+		if (ServerPlayNetworking.canSend(player, PACKET_BRAND_SYNC)) {
 			PacketByteBuf buf = PacketByteBufs.create();
 			buf.writeInt(0);
 			ServerPlayNetworking.send(player, PACKET_BRAND_SYNC, buf);
-		} catch (Exception ignored) {
-			// 玩家可能已断线，忽略发送失败
 		}
 	}
 
@@ -673,6 +669,7 @@ public class GoldenSandstormErosionBrand {
 
 	/** 重连/换维度后强制把当前烙印状态同步给该玩家（无视 dirty 标记） */
 	public static void resyncToPlayer(ServerPlayerEntity player) {
+		if (!ServerPlayNetworking.canSend(player, PACKET_BRAND_SYNC)) return;
 		Map<UUID, BrandState> playerBrands = ACTIVE_BRANDS.get(player.getUuid());
 		PacketByteBuf buf = PacketByteBufs.create();
 		if (playerBrands == null || playerBrands.isEmpty()) {
@@ -689,9 +686,7 @@ public class GoldenSandstormErosionBrand {
 				buf.writeString(entry.getValue());
 			}
 		}
-		try {
-			ServerPlayNetworking.send(player, PACKET_BRAND_SYNC, buf);
-		} catch (Exception ignored) {}
+		ServerPlayNetworking.send(player, PACKET_BRAND_SYNC, buf);
 		DIRTY_PLAYERS.remove(player.getUuid());
 	}
 
@@ -710,6 +705,7 @@ public class GoldenSandstormErosionBrand {
 	 */
 	private static void syncIfDirty(ServerPlayerEntity player) {
 		if (!DIRTY_PLAYERS.remove(player.getUuid())) return;
+		if (!ServerPlayNetworking.canSend(player, PACKET_BRAND_SYNC)) return;
 
 		Map<UUID, BrandState> playerBrands = ACTIVE_BRANDS.get(player.getUuid());
 		PacketByteBuf buf = PacketByteBufs.create();
