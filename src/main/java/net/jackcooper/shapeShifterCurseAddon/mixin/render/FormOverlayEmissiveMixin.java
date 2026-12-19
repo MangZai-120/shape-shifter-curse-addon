@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = FormRenderFeature.class, remap = false)
 public abstract class FormOverlayEmissiveMixin {
     @ModifyExpressionValue(method = "rM_PartB", at = @At(value = "INVOKE",
-            target = "Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderUtils;getPlayerAllFormRenderer"), require = 0)
+            target = "Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderUtils;getPlayerAllFormRenderer(Lnet/minecraft/entity/player/PlayerEntity;)Ljava/util/List;"), require = 0)
     private static List<FormRenderer> ssca$bindOverlayPlayer(List<FormRenderer> forms, PlayerEntityRenderer renderer,
                                                              AbstractClientPlayerEntity player) {
         // Older SSC builds need the player bound before texture lookup. Reuse this pass's own list.

@@ -16,7 +16,7 @@ import software.bernie.geckolib.renderer.GeoRenderer;
 public interface FrozenGeoMixin {
     // Unfrozen root and child draws keep GeckoLib's original virtual call on this recursive hot path.
     @WrapWithCondition(method = {"actuallyRender", "renderChildBones"}, at = @At(value = "INVOKE",
-            target = "Lsoftware/bernie/geckolib/renderer/GeoRenderer;renderRecursively"), require = 2)
+            target = "Lsoftware/bernie/geckolib/renderer/GeoRenderer;renderRecursively(Lnet/minecraft/client/util/math/MatrixStack;Lsoftware/bernie/geckolib/core/animatable/GeoAnimatable;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lnet/minecraft/client/render/RenderLayer;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/client/render/VertexConsumer;ZFIIFFFF)V"), require = 2)
     private boolean ssca$drawLiveBone(GeoRenderer<GeoAnimatable> renderer, MatrixStack matrices, GeoAnimatable animatable,
                                       GeoBone bone, RenderLayer layer, VertexConsumerProvider consumers, VertexConsumer buffer,
                                       boolean rerender, float delta, int light, int overlay, float r, float g, float b, float a) {
