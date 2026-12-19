@@ -110,8 +110,6 @@ dependencies {
 
     // Shape Shifter Curse Main Mod（原版源码目录：幻型者诅咒原版_official，onixary 官方 clone 干净版）
     modImplementation files(sscJar)
-    // The local SSC JAR has no transitive metadata. Development runs need Satin.
-    modRuntimeOnly("org.ladysnake:satin:1.14.0") { transitive = false }
 
     // Team Reborn Energy API（TechReborn 等工业模组通用能量 API；3.0.0 适用 MC 1.19.4~1.20.4）
     // JiJ 打包进附属 jar：未安装任何工业模组时也能安全加载，能量转变器仅在检测到相邻能量方块时工作
