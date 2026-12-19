@@ -46,8 +46,10 @@ public final class PocketTerrainFilter {
 		if (config.has("lakes")) expected.addProperty("lakes", false);
 		if (!expected.equals(config)) return;
 
-		var worker = (PocketTerrainWorkerAccessor) manager.threadedAnvilChunkStorage.getWorker();
-		((TerrainStorage) (Object) worker.sscAddon$getStorage()).sscAddon$enablePocketTerrainFilter();
+		// C2ME's replacement worker clears the vanilla storage and writes through its own backend.
+		if (!(manager.threadedAnvilChunkStorage.getWorker() instanceof PocketTerrainWorkerAccessor worker)) return;
+		Object storage = worker.sscAddon$getStorage();
+		if (storage instanceof TerrainStorage terrain) terrain.sscAddon$enablePocketTerrainFilter();
 	}
 
 	public static boolean isRegenerable(ChunkPos pos, NbtCompound data) {

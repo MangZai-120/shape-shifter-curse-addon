@@ -2,6 +2,13 @@ package net.jackcooper.shapeShifterCurseAddon.forms;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.api.EnvironmentInterface;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.util.math.Vec3d;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.ModifyCapeRender;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
@@ -18,7 +25,8 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent
 import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 
 /** SSC asks for body type without a player argument. Both posture profiles share the one registered form ID. */
-public final class BoughForm extends NormalForm {
+@EnvironmentInterface(value = EnvType.CLIENT, itf = ModifyCapeRender.class)
+public final class BoughForm extends NormalForm implements ModifyCapeRender {
     public static final Identifier ID = FormIdentifiers.BOUGH;
     public static final String PRONE_TAG = "sscaBoughProne";
     private static final Identifier POWER_SOURCE = new Identifier("ssc_addon", "bough_stance");
@@ -34,6 +42,24 @@ public final class BoughForm extends NormalForm {
         formFlag(FormUtils.NoInstinct, FormUtils.NoCursedMoonEffect, FormUtils.FinalForm, FormUtils.InhibitorImmune);
         bodyType(prone ? PlayerFormBodyType.FERAL : PlayerFormBodyType.NORMAL);
         applyScaleFunc(prone ? NORMAL_SCALE_FUNC_BUILDER.apply(1f, 0.6f) : RESET_SCALE_FUNC);
+    }
+
+    @Override
+    @Environment(EnvType.CLIENT)
+    public Vec3d getCapeIdleLoc(AbstractClientPlayerEntity player) {
+        return BoughAnimation.capePose(player).anchor();
+    }
+
+    @Override
+    @Environment(EnvType.CLIENT)
+    public float getCapeBaseRotateAngle(AbstractClientPlayerEntity player) {
+        return BoughAnimation.capePose(player).pitch();
+    }
+
+    @Override
+    @Environment(EnvType.CLIENT)
+    public boolean NeedModifyXRotationAngle() {
+        return true;
     }
 
     public static void register() {

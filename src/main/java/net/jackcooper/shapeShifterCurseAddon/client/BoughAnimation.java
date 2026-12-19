@@ -30,6 +30,7 @@ import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
@@ -83,6 +84,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     private BoughJumpPose jumpPose;
     private FormRenderer currentForm;
     private Matrix4f sampledHeadAttachment;
+    private CapePose sampledCape;
     private final Vector3f wearableHeadAngles = new Vector3f();
     private GeoBone hiddenHead, hiddenTail, hiddenBlade;
 
@@ -266,6 +268,44 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
     private static double firstPersonBodyDistance(PlayerEntity player) {
         if (player.getVehicle() instanceof BrainFruitEntity) return 0;
         return BoughStance.isFeral(player) || player.isInSneakingPose() ? 1.05 : 0.68;
+    }
+
+    public record CapePose(Vec3d anchor, float pitch) {}
+
+    public static CapePose capePose(AbstractClientPlayerEntity player) {
+        var client = MinecraftClient.getInstance();
+        var form = FormRenderUtils.searchFirstRenderer(player, f -> f.realModel.AnimationSystem instanceof BoughAnimation);
+        if (form != null && client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerEntityRenderer renderer) {
+            var animation = (BoughAnimation)form.realModel.AnimationSystem;
+            // SSC asks for the two offsets and pitch separately during the same cape pass.
+            if (inPlayerRender && animation.sampledPass == renderPass && animation.sampledCape != null
+                    && animation.sampledMotion == PLAYERS.get(player)) return animation.sampledCape;
+            float delta = client.getTickDelta();
+            var frame = animation.attachmentTransform(form, renderer, player, player.limbAnimator.getSpeed(delta), delta, "UpBody");
+            if (frame != null) {
+                // Match the elytra hinge on the bark, converting SSC's feet origin to vanilla's shoulder space.
+                Vector3f hinge = frame.transformPosition(new Vector3f(0, 9, 7.5f));
+                double z = -hinge.z / 16;
+                if (LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) z += firstPersonBodyDistance(player);
+                float dorsal = (float)Math.toDegrees(Math.atan2(frame.m22(), frame.m21()));
+                // Leave clearance for the two raised ridges along the back.
+                float pitch = dorsal + 82f;
+                double y = (24 - hinge.y) / 16;
+                if (player.isInSneakingPose()) {
+                    // The vanilla crouch shifts the cloak pivot (1.85 down, 1.4 back)
+                    // and adds 25 degrees. UpBody already includes the posture change.
+                    float rest = (pitch + 6f) * MathHelper.RADIANS_PER_DEGREE;
+                    float sin = MathHelper.sin(rest), cos = MathHelper.cos(rest);
+                    y -= (1.85f * cos + 1.4f * sin) / 16;
+                    z -= (1.85f * sin - 1.4f * cos) / 16;
+                    pitch -= 25f;
+                }
+                animation.sampledCape = new CapePose(new Vec3d(0, y, z), pitch);
+                return animation.sampledCape;
+            }
+        }
+        return BoughStance.isFeral(player) ? new CapePose(new Vec3d(0, .45, -.71), 94f)
+                : new CapePose(new Vec3d(0, 0, -.4), 55f);
     }
 
     public static boolean alignStandingGrip(MatrixStack matrices, LivingEntity entity, Arm side) {
@@ -823,7 +863,11 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             else motion.trail.setPose(tailAim, motion.gait, base.equals("idle_ctrl") && !motion.jump.airborne(), motion.jump);
         }
         float dragWeight = motion.hammer.weight(delta);
-        if (!fullBody) {
+        // HeldItemRenderer already swings the detached arm. Keep the combo's torso turns and
+        // recovery on the full model only, including when both views render during one frame.
+        Transition arms = motion.layers[ARMS];
+        boolean detachedStrike = firstPersonArm && (arms.playingAction || arms.previousAction && arms.blend < 1);
+        if (!fullBody || detachedStrike) {
             float clock = motion.jump.clock(now);
             motion.gait.sample(clock, basePose, 0, basePose.length);
             if (dragWeight > 0 && !motion.layers[TAIL].playingAction)
@@ -881,7 +925,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             }
             float[] target = layer.playingAction ? attackPose : basePose;
             blendBone(motion.previous, target, motion.pose, offset, layer.blend);
-            if (bones[i] != null) applyPose(bones[i], motion.pose, offset);
+            if (bones[i] != null) applyPose(bones[i], detachedStrike ? basePose : motion.pose, offset);
         }
         if (blocking && motion.parry != null) {
             motion.parry.prepare(p, delta);
@@ -925,6 +969,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         sampledDelta = delta;
         sampledDistance = distance;
         sampledHeadAttachment = null;
+        sampledCape = null;
         sampledRevision = motion.revision;
         sampledBase = base;
         sampledFeral = feral;

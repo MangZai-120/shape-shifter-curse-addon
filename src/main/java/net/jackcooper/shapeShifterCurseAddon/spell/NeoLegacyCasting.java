@@ -26,7 +26,10 @@ public final class NeoLegacyCasting {
     public boolean effectFailed;
     public int age;
 
-    public static NeoLegacyCasting active(ServerPlayerEntity p){return ACTIVE.get(p.getUuid());}
+    public static NeoLegacyCasting active(ServerPlayerEntity p) {
+        NeoLegacyCasting cast = ACTIVE.get(p.getUuid());
+        return cast != null && cast.player == p ? cast : null;
+    }
     public static boolean isCasting(ServerPlayerEntity p){return SpellChannelManager.isCasting(p)||active(p)!=null||NeoRuntime.ACTIVE.containsKey(p.getUuid());}
     public static Profile profile(ServerPlayerEntity p) {
         return profile(p,SpellCastManager.getEquippedBook(p));
