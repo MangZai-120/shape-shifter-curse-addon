@@ -5,6 +5,7 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.mixin.item;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
@@ -18,8 +19,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 附属药水按形态/power 分档堆叠（仿原版 PotionStackMixin）：
@@ -36,22 +35,21 @@ public abstract class WitherPotionStackMixin {
 	@Final
 	public Inventory inventory;
 
-	@Inject(method = "getMaxItemCount(Lnet/minecraft/item/ItemStack;)I", at = @At("RETURN"), cancellable = true)
-	private void ssc_addon$addonPotionStack(ItemStack stack, CallbackInfoReturnable<Integer> cir) {
+	@ModifyReturnValue(method = "getMaxItemCount(Lnet/minecraft/item/ItemStack;)I", at = @At("RETURN"))
+	private int ssc_addon$addonPotionStack(int original, ItemStack stack) {
 		if (!(this.inventory instanceof PlayerInventory playerInventory)) {
-			return;
+			return original;
 		}
 		if (PotionTestTubes.hasCustomStackLimit(stack)) {
 			// 在原版SSC上限之后收口：瓶装按power，试管按3/16。
-			cir.setReturnValue(PotionTestTubes.stackLimit(stack, playerInventory.player));
-			return;
+			return PotionTestTubes.stackLimit(stack, playerInventory.player);
 		}
 		if (stack.getItem() instanceof WitherPotionItem) {
 			int limit = WitherPotionItem.getStackLimitFor(playerInventory.player);
 			if (limit > 1) {
-				cir.setReturnValue(Math.max(cir.getReturnValue(), limit));
+				return Math.max(original, limit);
 			}
-			return;
+			return original;
 		}
 		if (stack.getItem() instanceof UniversalEnergyPotionItem) {
 			// 与原版药水叠放同源：取非水瓶限定 power 的最大 count（未持有则保持默认 1）
@@ -62,8 +60,9 @@ public abstract class WitherPotionStackMixin {
 					.max()
 					.orElse(1);
 			if (limit > 1) {
-				cir.setReturnValue(Math.max(cir.getReturnValue(), limit));
+				return Math.max(original, limit);
 			}
 		}
+		return original;
 	}
 }

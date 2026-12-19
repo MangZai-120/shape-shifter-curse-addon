@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
@@ -43,12 +44,13 @@ abstract class BoughMeleeMixin {
         if (BoughStance.hasTailAttack(player)) cir.setReturnValue(BoughStance.chargeTicks(player));
     }
 
-    @Inject(method = "getAttackCooldownProgressPerTick", at = @At("RETURN"), cancellable = true)
-    private void ssca$weaponRecovery(CallbackInfoReturnable<Float> cir) {
+    @ModifyReturnValue(method = "getAttackCooldownProgressPerTick", at = @At("RETURN"))
+    private float ssca$weaponRecovery(float original) {
         PlayerEntity player = (PlayerEntity)(Object)this;
         if (!BoughStance.hasTailAttack(player) && BoughWeapons.penalized(player, player.getMainHandStack())) {
-            cir.setReturnValue(cir.getReturnValue() * 1.2f);
+            return original * 1.2f;
         }
+        return original;
     }
 
     @Inject(method = "getAttackCooldownProgress", at = @At("HEAD"), cancellable = true)
