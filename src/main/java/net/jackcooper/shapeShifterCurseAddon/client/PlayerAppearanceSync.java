@@ -29,6 +29,7 @@ import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 
 /** Repairs remote rendering; preserves existing powers when an Origin registry is replaced. */
 public final class PlayerAppearanceSync {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/player_appearance");
     private record Appearance(UUID uuid, String form, boolean keepOriginal, boolean color,
                               int primary, int accent1, int accent2, int eyeA, int eyeB,
                               boolean primaryReverse, boolean accent1Reverse, boolean accent2Reverse, boolean sound) {}
@@ -139,8 +140,11 @@ public final class PlayerAppearanceSync {
                     }
                 } catch (Throwable ignored) {
                     // Legacy rendering repair: remote client power registries may be incomplete.
+                    LOGGER.debug("Skipping origin repair during appearance sync", ignored);
                 }
-                try { form.applyScale(player); } catch (Throwable ignored) { }
+                try { form.applyScale(player); } catch (Throwable ignored) {
+                    LOGGER.warn("Failed to apply form scale during appearance sync", ignored);
+                }
             }
         }
         var skin = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);

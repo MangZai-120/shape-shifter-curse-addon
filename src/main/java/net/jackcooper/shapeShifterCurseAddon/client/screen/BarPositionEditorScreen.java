@@ -47,6 +47,7 @@ import net.minecraft.nbt.NbtCompound;
  * 纯客户端本地显示配置，不涉及服务端同步。
  */
 public class BarPositionEditorScreen extends Screen {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/hud_position");
 
     private static final Identifier VANILLA_WIDGETS = new Identifier("minecraft", "textures/gui/widgets.png");
     private static final Identifier VANILLA_ICONS = new Identifier("minecraft", "textures/gui/icons.png");
@@ -558,7 +559,9 @@ public class BarPositionEditorScreen extends Screen {
             sscCfg.chargeBarPosOffsetX = chX;
             sscCfg.chargeBarPosOffsetY = chY;
             sscCfg.chargeMirrorRight = chRight;
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            LOGGER.warn("Failed to apply HUD position settings", ignored);
+        }
     }
 
     private void syncAllControls() {
@@ -632,7 +635,9 @@ public class BarPositionEditorScreen extends Screen {
                 if (v < OFFSET_MIN) v = OFFSET_MIN;
                 if (v > OFFSET_MAX) v = OFFSET_MAX;
                 onValid.accept(v);
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+                LOGGER.debug("Ignoring malformed numeric HUD setting", ignored);
+            }
         });
         return f;
     }
@@ -642,11 +647,15 @@ public class BarPositionEditorScreen extends Screen {
         applyToConfig();
         try {
             AutoConfig.getConfigHolder(ClientConfig.class).save();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            LOGGER.warn("Failed to save client config", ignored);
+        }
         // 同步保存附属 client config（CD 条位置）
         try {
             AutoConfig.getConfigHolder(SSCAddonClientConfig.class).save();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            LOGGER.warn("Failed to save SSCA client config", ignored);
+        }
         System.arraycopy(scales,0,scales0,0,scales.length);
         System.arraycopy(shown, 0, shown0, 0, shown.length);
         itType0 = itType; itX0 = itX; itY0 = itY;

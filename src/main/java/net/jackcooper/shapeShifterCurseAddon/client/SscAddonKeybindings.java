@@ -35,6 +35,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
  * 全程零侵入：不 mixin Apoli、不改任何 powers JSON、技能执行链（onUse + 发包）由 Apoli 原样处理。
  */
 public class SscAddonKeybindings {
+	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/keybindings");
 	public static final String CATEGORY = "key.categories.ssc_addon";
 
 	private static KeyBinding virtualPrimary;
@@ -193,6 +194,7 @@ public class SscAddonKeybindings {
 				return GLFW.glfwGetMouseButton(window, key.getCode()) == GLFW.GLFW_PRESS;
 			}
 		} catch (Throwable ignored) {
+			LOGGER.debug("Unable to poll physical key state for " + translationKey, ignored);
 		}
 		return false;
 	}

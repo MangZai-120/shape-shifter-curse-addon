@@ -15,6 +15,7 @@ import net.minecraft.util.math.random.Random;
 import org.joml.Vector3f;
 
 public class ParticleUtils {
+	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/particles");
 	private ParticleUtils() {
 	}
 
@@ -73,6 +74,7 @@ public class ParticleUtils {
 				}
 			}
 		} catch (Exception e) {
+			LOGGER.debug("Failed to send particle packet", e);
 		}
 	}
 

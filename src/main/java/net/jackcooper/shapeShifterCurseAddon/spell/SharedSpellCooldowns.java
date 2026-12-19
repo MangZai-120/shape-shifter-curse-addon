@@ -33,6 +33,7 @@ import net.minecraft.util.Identifier;
  * 旧卷轴自带较长 CD 时不被清空表清零）。</p>
  */
 public final class SharedSpellCooldowns extends PersistentState {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/spell_cooldowns");
 	public static final Identifier SYNC = new Identifier("ssc_addon", "shared_spell_cooldowns");
 	// Client mirror only; never populated or cleared by server lifecycle events.
 	private static final Map<String, Long> CLIENT_ENDS = new HashMap<>();
@@ -158,9 +159,10 @@ public final class SharedSpellCooldowns extends PersistentState {
 				}
 				state.data.put(uuid, m);
 			} catch (IllegalArgumentException ignored) {
+				LOGGER.debug("Ignoring invalid cooldown player UUID " + uuidStr, ignored);
 			}
 		}
-		var durations=nbt.getCompound(TOTALS_KEY);for(String uuid:durations.getKeys())try{UUID player=UUID.fromString(uuid);Map<String,Integer> values=new HashMap<>();var stored=durations.getCompound(uuid);for(String path:stored.getKeys())values.put(path,Math.max(0,stored.getInt(path)));state.totals.put(player,values);}catch(IllegalArgumentException ignored){}
+		var durations=nbt.getCompound(TOTALS_KEY);for(String uuid:durations.getKeys())try{UUID player=UUID.fromString(uuid);Map<String,Integer> values=new HashMap<>();var stored=durations.getCompound(uuid);for(String path:stored.getKeys())values.put(path,Math.max(0,stored.getInt(path)));state.totals.put(player,values);}catch(IllegalArgumentException ignored){LOGGER.debug("Ignoring invalid total cooldown player UUID " + uuid, ignored);}
         return state;
 	}
 

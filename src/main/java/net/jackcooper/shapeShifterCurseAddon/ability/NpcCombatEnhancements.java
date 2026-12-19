@@ -27,6 +27,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
 
 /** Server-only PvE additions. Every offensive addition rechecks the caster's whitelist. */
 public final class NpcCombatEnhancements {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/npc_combat");
     private static final BalanceReader BAL = new BalanceReader("abilities.npc_combat");
     private NpcCombatEnhancements() { }
 
@@ -110,7 +111,9 @@ public final class NpcCombatEnhancements {
                         : tag.startsWith("owner:") ? tag.substring(6) : null;
                 if (raw == null) continue;
                 try { uuid = UUID.fromString(raw); break; }
-                catch (IllegalArgumentException ignored) { }
+                catch (IllegalArgumentException ignored) {
+                    LOGGER.debug("Ignoring invalid owner tag " + raw, ignored);
+                }
             }
         }
         return uuid == null ? null : entity.getServer().getPlayerManager().getPlayer(uuid);

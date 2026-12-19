@@ -8,6 +8,7 @@ import java.util.UUID;
 
 /** Per-target, per-caster windows. Saved with the target, never shared between worlds. */
 public final class NpcCombatState {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/npc_combat");
     private final Map<UUID, Long> fallenMarks = new HashMap<>();
     private final Map<UUID, Long> wildCatStuns = new HashMap<>();
 
@@ -51,7 +52,9 @@ public final class NpcCombatState {
         windows.clear();
         for (String key : nbt.getKeys()) {
             try { windows.put(UUID.fromString(key), nbt.getLong(key)); }
-            catch (IllegalArgumentException ignored) { }
+            catch (IllegalArgumentException ignored) {
+                LOGGER.debug("Ignoring invalid fallback caster UUID " + key, ignored);
+            }
         }
     }
 }

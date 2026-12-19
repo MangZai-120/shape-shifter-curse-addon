@@ -35,6 +35,7 @@ import net.minecraft.util.Util;
  *   底部：状态行 + 关闭
  */
 public class PalettePresetsScreen extends Screen {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssca-palette");
     private final Screen parent;
 
     /** 每行的 widget 引用，便于滚动时统一更新 y/visible。 */
@@ -394,7 +395,9 @@ public class PalettePresetsScreen extends Screen {
     /** 在系统文件管理器打开 config/ssca/（配色预设存储目录）。 */
     private void openConfigFolder() {
         Path dir = FabricLoader.getInstance().getConfigDir().resolve("ssca");
-        try { Files.createDirectories(dir); } catch (IOException ignored) {}
+        try { Files.createDirectories(dir); } catch (IOException ignored) {
+            LOGGER.warn("Failed to create palette config directory " + dir, ignored);
+        }
         Util.getOperatingSystem().open(dir.toFile());
         setStatus("text.ssc_addon.palette.status.folder_opened");
     }

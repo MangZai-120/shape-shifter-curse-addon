@@ -28,6 +28,7 @@ import net.minecraft.item.ItemStack;
 
 /** 蜘蛛施法联动：仅起手/实际碰撞/跳杀命中工作，不添加每tick扫描或网络消息。 */
 public final class SpiderSpellLink {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/spider_spell_link");
     private static final BalanceReader BAL = new BalanceReader("systems.form_casting");
     private SpiderSpellLink() {}
     public static int webCost() { return BAL.i("moon_weaver_projectile_mana",8); }
@@ -57,7 +58,7 @@ public final class SpiderSpellLink {
                 UuidStringList.read(data, "Projectiles", entry.projectiles);
                 UuidStringList.read(data, "Targets", entry.targets);
                 if(!entry.projectiles.isEmpty())result.casts.put(UUID.fromString(key),entry);
-            }catch(IllegalArgumentException ignored){}
+            }catch(IllegalArgumentException ignored){LOGGER.debug("Ignoring invalid weave ledger key " + key, ignored);}
             return result;
         }
         @Override public NbtCompound writeNbt(NbtCompound nbt) {
@@ -142,7 +143,7 @@ public final class SpiderSpellLink {
             cast=nbt.containsUuid("SscaWeaveCast")?nbt.getUuid("SscaWeaveCast"):null;
             NbtList list=nbt.getList("SscaWeaveRolled",NbtElement.STRING_TYPE);
             if(!list.isEmpty())rolled=new HashSet<>();
-            for(int i=0;i<Math.min(256,list.size());i++)try{rolled.add(UUID.fromString(list.getString(i)));}catch(IllegalArgumentException ignored){}
+            for(int i=0;i<Math.min(256,list.size());i++)try{rolled.add(UUID.fromString(list.getString(i)));}catch(IllegalArgumentException ignored){LOGGER.debug("Ignoring invalid rolled weave UUID", ignored);}
         }
     }
     public static void directHit(ProjectileEntity projectile,LivingEntity target) {

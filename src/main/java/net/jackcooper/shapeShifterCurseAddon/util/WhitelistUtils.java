@@ -28,6 +28,7 @@ import java.util.List;
  * - 关闭：攻击性技能 isProtected → 永远 false；强化类 isBuffTarget → 跳过敌对/Monster/未驯服的 Angerable（蜂/野生狼/北极熊/铁傀儡/末影人/僵尸猪灵等）
  */
 public class WhitelistUtils {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/whitelist");
 
     /** 自定义模式标志 tag：保留给 GUI 显示；实际判定统一遵循“名单空/非空”规则。 */
     public static final String CUSTOM_MODE_TAG = "ssc_allay_wl_mode:custom";
@@ -61,7 +62,9 @@ public class WhitelistUtils {
                 String uuidPart = body.contains(":") ? body.substring(0, body.indexOf(':')) : body;
                 try {
                     result.add(UUID.fromString(uuidPart));
-                } catch (IllegalArgumentException ignored) {}
+                } catch (IllegalArgumentException ignored) {
+                    LOGGER.debug("Ignoring invalid whitelist UUID " + uuidPart, ignored);
+                }
             }
         }
         result.sort(Comparator.comparing(UUID::toString));

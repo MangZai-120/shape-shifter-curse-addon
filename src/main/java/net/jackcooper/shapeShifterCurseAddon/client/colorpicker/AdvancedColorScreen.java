@@ -25,6 +25,7 @@ import net.minecraft.client.gui.widget.ClickableWidget;
 
 /** Each swatch edits one channel. Its checkbox controls whether the mask uses that color. */
 public class AdvancedColorScreen extends Screen {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/color_picker");
     private final Screen parent;
 
     private AdvancedColorBridge.WorkingState working;
@@ -306,7 +307,9 @@ public class AdvancedColorScreen extends Screen {
             try {
                 int v = Integer.parseInt(s.trim());
                 if (v >= min && v <= max) onValid.accept(v);
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+                LOGGER.debug("Ignoring invalid color input " + s, ignored);
+            }
         });
         return f;
     }

@@ -9,6 +9,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 
 /** 堕落悦灵召唤恼鬼：施放持续到最后一只恼鬼消失，之后按 power JSON 的 cooldown 起算（on_end）。 */
 public final class FallenAllayVexSkill {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ssc_addon/fallen_allay_vex");
 
 	public static final String SKILL_ID = "ssc_addon:form_fallen_allay_sp_active_vex_key_activation";
 	/** 恼鬼自然寿命（与 SscAddonActions 召唤处的 setLifeTicks 保持一致，服务端权威推给 HUD 辅助栏）。 */
@@ -62,7 +63,9 @@ public final class FallenAllayVexSkill {
                     // 全部恼鬼消失：关闭存活窗口（辅助栏立即归零）
                     SscAddonNetworking.syncFallenAllayVexWindow(owner, 0);
                 }
-            } catch (NumberFormatException ignored) { }
+            } catch (NumberFormatException ignored) {
+                LOGGER.debug("Ignoring malformed cast tag " + tag, ignored);
+            }
         }
 	}
 
