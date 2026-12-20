@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.sound;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxSounds;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisSounds;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundEvent;
@@ -65,6 +67,8 @@ public final class RegAddonSounds {
     public static final SoundEvent SOUL_LANTERN_FADE = SoundEvent.of(new Identifier("ssc_addon", "soul_lantern.fade"));
 
 	public static void register() {
+        for (SoundEvent sound : SnowFoxSounds.events()) register(sound);
+        for (SoundEvent sound : OrcafisSounds.events()) register(sound);
         for (GardenSound sound : GardenSound.values()) register(sound.event);
         for (SalticidaeSound sound : SalticidaeSound.values()) register(sound.event);
         register(BAT_SWOOP);

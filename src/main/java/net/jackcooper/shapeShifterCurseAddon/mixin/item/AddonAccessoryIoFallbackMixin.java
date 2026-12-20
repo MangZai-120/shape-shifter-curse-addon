@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.item;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import net.jackcooper.shapeShifterCurseAddon.compat.AccessoryIoFallback;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -52,6 +53,7 @@ public class AddonAccessoryIoFallbackMixin {
 	 * 被 {@code mixin.forge.CurioUtilsImpl} 覆盖后返回 {@code true}。反射失败（旧版主包
 	 * 没有该方法）时按<b>真实实现</b>处理——宁可回退主包原行为，也不误降级打断 Curios 槽。</p>
 	 */
+	@Unique
 	private static boolean curiosImplementationIsReal() {
 		try {
 			Class<?> curioUtils = Class.forName("net.onixary.shapeShifterCurseFabric.util.Accessory.CurioUtils");

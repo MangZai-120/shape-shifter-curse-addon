@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(targets = "net.minecraft.server.world.ThreadedAnvilChunkStorage$EntityTracker")
 public abstract class EntityTrackingRevisionMixin {
-    @Shadow @Final private Entity entity;
+    @Shadow @Final
+    Entity entity;
 
     // Fabric START_TRACKING is a notification. Hold off before vanilla adds the tracking listener.
     @Inject(method = "updateTrackedStatus(Lnet/minecraft/server/network/ServerPlayerEntity;)V", at = @At("HEAD"), cancellable = true)

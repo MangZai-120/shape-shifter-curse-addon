@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
@@ -11,7 +12,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 契灵远程削弱：
@@ -40,13 +40,14 @@ public abstract class MancianimaProjectileMixin {
 		ssc_addon$mancianimaScaled = true;
 	}
 
-	@Inject(method = "getDamage", at = @At("RETURN"), cancellable = true)
-	private void ssc_addon$scaleDamage(CallbackInfoReturnable<Double> cir) {
+	@ModifyReturnValue(method = "getDamage", at = @At("RETURN"))
+	private double ssc_addon$scaleDamage(double original) {
 		PersistentProjectileEntity self = (PersistentProjectileEntity) (Object) this;
 		Entity owner = self.getOwner();
 		if (owner instanceof PlayerEntity p
 				&& FormUtils.isForm(p, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA)) {
-			cir.setReturnValue(cir.getReturnValueD() * 0.8);
+			return original * 0.8;
 		}
+		return original;
 	}
 }

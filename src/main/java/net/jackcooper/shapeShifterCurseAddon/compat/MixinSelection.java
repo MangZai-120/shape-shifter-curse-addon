@@ -80,7 +80,7 @@ public final class MixinSelection {
 
     public static boolean select(String mixinClassName, Predicate<String> modLoaded,
                                Supplier<String> highestBackend) {
-        boolean connector = modLoaded.test("connectormod") || modLoaded.test("connector");
+        boolean connector = ConnectorCompat.isConnector();
         if ((MIXIN_PREFIX + "compat.ForgeSavedRegistryNamespaceMixin").equals(mixinClassName)
                 || (MIXIN_PREFIX + "compat.ForgeSavedEffectNamespaceMixin").equals(mixinClassName)
                 || (MIXIN_PREFIX + "client.ConnectorMoistureHudVisibilityMixin").equals(mixinClassName)) {

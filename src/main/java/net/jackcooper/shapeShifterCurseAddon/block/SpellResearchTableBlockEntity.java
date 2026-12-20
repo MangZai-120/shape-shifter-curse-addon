@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.minecraft.inventory.Inventory;
+import net.minecraft.world.World;
 
 /**
  * 法术研究台方块实体（jackcooper）。五槽：0=空白法阵纸、1=油墨、2=月尘（学习耗材）、3=产出、4=月尘纯晶。
@@ -53,6 +54,13 @@ public class SpellResearchTableBlockEntity extends BlockEntity implements NamedS
 
 	public SpellResearchTableBlockEntity(BlockPos pos, BlockState state) {
 		super(RegAddonBlockEntities.SPELL_RESEARCH_TABLE_BE, pos, state);
+	}
+
+	public static void tick(World world, BlockPos pos, BlockState state, SpellResearchTableBlockEntity table) {
+		if (world.isClient) return;
+		if (!table.getStack(SLOT_ANALYSIS).isEmpty() || table.getAnalysisTicks() > 0) {
+			table.advanceAnalysis(WorldRuneState.get(world.getServer()));
+		}
 	}
 
 	// ---- NamedScreenHandlerFactory ----

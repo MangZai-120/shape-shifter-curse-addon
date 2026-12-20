@@ -27,7 +27,6 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
-import net.jackcooper.shapeShifterCurseAddon.spell.research.WorldRuneState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.util.ItemScatterer;
 
@@ -119,11 +118,8 @@ public class SpellResearchTableBlock extends BlockWithEntity {
 	@Nullable
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-		if (world.isClient || !type.equals(RegAddonBlockEntities.SPELL_RESEARCH_TABLE_BE)) return null;
-		return (serverWorld, pos, blockState, entity) -> {
-					if (entity instanceof SpellResearchTableBlockEntity table && (!table.getStack(SpellResearchTableBlockEntity.SLOT_ANALYSIS).isEmpty() || table.getAnalysisTicks() > 0))
-						table.advanceAnalysis(WorldRuneState.get(serverWorld.getServer()));
-				};
+		return world.isClient ? null
+				: checkType(type, RegAddonBlockEntities.SPELL_RESEARCH_TABLE_BE, SpellResearchTableBlockEntity::tick);
 	}
 
 	@Override

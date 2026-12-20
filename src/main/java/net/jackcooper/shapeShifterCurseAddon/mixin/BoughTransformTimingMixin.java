@@ -9,10 +9,12 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
+import net.onixary.shapeShifterCurseFabric.player_form.effect.PlayerTransformEffectManager;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager.PlayerTransformData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Desc;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
@@ -25,7 +27,7 @@ public abstract class BoughTransformTimingMixin {
             @Constant(intValue = StaticParams.TRANSFORM_FX_DURATION_IN),
             @Constant(intValue = StaticParams.TRANSFORM_FX_DURATION_IN + StaticParams.TRANSFORM_FX_DURATION_OUT)
     }, require = 2)
-    private static int ssca$delayBoughBirth(int tick, @Local PlayerTransformData data) {
+    private static int ssca$delayBoughBirth(int tick, @Local(name = "data") PlayerTransformData data) {
         if (!BoughTransformation.active(data)) return tick;
         return tick == StaticParams.TRANSFORM_FX_DURATION_IN ? BoughTransformation.DRAG_TICKS
                 : BoughTransformation.DRAG_TICKS + BrainFruitOccupant.SPROUT + StaticParams.TRANSFORM_FX_DURATION_OUT;
@@ -33,15 +35,18 @@ public abstract class BoughTransformTimingMixin {
 
     // The camera handles the fade. Keep SSC's movement restrictions without blindness or nausea.
     @WrapOperation(method = {"startPlayerTransform", "middlePlayerTransform"}, at = {
-            @At(value = "INVOKE", target = "Lnet/onixary/shapeShifterCurseFabric/player_form/effect/PlayerTransformEffectManager;applyStartTransformEffect"),
-            @At(value = "INVOKE", target = "Lnet/onixary/shapeShifterCurseFabric/player_form/effect/PlayerTransformEffectManager;applyEndTransformEffect")
+            @At(value = "INVOKE", desc = @Desc(owner = PlayerTransformEffectManager.class, value = "applyStartTransformEffect",
+                    args = {ServerPlayerEntity.class, int.class})),
+            @At(value = "INVOKE", desc = @Desc(owner = PlayerTransformEffectManager.class, value = "applyEndTransformEffect",
+                    args = {ServerPlayerEntity.class, int.class}))
     }, require = 2)
     private static void ssca$boughEffects(ServerPlayerEntity player, int duration, Operation<Void> original) {
         if (!BoughTransformation.applyControls(player, duration)) original.call(player, duration);
     }
 
     @Inject(method = "immediatelyTransform", at = @At(value = "INVOKE",
-            target = "Lnet/onixary/shapeShifterCurseFabric/player_form/utils/TransformManager;getPlayerData"))
+            desc = @Desc(owner = TransformManager.class, value = "getPlayerData",
+                    args = PlayerEntity.class, ret = PlayerTransformData.class)))
     private static void ssca$interruptBough(PlayerEntity player, IForm form, CallbackInfoReturnable<Boolean> cir) {
         if (player instanceof ServerPlayerEntity owner) BoughTransformation.interrupt(owner);
     }

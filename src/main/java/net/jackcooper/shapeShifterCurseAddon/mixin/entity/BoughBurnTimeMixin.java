@@ -5,6 +5,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.BoughFire;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,7 +29,7 @@ abstract class BoughBurnTimeMixin implements BoughFire.BurnClock {
     }
 
     // Vanilla applies damage every 20 ticks. Use elapsed world ticks for this single modulo check.
-    @ModifyExpressionValue(method = "baseTick", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/Entity;fireTicks:I"),
+    @ModifyExpressionValue(method = "baseTick", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/Entity;fireTicks:I", opcode = Opcodes.GETFIELD),
             slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;extinguish()V", ordinal = 1),
                     to = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;isInLava()Z", ordinal = 0)))
     private int ssca$burnDamageClock(int ticks) {

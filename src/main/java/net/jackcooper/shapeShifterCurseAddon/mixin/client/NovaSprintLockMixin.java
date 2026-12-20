@@ -9,6 +9,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,6 +28,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 @Mixin(ClientPlayerEntity.class)
 public abstract class NovaSprintLockMixin {
 
+    @Unique
     private boolean ssca$novaCharging() {
         ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
         return PowerUtils.getClientResourceValue(self, FormIdentifiers.OCELOT_NOVA_CHARGING) > 0;

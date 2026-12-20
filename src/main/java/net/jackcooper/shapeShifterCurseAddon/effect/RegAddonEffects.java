@@ -3,6 +3,9 @@ package net.jackcooper.shapeShifterCurseAddon.effect;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyEffects;
+import net.jackcooper.shapeShifterCurseAddon.item.MoonDustReliefItem;
+import net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -14,8 +17,7 @@ import net.minecraft.util.Identifier;
 
 /**
  * SSCA 附属状态效果注册（jackcooper 署名）。主类 onInitialize 调用 {@link #init()} 触发注册。
- */
-public final class RegAddonEffects {
+ */public final class RegAddonEffects {
 
 	private RegAddonEffects() {}
 
@@ -88,6 +90,14 @@ public final class RegAddonEffects {
 		registerEffect("curse_mark", SscAddon.CURSE_MARK);
 		registerEffect("frost_shatter", SscAddon.FROST_SHATTER);
 		registerEffect("sheep_form", SscAddon.SHEEP_FORM);
+		registerEffect("moon_dust_relief", MoonDustReliefItem.RELIEF);
+		registerEffect("moon_dust_tube_relief", PotionTestTubes.RELIEF);
+		Registry.register(Registries.POTION, new Identifier("ssc_addon", "moon_dust_tube"), PotionTestTubes.MOON_DUST);
+		Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", "disorder"), CollapseStatusEffects.DISORDER);
+		Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", "disintegration"), CollapseStatusEffects.DISINTEGRATION);
+		Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", "breakdown"), CollapseStatusEffects.BREAKDOWN);
+		AnomalyEffects.effects().forEach((id, effect) ->
+				Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", "anomaly_" + id), effect));
 	}
 
 	private static void registerEffect(String id, StatusEffect effect) {

@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.AsyncParticleCompatibility;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleTextureSheet;
@@ -8,8 +9,6 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Map;
 import java.util.Set;
@@ -20,8 +19,8 @@ import java.util.Set;
 public abstract class AsyncParticleSyncBatchMixin {
     @Shadow @Final private Map<ParticleTextureSheet, Set<Particle>> SYNC_PARTICLES;
 
-    @Inject(method = "getSync", at = @At("RETURN"), cancellable = true, require = 0)
-    private void ssca$syncBatch(ParticleTextureSheet sheet, CallbackInfoReturnable<Set<Particle>> cir) {
-        cir.setReturnValue(AsyncParticleCompatibility.syncBatch(SYNC_PARTICLES, sheet, cir.getReturnValue()));
+    @ModifyReturnValue(method = "getSync", at = @At("RETURN"), require = 0)
+    private Set<Particle> ssca$syncBatch(Set<Particle> original, ParticleTextureSheet sheet) {
+        return AsyncParticleCompatibility.syncBatch(SYNC_PARTICLES, sheet, original);
     }
 }

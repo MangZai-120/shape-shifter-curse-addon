@@ -137,7 +137,10 @@ public final class RegAddonBlocks {
 	public static void init() {
         Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "soul_lantern_light"), SOUL_LANTERN_LIGHT);
         register("familiar_nest", FAMILIAR_NEST);
-		PocketSpaceBlocks.init();
+		// 口袋空间功能方块（无 BlockItem：创造物品栏不可见、指令调不出、中键取不到）
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "pocket_space_floor"), PocketSpaceBlocks.FLOOR);
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "pocket_space_bedrock_wall"), PocketSpaceBlocks.BEDROCK_WALL);
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "pocket_space_portal"), PocketSpaceBlocks.PORTAL);
 		register("web_membrane", WEB_MEMBRANE);
 		// 燃烧快、蔓延强（蛛丝易燃；数值对齐草 / 树叶级别）
 		FlammableBlockRegistry.getDefaultInstance().add(WEB_MEMBRANE, 60, 100);
@@ -164,7 +167,7 @@ public final class RegAddonBlocks {
 		// 两种摆法共用 RegAddonItems 中原有的蛇鲸龙头物品。
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_head"), ORCAFIS_HEAD);
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_wall_head"), ORCAFIS_WALL_HEAD);
-		FORM_FIGURINE.register();
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "form_figurine"), FORM_FIGURINE);
 		RegAddonBlockEntities.register();
 		// 加入 SSCA 创造物品栏
 		ItemGroupEvents.modifyEntriesEvent(

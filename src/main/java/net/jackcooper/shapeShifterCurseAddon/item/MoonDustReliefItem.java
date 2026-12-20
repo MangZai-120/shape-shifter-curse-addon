@@ -12,8 +12,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.thrown.PotionEntity;
 import net.minecraft.item.*;
 import net.minecraft.potion.PotionUtil;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -122,12 +120,5 @@ public final class MoonDustReliefItem extends Item {
         lines.add(Text.translatable(splash ? "tooltip.ssc_addon.moon_dust_splash"
                         : "tooltip.ssc_addon.moon_dust_relief", (int) relief()).formatted(Formatting.AQUA));
         if (this == VIAL) lines.add(Text.translatable("tooltip.ssc_addon.test_tube_stack").formatted(Formatting.GRAY));
-    }
-
-    public static void register() {
-        Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", "moon_dust_relief"), RELIEF);
-        Registry.register(Registries.ITEM, new Identifier("ssc_addon", "moon_dust_vial"), VIAL);
-        Registry.register(Registries.ITEM, new Identifier("ssc_addon", "moon_dust_bottle"), BOTTLE);
-        Registry.register(Registries.ITEM, new Identifier("ssc_addon", "moon_dust_splash"), SPLASH);
     }
 }

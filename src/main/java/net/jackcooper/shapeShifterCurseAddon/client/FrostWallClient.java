@@ -1,10 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostWallPillarEntity;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.FrostWallSpell;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.particle.DustParticleEffect;
@@ -21,8 +21,8 @@ public final class FrostWallClient {
 
     private FrostWallClient() {}
 
-    public static void register() {
-        EntityRendererRegistry.register(FrostWallSpell.PILLAR, Renderer::new);
+    public static EntityRenderer<FrostWallPillarEntity> createRenderer(EntityRendererFactory.Context context) {
+        return new Renderer(context);
     }
 
     static void preview(ClientPlayerEntity player, FrostWallSpell spell, int level) {
