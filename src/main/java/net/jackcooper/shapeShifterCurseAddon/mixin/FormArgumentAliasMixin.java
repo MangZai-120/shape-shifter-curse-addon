@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /** SSC's command argument resolves its ID directly from the registry map. */
 @Mixin(FormArgumentType.class)
 public abstract class FormArgumentAliasMixin {
-    @ModifyVariable(method = "getForm", at = @At("STORE"), ordinal = 0, remap = false)
+    @ModifyVariable(method = "getForm", at = @At("STORE"), remap = false, name = "id")
     private static Identifier ssc_addon$resolveLegacyFormArgument(Identifier formId) {
         return FormIdMigration.canonical(formId);
     }

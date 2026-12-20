@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(EntangledEffect.class)
 abstract class EntangledEffectOriginMixin {
     @ModifyExpressionValue(method = "applyUpdateEffect", at = @At(value = "NEW", target = "net/minecraft/entity/effect/StatusEffectInstance"))
-    private StatusEffectInstance ssca$keepSourceOnLevelChange(StatusEffectInstance result, @Local StatusEffectInstance previous) {
+    private StatusEffectInstance ssca$keepSourceOnLevelChange(StatusEffectInstance result, @Local(name = "instance") StatusEffectInstance previous) {
         return BoughEffectLayers.isAbility(previous) ? BoughEffectLayers.fromAbility(result) : result;
     }
 }

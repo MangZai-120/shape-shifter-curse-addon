@@ -27,7 +27,7 @@ public abstract class BoughTransformTimingMixin {
             @Constant(intValue = StaticParams.TRANSFORM_FX_DURATION_IN),
             @Constant(intValue = StaticParams.TRANSFORM_FX_DURATION_IN + StaticParams.TRANSFORM_FX_DURATION_OUT)
     }, require = 2)
-    private static int ssca$delayBoughBirth(int tick, @Local PlayerTransformData data) {
+    private static int ssca$delayBoughBirth(int tick, @Local(name = "data") PlayerTransformData data) {
         if (!BoughTransformation.active(data)) return tick;
         return tick == StaticParams.TRANSFORM_FX_DURATION_IN ? BoughTransformation.DRAG_TICKS
                 : BoughTransformation.DRAG_TICKS + BrainFruitOccupant.SPROUT + StaticParams.TRANSFORM_FX_DURATION_OUT;

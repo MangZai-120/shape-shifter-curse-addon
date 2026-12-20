@@ -6,6 +6,7 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctBarRenderer;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -16,6 +17,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 /** Adds the item-anchor lock overlay to SSC's instinct bar. */
 @Mixin(InstinctBarRenderer.class)
 public class InstinctBarRendererMixin {
+	@Unique
 	private static final Identifier SSCA_ANCHOR_BAR = new Identifier("shape-shifter-curse", "textures/gui/instinct_bar.png");
 
 	/** 道具固定沿用 SSC 自身的锁定外观，不改原版旗标或月相判断。 */

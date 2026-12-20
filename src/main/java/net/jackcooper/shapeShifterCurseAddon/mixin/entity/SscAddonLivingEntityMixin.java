@@ -348,6 +348,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		}
 	}
 
+	@Unique
 	private static boolean ssc_addon$isVortexChargingPlayer(Entity e) {
 		if (!(e instanceof PlayerEntity)) return false;
 		if (e instanceof ServerPlayerEntity sp) {
@@ -610,7 +611,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	 * 裁决者: 攻击任何亡灵触发挑衅
 	 * 金沙岚: 攻击尸壳或咒文胡狼触发挑衅
 	 */
-	@Inject(method = "damage", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "damage", at = @At("HEAD"))
 	private void ssc_addon$onUndeadDamaged(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {		LivingEntity self = (LivingEntity) (Object) this;
 		// 朔望九命：复活无敌与概率闪避（纯否决）已迁至 SscaDamageVetoHandler（ALLOW_DAMAGE）；
 		// 此处仅保留：战斗标记、致死触发复活（须在血量结算前发生，事件时机不等价）+ 复活补击退。
