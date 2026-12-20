@@ -39,6 +39,7 @@ import io.github.apace100.apoli.power.PowerTypeRegistry;
 import io.github.apace100.apoli.power.VariableIntPower;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerState;
 import net.jackcooper.shapeShifterCurseAddon.ability.NightmareDreamManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.client.MancianimaCrosshairTracker;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -51,6 +52,10 @@ public class SscAddonConditions {
 	}
 
 	public static void register() {
+		register(new ConditionFactory<>(new Identifier("ssc_addon", "orca_land_rushing"),
+				new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
+						&& OrcafisBabySkills.landRushing(player)));
+
 		register(new ConditionFactory<>(new Identifier("ssc_addon", "in_bough_root_reach"),
 				new SerializableData(), (data, entity) -> entity instanceof LivingEntity target
 						&& Double.isFinite(BoughBindingRootsEffect.groundYInReach(target))));

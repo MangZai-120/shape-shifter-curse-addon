@@ -72,6 +72,9 @@ public class SscAddonClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		BoughClient.register();
 		OrcafisWallSound.register();
+		OrcafisBabyAnimation.register();
+		OrcafisBabyEffects.register();
+		WorldRenderEvents.AFTER_ENTITIES.register(OrcafisBabyDebugRenderer::render);
 		SoulLanternAmbience.register();
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DualAccessoryEquipment.clearCache());
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

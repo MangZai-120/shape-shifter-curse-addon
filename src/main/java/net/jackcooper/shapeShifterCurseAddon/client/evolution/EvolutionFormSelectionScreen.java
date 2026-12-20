@@ -24,7 +24,7 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
     protected record FormPage(Identifier formId, String routeId, String portrait, Text name, Text description) {}
 
     private static final List<String> DISPLAY_ORDER = List.of("familiar_fox", "axolotl", "snow_fox", "bough", "bat",
-            "ocelot", "anubis_wolf", "spider");
+            "ocelot", "anubis_wolf", "spider", "orcafis_baby");
     private final List<FormPage> forms = new ArrayList<>();
     private int page;
 

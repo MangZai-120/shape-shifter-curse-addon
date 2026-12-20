@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.evolution;
 
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -62,7 +63,8 @@ public final class EvolutionManager {
                     && !FormIdentifiers.UPGRADE_BAT.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_OCELOT.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_ANUBIS_WOLF.equals(nowFormId)
-                    && !FormIdentifiers.UPGRADE_SPIDER.equals(nowFormId);
+                    && !FormIdentifiers.UPGRADE_SPIDER.equals(nowFormId)
+                    && !FormIdentifiers.ORCAFIS_BABY.equals(nowFormId);
         }
         EvolutionComponent comp = get(player);
         if (!route.routeId.equals(comp.getRoute()) || comp.isJobChanging()) {
@@ -414,6 +416,17 @@ public final class EvolutionManager {
      * 通过则置转职标志并带动画变身，变身完成回调里倒退里程碑、扣点、切换到新路线。
      */
     public static void startJobChange(ServerPlayerEntity player, String targetFormIdStr) {
+        startJobChange(player, targetFormIdStr, ItemStack.EMPTY);
+    }
+
+    /** Only the egg's server-side use may substitute the egg for the orb. */
+    public static void hatchOrcafis(ServerPlayerEntity player, ItemStack egg) {
+        if (egg.isOf(RegAddonItems.ORCAFIS_EGG) && player.isTouchingWater()) {
+            startJobChange(player, FormIdentifiers.ORCAFIS_BABY.toString(), egg);
+        }
+    }
+
+    private static void startJobChange(ServerPlayerEntity player, String targetFormIdStr, ItemStack egg) {
         IForm nowForm = RegPlayerFormComponent.PLAYER_FORM.get(player).nowForm;
         Identifier nowFormId = (nowForm == null) ? null : nowForm.getFormID();
         EvolutionRoute curRoute = EvolutionRegistry.INSTANCE.getRouteByStartForm(nowFormId);
@@ -446,7 +459,8 @@ public final class EvolutionManager {
         if (targetForm == null || !FormUtils.isFormCanUse(player, targetForm)) {
             return;
         }
-        ItemStack payment = player.getAbilities().creativeMode ? ItemStack.EMPTY : takeOnePsionicOrb(player);
+        ItemStack payment = ItemStack.EMPTY;
+        if (!player.getAbilities().creativeMode) payment = egg.isEmpty() ? takeOnePsionicOrb(player) : egg.split(1);
         if (!player.getAbilities().creativeMode && payment.isEmpty()) return;
         int[] milestones = curRoute.getOrdinaryMilestones();
         int crossed = 0;

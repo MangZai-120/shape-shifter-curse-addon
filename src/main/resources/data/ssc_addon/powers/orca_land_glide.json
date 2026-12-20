@@ -1,0 +1,8 @@
+{
+  "type": "shape-shifter-curse:form_camera_bobbing",
+  "bobbing_type": "none",
+  "condition": {
+    "type": "ssc_addon:orca_land_rushing"
+  },
+  "hidden": true
+}

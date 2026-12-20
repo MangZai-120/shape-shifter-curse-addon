@@ -1,0 +1,7 @@
+{
+  "type": "shape-shifter-curse:custom_water_breathing",
+  "condition": {
+    "type": "apoli:submerged_in",
+    "fluid": "minecraft:water"
+  }
+}

@@ -1,4 +1,23 @@
 {
+  "orcafis_baby.slide": { "subtitle": "subtitles.ssc_addon.orcafis_baby.slide", "sounds": [{"name": "ssc_addon:orcafis_baby/slide", "attenuation_distance": 12, "preload": true}] },
+  "orcafis_baby.push": { "subtitle": "subtitles.ssc_addon.orcafis_baby.push", "sounds": [{"name": "ssc_addon:orcafis_baby/push", "attenuation_distance": 16, "preload": true}] },
+  "orcafis_baby.glide": { "subtitle": "subtitles.ssc_addon.orcafis_baby.glide", "sounds": [{"name": "ssc_addon:orcafis_baby/glide", "attenuation_distance": 22, "preload": true}] },
+  "orcafis_baby.rustle": {
+    "sounds": [
+      {"type": "event", "name": "minecraft:block.grass.break", "volume": 0.26},
+      {"type": "event", "name": "minecraft:block.azalea_leaves.step", "volume": 0.94},
+      {"type": "event", "name": "minecraft:block.grass.step", "volume": 1.15}
+    ]
+  },
+  "orcafis_baby.jump": {
+    "subtitle": "subtitles.ssc_addon.orcafis_baby.jump",
+    "sounds": ["minecraft:mob/frog/long_jump1", "minecraft:mob/frog/long_jump2", "minecraft:mob/frog/long_jump3", "minecraft:mob/frog/long_jump4"]
+  },
+  "orcafis_baby.land": {
+    "subtitle": "subtitles.ssc_addon.orcafis_baby.land",
+    "sounds": [{"type": "event", "name": "minecraft:block.grass.break"}]
+  },
+  "orcafis_baby.land_ram": { "subtitle": "subtitles.ssc_addon.orcafis_baby.land_ram", "sounds": [{"name": "ssc_addon:orcafis_baby/land_ram", "attenuation_distance": 32}] },
   "bat.swoop": { "subtitle": "subtitles.ssc_addon.bat.swoop", "sounds": [{"name": "minecraft:mob/enderdragon/wings1", "preload": true}] },
   "salticidae.spring": { "subtitle": "subtitles.ssc_addon.salticidae.spring", "sounds": [{"name": "ssc_addon:salticidae/spring", "preload": true}] },
   "salticidae.plunge": { "subtitle": "subtitles.ssc_addon.salticidae.plunge", "sounds": [{"name": "ssc_addon:salticidae/plunge", "preload": true}] },

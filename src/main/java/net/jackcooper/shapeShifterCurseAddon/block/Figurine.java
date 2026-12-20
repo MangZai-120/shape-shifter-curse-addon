@@ -77,9 +77,10 @@ public enum Figurine implements StringIdentifiable {
     UPGRADE_BAT(FormIdentifiers.UPGRADE_BAT, Family.BAT, FormBodyScales.BAT),
     UPGRADE_OCELOT(FormIdentifiers.UPGRADE_OCELOT, Family.OCELOT, FormBodyScales.OCELOT),
     UPGRADE_ANUBIS_WOLF(FormIdentifiers.UPGRADE_ANUBIS_WOLF, Family.ANUBIS_WOLF, FormBodyScales.ANUBIS_WOLF),
-    UPGRADE_SPIDER(FormIdentifiers.UPGRADE_SPIDER, Family.SPIDER, FormBodyScales.SPIDER);
+    UPGRADE_SPIDER(FormIdentifiers.UPGRADE_SPIDER, Family.SPIDER, FormBodyScales.SPIDER),
+    ORCAFIS_BABY(FormIdentifiers.ORCAFIS_BABY, Family.ORCAFIS, .5f);
 
-    public enum Family { ORIGINAL, BAT, AXOLOTL, OCELOT, FAMILIAR_FOX, SNOW_FOX, ANUBIS_WOLF, SPIDER, ALLAY, WILD_CAT, BOUGH }
+    public enum Family { ORIGINAL, BAT, AXOLOTL, OCELOT, FAMILIAR_FOX, SNOW_FOX, ANUBIS_WOLF, SPIDER, ALLAY, WILD_CAT, BOUGH, ORCAFIS }
 
     public static final Figurine DEFAULT = SNOW_FOX_3;
     // Keep pre-book stacks and placed blocks readable, but retire them from new collections.

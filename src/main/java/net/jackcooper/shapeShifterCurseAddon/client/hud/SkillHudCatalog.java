@@ -311,6 +311,10 @@ public final class SkillHudCatalog {
                 skill("water_burst", "form_axolotl_sp_water_ball", false)));
         FORMS.put("anubis_wolf_upgrade", List.of(
                 talent(EvolutionSkill.BRAND, true), talent(EvolutionSkill.REAP, false)));
+        FORMS.put("orcafis_baby", List.of(
+                skill("orca_rush", "orca_rush", true),
+                skill("orca_jet", "orca_jet", null, 0, "orca_jet", false),
+                skill("orca_spin", "orca_spin", null, 0, "orca_spin", true)));
         FORMS.put("spider_upgrade", List.of(
                 skill("spider_shot", "shape-shifter-curse:form_spider_3_web_projectile", null, 0, "spider_shot", true,
                         p -> hasMana(p, 6)),

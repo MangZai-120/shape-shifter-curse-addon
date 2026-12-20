@@ -1,0 +1,17 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "attribute": "minecraft:generic.movement_speed",
+      "name": "Orcafis minecraft:generic.movement_speed",
+      "operation": "multiply_total",
+      "value": -0.3
+    },
+    {
+      "attribute": "minecraft:generic.max_health",
+      "name": "Orcafis minecraft:generic.max_health",
+      "operation": "addition",
+      "value": 4
+    }
+  ]
+}

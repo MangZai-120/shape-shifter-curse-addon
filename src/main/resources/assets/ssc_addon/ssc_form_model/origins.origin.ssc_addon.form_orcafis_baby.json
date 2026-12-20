@@ -1,0 +1,26 @@
+{
+  "load_priority": 0,
+  "layer": "origins:origin",
+  "wide_only": true,
+  "hidden": [
+    "leftLeg",
+    "rightLeg",
+    "rightPants",
+    "leftPants",
+    "leftSleeve",
+    "rightSleeve",
+    "leftArm",
+    "rightArm",
+    "body",
+    "jacket",
+    "head",
+    "hat"
+  ],
+  "name": "ssc_addon.form_orcafis_baby.model_name",
+  "form": "ssc_addon:form_orcafis_baby",
+  "model": "ssc_addon:geo/form_orcafis_baby.geo.json",
+  "texture": "ssc_addon:textures/entity/orcafis_baby.png",
+  "fullbright_texture": "ssc_addon:textures/form_bough/empty.png",
+  "animations": "ssc_addon:animations/orcafis_baby.animation.json",
+  "animation_system": "ssc_addon:orcafis_baby"
+}

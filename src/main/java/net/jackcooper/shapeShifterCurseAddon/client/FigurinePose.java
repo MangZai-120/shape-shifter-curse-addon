@@ -14,12 +14,13 @@ final class FigurinePose {
 
     // Only operate on the private copy being baked. GeckoLib's live bones can be mid-animation.
     static void apply(ResourceManager resources, Figurine form, BakedGeoModel model, JsonObject config) {
-        if (form == Figurine.BOUGH) {
+        if (form == Figurine.BOUGH || form == Figurine.ORCAFIS_BABY) {
             JsonObject idle = FileLoader.loadFile(new Identifier(config.get("animations").getAsString()), resources)
                     .getAsJsonObject("animations").getAsJsonObject("idle");
             String[] names = idle.getAsJsonObject("bones").keySet().toArray(String[]::new);
             float[] pose = new float[names.length * BoughClips.STRIDE];
-            new BoughClips.Clip(idle, names).sample(0, pose);
+            // The hatchling's flippers reach past the cushion. Catch the tail as it settles between them.
+            new BoughClips.Clip(idle, names).sample(form == Figurine.ORCAFIS_BABY ? 1.9f : 0f, pose);
             for (int i = 0; i < names.length; i++) {
                 GeoBone bone = model.getBone(names[i]).orElseThrow();
                 bone.saveInitialSnapshot();

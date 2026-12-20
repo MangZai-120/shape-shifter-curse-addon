@@ -30,6 +30,10 @@ public final class SscAddonForms {
 
 	public static void register() {
         BoughForm.register();
+        OrcafisBabyForm orcafis = new OrcafisBabyForm(FormIdentifiers.ORCAFIS_BABY);
+        RegPlayerForms.registerPlayerForm(orcafis);
+        RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_orcafis_baby"))
+                .registerForm(1, 12, orcafis));
 
 		Form_Axolotl3 axolotlForm = new Form_Axolotl3(FormIdentifiers.AXOLOTL_SP);
 		axolotlForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);

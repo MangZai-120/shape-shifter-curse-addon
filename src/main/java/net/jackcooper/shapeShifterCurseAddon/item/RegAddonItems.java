@@ -38,6 +38,7 @@ public final class RegAddonItems {
 	public static final Item MOONMARROW_MEMORY_RING = new FormMemoryItem(new Item.Settings());
 
 	public static final Item ORCAFIS_BAIT = new OrcafisBaitItem(new Item.Settings().maxCount(16));
+	public static final Item ORCAFIS_EGG = new OrcafisEggItem(new Item.Settings().maxCount(1));
 	public static final Item ORCAFIS_HEART = new Item(new Item.Settings());
 	public static final Item ORCAFIS_SPINE = new Item(new Item.Settings());
 	public static final Item ORCAFIS_MEAT = new Item(new Item.Settings().food(
@@ -239,6 +240,7 @@ public final class RegAddonItems {
 		registerItem("orcafis_spawn_egg", SscAddon.ORCAFIS_SPAWN_EGG);
 		registerItem("orcafis_bait", ORCAFIS_BAIT);
 		registerItem("orcafis_heart", ORCAFIS_HEART);
+		registerItem("orcafis_egg", ORCAFIS_EGG);
 		registerItem("orcafis_spine", ORCAFIS_SPINE);
 		registerItem("orcafis_meat", ORCAFIS_MEAT);
 		registerItem("cooked_orcafis_meat", COOKED_ORCAFIS_MEAT);

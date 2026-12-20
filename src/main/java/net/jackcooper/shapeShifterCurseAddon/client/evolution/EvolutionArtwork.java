@@ -39,6 +39,8 @@ public final class EvolutionArtwork {
             "anubis_wolf_branch_moon_ring", "anubis_wolf_branch_stone",
             "spider", "spider_base", "spider_climb", "spider_climb_web", "spider_night", "spider_venom",
             "spider_fall", "spider_hands", "spider_shot", "spider_bridge", "spider_branch_moon_ring", "spider_branch_stone",
+            "orcafis_baby", "orcafis_baby_base", "orca_fins", "orca_bite", "orca_climb", "orca_ram",
+            "orca_armor", "orca_land", "orca_spin", "orca_jet", "orca_tide",
             "bough", "bough_root", "bough_pounce", "bough_bind", "bough_rise", "bough_parry",
             "bough_gift", "bough_venom", "bough_soul", "bough_unknown");
     static final Set<String> SKIN = Set.of("node_frame", "selected_frame", "label_frame", "confirm_frame",

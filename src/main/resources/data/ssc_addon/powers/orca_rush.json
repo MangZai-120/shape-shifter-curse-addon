@@ -1,0 +1,20 @@
+{
+  "type": "ssc_addon:fail_aware_active_self",
+  "name": "power.ssc_addon.orca_rush.name",
+  "description": "power.ssc_addon.orca_rush.description",
+  "key": {
+    "key": "key.ssc_addon.sp_primary"
+  },
+  "entity_action": {
+    "type": "ssc_addon:orca_rush"
+  },
+  "cooldown": 80,
+  "fail_cooldown": 0,
+  "cooldown_start": "on_end",
+  "hud_render": {
+    "should_render": false
+  },
+  "defer_release": true,
+  "repress_while_active": true,
+  "repress_delay": 5
+}

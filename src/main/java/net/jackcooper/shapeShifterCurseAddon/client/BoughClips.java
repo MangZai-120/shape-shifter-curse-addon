@@ -32,21 +32,27 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
     public Identifier getFabricId() { return FILE; }
 
     public void reload(ResourceManager manager) {
+        Library library = load(manager, FILE);
+        bones = library.bones();
+        jumpPose = new BoughJumpPose(bones);
+        clips = library.clips();
+    }
+
+    record Library(String[] bones, Map<String, Clip> clips) {}
+
+    static Library load(ResourceManager manager, Identifier file) {
         JsonObject animations;
-        try (var reader = manager.getResourceOrThrow(FILE).getReader()) {
+        try (var reader = manager.getResourceOrThrow(file).getReader()) {
             animations = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("animations");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         var names = new LinkedHashSet<String>();
-        for (JsonElement value : animations.entrySet().stream().map(Map.Entry::getValue).toList()) {
-            names.addAll(value.getAsJsonObject().getAsJsonObject("bones").keySet());
-        }
-        bones = names.toArray(String[]::new);
-        jumpPose = new BoughJumpPose(bones);
+        animations.entrySet().forEach(e -> names.addAll(e.getValue().getAsJsonObject().getAsJsonObject("bones").keySet()));
+        String[] bones = names.toArray(String[]::new);
         var loaded = new HashMap<String, Clip>();
         animations.entrySet().forEach(e -> loaded.put(e.getKey(), new Clip(e.getValue().getAsJsonObject(), bones)));
-        clips = loaded;
+        return new Library(bones, loaded);
     }
 
     Clip get(String name) { return clips.get(name); }
@@ -153,7 +159,7 @@ final class BoughClips implements SimpleSynchronousResourceReloadListener {
                     try {
                         axes[a] = expressions.parse(axis.getAsString());
                     } catch (Exception e) {
-                        throw new IllegalArgumentException("Invalid Bough expression for " + bone + "." + channel + ": " + axis, e);
+                        throw new IllegalArgumentException("Invalid animation expression for " + bone + "." + channel + ": " + axis, e);
                     }
                     values[a] = (float)axes[a].get();
                 }

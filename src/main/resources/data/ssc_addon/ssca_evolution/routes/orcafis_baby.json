@@ -1,0 +1,136 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.orcafis_baby.name",
+  "start_form": "ssc_addon:orcafis_baby",
+  "base_node": "orcafis_baby_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    50
+  ],
+  "nodes": [
+    {
+      "id": "orcafis_baby_base",
+      "icon": "ssc_addon:orcafis_egg",
+      "col": 0,
+      "row": 1,
+      "prereqs": [],
+      "cost": 0,
+      "auto_unlock": true
+    },
+    {
+      "id": "orca_fins",
+      "icon": "minecraft:cod",
+      "col": 1,
+      "row": 0,
+      "prereqs": [
+        "orcafis_baby_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:orca_fins"
+      ]
+    },
+    {
+      "id": "orca_bite",
+      "icon": "minecraft:bone",
+      "col": 1,
+      "row": 2,
+      "prereqs": [
+        "orcafis_baby_base"
+      ],
+      "cost": 1
+    },
+    {
+      "id": "orca_climb",
+      "icon": "minecraft:vine",
+      "col": 2,
+      "row": 0,
+      "prereqs": [
+        "orca_fins"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_ocelot_3_climb_all"
+      ]
+    },
+    {
+      "id": "orca_ram",
+      "icon": "minecraft:goat_horn",
+      "col": 2,
+      "row": 2,
+      "prereqs": [
+        "orca_bite"
+      ],
+      "cost": 1
+    },
+    {
+      "id": "orca_armor",
+      "icon": "minecraft:turtle_helmet",
+      "col": 3,
+      "row": 1,
+      "prereqs": [
+        "orca_climb",
+        "orca_ram"
+      ],
+      "cost": 1
+    },
+    {
+      "id": "orca_land",
+      "icon": "minecraft:leather_boots",
+      "col": 4,
+      "row": 0,
+      "prereqs": [
+        "orca_armor"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:orca_land_glide"
+      ]
+    },
+    {
+      "id": "orca_spin",
+      "icon": "minecraft:prismarine_shard",
+      "col": 4,
+      "row": 2,
+      "prereqs": [
+        "orca_armor"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:orca_spin"
+      ]
+    },
+    {
+      "id": "orca_jet",
+      "icon": "minecraft:water_bucket",
+      "col": 5,
+      "row": 1,
+      "prereqs": [
+        "orca_land",
+        "orca_spin"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:orca_jet"
+      ]
+    },
+    {
+      "id": "orca_tide",
+      "icon": "minecraft:heart_of_the_sea",
+      "col": 6,
+      "row": 1,
+      "prereqs": [
+        "orca_jet"
+      ],
+      "cost": 1
+    }
+  ],
+  "branches": {}
+}

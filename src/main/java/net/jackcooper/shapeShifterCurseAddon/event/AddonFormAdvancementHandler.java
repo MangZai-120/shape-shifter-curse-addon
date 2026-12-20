@@ -44,7 +44,8 @@ public final class AddonFormAdvancementHandler {
             new EvolutionStart("bat", FormIdentifiers.UPGRADE_BAT),
             new EvolutionStart("ocelot", FormIdentifiers.UPGRADE_OCELOT),
             new EvolutionStart("anubis_wolf", FormIdentifiers.UPGRADE_ANUBIS_WOLF),
-            new EvolutionStart("spider", FormIdentifiers.UPGRADE_SPIDER));
+            new EvolutionStart("spider", FormIdentifiers.UPGRADE_SPIDER),
+            new EvolutionStart("orcafis_baby", FormIdentifiers.ORCAFIS_BABY));
 
     private AddonFormAdvancementHandler() {
     }

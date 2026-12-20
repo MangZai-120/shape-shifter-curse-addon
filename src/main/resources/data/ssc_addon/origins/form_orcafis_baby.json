@@ -1,0 +1,20 @@
+{
+  "powers": [
+    "ssc_addon:orca_body",
+    "ssc_addon:orca_slide",
+    "ssc_addon:orca_hop",
+    "ssc_addon:orca_rush",
+    "ssc_addon:orca_gills",
+    "shape-shifter-curse:form_carnivore",
+    "shape-shifter-curse:form_raw_fish_food_up",
+    "ssc_addon:orca_swim"
+  ],
+  "icon": {
+    "item": "ssc_addon:orcafis_egg"
+  },
+  "order": 14,
+  "impact": 0,
+  "unchoosable": true,
+  "name": "origin.ssc_addon.form_orcafis_baby.name",
+  "description": "origin.ssc_addon.form_orcafis_baby.description"
+}

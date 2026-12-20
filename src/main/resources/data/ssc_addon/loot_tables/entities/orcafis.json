@@ -3,6 +3,11 @@
   "pools": [
     {
       "rolls": 1,
+      "conditions": [{ "condition": "minecraft:killed_by_player" }],
+      "entries": [{ "type": "minecraft:item", "name": "ssc_addon:orcafis_egg" }]
+    },
+    {
+      "rolls": 1,
       "entries": [{ "type": "minecraft:item", "name": "ssc_addon:orcafis_heart" }]
     },
     {

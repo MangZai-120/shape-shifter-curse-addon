@@ -1996,6 +1996,102 @@
       "diagram": "EVOLUTION",
       "icon": "ssc_addon:textures/gui/evolution/icons/spider.png",
       "focus": "SELF"
+    },
+    "orca_egg": {
+      "kind": "TRAIT",
+      "diagram": "EVOLUTION",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orcafis_baby.png"
+    },
+    "orca_rush": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/skill_icons/orca_rush.png",
+      "power": "ssc_addon:orca_rush"
+    },
+    "orca_seat": {
+      "kind": "TRAIT",
+      "diagram": "CHAIN",
+      "focus": "ALLY",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orcafis_baby_base.png"
+    },
+    "orca_fins": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_fins.png",
+      "node": "orca_fins"
+    },
+    "orca_bite": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "focus": "TARGET",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_bite.png",
+      "node": "orca_bite"
+    },
+    "orca_climb": {
+      "kind": "PASSIVE",
+      "diagram": "FLIGHT",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_climb.png",
+      "node": "orca_climb"
+    },
+    "orca_ram": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "focus": "TARGET",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_ram.png",
+      "node": "orca_ram"
+    },
+    "orca_armor": {
+      "kind": "PASSIVE",
+      "diagram": "SHIELD",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_armor.png",
+      "node": "orca_armor"
+    },
+    "orca_land": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_land.png",
+      "node": "orca_land"
+    },
+    "orca_spin": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/skill_icons/orca_spin.png",
+      "node": "orca_spin",
+      "power": "ssc_addon:orca_spin"
+    },
+    "orca_jet": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "focus": "TARGET",
+      "icon": "ssc_addon:textures/gui/skill_icons/orca_jet.png",
+      "node": "orca_jet",
+      "power": "ssc_addon:orca_jet"
+    },
+    "orca_tide": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "focus": "SELF",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_tide.png",
+      "node": "orca_tide"
+    },
+    "orca_crush": {
+      "kind": "TRAIT",
+      "diagram": "AREA",
+      "focus": "TARGET",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_ram.png"
+    },
+    "orca_growth": {
+      "kind": "TRAIT",
+      "diagram": "EVOLUTION",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orcafis_baby.png",
+      "focus": "SELF"
     }
   },
   "forms": {
@@ -2403,6 +2499,23 @@
       "spider_bridge",
       "evolution_branches",
       "spider_final"
+    ],
+    "ssc_addon:orcafis_baby": [
+      "orca_growth",
+      "evolution",
+      "orca_egg",
+      "orca_rush",
+      "orca_seat",
+      "orca_fins",
+      "orca_bite",
+      "orca_climb",
+      "orca_ram",
+      "orca_armor",
+      "orca_land",
+      "orca_spin",
+      "orca_jet",
+      "orca_tide",
+      "orca_crush"
     ]
   }
 }

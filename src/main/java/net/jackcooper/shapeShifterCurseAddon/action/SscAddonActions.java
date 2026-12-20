@@ -1,4 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.action;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.OcelotTrailPower;
 import net.jackcooper.shapeShifterCurseAddon.ability.EvolutionSkill;
@@ -116,6 +117,10 @@ public class SscAddonActions {
 						() -> data.<Consumer<Entity>>get("entity_action").accept(entity))));
 		registerBiEntity(BatEchoFeedback.factory());
 		BatEchoFeedback.registerLifecycle();
+		for (String skill : List.of("orca_rush", "orca_jet", "orca_spin")) {
+			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
+					(data, entity) -> OrcafisBabySkills.use(entity, skill)));
+		}
 		for (EvolutionSkill skill : EvolutionSkill.values()) {
 			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill.node), new SerializableData(),
 					(data, entity) -> skill.use(entity)));

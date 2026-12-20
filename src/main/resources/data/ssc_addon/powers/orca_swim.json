@@ -1,0 +1,11 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "attribute": "additionalentityattributes:generic.water_speed",
+      "name": "Orcafis additionalentityattributes:generic.water_speed",
+      "operation": "multiply_base",
+      "value": 0.55
+    }
+  ]
+}

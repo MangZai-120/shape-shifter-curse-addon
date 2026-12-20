@@ -75,6 +75,10 @@
       "resource": "ssc_addon:entity/familiar_spirit"
     },
     {
+      "type": "minecraft:single",
+      "resource": "ssc_addon:entity/orcafis_baby"
+    },
+    {
       "type": "minecraft:unstitch",
       "resource": "ssc_addon:block/familiar_nest",
       "divisor_x": 64,
