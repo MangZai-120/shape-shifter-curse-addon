@@ -6,11 +6,9 @@ import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyManager;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyNetwork;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.AnomalyRules;
 import net.jackcooper.shapeShifterCurseAddon.effect.CollapseStatusEffects;
-import net.jackcooper.shapeShifterCurseAddon.item.MoonDustReliefItem;
 import net.jackcooper.shapeShifterCurseAddon.item.PotionTestTubes;
 import net.jackcooper.shapeShifterCurseAddon.network.NeoNetwork;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
-import net.jackcooper.shapeShifterCurseAddon.recipe.TestTubeFillingRecipe;
 import net.jackcooper.shapeShifterCurseAddon.tutorial.SpellTutorialManager;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.resource.ResourceType;
@@ -44,10 +42,7 @@ public final class NeoMagic implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        MoonDustReliefItem.register();
         PotionTestTubes.register();
-        TestTubeFillingRecipe.register();
-        CollapseStatusEffects.register();
         ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new NeoRules());
         ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new AnomalyRules());
         NeoNetwork.register();

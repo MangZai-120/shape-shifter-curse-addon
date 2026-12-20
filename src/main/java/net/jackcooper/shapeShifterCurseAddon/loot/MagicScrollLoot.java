@@ -90,8 +90,7 @@ public final class MagicScrollLoot {
 	};
 
 	public static void register() {
-		RandomRuneLootFunction.register();
-		WeightedNbtLootFunction.register();
+		RegAddonLootFunctions.register();
 		LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
 			if (!isTargetChest(id)) {
 				return;

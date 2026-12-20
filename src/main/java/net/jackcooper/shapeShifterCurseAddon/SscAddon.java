@@ -147,7 +147,10 @@ import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarSoulEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.forms.SscAddonForms;
 import net.jackcooper.shapeShifterCurseAddon.item.AddonItemGroups;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItemGroups;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
+import net.jackcooper.shapeShifterCurseAddon.particle.RegAddonParticles;
+import net.jackcooper.shapeShifterCurseAddon.screen.RegAddonScreenHandlers;
 import net.jackcooper.shapeShifterCurseAddon.item.AnkhStoneItem;
 import net.jackcooper.shapeShifterCurseAddon.item.AnubisCrystalItem;
 import net.jackcooper.shapeShifterCurseAddon.item.BloodGarnetItem;
@@ -368,25 +371,15 @@ public class SscAddon implements ModInitializer {
 	public static final EntityType<FrostArrayEntity> FROST_ARRAY_ENTITY =
 			registerEntity("frost_array", SpawnGroup.MISC, FrostArrayEntity::new, 0.3f, 0.3f, 64, 1);
 	// 寒棘狐蓄力「汇聚冰晶」粒子：匀速直线飞向中心、抵达即消失（自定义粒子保证精确几何）
-	public static final DefaultParticleType INWARD_ICE_PARTICLE =
-			Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "inward_ice"),
-					FabricParticleTypes.simple(true));
-    public static final DefaultParticleType JUDGE_WOLF =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "judge_wolf"), FabricParticleTypes.simple());
-    public static final DefaultParticleType NOVA_PAW =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "nova_paw"), FabricParticleTypes.simple());
-    public static final DefaultParticleType STOMP_BOUNCE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_bounce"), FabricParticleTypes.simple());
-    public static final DefaultParticleType STOMP_STRIKE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_strike"), FabricParticleTypes.simple());
-    public static final DefaultParticleType STOMP_SLAM =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_slam"), FabricParticleTypes.simple());
-    public static final DefaultParticleType DEW_PULSE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "dew_pulse"), FabricParticleTypes.simple());
-    public static final DefaultParticleType WIND_RIBBON =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "wind_ribbon"), FabricParticleTypes.simple());
-    public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "familiar_spirit_mote"), FabricParticleTypes.simple());
+	public static final DefaultParticleType INWARD_ICE_PARTICLE = RegAddonParticles.INWARD_ICE_PARTICLE;
+    public static final DefaultParticleType JUDGE_WOLF = RegAddonParticles.JUDGE_WOLF;
+    public static final DefaultParticleType NOVA_PAW = RegAddonParticles.NOVA_PAW;
+    public static final DefaultParticleType STOMP_BOUNCE = RegAddonParticles.STOMP_BOUNCE;
+    public static final DefaultParticleType STOMP_STRIKE = RegAddonParticles.STOMP_STRIKE;
+    public static final DefaultParticleType STOMP_SLAM = RegAddonParticles.STOMP_SLAM;
+    public static final DefaultParticleType DEW_PULSE = RegAddonParticles.DEW_PULSE;
+    public static final DefaultParticleType WIND_RIBBON = RegAddonParticles.WIND_RIBBON;
+    public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE = RegAddonParticles.FAMILIAR_SPIRIT_MOTE;
 	// red 狐火火球投射物
     public static final EntityType<GuardianFoxfireEntity> GUARDIAN_FOXFIRE_ENTITY =
             registerEntity("guardian_foxfire", SpawnGroup.MISC, GuardianFoxfireEntity::new, 0.22F, 0.22F, 64, 3);
@@ -481,10 +474,8 @@ public class SscAddon implements ModInitializer {
 	public static final SoundEvent EXPLOSION_THEME_EVENT = RegAddonSounds.EXPLOSION_THEME_EVENT;
 	public static final SoundEvent FALSE_WITCHCRAFT_REFRESH_EVENT = RegAddonSounds.FALSE_WITCHCRAFT_REFRESH_EVENT;
 
-	public static final ItemGroup SSC_ADDON_GROUP = Registry.register(Registries.ITEM_GROUP,
-			new Identifier("ssc_addon", "group"), AddonItemGroups.general());
-	public static final ItemGroup SSC_SPELL_GROUP = Registry.register(Registries.ITEM_GROUP,
-			new Identifier("ssc_addon", "spells"), AddonItemGroups.spells());
+	public static final ItemGroup SSC_ADDON_GROUP = RegAddonItemGroups.SSC_ADDON_GROUP;
+	public static final ItemGroup SSC_SPELL_GROUP = RegAddonItemGroups.SSC_SPELL_GROUP;
 
 	// 附属形态切换成就触发器（统一一个 Criterion，不同 advancement JSON 用 form_id 条件区分）
 	public static final OnTransformAddonForm ON_TRANSFORM_ADDON_FORM =
@@ -510,6 +501,9 @@ public class SscAddon implements ModInitializer {
 		FormCastingStyle.init();
 		// 附属方块注册（蛛网膜等，jackcooper）
 		RegAddonBlocks.init();
+		RegAddonItemGroups.register();
+		RegAddonScreenHandlers.register();
+		RegAddonParticles.register();
 		// 附属实体注册（月织蛛蓄力蛛丝弹，jackcooper）
 		RegAddonEntities.init();
 		FrostWallSpell.register();

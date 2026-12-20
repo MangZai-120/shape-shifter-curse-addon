@@ -11,6 +11,7 @@ import net.jackcooper.shapeShifterCurseAddon.screen.EnergyBottlerScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.screen.PotionStorageBoxScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler;
+import net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceBlocks;
 import net.minecraft.util.math.Direction;
 import team.reborn.energy.api.EnergyStorage;
 
@@ -45,6 +46,12 @@ public final class RegAddonBlockEntities {
 	public static BlockEntityType<OrcafisBaitBlockEntity> ORCAFIS_BAIT;
 
 	public static void register() {
+        PocketSpaceBlocks.VoidWallBlockEntity.TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+                new Identifier(NAMESPACE, "pocket_space_bedrock_wall"),
+                FabricBlockEntityTypeBuilder.create(PocketSpaceBlocks.VoidWallBlockEntity::new, PocketSpaceBlocks.BEDROCK_WALL).build());
+        PocketSpaceBlocks.PortalBlockEntity.TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+                new Identifier(NAMESPACE, "pocket_space_portal"),
+                FabricBlockEntityTypeBuilder.create(PocketSpaceBlocks.PortalBlockEntity::new, PocketSpaceBlocks.PORTAL).build());
         FAMILIAR_NEST = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "familiar_nest"),
                 FabricBlockEntityTypeBuilder.create(FamiliarNestBlockEntity::new, RegAddonBlocks.FAMILIAR_NEST).build());
 		ENERGY_EXTRACTOR_BE = Registry.register(
@@ -76,32 +83,20 @@ public final class RegAddonBlockEntities {
 				new Identifier(NAMESPACE, "creative_energy_tank"),
 				FabricBlockEntityTypeBuilder.create(CreativeEnergyTankBlockEntity::new, RegAddonBlocks.CREATIVE_ENERGY_TANK).build());
 
-		ENERGY_BOTTLER_SH = Registry.register(
-				Registries.SCREEN_HANDLER,
-				new Identifier(NAMESPACE, "energy_bottler"),
-				new ScreenHandlerType<>(EnergyBottlerScreenHandler::new, FeatureSet.empty()));
-		POTION_STORAGE_BOX_SH = Registry.register(
-				Registries.SCREEN_HANDLER,
-				new Identifier(NAMESPACE, "potion_storage_box"),
-				new ScreenHandlerType<>(PotionStorageBoxScreenHandler::new, FeatureSet.empty()));
+		ENERGY_BOTTLER_SH = new ScreenHandlerType<>(EnergyBottlerScreenHandler::new, FeatureSet.empty());
+		POTION_STORAGE_BOX_SH = new ScreenHandlerType<>(PotionStorageBoxScreenHandler::new, FeatureSet.empty());
 
 		INFUSION_ALTAR_BE = Registry.register(
 				Registries.BLOCK_ENTITY_TYPE,
 				new Identifier(NAMESPACE, "infusion_altar"),
 				FabricBlockEntityTypeBuilder.create(InfusionAltarBlockEntity::new, RegAddonBlocks.INFUSION_ALTAR).build());
-		INFUSION_ALTAR_SH = Registry.register(
-				Registries.SCREEN_HANDLER,
-				new Identifier(NAMESPACE, "infusion_altar"),
-				new ScreenHandlerType<>(InfusionAltarScreenHandler::new, FeatureSet.empty()));
+		INFUSION_ALTAR_SH = new ScreenHandlerType<>(InfusionAltarScreenHandler::new, FeatureSet.empty());
 
 		SPELL_RESEARCH_TABLE_BE = Registry.register(
 				Registries.BLOCK_ENTITY_TYPE,
 				new Identifier(NAMESPACE, "spell_research_table"),
 				FabricBlockEntityTypeBuilder.create(SpellResearchTableBlockEntity::new, RegAddonBlocks.SPELL_RESEARCH_TABLE).build());
-		SPELL_RESEARCH_TABLE_SH = Registry.register(
-				Registries.SCREEN_HANDLER,
-				new Identifier(NAMESPACE, "spell_research_table"),
-				new ScreenHandlerType<>(SpellResearchTableScreenHandler::new, FeatureSet.empty()));
+		SPELL_RESEARCH_TABLE_SH = new ScreenHandlerType<>(SpellResearchTableScreenHandler::new, FeatureSet.empty());
 
 		ORCAFIS_BAIT = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "orcafis_bait"),
 				FabricBlockEntityTypeBuilder.create(OrcafisBaitBlockEntity::new, RegAddonBlocks.ORCAFIS_BAIT).build());

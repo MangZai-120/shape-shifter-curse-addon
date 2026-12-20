@@ -75,10 +75,6 @@ public final class PotionTestTubes {
     }
 
     public static void register() {
-        Registry.register(Registries.ITEM, new Identifier("ssc_addon", "test_tube"), EMPTY);
-        Registry.register(Registries.ITEM, new Identifier("ssc_addon", "test_tube_potion"), FILLED);
-        Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc_addon", "moon_dust_tube_relief"), RELIEF);
-        Registry.register(Registries.POTION, new Identifier("ssc_addon", "moon_dust_tube"), MOON_DUST);
         PotionCarrierVisibility.register();
     }
 
