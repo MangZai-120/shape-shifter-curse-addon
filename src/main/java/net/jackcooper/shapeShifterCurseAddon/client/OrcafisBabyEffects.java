@@ -2,10 +2,12 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabyCombat;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.ParticlesMode;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.BlockStateParticleEffect;
@@ -13,14 +15,21 @@ import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.util.math.Vec3d;
+import virtuoel.pehkui.util.ScaleUtils;
 
 /** Only the player state crosses the wire. The wake and spray follow the rendered rig once per game tick. */
 public final class OrcafisBabyEffects {
     private OrcafisBabyEffects() {}
 
     public static void register() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> OrcafisSlideSound.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            OrcafisSlideSound.clear();
+            OrcafisGroundTrail.clear();
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(OrcafisGroundTrail::render);
+        WorldRenderEvents.LAST.register(OrcafisGroundTrail::renderSurface);
         ClientTickEvents.END_WORLD_TICK.register(world -> {
+            OrcafisGroundTrail.tick(world);
             var viewer = MinecraftClient.getInstance().getCameraEntity();
             if (viewer == null || viewer.getWorld() != world) {
                 OrcafisSlideSound.clear();
@@ -34,7 +43,7 @@ public final class OrcafisBabyEffects {
                 if (!motion.hasEffects()
                         || !p.isAlive() || !OrcafisBabyForm.is(p)) continue;
                 if (motion.jetSpray()) jet(world, p, distance < 24 * 24);
-                if (OrcafisBabySkills.rushing(p)) wake(world,p);
+                if (OrcafisBabySkills.rushing(p) || p.isTouchingWater()) wake(world, p, distance);
                 int age = OrcafisBabySkills.attackTicks(p);
                 if (OrcafisBabySkills.attack(p) == OrcafisBabySkills.SPIN && age >= 6 && age <= 16) {
                     Vec3d end = OrcafisBabyAnimation.tailTip(p, 0);
@@ -70,23 +79,68 @@ public final class OrcafisBabyEffects {
         }
     }
 
-    private static void wake(ClientWorld world, PlayerEntity player) {
+    private static void wake(ClientWorld world, PlayerEntity player, double distanceSquared) {
         Vec3d delta = player.getPos().subtract(player.prevX,player.prevY,player.prevZ);
-        if (delta.horizontalLengthSquared()<.012) return;
-        Vec3d dir=delta.normalize();
+        double speedSquared = delta.lengthSquared();
+        if (player.isInvisible() || speedSquared < .0064 || speedSquared > 4) return;
+        boolean detailed = distanceSquared < 24 * 24
+                && MinecraftClient.getInstance().options.getParticles().getValue() != ParticlesMode.MINIMAL;
+        boolean rushing = OrcafisBabySkills.rushing(player);
+        if (OrcafisBabySkills.diving(player)) {
+            if (detailed) OrcafisGroundTrail.dive(world, player, delta, rushing);
+            else if (rushing && player.age % 2 == 0)
+                world.addParticle(ParticleTypes.BUBBLE, player.getX(), player.getY() + .55, player.getZ(), 0, .04, 0);
+            return;
+        }
+        if (delta.horizontalLengthSquared() < .0064) return;
+        Vec3d dir = delta.multiply(1, 0, 1).normalize();
         var ground = player.getSteppingPos();
         var fluid = world.getFluidState(ground);
         boolean lava = player.isInLava() || fluid.isIn(FluidTags.LAVA);
         boolean water = player.isTouchingWater() || fluid.isIn(FluidTags.WATER);
-        if (!lava && !water && !player.isOnGround()) return;
-        ParticleEffect type = lava ? ParticleTypes.SMALL_FLAME : water ? ParticleTypes.SPLASH :
-                new BlockStateParticleEffect(ParticleTypes.BLOCK,world.getBlockState(ground));
+        if (!lava && !water) {
+            if (!player.isOnGround() || !OrcafisBabySkills.landRushing(player)) return;
+            if (detailed) {
+                OrcafisGroundTrail.stroke(world, player, dir, false, player.getY());
+                if (player.age % 5 == 0) finSpray(world, player, dir);
+            } else if (player.age % 2 == 0) {
+                world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, world.getBlockState(ground)),
+                        player.getX(), player.getY() + .08, player.getZ(), -dir.x * .12, .06, -dir.z * .12);
+            }
+            return;
+        }
+        double level = lava ? player.getY() + .14 : OrcafisBabySkills.waterline(player);
+        if (!Double.isFinite(level)) return;
+        if (!lava && detailed) {
+            OrcafisGroundTrail.stroke(world, player, dir, true, level);
+            if (rushing && player.age % 5 == 0) finSpray(world, player, dir);
+        }
+        if (!rushing) return;
+        ParticleEffect type = lava ? ParticleTypes.SMALL_FLAME : ParticleTypes.SPLASH;
+        double width = ScaleUtils.getModelWidthScale(player);
         for (int side=-1;side<=1;side+=2) {
-            double out=side*(.35+world.random.nextFloat()*.16);
-            double x=player.getX()+dir.z*out-dir.x*.26, z=player.getZ()-dir.x*out-dir.z*.26;
-            world.addParticle(type,x,player.getY()+.15,z,dir.z*out*.48-dir.x*.24,.1,-dir.x*out*.48-dir.z*.24);
-            if (water) world.addParticle(ParticleTypes.FISHING,x,player.getY()+.16,z,-dir.x*.08,.04,-dir.z*.08);
+            double out = side * (1.35 + world.random.nextFloat() * .44) * width;
+            double x = player.getX() + dir.z*out + dir.x*.48, z = player.getZ() - dir.x*out + dir.z*.48;
+            world.addParticle(type, x, level + .06, z, dir.z*side*.22-dir.x*.24, .1, -dir.x*side*.22-dir.z*.24);
+            if (!lava) world.addParticle(ParticleTypes.FISHING, x, level + .04, z, -dir.x*.08,.04,-dir.z*.08);
             if (lava && player.age%3==0) world.addParticle(ParticleTypes.SMOKE,x,player.getY()+.21,z,0,.06,0);
+        }
+    }
+
+    // Same five-tick splash and nautilus accents as the axolotl, local to the two paddles.
+    private static void finSpray(ClientWorld world, PlayerEntity player, Vec3d dir) {
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3d fin = OrcafisBabyAnimation.paddle(player, side > 0);
+            double x = fin.x + player.getX() - player.prevX;
+            double z = fin.z + player.getZ() - player.prevZ;
+            double y = player.getY() + .24;
+            for (int i = 0; i < 3; i++) {
+                double spread = (world.random.nextFloat() - .5) * .6;
+                world.addParticle(ParticleTypes.SPLASH, x + dir.z * spread, y, z - dir.x * spread,
+                        -dir.x * .12, .055, -dir.z * .12);
+                world.addParticle(ParticleTypes.NAUTILUS, x, y, z,
+                        dir.z * spread, world.random.nextFloat() * .35, -dir.x * spread);
+            }
         }
     }
 }

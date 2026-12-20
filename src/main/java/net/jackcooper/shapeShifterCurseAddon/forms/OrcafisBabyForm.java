@@ -18,19 +18,14 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.ModifyCapeRender;
 @EnvironmentInterface(value = EnvType.CLIENT, itf = ModifyCapeRender.class)
 public final class OrcafisBabyForm extends NormalForm implements ModifyCapeRender {
     public static final Identifier ID = FormIdentifiers.ORCAFIS_BABY;
-    static final float HEIGHT_SCALE = .92f;
-    // PlayerEntity starts from a 1.5-block crouch. Preserve any additional Pehkui scaling.
-    private static final float CROUCH_RATIO = .94f / (1.5f * HEIGHT_SCALE);
+    // The raised neck reaches three blocks. Folding it fits the vanilla 1.5-block crouch.
+    public static final EntityDimensions STANDING = EntityDimensions.changing(.6f, 3f);
 
     public OrcafisBabyForm(Identifier id) {
         super(id);
         formFlag(FormUtils.NoInstinct, FormUtils.NoCursedMoonEffect, FormUtils.SpecialForm, FormUtils.InhibitorImmune);
         bodyType(PlayerFormBodyType.FERAL);
-        applyScaleFunc(NORMAL_SCALE_FUNC_BUILDER.apply(1f, HEIGHT_SCALE)).OverwriteEyeScale(HEIGHT_SCALE);
-    }
-
-    public static EntityDimensions crouchingDimensions(PlayerEntity player, EntityDimensions original) {
-        return is(player) ? original.scaled(1, CROUCH_RATIO) : original;
+        applyScaleFunc(RESET_SCALE_FUNC);
     }
 
     public static boolean is(PlayerEntity player) {

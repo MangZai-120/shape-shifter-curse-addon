@@ -13,8 +13,6 @@ public final class RegAddonSounds {
     public static final SoundEvent ORCAFIS_PUSH = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.push"));
     public static final SoundEvent ORCAFIS_GLIDE = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.glide"), 22f);
     public static final SoundEvent ORCAFIS_RUSTLE = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.rustle"), 12f);
-    public static final SoundEvent ORCAFIS_JUMP = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.jump"));
-    public static final SoundEvent ORCAFIS_LAND = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.land"));
     public static final SoundEvent SILK_PIN = SoundEvent.of(new Identifier("ssc_addon", "silk.pin"));
     public static final SoundEvent SILK_TIGHTEN = SoundEvent.of(new Identifier("ssc_addon", "silk.tighten"));
     public static final SoundEvent SILK_OPEN = SoundEvent.of(new Identifier("ssc_addon", "silk.open"));
@@ -76,8 +74,6 @@ public final class RegAddonSounds {
         register(ORCAFIS_PUSH);
         register(ORCAFIS_GLIDE);
         register(ORCAFIS_RUSTLE);
-        register(ORCAFIS_JUMP);
-        register(ORCAFIS_LAND);
         register(BRAIN_FRUIT_DIG_IN);
         register(BRAIN_FRUIT_OUTER_OPEN);
         register(BRAIN_FRUIT_INNER_OPEN);

@@ -39,10 +39,7 @@ abstract class OrcafisBabyHeldItemsMixin {
         Matrix4f jaw = OrcafisBabyAnimation.attachment(player, delta, "mouth");
         if (head == null || jaw == null) return;
         ssca$mount(matrices, head, OrcafisBabyAnimation.muzzle(head, jaw));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-36));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45));
-        matrices.scale(1.45f, 1.45f, 1.45f);
-        matrices.translate(0, -.1875f, 0);
+        OrcafisBabyAnimation.orientMouthItem(player, matrices);
         heldItemRenderer.renderItem(player, stack, ModelTransformationMode.GROUND, false, matrices, buffers, light);
         matrices.pop();
         ci.cancel();

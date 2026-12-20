@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -127,6 +128,10 @@ public final class BoughStance {
 
     public static void sendBlockWork(ServerPlayerEntity player) {
         if (!isFeral(player)) return;
+        sendToObservers(player, true);
+    }
+
+    private static void sendToObservers(ServerPlayerEntity player, boolean includeMiner) {
         // Observers may receive the equipment change first, especially for the last block.
         PacketByteBuf out = PacketByteBufs.create();
         out.writeVarInt(player.getId());
@@ -136,7 +141,7 @@ public final class BoughStance {
                 ServerPlayNetworking.send(viewer, BLOCK_WORK, out);
             }
         }
-        if (ServerPlayNetworking.canSend(player, BLOCK_WORK)) ServerPlayNetworking.send(player, BLOCK_WORK, out);
+        if (includeMiner && ServerPlayNetworking.canSend(player, BLOCK_WORK)) ServerPlayNetworking.send(player, BLOCK_WORK, out);
     }
 
     public static boolean hasTailAttack(PlayerEntity player) {
@@ -221,10 +226,11 @@ public final class BoughStance {
         ServerPlayerEvents.COPY_FROM.register(BoughWoodFood::copyOnRespawn);
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             // Instant breaks have neither a held mining state nor vanilla crack updates.
-            if (player instanceof ServerPlayerEntity miner && mouthTool(miner.getMainHandStack()) && isFeral(miner)
-                    && (miner.isCreative() || state.calcBlockBreakingDelta(miner, world, pos) >= 1f)) {
-                sendBlockWork(miner);
-            }
+            if (!(player instanceof ServerPlayerEntity miner)) return;
+            boolean bough = mouthTool(miner.getMainHandStack()) && isFeral(miner);
+            if (!bough && !OrcafisBabyForm.is(miner)) return;
+            if (miner.isCreative() || state.calcBlockBreakingDelta(miner, world, pos) >= 1f)
+                sendToObservers(miner, bough);
         });
         ServerPlayNetworking.registerGlobalReceiver(TOGGLE, (server, player, handler, buf, sender) ->
                 server.execute(() -> {

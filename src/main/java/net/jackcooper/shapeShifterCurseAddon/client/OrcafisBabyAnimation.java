@@ -3,22 +3,32 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import com.google.common.collect.MapMaker;
 import com.google.gson.JsonObject;
 import java.util.Map;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.ResourceType;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
@@ -39,14 +49,14 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
     private static final Identifier ORIGIN = new Identifier("origins", "origin");
     private static final Identifier MODEL = new Identifier("ssc_addon", "form_orcafis_baby");
     private static final Map<PlayerEntity, OrcafisBabyMotion> MOTIONS = new MapMaker().weakKeys().makeMap();
-    public static final float SCALE = .5f;
-    private static final float PIXEL = SCALE * .9375f / 16f;
+    private static final float PIXEL = .9375f / 16f;
     private static BoughClips.Library library;
 
     private BakedGeoModel model;
     private BoughClips.Library bound;
     private OrcafisBabyRig rig;
     private GeoBone hiddenNeck;
+    private final OrcafisFirstPersonNeck firstPersonNeck = new OrcafisFirstPersonNeck();
     private final Vector3f headRotation = new Vector3f();
 
     public static void register() {
@@ -59,11 +69,98 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
             }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> MOTIONS.clear());
+        ClientPlayNetworking.registerGlobalReceiver(OrcafisBabySkills.PLACE, (client, handler, buf, sender) -> {
+            int id = buf.readVarInt();
+            Hand hand = buf.readEnumConstant(Hand.class);
+            Item item = Item.byRawId(buf.readVarInt());
+            BlockPos pos = buf.readBlockPos();
+            client.execute(() -> {
+                if (client.getNetworkHandler() != handler || client.world == null
+                        || !(client.world.getEntityById(id) instanceof PlayerEntity player)
+                        || !OrcafisBabyForm.is(player)) return;
+                motion(player).place(player, hand, item, pos, client.getTickDelta());
+            });
+        });
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, face) -> {
+            if (world.isClient && hand == Hand.MAIN_HAND && !player.isSpectator())
+                observeMining(player, true, false);
+            return ActionResult.PASS;
+        });
         FormRenderUtils.register_MAS(OrcafisBabyForm.ID, OrcafisBabyAnimation::new);
     }
 
     private static OrcafisBabyMotion motion(PlayerEntity player) {
         return MOTIONS.computeIfAbsent(player, ignored -> new OrcafisBabyMotion(library));
+    }
+
+    /** Normal mining has crack packets. A one-hit break only needs a single stroke. */
+    public static boolean observeMining(PlayerEntity player, boolean mining, boolean cracks) {
+        if (!OrcafisBabyForm.is(player)) return false;
+        OrcafisBabyMotion state = motion(player);
+        if (cracks) state.remoteMining = mining;
+        if (mining) state.dig(player.age);
+        return true;
+    }
+
+    public static void orientMouthItem(PlayerEntity player, MatrixStack matrices) {
+        OrcafisBabyMotion motion = MOTIONS.get(player);
+        float grip = motion == null ? 0 : motion.grip;
+        float stroke = motion == null ? 0 : motion.stroke;
+        float place = motion != null && motion.placementHand == Hand.MAIN_HAND
+                && player.getMainHandStack().isOf(motion.placementItem) ? motion.placement : 0;
+        if (place > 0) matrices.translate(0, -.035f * place, -.26f * place);
+        // Roll the handle out of the cheek and swing the head of the tool forward.
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-36 + 53 * grip - 37 * stroke + 31 * place));
+        if (grip > 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(82 * grip));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45 + 45 * place));
+        float scale = .725f + .725f * grip;
+        matrices.scale(scale, scale, scale);
+        matrices.translate(.145f * grip, -.1875f + .21f * grip, 0);
+    }
+
+    public static float placementReach(PlayerEntity player, Hand hand, Item item, float delta) {
+        var state = MOTIONS.get(player);
+        if (state == null || state.placementHand != hand || state.placementItem != item
+                || !OrcafisBabyForm.is(player)) return 0;
+        state.firstPersonWork(player, delta);
+        return state.placement;
+    }
+
+    private static final String[] RIGHT_FIN = {"right_arm_front", "right_arm_2_front", "right_arm_3_front"};
+    private static final String[] LEFT_FIN = {"left_arm_front", "left_arm_2_front", "left_arm_3_front"};
+
+    /** SSC hides human arms on this rig. Show the working fin even when the last block was consumed. */
+    public static boolean drawWorkingFin(AbstractClientPlayerEntity player, Hand hand, float delta, MatrixStack matrices,
+                                        VertexConsumerProvider buffers, int light) {
+        var state = MOTIONS.get(player);
+        if (state == null || (hand == Hand.OFF_HAND && state.placementHand != Hand.OFF_HAND)
+                || !OrcafisBabyForm.is(player) || player.isInvisible()
+                || LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) return false;
+        state.firstPersonWork(player, delta);
+        if (state.finReach == 0 || hand != (state.placementHand == null ? Hand.MAIN_HAND : state.placementHand)) return false;
+        var form = FormRenderUtils.getFormRenderer(ORIGIN, MODEL);
+        if (form == null) return false;
+        float side = Math.signum(state.finReach);
+        float reach = Math.abs(state.finReach);
+        matrices.push();
+        form.setPlayer(player, "slim".equals(player.getModel()));
+        try {
+            var texture = form.realModel.getTextureResource(form.realAnimatable);
+            var consumer = buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
+            matrices.translate(side * (.61f - reach * .13f), -.74f + .19f * reach, -.21f - .15f * reach);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * (153 - 16 * reach)));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * (19 + 27 * reach - 11 * state.stroke)));
+            matrices.scale(.36f, .36f, .36f);
+            matrices.translate(-side * 8.5f / 16, -3f / 16, 3f / 16);
+            for (String name : side > 0 ? RIGHT_FIN : LEFT_FIN) {
+                var bone = form.realModel.getCachedGeoBone(name);
+                if (bone != null) form.renderCubesOfBone(matrices, bone, consumer, light, OverlayTexture.DEFAULT_UV, 1, 1, 1, 1);
+            }
+        } finally {
+            form.clearPlayer();
+            matrices.pop();
+        }
+        return true;
     }
 
     @Override public void loadConfig(@Nullable JsonObject config) {}
@@ -92,7 +189,8 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
                              MatrixStack matrices, VertexConsumerProvider buffers, int light, float limb,
                              float speed, float delta, float progress, float yaw, float pitch) {
         if (!LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) return;
-        GeoBone neck = model.getCachedGeoBone("allhead");
+        // Keep the original broad first segment and its joint with the chest.
+        GeoBone neck = model.getCachedGeoBone("neck_2_back");
         if (neck != null && !neck.isHidden()) {
             hiddenNeck = neck;
             neck.setHidden(true);
@@ -106,6 +204,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
         if (hiddenNeck != null) {
             hiddenNeck.setHidden(false);
             hiddenNeck = null;
+            firstPersonNeck.draw(form, rig, player, matrices, buffers, light, delta);
         }
     }
 
@@ -139,7 +238,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
 
     /** FERAL 模型的游动与滑翔已经水平展开，只叠加俯仰。 */
     public static float travelPitch(PlayerEntity player, float delta) {
-        if (OrcafisBabyMotion.crawling(player)) return 0;
+        if (OrcafisBabyMotion.crawling(player) || player.isTouchingWater()) return 0;
         float fraction;
         if (player.isFallFlying()) {
             float age = player.getRoll() + delta;
@@ -167,6 +266,20 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
     public static Vector3f muzzle(Matrix4f head, Matrix4f jaw) {
         Vector3f upper = head.transformPosition(0, -4, -12, new Vector3f());
         return upper.lerp(jaw.transformPosition(0, -1, -8, new Vector3f()), .5f);
+    }
+
+    /** Lower front edge of the chest, in the same pose as the flipper contacts. */
+    static Vec3d bow(PlayerEntity player) {
+        Matrix4f chest = attachment(player, 0, "upbody");
+        if (chest == null) return player.getLerpedPos(0);
+        return worldPoint(player, 0, chest.transformPosition(1, -6.8f, -16, new Vector3f()));
+    }
+
+    /** Sample the loaded edge of the front flipper on the same tick as its ground trail. */
+    static Vec3d paddle(PlayerEntity player, boolean left) {
+        Matrix4f blade = attachment(player, 0, left ? "left_arm_2_front" : "right_arm_2_front");
+        if (blade == null) return player.getPos();
+        return worldPoint(player, 0, blade.transformPosition(left ? -5 : 5, -2, 4.5f, new Vector3f()));
     }
 
     public static Vec3d tailTip(PlayerEntity player, float delta) {

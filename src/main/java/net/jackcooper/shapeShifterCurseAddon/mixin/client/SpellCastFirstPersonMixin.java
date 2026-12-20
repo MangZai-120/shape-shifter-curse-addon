@@ -9,12 +9,14 @@ import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
 import net.jackcooper.shapeShifterCurseAddon.ability.AxolotlTailFlint;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
 import net.minecraft.item.Items;
 import net.jackcooper.shapeShifterCurseAddon.client.UpgradeAxolotlSpearRenderState;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
@@ -32,6 +34,8 @@ public abstract class SpellCastFirstPersonMixin {
             Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
             VertexConsumerProvider consumers, int light, Operation<Void> original) {
         if (SandClient.buried(player) || BatVisuals.attached(player)) return;
+        if (item.isEmpty() && OrcafisBabyAnimation.drawWorkingFin(player, hand,
+                tickDelta, matrices, consumers, light)) return;
         if (hand == Hand.MAIN_HAND && BoughAnimation.carriesBlockItem(player)) return;
         if (hand == Hand.OFF_HAND && item.isOf(Items.FLINT_AND_STEEL) && AxolotlTailFlint.onTail(player)) {
             item = ItemStack.EMPTY;
@@ -42,12 +46,19 @@ public abstract class SpellCastFirstPersonMixin {
         boolean spear = player != null && hand == Hand.MAIN_HAND
                 && UpgradeAxolotlSpearRenderState.isCharging(player.getUuid());
         float progress = ssca$castingProgress(player);
-        if (!spear && progress <= 0.0F) {
+        float place = item.getItem() instanceof BlockItem && progress <= 0
+                ? OrcafisBabyAnimation.placementReach(player, hand, item.getItem(), tickDelta) : 0;
+        if (!spear && progress <= 0.0F && place == 0) {
             original.call(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, consumers, light);
             return;
         }
         matrices.push();
         try {
+            if (place > 0) {
+                boolean right = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT);
+                matrices.translate((right ? -.12f : .12f) * place, -.035f * place, -.22f * place);
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-14 * place));
+            }
             // Keep the existing spear-then-casting transform order, including simultaneous states.
             if (spear) {
                 item = new ItemStack(SscAddon.WATER_SPEAR);

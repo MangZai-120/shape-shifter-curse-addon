@@ -14,10 +14,8 @@
       ]
     },
     "entity_action": {
-      "type": "apoli:play_sound",
-      "sound": "ssc_addon:orcafis_baby.jump",
-      "volume": 0.78,
-      "pitch": 0.87
+      "type": "ssc_addon:orca_ground_sound",
+      "landing": false
     }
   },
   "landing": {
@@ -34,10 +32,8 @@
       ]
     },
     "entity_action": {
-      "type": "apoli:play_sound",
-      "sound": "ssc_addon:orcafis_baby.land",
-      "volume": 0.46,
-      "pitch": 0.72
+      "type": "ssc_addon:orca_ground_sound",
+      "landing": true
     }
   }
 }

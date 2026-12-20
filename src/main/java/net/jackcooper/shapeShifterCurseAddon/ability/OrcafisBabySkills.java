@@ -8,7 +8,10 @@ import dev.onyxstudios.cca.api.v3.component.tick.ServerTickingComponent;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
@@ -19,22 +22,28 @@ import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.packet.s2c.play.EntityPassengersSetS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 
@@ -43,6 +52,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     public static final ComponentKey<OrcafisBabySkills> STATE = ComponentRegistry.getOrCreate(
             new Identifier("ssc_addon", "orca_motion"), OrcafisBabySkills.class);
     private static final String RUSH = "ssc_addon:orca_rush";
+    public static final Identifier PLACE = new Identifier("ssc_addon", "orca_place");
     static final SoundEvent LAND_RAM = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.land_ram"));
     public static final int BITE = 1, SPIN = 2;
     private final PlayerEntity owner;
@@ -65,19 +75,43 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
 
     private void tickHitboxes() {
-        if (OrcafisBabyTargets.active(owner)) targets().tick(owner);
+        boolean active = OrcafisBabyTargets.active(owner);
+        if (active != (targets != null)) owner.calculateDimensions();
+        if (active) targets().tick(owner);
         else targets = null;
     }
 
     @Override public void clientTick() {
+        if (rushDuration > 0) {
+            double dx = owner.getX() - owner.prevX, dz = owner.getZ() - owner.prevZ;
+            if (dx * dx + dz * dz > .0016) owner.bodyYaw = OrcafisBabyRush.heading(dx, dz);
+        }
         tickHitboxes();
     }
 
     public static boolean rushing(PlayerEntity p) { return STATE.get(p).rushDuration > 0; }
     public static boolean landRushing(PlayerEntity p) { return rushing(p) && OrcafisBabyRush.isDry(p); }
-    public static boolean surfing(PlayerEntity p) { return rushing(p) && OrcafisBabyRush.canStart(p); }
+    /** The eight-second ice clip has six strokes. Smoothly accelerate its clock with the launch. */
+    public static float landTicks(PlayerEntity p, float delta) {
+        OrcafisBabySkills state = STATE.get(p);
+        float t = state.age(state.rushStart) + delta;
+        float ramp = Math.min(t, 18);
+        return 2 * t - .8f * ramp * (1 - ramp / 36);
+    }
+
+    public static boolean diving(PlayerEntity p) {
+        // The neck can break the surface a full block before the chest reaches it.
+        return p.isSubmergedInWater() || p.isTouchingWater()
+                && p.getWorld().getFluidState(p.getBlockPos().up()).isIn(FluidTags.WATER);
+    }
+    public static boolean surfing(PlayerEntity p) {
+        return rushing(p) && !diving(p) && OrcafisBabyRush.canStart(p);
+    }
+    public static double waterline(PlayerEntity p) { return OrcafisBabyRush.waterline(p); }
     public static boolean jetting(PlayerEntity p) { return STATE.get(p).jet; }
-    public boolean hasEffects() { return jet || rushDuration > 0 || attack == SPIN; }
+    public boolean hasEffects() {
+        return jet || rushDuration > 0 || attack == SPIN || targets != null && owner.isTouchingWater();
+    }
     public static int attack(PlayerEntity p) { return STATE.get(p).attack; }
     public static int attackTicks(PlayerEntity p) {
         OrcafisBabySkills state = STATE.get(p);
@@ -94,6 +128,35 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
 
     private int age(long start) { return (int) Math.max(0, owner.getWorld().getTime() - start); }
+
+    /** Use the contact at each event, including snow and carpets over a different block. */
+    public static void groundSound(Entity entity, boolean landing) {
+        if (!(entity instanceof ServerPlayerEntity player) || player.isSilent() || player.isSpectator()) return;
+        BlockPos pos = player.getSteppingPos();
+        BlockState top = player.getWorld().getBlockState(pos.up());
+        BlockState surface = top.isIn(BlockTags.INSIDE_STEP_SOUND_BLOCKS)
+                || top.isIn(BlockTags.COMBINATION_STEP_SOUND_BLOCKS) ? top : player.getWorld().getBlockState(pos);
+        if (surface.isAir()) return;
+        BlockSoundGroup sounds = surface.getSoundGroup();
+        SoundEvent sound = landing ? sounds.getFallSound() : sounds.getStepSound();
+        float pitch = (landing ? .84f : 1.12f) + (player.getRandom().nextFloat() - .5f) * .08f;
+        AddonSoundRange.playIncludingSource(player, sound, sounds.getVolume() * (landing ? .68f : .48f),
+                sounds.getPitch() * pitch);
+    }
+
+    /** A placement is a one-shot gesture, not a state to replay to newly tracking players. */
+    public static void placed(ServerPlayerEntity player, Hand hand, BlockPos pos) {
+        PacketByteBuf packet = PacketByteBufs.create();
+        packet.writeVarInt(player.getId());
+        packet.writeEnumConstant(hand);
+        packet.writeVarInt(Item.getRawId(player.getStackInHand(hand).getItem()));
+        packet.writeBlockPos(pos);
+        for (ServerPlayerEntity observer : PlayerLookup.tracking(player)) {
+            if (observer != player && ServerPlayNetworking.canSend(observer, PLACE))
+                ServerPlayNetworking.send(observer, PLACE, packet);
+        }
+        if (ServerPlayNetworking.canSend(player, PLACE)) ServerPlayNetworking.send(player, PLACE, packet);
+    }
 
     public static void register() {
         Registry.register(Registries.SOUND_EVENT, LAND_RAM.getId(), LAND_RAM);
@@ -245,13 +308,18 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (attack == 0 && !jet && rush == null) world = null;
     }
 
-    public static void travel(PlayerEntity player, Vec3d input) {
+    public static Vec3d travel(PlayerEntity player, Vec3d input, boolean jumping) {
         OrcafisBabySkills state = STATE.get(player);
-        if (state.rushDuration == 0) return;
+        if (state.rushDuration == 0 && !player.isTouchingWater()) return input;
+        if (player.hasVehicle() || player.isFallFlying() || player.getAbilities().flying
+                || !OrcafisBabyForm.is(player) || AbilityUseGuard.blocked(player)) return input;
         int elapsed = state.age(state.rushStart);
-        if (elapsed < state.rushDuration && !player.hasVehicle() && !player.isFallFlying()
-                && !player.getAbilities().flying && OrcafisBabyForm.is(player)
-                && !AbilityUseGuard.blocked(player)) OrcafisBabyRush.steer(player, input, elapsed);
+        int vertical = (jumping ? 1 : 0) - (player.isSneaking() ? 1 : 0);
+        if (state.rushDuration > 0 && elapsed < state.rushDuration) {
+            return OrcafisBabyRush.steer(player, input, elapsed, vertical);
+        }
+        if (player.isTouchingWater()) OrcafisBabyRush.swim(player, vertical);
+        return input;
     }
 
     public static boolean armored(PlayerEntity p) {

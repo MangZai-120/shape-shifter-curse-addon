@@ -40,7 +40,7 @@ public final class FormEyeHeights {
     private static final Profile SHEEP = new Profile(SHEEP_EYE, SHEEP_EYE - 0.125f / (1.235f / 1.62f));
     private static final Map<Identifier, Profile> PROFILES = Map.ofEntries(
             Map.entry(BoughForm.ID, BOUGH),
-            Map.entry(ORCAFIS_BABY, new Profile(1.2804f / OrcafisBabyForm.HEIGHT_SCALE, .64f / OrcafisBabyForm.HEIGHT_SCALE)),
+            Map.entry(ORCAFIS_BABY, new Profile(2.5608f, .85f)),
             Map.entry(AXOLOTL_SP, AXOLOTL), Map.entry(UPGRADE_AXOLOTL, AXOLOTL),
             Map.entry(AXOLOTL_FLUORESCENT, AXOLOTL), Map.entry(AXOLOTL_ALING, AXOLOTL),
             Map.entry(FAMILIAR_FOX_SP, FERAL), Map.entry(UPGRADE_FAMILIAR_FOX, FERAL),

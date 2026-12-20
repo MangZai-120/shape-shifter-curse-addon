@@ -117,6 +117,9 @@ public class SscAddonActions {
 						() -> data.<Consumer<Entity>>get("entity_action").accept(entity))));
 		registerBiEntity(BatEchoFeedback.factory());
 		BatEchoFeedback.registerLifecycle();
+		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "orca_ground_sound"),
+				new SerializableData().add("landing", SerializableDataTypes.BOOLEAN),
+				(data, entity) -> OrcafisBabySkills.groundSound(entity, data.getBoolean("landing"))));
 		for (String skill : List.of("orca_rush", "orca_jet", "orca_spin")) {
 			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
 					(data, entity) -> OrcafisBabySkills.use(entity, skill)));

@@ -8,9 +8,12 @@ import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
@@ -21,6 +24,30 @@ import net.minecraft.world.RaycastContext;
 
 public final class OrcafisBabyCombat {
     private OrcafisBabyCombat() {}
+
+    public static float waveGuard(PlayerEntity player, DamageSource source, float amount) {
+        if (!OrcafisBabySkills.armored(player) || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || source.isIn(DamageTypeTags.BYPASSES_RESISTANCE)) return amount;
+        if (OrcafisBabySkills.landRushing(player) && inFront(player, source)) {
+            return Math.max(0, amount - 8);
+        }
+        return amount * .65f;
+    }
+
+    private static boolean inFront(PlayerEntity player, DamageSource source) {
+        Vec3d from = source.getPosition();
+        // Use the incoming trajectory even if a fast arrow has already crossed the body.
+        if (source.getSource() instanceof ProjectileEntity shot && shot.getVelocity().horizontalLengthSquared() > 1e-8) {
+            from = shot.getVelocity().negate();
+        } else {
+            if (from == null && source.getAttacker() != null) from = source.getAttacker().getPos();
+            if (from == null) return false;
+            from = from.subtract(player.getPos());
+        }
+        if (from.horizontalLengthSquared() < 1e-8) return false;
+        double yaw = Math.toRadians(player.bodyYaw);
+        return from.z * Math.cos(yaw) - from.x * Math.sin(yaw) >= -1e-7;
+    }
 
     static boolean enemy(ServerPlayerEntity p, LivingEntity e) {
         return e.getWorld() == p.getWorld() && e.isAttackable() && e.canHit() && !e.isRemoved()

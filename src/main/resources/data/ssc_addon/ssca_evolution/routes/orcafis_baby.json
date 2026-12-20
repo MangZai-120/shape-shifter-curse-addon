@@ -91,7 +91,8 @@
       ],
       "cost": 1,
       "grants_powers": [
-        "ssc_addon:orca_land_glide"
+        "ssc_addon:orca_land_glide",
+        "ssc_addon:orca_land_step"
       ]
     },
     {

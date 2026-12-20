@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
@@ -15,7 +16,9 @@ abstract class BoughMiningMixin {
     @Inject(method = "setBlockBreakingInfo", at = @At("HEAD"))
     private void ssca$observeMining(int id, BlockPos pos, int progress, CallbackInfo ci) {
         if (((ClientWorld) (Object) this).getEntityById(id) instanceof OtherClientPlayerEntity player) {
-            BoughAnimation.observeMining(player, progress >= 0 && progress < 10);
+            boolean mining = progress >= 0 && progress < 10;
+            if (!OrcafisBabyAnimation.observeMining(player, mining, true))
+                BoughAnimation.observeMining(player, mining);
         }
     }
 }

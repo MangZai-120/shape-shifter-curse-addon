@@ -27,7 +27,7 @@ abstract class OrcafisBabyMountMixin {
         if ((Object)this instanceof PlayerEntity mount && mount.getFirstPassenger() instanceof PlayerEntity
                 && OrcafisBabyForm.is(mount)) {
             // Vanilla players sit at -0.35. Pehkui reads this method while calculating that offset.
-            cir.setReturnValue(.39);
+            cir.setReturnValue(1.13);
         }
     }
 }

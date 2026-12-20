@@ -70,11 +70,22 @@ final class OrcafisBabyRig {
             neck.bone.updateRotation(bind.getRotX(), bind.getRotY(), bind.getRotZ());
         }
         float low = motion.crouch * motion.crouch * (3 - 2 * motion.crouch);
-        if (low > 0) lowerHead(low);
+        if (low > 0 && !motion.hasLowClip()) lowerHead(low);
+        if (motion.finReach != 0) {
+            String side = motion.finReach > 0 ? "right" : "left";
+            aim(joints.get(side + "_arm_back"), -30 * motion.finReach, 0);
+            GeoBone pad = joints.get(side + "_arm_front").bone;
+            pad.setRotZ(pad.getRotZ() + motion.finReach * (22 - 9 * motion.stroke) * MathHelper.RADIANS_PER_DEGREE);
+        }
         // 先让长颈带动头部，再用头骨跟上视线。旋转轴取模型空间，避免仰头时偏航变成侧翻。
-        aim(neck, motion.yaw * .4f, motion.pitch * .28f * (1 - low));
+        float strike = motion.stroke * (1 - .62f * low);
+        float press = motion.placement * (1 - .70f * low);
+        float turnToBlock = motion.placementYaw * motion.placement;
+        aim(neck, motion.yaw * .4f + strike * 4 + turnToBlock * .4f,
+                motion.pitch * .28f * (1 - low) + strike * 7 + press * (10 + motion.placementPitch * .12f));
         float pitch = motion.pitch * .72f;
-        aim(head, motion.yaw * .6f, MathHelper.lerp(low, pitch, Math.max(-18, pitch)));
+        aim(head, motion.yaw * .6f - strike * 7 + turnToBlock * .6f,
+                MathHelper.lerp(low, pitch, Math.max(-18, pitch)) + strike * 23 + press * (3 + motion.placementPitch * .38f));
     }
 
     private void lowerHead(float weight) {

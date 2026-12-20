@@ -72,7 +72,8 @@ public final class BoughClient {
             client.execute(() -> {
                 if (client.getNetworkHandler() == handler && client.world != null
                         && client.world.getEntityById(id) instanceof PlayerEntity player) {
-                    BoughAnimation.blockWork(player, item, false);
+                    if (!OrcafisBabyAnimation.observeMining(player, true, false))
+                        BoughAnimation.blockWork(player, item, false);
                 }
             });
         });

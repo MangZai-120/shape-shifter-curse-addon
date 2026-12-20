@@ -1,0 +1,8 @@
+{
+  "type": "shape-shifter-curse:modify_step_height",
+  "step_height_scale": 1.6666666,
+  "condition": {
+    "type": "ssc_addon:orca_land_rushing"
+  },
+  "hidden": true
+}

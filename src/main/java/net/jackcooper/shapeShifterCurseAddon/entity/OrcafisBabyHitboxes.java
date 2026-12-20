@@ -14,8 +14,10 @@ public final class OrcafisBabyHitboxes {
     public static final int HEAD = 0, NECK = 1, CHEST = 2, TAIL = 3, FLUKE = 4;
     public static final int COUNT = 5;
 
-    // Orcafis_baby_V3_sparse, including SSC facing and .5 * .9375 render scale.
-    // Rows: game tick, then five (x, height, forward) centres in hundredths of a block.
+    // Orcafis_baby_V3_sparse, including SSC facing and the vanilla player renderer.
+    // Rows: game tick, then five (x, height, forward) centres in 1/50 blocks.
+    // Local dimensions below use the same half-block unit as the authored tracks.
+    private static final float BLOCKS_PER_UNIT = 2f;
     // Grouped bones: head + neck 6, neck 3–5, chest + neck 1–2, tail 1–3, tail 4 + fins.
     // Keep every contact tick of the spin. No client model or animation loader runs on the server.
     private static final float[][] IDLE = {
@@ -52,6 +54,41 @@ public final class OrcafisBabyHitboxes {
         {62.75f,  1, 139, 24,  1, 104, 26,  1, 56, 29,  1, 25, -54,  9, 5, -129},
         {73.25f,  1, 144, 25,  1, 110, 24,  1, 59, 28,  1, 29, -53,  1, 41, -127},
         {80,  0, 138, 19,  0, 103, 23,  0, 57, 28,  0, 28, -55,  -5, 15, -132},
+    };
+    private static final float[][] SNEAK = {
+        {0,  0, 49, 168,  0, 41, 115,  0, 22, 52,  0, 22, -54,  5, 13, -131},
+        {16.5f,  -2, 50, 168,  -3, 42, 115,  -3, 23, 52,  -2, 22, -54,  -10, 14, -131},
+        {38.5f,  3, 51, 167,  4, 44, 114,  3, 24, 51,  2, 22, -55,  9, 14, -132},
+        {50,  0, 49, 168,  0, 41, 115,  0, 22, 52,  0, 22, -54,  5, 13, -131},
+    };
+    private static final float[][] SNEAK_IDLE = {
+        {0,  0, 49, 168,  0, 41, 115,  0, 22, 52,  0, 22, -54,  5, 13, -131},
+        {31.5f,  -17, 55, 165,  -5, 45, 113,  0, 23, 52,  0, 22, -53,  -3, 13, -131},
+        {72,  8, 52, 167,  1, 43, 114,  0, 23, 52,  0, 22, -54,  6, 13, -131},
+        {100,  0, 49, 168,  0, 41, 115,  0, 22, 52,  0, 22, -54,  5, 13, -131},
+    };
+    private static final float[][] ICE = {
+        {0,  0, 124, 38,  0, 89, 34,  0, 41, 32,  0, 24, -56,  -5, 16, -133},
+        {4.5f,  0, 128, 46,  0, 92, 37,  0, 42, 33,  0, 25, -55,  -8, 12, -132},
+        {14,  -1, 132, 45,  -1, 97, 37,  -1, 46, 34,  -1, 25, -53,  -12, 30, -129},
+        {22.75f,  -1, 126, 44,  -1, 91, 36,  -1, 42, 33,  -1, 25, -55,  -9, 12, -132},
+        {33.5f,  -1, 132, 43,  -1, 97, 35,  -1, 46, 31,  -1, 25, -55,  -1, 30, -130},
+        {43.5f,  0, 127, 48,  0, 91, 39,  0, 42, 36,  0, 25, -52,  8, 11, -128},
+        {53.25f,  1, 132, 42,  1, 97, 34,  1, 45, 30,  1, 24, -56,  12, 30, -133},
+        {62.75f,  1, 126, 44,  1, 90, 37,  1, 41, 34,  1, 24, -54,  9, 11, -131},
+        {68.25f,  1, 133, 52,  1, 97, 40,  1, 45, 35,  1, 25, -52,  6, 20, -130},
+        {73.25f,  1, 132, 45,  1, 97, 36,  1, 46, 33,  1, 24, -53,  1, 30, -129},
+        {78.5f,  0, 125, 37,  0, 90, 33,  0, 41, 32,  0, 24, -56,  -4, 21, -132},
+        {83.75f,  0, 127, 45,  0, 91, 36,  0, 42, 33,  0, 25, -56,  -8, 11, -132},
+        {93.25f,  -1, 133, 45,  -1, 98, 37,  -1, 46, 34,  -1, 25, -53,  -12, 30, -130},
+        {103.5f,  -1, 127, 44,  -1, 91, 36,  -1, 42, 33,  -1, 25, -56,  -9, 12, -133},
+        {114,  -1, 132, 42,  -1, 97, 35,  -1, 45, 32,  -1, 25, -55,  -1, 30, -130},
+        {123.25f,  0, 127, 48,  0, 91, 39,  0, 42, 37,  0, 25, -52,  7, 11, -128},
+        {133.25f,  1, 132, 42,  1, 97, 34,  1, 45, 30,  1, 24, -56,  12, 30, -133},
+        {142.75f,  1, 126, 44,  1, 90, 37,  1, 41, 34,  1, 24, -54,  9, 11, -131},
+        {148.25f,  1, 133, 52,  1, 97, 40,  1, 45, 35,  1, 25, -52,  6, 20, -130},
+        {153,  1, 133, 45,  1, 97, 37,  1, 46, 33,  1, 24, -53,  1, 30, -129},
+        {160,  0, 124, 38,  0, 89, 34,  0, 41, 32,  0, 24, -56,  -5, 16, -133},
     };
     private static final float[][] FLOAT = {
         {0,  14, 123, 130,  6, 87, 91,  0, 43, 49,  -2, 36, -52,  -5, 30, -128},
@@ -184,13 +221,16 @@ public final class OrcafisBabyHitboxes {
         if (!air && airborne && p.isOnGround()) landed = now;
         airborne = air;
         int attack = OrcafisBabySkills.attack(p);
+        boolean low = p.getPose() == EntityPose.CROUCHING || p.getPose() == EntityPose.SWIMMING && !water;
         float[][] next;
         if (attack == OrcafisBabySkills.SPIN) next = SPIN;
         else if (attack == OrcafisBabySkills.BITE) next = BITE;
         else if (flying) next = FLY;
         else if (climbing) next = CLIMB;
         else if (air) next = RISE;
-        else if (surfing || water && !p.isSubmergedInWater()) next = SURF;
+        else if (low && !water) next = moving ? SNEAK : SNEAK_IDLE;
+        else if (surfing && OrcafisBabySkills.landRushing(p)) next = ICE;
+        else if (surfing || water && !OrcafisBabySkills.diving(p)) next = SURF;
         else if (water) next = moving || Math.abs(dy) > .03 ? SWIM : FLOAT;
         else if (now - landed < (moving ? 3 : 10)) next = LAND;
         else if (!moving || p.hasVehicle()) next = IDLE;
@@ -206,14 +246,14 @@ public final class OrcafisBabyHitboxes {
         }
         float elapsed = attack == 0 ? now - started : OrcafisBabySkills.attackTicks(p);
         float time = elapsed;
-        if (clip == RISE) time = rising ? elapsed + (runningJump ? 2.5f : 0) : 7.5f;
+        if (clip == ICE) time = OrcafisBabySkills.landTicks(p, 0) % ICE[ICE.length - 1][0];
+        else if (clip == RISE) time = rising ? elapsed + (runningJump ? 2.5f : 0) : 7.5f;
         else if (clip == LAND) time = now - landed;
         else if (attack == 0) time %= clip[clip.length - 1][0];
         interpolate(time, elapsed);
         spineTurn = clip == SPIN ? SPIN_HEADING[Math.min((int) elapsed, SPIN_HEADING.length - 1)]
                 * MathHelper.RADIANS_PER_DEGREE : 0;
 
-        boolean low = p.getPose() == EntityPose.CROUCHING || p.getPose() == EntityPose.SWIMMING && !water;
         crouch = MathHelper.stepTowards(crouch, low ? 1 : 0, reset ? 1 : (now - age) * .2f);
         float weight = attack != 0 ? .15f : climbing ? .4f : 1;
         boolean jet = OrcafisBabySkills.jetting(p);
@@ -246,11 +286,11 @@ public final class OrcafisBabyHitboxes {
         tick(p);
         for (int i = 0; i < COUNT; i++) local[i].set(pose[i]);
         float low = smooth(crouch);
-        if (low > 0) lower(low);
+        if (low > 0 && clip != SNEAK && clip != SNEAK_IDLE) lower(low);
         aim(low);
-        float width = ScaleUtils.getModelWidthScale(p);
-        float height = ScaleUtils.getModelHeightScale(p);
-        float lean = p.getPose() == EntityPose.SWIMMING && !p.isTouchingWater() ? 0 : p.getLeaningPitch(1);
+        float width = ScaleUtils.getModelWidthScale(p) * BLOCKS_PER_UNIT;
+        float height = ScaleUtils.getModelHeightScale(p) * BLOCKS_PER_UNIT;
+        float lean = p.getPose() == EntityPose.SWIMMING || p.isTouchingWater() ? 0 : p.getLeaningPitch(1);
         if (p.isFallFlying()) lean = Math.min(1, p.getRoll() * p.getRoll() * .01f);
         world.rotationY(-p.bodyYaw * MathHelper.RADIANS_PER_DEGREE)
                 .rotateX(lean * p.getPitch() * MathHelper.RADIANS_PER_DEGREE).scale(width, height, width);

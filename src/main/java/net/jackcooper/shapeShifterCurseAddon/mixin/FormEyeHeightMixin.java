@@ -1,7 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.forms.FormEyeHeights;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
@@ -18,6 +21,16 @@ public abstract class FormEyeHeightMixin {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void ssca$eyeProfileReady(CallbackInfo ci) { ssca$eyeProfileReady = true; }
+
+    // Change only the base standing pose, before Pehkui applies external modifiers.
+    @ModifyExpressionValue(method = "getDimensions", at = @At(value = "INVOKE",
+            target = "Ljava/util/Map;getOrDefault(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
+    private Object ssca$raisedNeck(Object dimensions, EntityPose pose) {
+        if (!ssca$eyeProfileReady || pose != EntityPose.STANDING) return dimensions;
+        PlayerEntity player = (PlayerEntity)(Object)this;
+        return OrcafisBabyForm.is(player) && !player.hasStatusEffect(SscAddon.MIST_FORM)
+                ? OrcafisBabyForm.STANDING : dimensions;
+    }
 
     @ModifyReturnValue(method = "getActiveEyeHeight", at = @At("RETURN"))
     private float ssca$alignFormEyes(float original, EntityPose pose, EntityDimensions dimensions) {

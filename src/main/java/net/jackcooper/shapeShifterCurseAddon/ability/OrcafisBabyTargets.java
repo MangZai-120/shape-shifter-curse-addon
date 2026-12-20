@@ -78,7 +78,7 @@ public final class OrcafisBabyTargets {
             PlayerEntity target = players.get(i);
             if (target == source || target == shooter) continue;
             // Include tips beyond the normal broad phase. Avoid a second world entity query.
-            double reach = Math.max(target.getWidth() * 5, target.getHeight() * 2);
+            double reach = Math.max(target.getWidth() * 9, target.getHeight() * 2);
             if (search.squaredMagnitude(target.getPos()) > reach * reach) continue;
             if (!active(target) || source.isConnectedThroughVehicle(target)
                     || shooter != null && shooter.isConnectedThroughVehicle(target)) continue;

@@ -1,12 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -23,7 +21,6 @@ import net.minecraft.util.math.Vec3d;
 /** Vanilla travel handles collision and prediction. Contact is measured only on the server, from actual movement. */
 final class OrcafisBabyRush {
     private enum Surface { WATER, LAVA, LAND, AIR, BLOCKED }
-    private final Set<UUID> rammed = new HashSet<>();
     private Vec3d last;
     private int airborne;
     private int still;
@@ -61,17 +58,63 @@ final class OrcafisBabyRush {
         return surface != Surface.BLOCKED && surface != Surface.AIR;
     }
 
-    static void steer(PlayerEntity p, Vec3d input, int age) {
+    /** Only the top cell has a free surface. A full-height fluid continues into the next cell. */
+    static double waterline(PlayerEntity p) {
+        BlockPos cell = p.getBlockPos();
+        FluidState water = p.getWorld().getFluidState(cell);
+        if (!water.isIn(FluidTags.WATER)) {
+            cell = cell.down();
+            water = p.getWorld().getFluidState(cell);
+        }
+        if (!water.isIn(FluidTags.WATER)) return Double.NaN;
+        float height = water.getHeight(p.getWorld(), cell);
+        return height < 1 ? cell.getY() + (double)height : Double.NaN;
+    }
+
+    static void swim(PlayerEntity p, int vertical) {
+        Vec3d v = p.getVelocity();
+        if (p.getWorld().getBlockState(p.getBlockPos()).isOf(Blocks.BUBBLE_COLUMN)) return;
+        if (p.horizontalCollision && vertical > 0 && !p.isSubmergedInWater()) return;
+        double y = depthSpeed(v.y, vertical, .22);
+        if (y != v.y) p.setVelocity(v.x, y, v.z);
+    }
+
+    private static double depthSpeed(double current, int vertical, double speed) {
+        // Vanilla already applied a small jump/sneak impulse. Let the fins coast briefly on release.
+        if (vertical == 0 && Math.abs(current) < .02) return 0;
+        return MathHelper.lerp(.36, current, vertical * speed);
+    }
+
+    static float heading(double dx, double dz) {
+        return (float)Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    static Vec3d steer(PlayerEntity p, Vec3d input, int age, int vertical) {
         Surface surface = surface(p);
-        if (surface == Surface.BLOCKED) return;
+        if (surface == Surface.BLOCKED) return input;
         Vec3d v = p.getVelocity();
         double speed = surface == Surface.WATER ? .81 : surface == Surface.LAVA ? .71 : .59;
         if (EvolutionTalents.isActive(p, "orca_tide")) speed *= 1.13;
-        speed *= .35 + .65 * Math.min(1, age / 18d);
+        float ramp = Math.min(1, age / 18f);
+        speed *= .35 + .65 * ramp;
         if (input.z < 0) speed *= .32;
-        Vec3d forward = Vec3d.fromPolar(0, p.getYaw() - (float)input.x * 25);
+        float yaw = p.getYaw() - (float)input.x * 25;
+        if (age > 1 && v.horizontalLengthSquared() > .0016) {
+            float current = heading(v.x, v.z);
+            float limit = surface == Surface.AIR ? 3 : MathHelper.lerp(ramp, 16, input.z < 0 ? 12 : 6);
+            yaw = current + MathHelper.clamp(MathHelper.wrapDegrees(yaw - current), -limit, limit);
+        }
+        Vec3d forward = Vec3d.fromPolar(0, yaw);
         double y = v.y;
-        if (surface == Surface.WATER || surface == Surface.LAVA) {
+        if (surface == Surface.WATER) {
+            double depth = waterline(p) - p.getY();
+            if (vertical >= 0 && depth <= .9) {
+                y = MathHelper.lerp(.72, y, MathHelper.clamp((depth - .14) * .55, -.14, .36));
+            } else {
+                y = depthSpeed(y, vertical, .39);
+            }
+            p.fallDistance = 0;
+        } else if (surface == Surface.LAVA) {
             BlockPos cell = p.getBlockPos();
             FluidState liquid = p.getWorld().getFluidState(cell);
             if (liquid.isEmpty()) {
@@ -79,14 +122,19 @@ final class OrcafisBabyRush {
                 liquid = p.getWorld().getFluidState(cell);
             }
             if (!liquid.isEmpty()) {
-                double level = cell.getY() + liquid.getHeight(p.getWorld(), cell);
-                double lift = MathHelper.clamp((level - p.getY() - .14) * .55, -.14, .48);
+                // FlowableFluid reports 1 when the column continues above this cell.
+                // Hold lift through internal boundaries, easing off only at the free surface.
+                float height = liquid.getHeight(p.getWorld(), cell);
+                double lift = height >= 1 ? .48 : MathHelper.clamp((cell.getY() + (double)height - p.getY() - .14) * .55, -.14, .48);
                 y = MathHelper.lerp(.72, y, lift);
             }
             p.fallDistance = 0;
         }
-        double steer = surface == Surface.AIR ? .10 : .53;
-        p.setVelocity(MathHelper.lerp(steer, v.x, forward.x * speed), y, MathHelper.lerp(steer, v.z, forward.z * speed));
+        double thrust = surface == Surface.AIR ? .10 : surface == Surface.WATER ? .28 : .53;
+        double next = MathHelper.lerp(thrust, v.horizontalLength(), speed);
+        p.setVelocity(forward.x * next, y, forward.z * next);
+        // Consume steering once. Vanilla still resolves drag, steps and collisions.
+        return Vec3d.ZERO;
     }
 
     boolean advance(ServerPlayerEntity p) {
@@ -101,25 +149,31 @@ final class OrcafisBabyRush {
         if (change.lengthSquared() > 4) return false;
         double speed = Math.min(1.05, change.horizontalLength());
         if (speed < .04) {
+            if (Math.abs(change.y) > .04 && (surface == Surface.WATER || surface == Surface.LAVA)) {
+                still = 0;
+                return true;
+            }
             if (++still >= 14) return false;
             return true;
         }
         still = 0;
+        p.bodyYaw = heading(change.x, change.z);
         if (p.age % 16 == 0 && (surface == Surface.WATER || surface == Surface.LAVA)) {
             AddonSoundRange.playIncludingSource(p, surface == Surface.WATER
                     ? SoundEvents.ENTITY_BOAT_PADDLE_WATER : SoundEvents.BLOCK_LAVA_POP, .5f, 1.35f);
         }
-        if (speed < .22 || !EvolutionTalents.isActive(p, "orca_ram")) return true;
+        if (!EvolutionTalents.isActive(p, "orca_ram")) return true;
         Vec3d start = before.add(0, .45, 0);
         Vec3d dir = new Vec3d(change.x, 0, change.z).normalize();
         Vec3d end = last.add(0, .45, 0).add(dir.multiply(.65));
         Box path = new Box(start, end).expand(.68, .46, .68);
         for (LivingEntity e : p.getServerWorld().getEntitiesByClass(LivingEntity.class, path, t -> t != p)) {
-            if (rammed.contains(e.getUuid()) || !OrcafisBabyCombat.enemy(p,e)) continue;
+            // Vanilla starts at 20 and accepts a fresh full hit at 10. Skip the stronger-hit
+            // difference window so a rising speed cannot trigger knockback every tick.
+            if (e.timeUntilRegen > 10 || !OrcafisBabyCombat.enemy(p,e)) continue;
             Box box = e.getBoundingBox().expand(.62, .46, .62);
             if (!box.contains(start) && box.raycast(start, end).isEmpty()) continue;
             if (!LineOfSightUtils.hasLineOfSight(p.getWorld(), p, e)) continue;
-            rammed.add(e.getUuid());
             if (!e.damage(p.getDamageSources().playerAttack(p), (float)(3 + speed * 9))) continue;
             e.takeKnockback(.30 + 1.40 * speed, -dir.x, -dir.z);
             e.velocityModified = true;
