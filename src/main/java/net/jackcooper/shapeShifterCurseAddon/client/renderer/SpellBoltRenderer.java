@@ -1,8 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.entity.ReturningMoonEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.SpellBolts;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -30,13 +28,8 @@ public final class SpellBoltRenderer<T extends ProjectileEntity> extends EntityR
         }
     }
 
-    private SpellBoltRenderer(EntityRendererFactory.Context context) {
+    public SpellBoltRenderer(EntityRendererFactory.Context context) {
         super(context);
-    }
-
-    public static void register() {
-        EntityRendererRegistry.register(SpellBolts.RETURNING_MOON, SpellBoltRenderer::new);
-        EntityRendererRegistry.register(SpellBolts.LIGHT_EATER, SpellBoltRenderer::new);
     }
 
     @Override

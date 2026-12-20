@@ -175,7 +175,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
 import net.jackcooper.shapeShifterCurseAddon.power.BloodThirstResourcePower;
-import net.jackcooper.shapeShifterCurseAddon.power.SscAddonPowers;
+import net.jackcooper.shapeShifterCurseAddon.power.RegAddonPowers;
 import net.jackcooper.shapeShifterCurseAddon.recipe.BlizzardTankRechargeRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.InfiniteEnergyPotionRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.RefillMoisturizerRecipe;
@@ -559,7 +559,7 @@ public class SscAddon implements ModInitializer {
 	private void registerApoliSystems() {
 		SscAddonActions.register();
 		SscAddonConditions.register();
-		SscAddonPowers.register();
+		RegAddonPowers.register();
 	}
 
 	private void registerGameplayHandlers() {

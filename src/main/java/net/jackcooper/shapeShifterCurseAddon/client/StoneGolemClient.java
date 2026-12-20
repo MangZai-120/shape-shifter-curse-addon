@@ -1,6 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.client.model.StoneGolemModel;
 import net.jackcooper.shapeShifterCurseAddon.entity.StoneGolemEntity;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -12,11 +11,7 @@ import net.minecraft.util.Identifier;
 public final class StoneGolemClient extends MobEntityRenderer<StoneGolemEntity, StoneGolemModel> {
     private static final Identifier TEXTURE = new Identifier("ssc_addon", "textures/entity/stone_golem.png");
 
-    public static void register() {
-        EntityRendererRegistry.register(StoneGolemEntity.TYPE, StoneGolemClient::new);
-    }
-
-    private StoneGolemClient(EntityRendererFactory.Context context) {
+    public StoneGolemClient(EntityRendererFactory.Context context) {
         super(context, new StoneGolemModel(context.getPart(EntityModelLayers.IRON_GOLEM)), 0.68f);
     }
 

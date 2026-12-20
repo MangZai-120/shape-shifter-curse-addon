@@ -7,7 +7,6 @@ import net.jackcooper.shapeShifterCurseAddon.client.renderer.StompVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
-import net.jackcooper.shapeShifterCurseAddon.client.renderer.SpellBoltRenderer;
 
 import io.github.apace100.apoli.ApoliClient;
 import net.fabricmc.api.ClientModInitializer;
@@ -176,9 +175,6 @@ public class SscAddonClient implements ClientModInitializer {
 		ExplosionRenderer.register();
 		DeathFinaleClient.register();
 		FinalityClient.register();
-		FrostWallClient.register();
-		SpellBoltRenderer.register();
-		StoneGolemClient.register();
 		SpiderMoonWeaverWebClient.register();
 		ParasiticFruitClient.register();
 		FrostSpikeClient.register();

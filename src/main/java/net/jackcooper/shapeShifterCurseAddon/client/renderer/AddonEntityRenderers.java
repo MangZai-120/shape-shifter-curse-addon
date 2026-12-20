@@ -3,12 +3,17 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.client.FrostWallClient;
 import net.jackcooper.shapeShifterCurseAddon.client.SheepFormClientHooks;
+import net.jackcooper.shapeShifterCurseAddon.client.StoneGolemClient;
 import net.jackcooper.shapeShifterCurseAddon.entity.BeepSheepEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellBolts;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellCurseMarkEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellMeteorEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.StoneGolemEntity;
+import net.jackcooper.shapeShifterCurseAddon.spell.spells.FrostWallSpell;
 import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 
@@ -68,5 +73,9 @@ public final class AddonEntityRenderers {
 			SheepFormClientHooks.init(ctx);
 			return new FlyingItemEntityRenderer<BeepSheepEntity>(ctx, 0.75F, true);
 		});
+		EntityRendererRegistry.register(FrostWallSpell.PILLAR, FrostWallClient::createRenderer);
+		EntityRendererRegistry.register(SpellBolts.RETURNING_MOON, SpellBoltRenderer::new);
+		EntityRendererRegistry.register(SpellBolts.LIGHT_EATER, SpellBoltRenderer::new);
+		EntityRendererRegistry.register(StoneGolemEntity.TYPE, StoneGolemClient::new);
 	}
 }
