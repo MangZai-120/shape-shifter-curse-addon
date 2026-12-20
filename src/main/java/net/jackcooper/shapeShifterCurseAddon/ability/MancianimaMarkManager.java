@@ -430,6 +430,7 @@ public final class MancianimaMarkManager {
 	}
 
 	private static void sendSyncPacket(ServerPlayerEntity player) {
+		if (!ServerPlayNetworking.canSend(player, PACKET_MARK_SYNC)) return;
 		Mark m = MARKS.get(player.getUuid());
 		PacketByteBuf buf = PacketByteBufs.create();
 		if (m == null) {
@@ -441,9 +442,7 @@ public final class MancianimaMarkManager {
 		}
 		buf.writeInt(m == null ? 0 : (int) Math.max(0,
 				BAL.i("stage_gate_ticks", STAGE_GATE_TICKS) - (player.getWorld().getTime() - m.colorSetTick)));
-		try {
-			ServerPlayNetworking.send(player, PACKET_MARK_SYNC, buf);
-		} catch (Exception ignored) {}
+		ServerPlayNetworking.send(player, PACKET_MARK_SYNC, buf);
 	}
 
 	/** 重连/换维度后强制把当前 mark 状态同步给该玩家，保证客户端 HUD/标记正确 */

@@ -19,8 +19,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -44,10 +42,6 @@ public final class FrostWallSpell extends Spell {
             FabricEntityTypeBuilder.<FrostWallPillarEntity>create(SpawnGroup.MISC, FrostWallPillarEntity::new)
                     .dimensions(FrostWallPillarEntity.SIZE).trackRangeChunks(6)
                     .disableSaving().disableSummon().build();
-
-    public static void register() {
-        Registry.register(Registries.ENTITY_TYPE, new Identifier("ssc_addon", "frost_wall_pillar"), PILLAR);
-    }
 
     public FrostWallSpell() {
         super(new Identifier("ssc_addon", "frost_wall"), SpellRarity.WHITE);

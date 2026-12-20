@@ -3,8 +3,8 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.particle.RegAddonParticles;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -13,8 +13,6 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.DefaultParticleType;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
@@ -50,16 +48,11 @@ public final class BoughTailStrike {
     private static final double HALF_WIDTH = 0.5;
     private static final Vector3d X = new Vector3d(1, 0, 0), Y = new Vector3d(0, 1, 0), Z = new Vector3d(0, 0, 1);
 
-    public static final DefaultParticleType THRUST_BLADE = FabricParticleTypes.simple(true);
-    public static final DefaultParticleType SWEEP_BLADE = FabricParticleTypes.simple(true);
+    public static final DefaultParticleType THRUST_BLADE = RegAddonParticles.THRUST_BLADE;
+    public static final DefaultParticleType SWEEP_BLADE = RegAddonParticles.SWEEP_BLADE;
     public static final Identifier OWN_TRAIL = new Identifier("ssc_addon", "bough_own_trail");
 
     private BoughTailStrike() {}
-
-    static void registerParticles() {
-        Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "bough_thrust"), THRUST_BLADE);
-        Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "bough_sweep"), SWEEP_BLADE);
-    }
 
     /** Clamp the entire look vector to a 60-degree cone, including diagonal and vertical aim. */
     public static Vec3d direction(float bodyYaw, float lookYaw, float pitch) {

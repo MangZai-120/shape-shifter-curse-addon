@@ -2,13 +2,15 @@ package net.jackcooper.shapeShifterCurseAddon.entity;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class OrcafisSounds {
     private static final SoundEvent STEP = event("step");
@@ -46,9 +48,17 @@ public final class OrcafisSounds {
             AddonSoundRange.play(boss.getWorld(), null,mouth.x,mouth.y,mouth.z,sound,boss.getSoundCategory(),volume,1f);
     }
 
+    public static List<SoundEvent> events() {
+        List<SoundEvent> events = new ArrayList<>(List.of(STEP, GATHER, BREAK_GROUND, LAND, ROCK_IMPACT, SWEEP, PLOW, RUSH,
+                ROAR, BREACH, SPLASH, TIDE_PULL, CREST_PASS, BACKWASH, SETTLE, WALL, UNDERTOW_DRAW, UNDERTOW_BITE,
+                JET_CHARGE, JET_STREAM, JET_RELEASE));
+        events.addAll(List.of(TIDE_BEATS));
+        return events;
+    }
+
     private static SoundEvent event(String key) {
         Identifier id = new Identifier("ssc_addon","orcafis." + key);
-        return Registry.register(Registries.SOUND_EVENT,id,SoundEvent.of(id));
+        return SoundEvent.of(id);
     }
 
     public static float wallDistance(float age) {

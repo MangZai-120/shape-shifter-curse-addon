@@ -371,19 +371,19 @@ public class SscAddonCommands {
 
 	// ============== /ssc_addon evolution ==============
 	private static int evolutionUnlockAll(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player) {
-		if (player == null) { ctx.getSource().sendError(Text.literal("目标玩家无效")); return 0; }
+		if (player == null) { ctx.getSource().sendError(Text.translatable("command.ssc_addon.common.no_target_player")); return 0; }
 		EvolutionManager.unlockAll(player);
-		ctx.getSource().sendFeedback(() -> Text.literal("已将 " + player.getName().getString() + " 的 SSCA 进化路线设为全解锁"), true);
+		ctx.getSource().sendFeedback(() -> Text.translatable("command.ssc_addon.evolution.unlock_all.success", player.getName().getString()), true);
 		return 1;
 	}
 
 	private static int evolutionReset(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player) {
-		if (player == null) { ctx.getSource().sendError(Text.literal("目标玩家无效")); return 0; }
+		if (player == null) { ctx.getSource().sendError(Text.translatable("command.ssc_addon.common.no_target_player")); return 0; }
 		if (!EvolutionManager.reset(player)) {
 			ctx.getSource().sendError(Text.translatable("message.ssc_addon.evolution.reset.transforming"));
 			return 0;
 		}
-		ctx.getSource().sendFeedback(() -> Text.literal("已重置 " + player.getName().getString() + " 的 SSCA 进化数据"), true);
+		ctx.getSource().sendFeedback(() -> Text.translatable("command.ssc_addon.evolution.reset.success", player.getName().getString()), true);
 		return 1;
 	}
 

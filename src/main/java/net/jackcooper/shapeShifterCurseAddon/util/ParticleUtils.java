@@ -13,8 +13,11 @@ import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.random.Random;
 import org.joml.Vector3f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class ParticleUtils {
+	private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/particles");
 	private ParticleUtils() {
 	}
 
@@ -73,6 +76,7 @@ public class ParticleUtils {
 				}
 			}
 		} catch (Exception e) {
+			LOGGER.debug("Failed to send particle packet", e);
 		}
 	}
 

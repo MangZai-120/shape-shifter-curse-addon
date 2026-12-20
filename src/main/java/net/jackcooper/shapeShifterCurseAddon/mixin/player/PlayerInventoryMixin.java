@@ -13,6 +13,7 @@ import net.minecraft.item.ItemStack;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,6 +32,7 @@ public abstract class PlayerInventoryMixin {
 		return AxolotlTailFlint.observeOffhand(slots, owner);
 	}
 
+	@Final
 	@Shadow
 	public PlayerEntity player;
 

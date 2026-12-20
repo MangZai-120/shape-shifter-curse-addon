@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.fabricmc.fabric.impl.registry.sync.RegistryMapSerializer", remap = false)
 public abstract class FabricStatusEffectIdMapMixin {
-    @Inject(method = "fromNbt", at = @At("RETURN"))
+    @Inject(method = "fromNbt", at = @At("RETURN"), require = 0)
     private static void ssc_addon$migrateSavedEffects(CallbackInfoReturnable<Map<Identifier, Object2IntMap<Identifier>>> cir) {
         StatusEffectIdMigration.migrate(cir.getReturnValue());
     }

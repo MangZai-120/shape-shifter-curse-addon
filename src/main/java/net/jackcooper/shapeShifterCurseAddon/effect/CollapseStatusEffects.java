@@ -1,14 +1,11 @@
 package net.jackcooper.shapeShifterCurseAddon.effect;
 
-import net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic;
 import net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic.CollapseEffect;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 
 /** 旧存档和数据包使用的三个崩解状态效果。 */
 public final class CollapseStatusEffects {
@@ -27,12 +24,6 @@ public final class CollapseStatusEffects {
     };
 
     private CollapseStatusEffects() {}
-
-    public static void register() {
-        Registry.register(Registries.STATUS_EFFECT, NeoMagic.id("disorder"), DISORDER);
-        Registry.register(Registries.STATUS_EFFECT, NeoMagic.id("disintegration"), DISINTEGRATION);
-        Registry.register(Registries.STATUS_EFFECT, NeoMagic.id("breakdown"), BREAKDOWN);
-    }
 
     public static class MovementPenalty extends StatusEffect {
         protected MovementPenalty(int color, double slow) {

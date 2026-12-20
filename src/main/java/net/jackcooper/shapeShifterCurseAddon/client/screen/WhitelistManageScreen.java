@@ -35,6 +35,8 @@ import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.SpawnEggItem;
 import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 白名单管理 GUI。三个 tab：
@@ -46,6 +48,7 @@ import org.lwjgl.glfw.GLFW;
  * 顶部还有“默认/自定义”白名单模式切换按钮（影响是否按列表精确判定）。
  */
 public class WhitelistManageScreen extends Screen {
+    private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/whitelist");
 
 	/** S2C 传过来的生物白名单条目。typeId 可能为 null（友军标记物品未写入物种信息时）。 */
 	public record MobEntry(UUID uuid, String typeId) {}
@@ -568,7 +571,9 @@ public class WhitelistManageScreen extends Screen {
 				Identifier id = new Identifier(entry.typeId());
 				EntityType<?> t = Registries.ENTITY_TYPE.get(id);
 				if (t != null) return t.getName();
-			} catch (Exception ignored) {}
+			} catch (Exception ignored) {
+				LOGGER.debug("Invalid whitelist species id", ignored);
+			}
 		}
 		return Text.translatable("screen.ssc_addon.whitelist.entry.unknown_species");
 	}

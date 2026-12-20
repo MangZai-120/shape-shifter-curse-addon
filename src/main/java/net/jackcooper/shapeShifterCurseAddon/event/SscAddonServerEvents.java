@@ -72,6 +72,8 @@ import net.jackcooper.shapeShifterCurseAddon.energy.EnergyNetwork;
 import net.jackcooper.shapeShifterCurseAddon.item.OrcafisScaleArmorItem;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.screen.ScreenHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * SSCA 服务端 tick / 生命周期相关事件注册（从 SscAddon 拆分而来）：
@@ -81,6 +83,8 @@ import net.minecraft.screen.ScreenHandler;
  * - registerServerLifecycleHandlers：服务器启动/关闭/数据包重载时清理技能静态状态
  */
 public final class SscAddonServerEvents {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/server_events");
 
 	private SscAddonServerEvents() {}
 
@@ -280,7 +284,7 @@ public final class SscAddonServerEvents {
 	public static void registerServerLifecycleHandlers() {
 		// 服务器启动时清除所有技能静态状态（在世界加载之前触发）
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-			System.out.println("[SSC_ADDON] SERVER_STARTING event fired, clearing all ability static state");
+			LOGGER.info("SERVER_STARTING event fired, clearing all ability static state");
 			SnowFoxSpMeleeAbility.clearAll();
 			SnowFoxSpTeleportAttack.clearAll();
 			SnowFoxSpFrostStorm.resetForServerStart();				FrostArmorManager.clearAll();			AnubisWolfSpDeathDomain.clearAll();
@@ -298,21 +302,21 @@ public final class SscAddonServerEvents {
 			JumpKillManager.clearAll(); // 跳蛛跳杀：清蓄力/跳跃状态
 			VenomSkillManager.clearAll(); // 跳蛛毒液：清冲刺状态
 			NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
-			System.out.println("[SSC_ADDON] SERVER_STARTING ability state cleared");
+			LOGGER.info("SERVER_STARTING ability state cleared");
 		});
 		// 服务器关闭前还原所有死亡领域方块（在世界存档之前触发）
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			System.out.println("[SSC_ADDON] SERVER_STOPPING event fired, calling forceRestoreAll");
+			LOGGER.info("SERVER_STOPPING event fired, calling forceRestoreAll");
 			AnubisWolfSpDeathDomain.forceRestoreAll();
-			System.out.println("[SSC_ADDON] SERVER_STOPPING forceRestoreAll completed");
+			LOGGER.info("SERVER_STOPPING forceRestoreAll completed");
 		});
 		// 数据包重新加载成功后清除所有技能静态状态
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
 			if (!success) {
-				System.out.println("[SSC_ADDON] END_DATA_PACK_RELOAD: reload failed, skipping ability state clear");
+				LOGGER.info("END_DATA_PACK_RELOAD: reload failed, skipping ability state clear");
 				return;
 			}
-			System.out.println("[SSC_ADDON] END_DATA_PACK_RELOAD: reload successful, clearing all ability static state");
+			LOGGER.info("END_DATA_PACK_RELOAD: reload successful, clearing all ability static state");
             for (var player : server.getPlayerManager().getPlayerList()) {
                 ControlledAbilityInterruption.cancelTransient(player);
             }
@@ -334,7 +338,7 @@ public final class SscAddonServerEvents {
             FluorescentTidalManager.clearAll();
             JumpKillManager.clearAll();
 			NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
-			System.out.println("[SSC_ADDON] END_DATA_PACK_RELOAD ability state cleared");
+			LOGGER.info("END_DATA_PACK_RELOAD ability state cleared");
 
 			// balance 数据包数值（阶段 4）：提交已在 Loader 回调完成，此处广播在线玩家
 			// BalanceIntegration commits and broadcasts in its own successful-reload callback.

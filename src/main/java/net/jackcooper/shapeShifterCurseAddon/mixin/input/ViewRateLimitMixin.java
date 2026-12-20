@@ -28,7 +28,9 @@ public abstract class ViewRateLimitMixin {
 	@Unique private static int ssca$beamId = -1;
 
 	// ===== 加速度参数 =====
+	@Unique
 	private static final double ACCEL_TIME_SEC = 0.5;   // 10 tick 加速到限速
+	@Unique
 	private static final double DECEL_TIME_SEC = 1.5;   // 1.5s 减速到 0
 
 	// ===== 内部角速度状态（度/秒，yaw/pitch 分量）=====
@@ -139,6 +141,7 @@ public abstract class ViewRateLimitMixin {
 	}
 
 	/** 将 current 以每步最多 maxStep 的速度向 target 逼近（线性）。 */
+	@Unique
 	private static double approach(double current, double target, double maxStep) {
 		double diff = target - current;
 		if (Math.abs(diff) <= maxStep) return target;

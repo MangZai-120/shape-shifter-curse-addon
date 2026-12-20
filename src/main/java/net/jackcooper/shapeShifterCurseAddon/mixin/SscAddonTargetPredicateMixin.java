@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -31,6 +32,7 @@ public class SscAddonTargetPredicateMixin {
 	}
 
 	// 缓存 Identifier，避免 AI 索敌高频路径每次 new Identifier 分配。
+	@Unique
 	private static final Identifier SSCA_FOX_SP_VISIBILITY = FormIdentifiers.FAMILIAR_FOX_VISIBILITY;
 
 	@ModifyVariable(method = "test", at = @At("STORE"), ordinal = 0)

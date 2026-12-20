@@ -5,9 +5,6 @@ import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
 
 public final class SpellBolts {
     public static final EntityType<ReturningMoonEntity> RETURNING_MOON = type(ReturningMoonEntity::new, .5f);
@@ -19,10 +16,5 @@ public final class SpellBolts {
         return FabricEntityTypeBuilder.create(SpawnGroup.MISC, factory)
                 .dimensions(EntityDimensions.fixed(size, size)).disableSummon()
                 .trackRangeChunks(8).trackedUpdateRate(1).forceTrackedVelocityUpdates(true).build();
-    }
-
-    public static void register() {
-        Registry.register(Registries.ENTITY_TYPE, new Identifier("ssc_addon", "spell_returning_moon"), RETURNING_MOON);
-        Registry.register(Registries.ENTITY_TYPE, new Identifier("ssc_addon", "spell_light_eater"), LIGHT_EATER);
     }
 }

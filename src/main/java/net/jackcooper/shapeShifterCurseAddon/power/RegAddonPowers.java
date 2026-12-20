@@ -4,9 +4,11 @@ import io.github.apace100.apoli.registry.ApoliRegistries;
 import net.jackcooper.shapeShifterCurseAddon.ability.OcelotTrailPower;
 import net.minecraft.registry.Registry;
 
-public class SscAddonPowers {
+public class RegAddonPowers {
 	public static void register() {
-		SeedEnergyResourcePower.register();
+		var seedEnergy = SeedEnergyResourcePower.createFactory();
+		Registry.register(ApoliRegistries.POWER_FACTORY, seedEnergy.getSerializerId(), seedEnergy);
+		SeedEnergyResourcePower.registerEvents();
 		var batHunt = BatHuntPower.createFactory();
 		Registry.register(ApoliRegistries.POWER_FACTORY, batHunt.getSerializerId(), batHunt);
 		var ocelotTrail = OcelotTrailPower.createFactory();

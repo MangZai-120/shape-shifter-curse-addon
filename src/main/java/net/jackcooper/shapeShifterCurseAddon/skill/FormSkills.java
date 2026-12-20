@@ -13,8 +13,6 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -39,7 +37,6 @@ public final class FormSkills implements EntityComponentInitializer {
     }
 
     public static void register() {
-        Registry.register(Registries.SCREEN_HANDLER, ID, SCREEN);
         ServerPlayNetworking.registerGlobalReceiver(ID, (server, player, handler, buf, sender) -> {
             if (buf.isReadable()) return;
             server.execute(() -> open(player, null));

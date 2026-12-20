@@ -7,6 +7,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** 拦在能力、缩放、历史和事件变更之前；允许重登时重新应用同一个形态。 */
 @Mixin(value = FormUtils.class, remap = false)
 public abstract class AnchoredFormMixin {
+    @Unique
     private static boolean blocksChange(PlayerEntity player, IForm form) {
         return InstinctAnchors.blocksChange(player, form) || !(form instanceof BoughForm) && BrainFruitLife.regrowing(player);
     }

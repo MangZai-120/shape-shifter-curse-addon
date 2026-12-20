@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(TransformAction.class)
 public abstract class TransformActionAliasMixin {
     @ModifyVariable(method = {"TransformToFormAction", "GiveCustomTransformEffect"},
-            at = @At("STORE"), ordinal = 0, remap = false, require = 2)
+		at = @At("STORE"), remap = false, require = 2, name = "formId")
     private static Identifier ssc_addon$resolveLegacyTransformTarget(Identifier formId) {
         return FormIdMigration.canonical(formId);
     }

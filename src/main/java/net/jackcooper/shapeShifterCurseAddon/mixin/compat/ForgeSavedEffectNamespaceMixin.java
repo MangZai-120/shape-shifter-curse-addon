@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.minecraftforge.common.ForgeHooks", remap = false)
 public abstract class ForgeSavedEffectNamespaceMixin {
-    @Inject(method = "loadMobEffect", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "loadMobEffect", at = @At("HEAD"), cancellable = true, require = 0)
     private static void ssc_addon$readOldEffect(NbtCompound tag, String key, StatusEffect fallback,
                                                CallbackInfoReturnable<StatusEffect> callback) {
         String value = tag.getString(key);

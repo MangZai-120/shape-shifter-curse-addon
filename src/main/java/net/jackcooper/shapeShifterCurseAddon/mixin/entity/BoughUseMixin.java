@@ -10,6 +10,7 @@ import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.util.Hand;
 import net.minecraft.util.UseAction;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -52,7 +53,7 @@ abstract class BoughUseMixin {
 
     // Remote players stop using items through tracked flags, bypassing clearActiveItem().
     @Inject(method = "onTrackedDataSet", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/item/ItemStack;EMPTY:Lnet/minecraft/item/ItemStack;"))
+		target = "Lnet/minecraft/item/ItemStack;EMPTY:Lnet/minecraft/item/ItemStack;", opcode = Opcodes.GETSTATIC))
     private void ssca$observerStopped(CallbackInfo ci) {
         ((BoughEatingStack)(Object)activeItemStack).ssca$setEatingTicks(0);
     }

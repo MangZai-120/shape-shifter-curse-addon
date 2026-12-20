@@ -25,6 +25,7 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -141,7 +142,7 @@ public abstract class DecorationParticleManagerMixin {
     }
 
     @ModifyExpressionValue(method = "renderParticles", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/particle/ParticleManager;particles:Ljava/util/Map;"))
+		target = "Lnet/minecraft/client/particle/ParticleManager;particles:Ljava/util/Map;", opcode = Opcodes.GETFIELD))
     private Map<ParticleTextureSheet, Queue<Particle>> ssca$renderQueues(Map<ParticleTextureSheet, Queue<Particle>> original) {
         return ssca$frameParticles == null ? original : ssca$frameParticles;
     }
@@ -170,6 +171,7 @@ public abstract class DecorationParticleManagerMixin {
 
     // Remains outside BillboardParticle even when Sodium overwrites its entire renderer.
     // Vanilla's VertexConsumer and Sodium's packed colour path both read Particle.alpha here.
+    @SuppressWarnings("MixinExtrasOperationParameters") // 1.20.1 实例方法 (VertexConsumer, Camera, float) 的 IDEA 误报
     @WrapOperation(method = "renderParticles", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/particle/Particle;buildGeometry(Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/client/render/Camera;F)V"))
     private void ssca$drawWithOpacity(Particle particle, VertexConsumer vertices, Camera camera,

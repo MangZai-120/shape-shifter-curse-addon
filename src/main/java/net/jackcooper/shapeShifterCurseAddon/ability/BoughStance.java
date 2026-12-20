@@ -195,7 +195,6 @@ public final class BoughStance {
     }
 
     public static void register() {
-        BoughTailStrike.registerParticles();
         ServerTickEvents.START_WORLD_TICK.register(BoughStance::tickParries);
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof ServerPlayerEntity player && isFeral(player)) updateDefender(world, player, true);

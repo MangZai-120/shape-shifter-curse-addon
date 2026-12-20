@@ -24,7 +24,10 @@ public abstract class FrozenFormRootBoneMixin {
                     VertexConsumerProvider.class, RenderLayer.class, VertexConsumer.class,
                     int.class, float.class, float.class, float.class, float.class})
     @WrapWithCondition(method = "@Desc(rootBone)", at = @At(value = "INVOKE",
-            target = "Lnet/onixary/shapeShifterCurseFabric/render/form_render/FormRenderer;renderRecursively"), require = 1)
+            desc = @Desc(owner = FormRenderer.class, value = "renderRecursively",
+                    args = {MatrixStack.class, GeoAnimatable.class, GeoBone.class, RenderLayer.class,
+                            VertexConsumerProvider.class, VertexConsumer.class, boolean.class, float.class,
+                            int.class, int.class, float.class, float.class, float.class, float.class})), require = 1)
     private static boolean ssca$drawLiveRoot(FormRenderer renderer, MatrixStack matrices, GeoAnimatable animatable,
                                              GeoBone bone, RenderLayer layer, VertexConsumerProvider consumers,
                                              VertexConsumer buffer, boolean rerender, float delta, int light, int overlay,

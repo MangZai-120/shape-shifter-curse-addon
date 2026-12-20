@@ -10,6 +10,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
 import io.netty.buffer.Unpooled;
 import dev.onyxstudios.cca.api.v3.component.ComponentProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.jackcooper.shapeShifterCurseAddon.compat.ConnectorCompat;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -49,7 +50,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.loader.api.FabricLoader;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.AxolotlWaterSpurtHandler;
 import net.jackcooper.shapeShifterCurseAddon.ability.ControlledAbilityInterruption;
@@ -1087,8 +1087,7 @@ public class SscAddonNetworking {
 		// Restore the saved mode alongside the existing form repair on Connector. This
 		// post-configuration request runs after the client has a player/world, so it
 		// also provides an event-driven initial component sync after reconnecting.
-		var loader = FabricLoader.getInstance();
-		if (loader.isModLoaded("connectormod") || loader.isModLoaded("connector")) {
+		if (ConnectorCompat.isConnector()) {
 			RegSpiderMoonWeaverStateComponent
 					.SPIDER_MOON_WEAVER_STATE.sync(player);
 		}

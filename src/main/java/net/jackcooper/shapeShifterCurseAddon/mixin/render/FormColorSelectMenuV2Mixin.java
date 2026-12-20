@@ -26,13 +26,13 @@ public abstract class FormColorSelectMenuV2Mixin implements FormColorPreviewStat
     @Override public FormTextureUtils.ColorSetting ssca$previewColors() { return getColorSetting(true); }
 
     // SSC treats an alpha of zero as "use the original texture" for this color channel.
-    @ModifyVariable(method = "decodeColor(Ljava/lang/String;)I", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "decodeColor(Ljava/lang/String;)I", at = @At("HEAD"), argsOnly = true, require = 0)
     private static String ssca$opaqueRgb(String text) {
         return text != null && text.length() == 7 && text.charAt(0) == '#'
                 ? "#FF" + text.substring(1) : text;
     }
 
-    @Inject(method = "getColorSetting", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getColorSetting", at = @At("RETURN"), cancellable = true, require = 0)
     private void ssca$correctEyePreview(boolean isABGR,
                                        CallbackInfoReturnable<FormTextureUtils.ColorSetting> cir) {
         if (!isABGR) return;

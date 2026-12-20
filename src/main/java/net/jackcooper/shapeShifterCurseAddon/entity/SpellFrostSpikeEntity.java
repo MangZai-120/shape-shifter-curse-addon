@@ -38,6 +38,8 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 月尘魔法·冰锥投射物（jackcooper）。
@@ -47,6 +49,7 @@ import net.minecraft.nbt.NbtString;
  * 供魔法书「冰锥」魔法独立使用，保持低耦合。默认白名单：主人在线且目标受保护则不伤害。</p>
  */
 public class SpellFrostSpikeEntity extends ProjectileEntity implements FlyingItemEntity {
+	private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/spell_frost_spike");
 
 	private static final double SPEED = 0.75;        // 15 格/秒
 	private static final double MAX_DISTANCE = 50.0; // 最大飞行距离
@@ -273,6 +276,7 @@ public class SpellFrostSpikeEntity extends ProjectileEntity implements FlyingIte
 				try {
 					this.piercedTargets.add(UUID.fromString(pierced.getString(i)));
 				} catch (IllegalArgumentException ignored) {
+					LOGGER.debug("Ignoring invalid pierced target UUID", ignored);
 				}
 			}
 		}

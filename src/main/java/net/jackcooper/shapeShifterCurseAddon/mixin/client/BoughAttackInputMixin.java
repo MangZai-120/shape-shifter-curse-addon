@@ -15,7 +15,8 @@ import net.minecraft.util.hit.HitResult;
 
 @Mixin(MinecraftClient.class)
 abstract class BoughAttackInputMixin {
-    @Shadow private int attackCooldown;
+    @Shadow
+    public int attackCooldown;
 
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
     private void ssca$chooseFruitLanding(CallbackInfo ci) {

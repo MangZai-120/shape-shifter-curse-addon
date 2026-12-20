@@ -147,7 +147,10 @@ import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarSoulEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.forms.SscAddonForms;
 import net.jackcooper.shapeShifterCurseAddon.item.AddonItemGroups;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItemGroups;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
+import net.jackcooper.shapeShifterCurseAddon.particle.RegAddonParticles;
+import net.jackcooper.shapeShifterCurseAddon.screen.RegAddonScreenHandlers;
 import net.jackcooper.shapeShifterCurseAddon.item.AnkhStoneItem;
 import net.jackcooper.shapeShifterCurseAddon.item.AnubisCrystalItem;
 import net.jackcooper.shapeShifterCurseAddon.item.BloodGarnetItem;
@@ -172,7 +175,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.SpellbookStatusSync;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
 import net.jackcooper.shapeShifterCurseAddon.power.BloodThirstResourcePower;
-import net.jackcooper.shapeShifterCurseAddon.power.SscAddonPowers;
+import net.jackcooper.shapeShifterCurseAddon.power.RegAddonPowers;
 import net.jackcooper.shapeShifterCurseAddon.recipe.BlizzardTankRechargeRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.InfiniteEnergyPotionRecipe;
 import net.jackcooper.shapeShifterCurseAddon.recipe.RefillMoisturizerRecipe;
@@ -333,103 +336,66 @@ public class SscAddon implements ModInitializer {
 	public static final Item WITHER_POTION_LINGERING = RegAddonItems.WITHER_POTION_LINGERING;
 	public static final Item MUSIC_DISC_SHAPE_SHIFTERS_DREAM = RegAddonItems.MUSIC_DISC_SHAPE_SHIFTERS_DREAM;
 
-	public static final EntityType<FrostBallEntity> FROST_BALL_ENTITY =
-			registerEntity("frost_ball", SpawnGroup.MISC, FrostBallEntity::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<FrostBallEntity> FROST_BALL_ENTITY = RegAddonEntities.FROST_BALL_ENTITY;
 	// 月尘魔法·冰锥投射物（独立于雪狐 SP 冰球，供魔法书「冰锥」魔法使用，jackcooper）
-	public static final EntityType<SpellFrostSpikeEntity> SPELL_FROST_SPIKE_ENTITY =
-			registerEntity("spell_frost_spike", SpawnGroup.MISC, SpellFrostSpikeEntity::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<SpellFrostSpikeEntity> SPELL_FROST_SPIKE_ENTITY = RegAddonEntities.SPELL_FROST_SPIKE_ENTITY;
 	// 月尘魔法·火球投射物（火系单体直线，命中点燃，jackcooper）
-	public static final EntityType<SpellFireBoltEntity> SPELL_FIRE_BOLT_ENTITY =
-			registerEntity("spell_fire_bolt", SpawnGroup.MISC, SpellFireBoltEntity::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<SpellFireBoltEntity> SPELL_FIRE_BOLT_ENTITY = RegAddonEntities.SPELL_FIRE_BOLT_ENTITY;
 	// 月尘魔法·陨火实体（落点预警圈 + 天降火球 AOE，jackcooper）
-	public static final EntityType<SpellMeteorEntity> SPELL_METEOR_ENTITY =
-			registerEntity("spell_meteor", SpawnGroup.MISC, SpellMeteorEntity::new, 0.5f, 0.5f, 64, 10);
+	public static final EntityType<SpellMeteorEntity> SPELL_METEOR_ENTITY = RegAddonEntities.SPELL_METEOR_ENTITY;
 	// 月尘魔法·月光箭投射物（月辉系单体直线，对亡灵 +50%，jackcooper）
-	public static final EntityType<SpellMoonlightArrowEntity> SPELL_MOONLIGHT_ARROW_ENTITY =
-			registerEntity("spell_moonlight_arrow", SpawnGroup.MISC, SpellMoonlightArrowEntity::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<SpellMoonlightArrowEntity> SPELL_MOONLIGHT_ARROW_ENTITY = RegAddonEntities.SPELL_MOONLIGHT_ARROW_ENTITY;
 	// 月尘魔法·诅咒标记投射物（诅咒系单体，命中挂受伤加深，jackcooper）
-	public static final EntityType<SpellCurseMarkEntity> SPELL_CURSE_MARK_ENTITY =
-			registerEntity("spell_curse_mark", SpawnGroup.MISC, SpellCurseMarkEntity::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<SpellCurseMarkEntity> SPELL_CURSE_MARK_ENTITY = RegAddonEntities.SPELL_CURSE_MARK_ENTITY;
 	// 月尘魔法·咩弹投射物（召唤系「羊了个羊」：鸡蛋式抛物线，命中活体将其变羊，jackcooper）
-	public static final EntityType<BeepSheepEntity> BEEP_SHEEP_ENTITY =
-			registerEntity("beep_sheep", SpawnGroup.MISC, BeepSheepEntity::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<BeepSheepEntity> BEEP_SHEEP_ENTITY = RegAddonEntities.BEEP_SHEEP_ENTITY;
 	// 月灵（召唤系法术的协战飞行生物，有限寿命，jackcooper）。同步频率 1t：LivingEntity 客户端不自算位移，投射物模板的 10t 会一顿一顿
-	public static final EntityType<LunarSpiritEntity> LUNAR_SPIRIT_ENTITY =
-			registerEntity("lunar_spirit", SpawnGroup.MISC, LunarSpiritEntity::new, 0.4f, 0.6f, 64, 1);
+	public static final EntityType<LunarSpiritEntity> LUNAR_SPIRIT_ENTITY = RegAddonEntities.LUNAR_SPIRIT_ENTITY;
 	// 月灵光弹（远程曲线光弹：偏 ±45° 射出 + 逐 tick 转向，不穿墙，jackcooper）
-	public static final EntityType<LunarSpiritBoltEntity> LUNAR_SPIRIT_BOLT_ENTITY =
-			registerEntity("lunar_spirit_bolt", SpawnGroup.MISC, LunarSpiritBoltEntity::new, 0.2f, 0.2f, 64, 10);
+	public static final EntityType<LunarSpiritBoltEntity> LUNAR_SPIRIT_BOLT_ENTITY = RegAddonEntities.LUNAR_SPIRIT_BOLT_ENTITY;
 	// 进化美西螈「投掷水矛」直线水矛投射物（无重力匀速）
-	public static final EntityType<ThrownWaterSpearEntity> THROWN_WATER_SPEAR_ENTITY =
-			registerEntity("thrown_water_spear", SpawnGroup.MISC, ThrownWaterSpearEntity::new, 0.4f, 0.4f, 64, 10);	// 寒棘狐「冰刺」冰锥投射物（环绕态 HOVER + 飞行态 FLY 双态；最远飞 128 格，trackRange 同步 128 防提前消失）
-	public static final EntityType<FrostThornEntity> FROST_THORN_ENTITY =
-			registerEntity("frost_thorn", SpawnGroup.MISC, FrostThornEntity::new, 0.3f, 0.3f, 128, 1);
+	public static final EntityType<ThrownWaterSpearEntity> THROWN_WATER_SPEAR_ENTITY = RegAddonEntities.THROWN_WATER_SPEAR_ENTITY;	// 寒棘狐「冰刺」冰锥投射物（环绕态 HOVER + 飞行态 FLY 双态；最远飞 128 格，trackRange 同步 128 防提前消失）
+	public static final EntityType<FrostThornEntity> FROST_THORN_ENTITY = RegAddonEntities.FROST_THORN_ENTITY;
 	// 寒棘狐「凝棘」蓄力法阵实体（纯视觉，跟随施法者眼部，trackRange 64）
-	public static final EntityType<FrostArrayEntity> FROST_ARRAY_ENTITY =
-			registerEntity("frost_array", SpawnGroup.MISC, FrostArrayEntity::new, 0.3f, 0.3f, 64, 1);
+	public static final EntityType<FrostArrayEntity> FROST_ARRAY_ENTITY = RegAddonEntities.FROST_ARRAY_ENTITY;
 	// 寒棘狐蓄力「汇聚冰晶」粒子：匀速直线飞向中心、抵达即消失（自定义粒子保证精确几何）
-	public static final DefaultParticleType INWARD_ICE_PARTICLE =
-			Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "inward_ice"),
-					FabricParticleTypes.simple(true));
-    public static final DefaultParticleType JUDGE_WOLF =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "judge_wolf"), FabricParticleTypes.simple());
-    public static final DefaultParticleType NOVA_PAW =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "nova_paw"), FabricParticleTypes.simple());
-    public static final DefaultParticleType STOMP_BOUNCE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_bounce"), FabricParticleTypes.simple());
-    public static final DefaultParticleType STOMP_STRIKE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_strike"), FabricParticleTypes.simple());
-    public static final DefaultParticleType STOMP_SLAM =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "stomp_slam"), FabricParticleTypes.simple());
-    public static final DefaultParticleType DEW_PULSE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "dew_pulse"), FabricParticleTypes.simple());
-    public static final DefaultParticleType WIND_RIBBON =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "wind_ribbon"), FabricParticleTypes.simple());
-    public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE =
-            Registry.register(Registries.PARTICLE_TYPE, new Identifier("ssc_addon", "familiar_spirit_mote"), FabricParticleTypes.simple());
+	public static final DefaultParticleType INWARD_ICE_PARTICLE = RegAddonParticles.INWARD_ICE_PARTICLE;
+    public static final DefaultParticleType JUDGE_WOLF = RegAddonParticles.JUDGE_WOLF;
+    public static final DefaultParticleType NOVA_PAW = RegAddonParticles.NOVA_PAW;
+    public static final DefaultParticleType STOMP_BOUNCE = RegAddonParticles.STOMP_BOUNCE;
+    public static final DefaultParticleType STOMP_STRIKE = RegAddonParticles.STOMP_STRIKE;
+    public static final DefaultParticleType STOMP_SLAM = RegAddonParticles.STOMP_SLAM;
+    public static final DefaultParticleType DEW_PULSE = RegAddonParticles.DEW_PULSE;
+    public static final DefaultParticleType WIND_RIBBON = RegAddonParticles.WIND_RIBBON;
+    public static final DefaultParticleType FAMILIAR_SPIRIT_MOTE = RegAddonParticles.FAMILIAR_SPIRIT_MOTE;
 	// red 狐火火球投射物
-    public static final EntityType<GuardianFoxfireEntity> GUARDIAN_FOXFIRE_ENTITY =
-            registerEntity("guardian_foxfire", SpawnGroup.MISC, GuardianFoxfireEntity::new, 0.22F, 0.22F, 64, 3);
-    public static final EntityType<SoulLanternEntity> SOUL_LANTERN_ENTITY =
-            registerEntity("soul_lantern", SpawnGroup.MISC, SoulLanternEntity::new, 0.66F, 1.0F, 48, 10);
-    public static final EntityType<BrainFruitEntity> BRAIN_FRUIT_ENTITY =
-            registerEntity("brain_fruit", SpawnGroup.MISC, BrainFruitEntity::new, 1.4F, 1.6F, 64, 3);
-	public static final EntityType<FoxFireballEntity> FOX_FIREBALL_ENTITY =
-			registerEntity("fox_fireball", SpawnGroup.MISC, FoxFireballEntity::new, 0.25f, 0.25f, 64, 2);
-	public static final EntityType<FruitTurret> FRUIT_TURRET =
-            registerEntity("fruit_turret", SpawnGroup.MISC, FruitTurret::new, .47f, .48f, 72, 2);
-    public static final EntityType<FruitShot> FRUIT_SHOT =
-            registerEntity("fruit_shot", SpawnGroup.MISC, FruitShot::new, .24f, .24f, 64, 1);
+    public static final EntityType<GuardianFoxfireEntity> GUARDIAN_FOXFIRE_ENTITY = RegAddonEntities.GUARDIAN_FOXFIRE_ENTITY;
+    public static final EntityType<SoulLanternEntity> SOUL_LANTERN_ENTITY = RegAddonEntities.SOUL_LANTERN_ENTITY;
+    public static final EntityType<BrainFruitEntity> BRAIN_FRUIT_ENTITY = RegAddonEntities.BRAIN_FRUIT_ENTITY;
+	public static final EntityType<FoxFireballEntity> FOX_FIREBALL_ENTITY = RegAddonEntities.FOX_FIREBALL_ENTITY;
+	public static final EntityType<FruitTurret> FRUIT_TURRET = RegAddonEntities.FRUIT_TURRET;
+    public static final EntityType<FruitShot> FRUIT_SHOT = RegAddonEntities.FRUIT_SHOT;
 
-    public static final EntityType<ThrownFangEntity> THROWN_FANG =
-            registerEntity("thrown_fang", SpawnGroup.MISC, ThrownFangEntity::new, .2f, .2f, 64, 1);
-    public static final EntityType<BloodOrbEntity> BLOOD_ORB =
-            registerEntity("blood_orb", SpawnGroup.MISC, BloodOrbEntity::new, 1.5f, 1.5f, 80, 2);
+    public static final EntityType<ThrownFangEntity> THROWN_FANG = RegAddonEntities.THROWN_FANG;
+    public static final EntityType<BloodOrbEntity> BLOOD_ORB = RegAddonEntities.BLOOD_ORB;
 
     // 寄生果蝠「感染孢子炸弹」投掷物
-    public static final EntityType<InfectionSporeBombEntity> INFECTION_SPORE_BOMB_ENTITY =
-			registerEntity("infection_spore_bomb", SpawnGroup.MISC, InfectionSporeBombEntity::new, 0.25f, 0.25f, 64, 10);
+    public static final EntityType<InfectionSporeBombEntity> INFECTION_SPORE_BOMB_ENTITY = RegAddonEntities.INFECTION_SPORE_BOMB_ENTITY;
 	// 寄生果蝠主技能「灵果寄生」投掷物
-	public static final EntityType<ParasiticSeedProjectile> PARASITIC_SEED_ENTITY =
-			registerEntity("parasitic_seed", SpawnGroup.MISC, ParasiticSeedProjectile::new, 0.25f, 0.25f, 64, 10);
+	public static final EntityType<ParasiticSeedProjectile> PARASITIC_SEED_ENTITY = RegAddonEntities.PARASITIC_SEED_ENTITY;
 	public static final ScreenHandlerType<PotionBagScreenHandler> POTION_BAG_SCREEN_HANDLER = new ScreenHandlerType<>(PotionBagScreenHandler::new, FeatureSet.empty());
 	// 月尘魔法书配置界面（ExtendedScreenHandler：把卷轴槽数与等级/法力快照传给客户端）
 	public static final ScreenHandlerType<SpellbookScreenHandler> SPELLBOOK_SCREEN_HANDLER =
 			new ExtendedScreenHandlerType<>(SpellbookScreenHandler::new);
-	public static final EntityType<FrostStormEntity> FROST_STORM_ENTITY =
-			registerEntity("frost_storm", SpawnGroup.MISC, FrostStormEntity::new, 1.0f, 2.0f, 64, 10);
+	public static final EntityType<FrostStormEntity> FROST_STORM_ENTITY = RegAddonEntities.FROST_STORM_ENTITY;
 	// 荧光幼灵 - 潮汐波动粒子球实体
-	public static final EntityType<TidalOrbEntity> TIDAL_ORB_ENTITY =
-			registerEntity("tidal_orb", SpawnGroup.MISC, TidalOrbEntity::new, 0.5f, 0.5f, 64, 1);
+	public static final EntityType<TidalOrbEntity> TIDAL_ORB_ENTITY = RegAddonEntities.TIDAL_ORB_ENTITY;
 	// 荧光幼灵 - 法阵激光实体
-	public static final EntityType<LaserBeamEntity> LASER_BEAM_ENTITY =
-			registerEntity("laser_beam", SpawnGroup.MISC, LaserBeamEntity::new, 0.5f, 0.5f, 96, 1);
+	public static final EntityType<LaserBeamEntity> LASER_BEAM_ENTITY = RegAddonEntities.LASER_BEAM_ENTITY;
 
-	public static final EntityType<WaterSpearEntity> WATER_SPEAR_ENTITY =
-			registerEntity("water_spear", SpawnGroup.MISC, WaterSpearEntity::new, 0.5f, 0.5f, 4, 20);
+	public static final EntityType<WaterSpearEntity> WATER_SPEAR_ENTITY = RegAddonEntities.WATER_SPEAR_ENTITY;
 	// 食梦魔「惊吓」幽灵野猫（野猫形态 geo 模型；NoAI/隐身，仅目标客户端显形，jackcooper）
-	public static final EntityType<GhostCatEntity> GHOST_CAT_ENTITY =
-			registerEntity("ghost_cat", SpawnGroup.MISC, GhostCatEntity::new, 0.6f, 0.8f, 6, 2);
+	public static final EntityType<GhostCatEntity> GHOST_CAT_ENTITY = RegAddonEntities.GHOST_CAT_ENTITY;
 
 	public static final RecipeSerializer<RefillMoisturizerRecipe> REFILL_MOISTURIZER_SERIALIZER = RegAddonRecipeSerializers.REFILL_MOISTURIZER_SERIALIZER;
 	public static final RecipeSerializer<UpgradeMoisturizerRecipe> UPGRADE_MOISTURIZER_SERIALIZER = RegAddonRecipeSerializers.UPGRADE_MOISTURIZER_SERIALIZER;
@@ -446,26 +412,20 @@ public class SscAddon implements ModInitializer {
 	public static final Map<UUID, Integer> WS_LAST_SPEAR_COUNT = new ConcurrentHashMap<>();
 
 	// Entities
-	public static final EntityType<AllayFriendMarkerEntity> FRIEND_MARKER_ENTITY_TYPE =
-			registerEntity("friend_marker", SpawnGroup.MISC, AllayFriendMarkerEntity::new, 0.25f, 0.25f, 4, 10);
-	public static final EntityType<AllayClearMarkerEntity> CLEAR_MARKER_ENTITY_TYPE =
-			registerEntity("clear_friend_marker", SpawnGroup.MISC, AllayClearMarkerEntity::new, 0.25f, 0.25f, 4, 10);
+	public static final EntityType<AllayFriendMarkerEntity> FRIEND_MARKER_ENTITY_TYPE = RegAddonEntities.FRIEND_MARKER_ENTITY_TYPE;
+	public static final EntityType<AllayClearMarkerEntity> CLEAR_MARKER_ENTITY_TYPE = RegAddonEntities.CLEAR_MARKER_ENTITY_TYPE;
 	// 女巫使魔实体
-    public static final EntityType<FamiliarSoulEntity> FAMILIAR_SOUL_ENTITY =
-            registerEntity("familiar_spirit", SpawnGroup.MISC, FamiliarSoulEntity::new, 0.55f, 0.55f, 64, 1);
+    public static final EntityType<FamiliarSoulEntity> FAMILIAR_SOUL_ENTITY = RegAddonEntities.FAMILIAR_SOUL_ENTITY;
 
-	public static final EntityType<WitchFamiliarEntity> WITCH_FAMILIAR_ENTITY =
-			registerEntity("witch_familiar", SpawnGroup.MONSTER, WitchFamiliarEntity::new, 0.5f, 0.7f, 64, 3);
-	public static final EntityType<TamedFamiliarEntity> TAMED_FAMILIAR_ENTITY =
-			registerEntity("tamed_familiar", SpawnGroup.CREATURE, TamedFamiliarEntity::new, 0.5f, 0.7f, 64, 3);
+	public static final EntityType<WitchFamiliarEntity> WITCH_FAMILIAR_ENTITY = RegAddonEntities.WITCH_FAMILIAR_ENTITY;
+	public static final EntityType<TamedFamiliarEntity> TAMED_FAMILIAR_ENTITY = RegAddonEntities.TAMED_FAMILIAR_ENTITY;
 	// 女巫使魔怪物蛋（主色橙黄 #F0A81E，次色青蓝 #31C8CC）
-	public static final Item WITCH_FAMILIAR_SPAWN_EGG = new SpawnEggItem(WITCH_FAMILIAR_ENTITY, 0xF0A81E, 0x31C8CC, new Item.Settings());
+	public static final Item WITCH_FAMILIAR_SPAWN_EGG = RegAddonItems.WITCH_FAMILIAR_SPAWN_EGG;
 	// 美西螈幻形者实体（中立水陆两栖，复刻原版美西螈技能，jackcooper）
-	public static final EntityType<AxolotlShifterEntity> AXOLOTL_SHIFTER_ENTITY =
-			registerEntity("axolotl_shifter", SpawnGroup.AXOLOTLS, AxolotlShifterEntity::new, 0.6f, 1.8f, 64, 3);
+	public static final EntityType<AxolotlShifterEntity> AXOLOTL_SHIFTER_ENTITY = RegAddonEntities.AXOLOTL_SHIFTER_ENTITY;
 	// 美西螈幻形者怪物蛋（仿原版美西螈蛋：主色原版粉 #FBC1E3，次色淡蓝 #A6DCF0）
-	public static final Item AXOLOTL_SHIFTER_SPAWN_EGG = new SpawnEggItem(AXOLOTL_SHIFTER_ENTITY, 0xFBC1E3, 0xA6DCF0, new Item.Settings());
-	public static final Item ORCAFIS_SPAWN_EGG = new SpawnEggItem(RegAddonEntities.ORCAFIS, 0x383C4A, 0xA8C4C3, new Item.Settings());
+	public static final Item AXOLOTL_SHIFTER_SPAWN_EGG = RegAddonItems.AXOLOTL_SHIFTER_SPAWN_EGG;
+	public static final Item ORCAFIS_SPAWN_EGG = RegAddonItems.ORCAFIS_SPAWN_EGG;
 
 	/** 通用能量 Potion（喷溅/滞留投掷载体，见 RegAddonEffects）——供 PotionUtil.setPotion 引用。 */
 	public static final Potion UNIVERSAL_ENERGY_POTION_TYPE =
@@ -481,10 +441,8 @@ public class SscAddon implements ModInitializer {
 	public static final SoundEvent EXPLOSION_THEME_EVENT = RegAddonSounds.EXPLOSION_THEME_EVENT;
 	public static final SoundEvent FALSE_WITCHCRAFT_REFRESH_EVENT = RegAddonSounds.FALSE_WITCHCRAFT_REFRESH_EVENT;
 
-	public static final ItemGroup SSC_ADDON_GROUP = Registry.register(Registries.ITEM_GROUP,
-			new Identifier("ssc_addon", "group"), AddonItemGroups.general());
-	public static final ItemGroup SSC_SPELL_GROUP = Registry.register(Registries.ITEM_GROUP,
-			new Identifier("ssc_addon", "spells"), AddonItemGroups.spells());
+	public static final ItemGroup SSC_ADDON_GROUP = RegAddonItemGroups.SSC_ADDON_GROUP;
+	public static final ItemGroup SSC_SPELL_GROUP = RegAddonItemGroups.SSC_SPELL_GROUP;
 
 	// 附属形态切换成就触发器（统一一个 Criterion，不同 advancement JSON 用 form_id 条件区分）
 	public static final OnTransformAddonForm ON_TRANSFORM_ADDON_FORM =
@@ -510,10 +468,11 @@ public class SscAddon implements ModInitializer {
 		FormCastingStyle.init();
 		// 附属方块注册（蛛网膜等，jackcooper）
 		RegAddonBlocks.init();
+		RegAddonItemGroups.register();
+		RegAddonScreenHandlers.register();
+		RegAddonParticles.register();
 		// 附属实体注册（月织蛛蓄力蛛丝弹，jackcooper）
 		RegAddonEntities.init();
-		FrostWallSpell.register();
-		SpellBolts.register();
 		SummonStoneGolemSpell.register();
 		// 附属状态效果注册（蜘网缠身，jackcooper）
 		RegAddonEffects.init();
@@ -521,7 +480,6 @@ public class SscAddon implements ModInitializer {
 		RegAddonEnchantments.init();
 		RegAddonRecipeSerializers.register();
 		RegAddonSounds.register();
-		registerEntityAttributes();
 		registerApoliSystems();
 		registerGameplayHandlers();
 		registerLoot();
@@ -596,31 +554,12 @@ public class SscAddon implements ModInitializer {
 		AutoConfig.register(SSCAddonServerConfig.class, GsonConfigSerializer::new);
 	}
 
-	private void registerEntityAttributes() {
-		FabricDefaultAttributeRegistry.register(WITCH_FAMILIAR_ENTITY, WitchFamiliarEntity.createWitchFamiliarAttributes());
-		FabricDefaultAttributeRegistry.register(TAMED_FAMILIAR_ENTITY, WitchFamiliarEntity.createWitchFamiliarAttributes());
-		FabricDefaultAttributeRegistry.register(AXOLOTL_SHIFTER_ENTITY, AxolotlShifterEntity.createAxolotlShifterAttributes());
-		FabricDefaultAttributeRegistry.register(GHOST_CAT_ENTITY, GhostCatEntity.createGhostCatAttributes());
-        FabricDefaultAttributeRegistry.register(SOUL_LANTERN_ENTITY, SoulLanternEntity.attributes());
-        FabricDefaultAttributeRegistry.register(FRUIT_TURRET, FruitTurret.attributes());
-        FabricDefaultAttributeRegistry.register(BRAIN_FRUIT_ENTITY, BrainFruitEntity.attributes());
-		FabricDefaultAttributeRegistry.register(LUNAR_SPIRIT_ENTITY, LunarSpiritEntity.createLunarSpiritAttributes());
-	}
 
-	// 注册辅助方法（消除重复的 Registry.register 样板）
-	private static <T extends Entity> EntityType<T> registerEntity(String id, SpawnGroup group,
-			EntityType.EntityFactory<T> factory, float width, float height, int trackRange, int updateRate) {
-		return Registry.register(Registries.ENTITY_TYPE, new Identifier("ssc_addon", id),
-				FabricEntityTypeBuilder.<T>create(group, factory)
-						.dimensions(EntityDimensions.fixed(width, height))
-						.trackRangeBlocks(trackRange).trackedUpdateRate(updateRate)
-						.build());
-	}
 
 	private void registerApoliSystems() {
 		SscAddonActions.register();
 		SscAddonConditions.register();
-		SscAddonPowers.register();
+		RegAddonPowers.register();
 	}
 
 	private void registerGameplayHandlers() {
