@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.jackcooper.shapeShifterCurseAddon.spell.config.SpellConfig;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.FrostSpikeSpell;
+import net.minecraft.resource.Resource;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.JsonHelper;
@@ -57,7 +58,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * 魔法注册表（jackcooper）：id → {@link Spell}。仿 Iron's Spellbooks 的注册架构——
- * <b>Java 侧只注册行为类（单例），数值由 JSON 数据包注入</b>（{@code data/ssc_addon/spells/<path>.json}）。
+ * <b>Java 侧只注册行为类（单例），数值由 JSON 数据包注入</b>（{@code data/ssc_addon/ssca_spells/<path>.json}）。
  *
  * <p>加载链路：</p>
  * <ol>
@@ -107,7 +108,8 @@ public final class SpellRegistry implements SimpleSynchronousResourceReloadListe
 
 	public static final SpellRegistry INSTANCE = new SpellRegistry();
 	private static final Identifier LISTENER_ID = new Identifier("ssc_addon", "spell_configs");
-	private static final String DIR = "spells";
+	private static final String DIR = "ssca_spells";
+	private static final String LEGACY_DIR = "spells";
 
 	private SpellRegistry() {
 	}
@@ -196,23 +198,51 @@ public final class SpellRegistry implements SimpleSynchronousResourceReloadListe
 		return LISTENER_ID;
 	}
 
+    private record SpellResource(Identifier id, Resource resource, int rank) {}
+
+    // Spell Engine 会把所有命名空间的 spells/*.json 当作自己的法术。内置配置只放在专用目录。
+    // 旧数据包仍可覆盖内置值。按包优先级选定文件，同包先查旧目录、再由新目录覆盖。
+    private static Map<String, SpellResource> selectResources(ResourceManager manager) {
+        Map<String, Integer> packOrder = new HashMap<>();
+        manager.streamResourcePacks().forEachOrdered(pack -> packOrder.put(pack.getName(), packOrder.size()));
+        Map<String, SpellResource> selected = new LinkedHashMap<>();
+        for (String directory : new String[]{LEGACY_DIR, DIR}) {
+            var files = manager.findResources(directory,
+                    id -> id.getNamespace().equals("ssc_addon") && id.getPath().endsWith(".json"));
+            for (var entry : files.entrySet()) {
+                Identifier id = entry.getKey();
+                String path = id.getPath();
+                String name = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
+                if (name.startsWith("_") || !LOCAL_IDS.containsKey(name)) continue;
+                Resource resource = entry.getValue();
+                int rank = packOrder.getOrDefault(resource.getResourcePackName(), -1);
+                SpellResource previous = selected.get(name);
+                if (previous != null && previous.rank() > rank) continue;
+                if (previous != null && previous.rank() == rank && previous.id().getPath().startsWith(directory + "/")) {
+                    throw new IllegalArgumentException("Duplicate spell config in " + resource.getResourcePackName()
+                            + ": " + previous.id() + " and " + id);
+                }
+                selected.put(name, new SpellResource(id, resource, rank));
+            }
+        }
+        return selected;
+    }
+
     @Override
     public synchronized void reload(ResourceManager manager) {
         discardPending();
         Map<String, String> loaded = new LinkedHashMap<>();
         Map<String, SpellConfig> configs = new LinkedHashMap<>();
-        for (var entry : manager.findResources(DIR, id -> id.getPath().endsWith(".json")).entrySet()) {
-            var id = entry.getKey();
-            if (!id.getNamespace().equals("ssc_addon")) continue;
-            String path = id.getPath();
-            String name = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
-            if (name.startsWith("_") || get(name) == null) continue;
-            try (var input = entry.getValue().getInputStream()) {
+        for (var entry : selectResources(manager).entrySet()) {
+            String name = entry.getKey();
+            SpellResource file = entry.getValue();
+            try (var input = file.resource().getInputStream()) {
                 String json = new String(input.readAllBytes(), StandardCharsets.UTF_8);
                 configs.put(name, parseConfig(json, name));
                 loaded.put(name, json);
             } catch (Exception invalid) {
-                throw new IllegalArgumentException("Invalid spell resource " + id, invalid);
+                throw new IllegalArgumentException("Invalid spell resource " + file.id() + " in "
+                        + file.resource().getResourcePackName(), invalid);
             }
         }
         for (Spell spell : SPELLS.values()) {

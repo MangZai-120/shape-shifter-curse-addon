@@ -16,7 +16,7 @@ import net.minecraft.util.math.Vec3d;
  * 冰锥（白色基底，jackcooper）：朝准星射出一枚冰锥，命中造成魔法伤害。
  *
  * <p><b>本类只含行为</b>（投射物生成、音效、等级缩放应用）；全部数值已外移到
- * {@code data/ssc_addon/spells/frost_spike.json}（数据包可覆盖）：</p>
+ * {@code data/ssc_addon/ssca_spells/frost_spike.json}（数据包可覆盖）：</p>
  * <ul>
  *   <li>基准：6 伤 / cd 10 秒（L5 3 秒）/ 无前摇 / 耗书法力 15 / 单独使用惩罚 0.5×伤 2×cd 2×施法时间；</li>
  *   <li>levels[5]：L2 +25% 伤速 -20% cd、L3 再 +25% 伤 -20% cd、L4 再 +12.5% 伤 -15% cd、L5 再 +10% 伤 -30% cd（合计伤 +83% cd -70%）；

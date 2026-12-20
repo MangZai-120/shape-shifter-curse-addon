@@ -11,6 +11,7 @@
     "ssc_addon:form_axolotl_sp",
     "ssc_addon:form_wild_cat_sp",
     "ssc_addon:form_ocelot_wind_spirit",
+    "ssc_addon:form_ocelot_upgrade",
     "ssc_addon:form_snow_fox_sp",
     "ssc_addon:form_snow_fox_upgrade",
     "ssc_addon:form_allay_sp",
@@ -28,6 +29,8 @@
     "ssc_addon:form_spider_salticidae",
     "ssc_addon:form_wild_cat_nightmare",
     "ssc_addon:form_snow_fox_frostspine",
+    "ssc_addon:form_anubis_wolf_upgrade",
+    "ssc_addon:form_spider_upgrade",
     "ssc_addon:form_sheep_spell_form"
   ],
   "allow_random": true,

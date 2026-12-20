@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.power;
 
 import io.github.apace100.apoli.registry.ApoliRegistries;
+import net.jackcooper.shapeShifterCurseAddon.ability.OcelotTrailPower;
 import net.minecraft.registry.Registry;
 
 public class SscAddonPowers {
@@ -8,6 +9,9 @@ public class SscAddonPowers {
 		SeedEnergyResourcePower.register();
 		var batHunt = BatHuntPower.createFactory();
 		Registry.register(ApoliRegistries.POWER_FACTORY, batHunt.getSerializerId(), batHunt);
+		var ocelotTrail = OcelotTrailPower.createFactory();
+		Registry.register(ApoliRegistries.POWER_FACTORY, ocelotTrail.getSerializerId(), ocelotTrail);
+		OcelotTrailPower.registerTracking();
 		var takeRoot = BoughTakeRootPower.createFactory();
 		Registry.register(ApoliRegistries.POWER_FACTORY, takeRoot.getSerializerId(), takeRoot);
 		var waterSpearCraft = WaterSpearCraftPower.createFactory();

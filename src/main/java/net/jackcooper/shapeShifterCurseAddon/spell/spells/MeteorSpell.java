@@ -18,7 +18,7 @@ import net.minecraft.util.math.Vec3d;
  * 陨火术（火系，紫色基底，jackcooper）：按住施法键在准星落点显示瞄准圈（最远 32 格），
  * 松开后召唤陨火——0.5s 落点预警圈后火球从天而降，半径 3 格 AOE（伤害 + 点燃 3s + 击退，中心满伤边缘 40%）。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/meteor.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/meteor.json}：
  * 基准 8 伤 / 半径 3 格 / cd 10s / 耗蓝 30；半径按 speed_multiplier 缩放（每级 +0.5 格）。
  * 落点用射线检测（含方块），<b>必须命中方块</b>——准星指天（无方块命中）时拒绝施放、不耗法力/CD（仿契灵传送）；
  * 客户端按住预览与服务端施法共用 {@link Spell#computeAimImpact}，所见即所得。</p>

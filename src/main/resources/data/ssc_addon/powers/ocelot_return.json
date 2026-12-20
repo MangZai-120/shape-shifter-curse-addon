@@ -1,0 +1,14 @@
+{
+  "type": "ssc_addon:fail_aware_active_self",
+  "name": "power.ssc_addon.ocelot_return.name",
+  "description": "power.ssc_addon.ocelot_return.description",
+  "key": { "key": "key.ssc_addon.sp_secondary" },
+  "entity_action": { "type": "ssc_addon:ocelot_return" },
+  "cooldown": 200,
+  "fail_cooldown": 0,
+  "cooldown_start": "on_end",
+  "defer_release": true,
+  "repress_while_active": true,
+  "repress_delay": 4,
+  "hud_render": { "should_render": false }
+}

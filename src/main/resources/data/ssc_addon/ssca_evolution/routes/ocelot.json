@@ -1,0 +1,174 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.ocelot.name",
+  "start_form": "ssc_addon:ocelot_upgrade",
+  "base_node": "ocelot_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    45
+  ],
+  "branch_choice_level": 50,
+  "require_full_branch_path": true,
+  "nodes": [
+    {
+      "id": "ocelot_base",
+      "icon": "minecraft:ocelot_spawn_egg",
+      "col": 0,
+      "row": 1,
+      "prereqs": [],
+      "cost": 0,
+      "auto_unlock": true
+    },
+    {
+      "id": "ocelot_stride",
+      "icon": "minecraft:rabbit_foot",
+      "col": 1,
+      "row": 0,
+      "prereqs": [
+        "ocelot_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_ocelot_3_sneaking_step_height",
+        "shape-shifter-curse:form_ocelot_3_jump_high"
+      ]
+    },
+    {
+      "id": "ocelot_silent",
+      "icon": "minecraft:white_wool",
+      "col": 1,
+      "row": 2,
+      "prereqs": [
+        "ocelot_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:velvet_paws",
+        "shape-shifter-curse:no_step_sound"
+      ]
+    },
+    {
+      "id": "ocelot_leap",
+      "icon": "minecraft:feather",
+      "col": 2,
+      "row": 1,
+      "prereqs": [
+        "ocelot_stride",
+        "ocelot_silent"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_ocelot_3_jump_far"
+      ]
+    },
+    {
+      "id": "ocelot_climb",
+      "icon": "minecraft:vine",
+      "col": 3,
+      "row": 0,
+      "prereqs": [
+        "ocelot_leap"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_ocelot_3_climb_all"
+      ]
+    },
+    {
+      "id": "ocelot_hiss",
+      "icon": "minecraft:creeper_head",
+      "col": 3,
+      "row": 2,
+      "prereqs": [
+        "ocelot_leap"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:scare_creepers",
+        "shape-shifter-curse:form_ocelot_hiss_phantom"
+      ]
+    },
+    {
+      "id": "ocelot_return",
+      "icon": "minecraft:ender_pearl",
+      "col": 4,
+      "row": 0,
+      "prereqs": [
+        "ocelot_climb"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:ocelot_return"
+      ]
+    },
+    {
+      "id": "ocelot_sweep",
+      "icon": "minecraft:iron_sword",
+      "col": 4,
+      "row": 2,
+      "prereqs": [
+        "ocelot_hiss"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:ocelot_hook_claw"
+      ]
+    },
+    {
+      "id": "ocelot_crosswind",
+      "icon": "minecraft:netherite_sword",
+      "col": 5,
+      "row": 1,
+      "prereqs": [
+        "ocelot_return",
+        "ocelot_sweep"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:ocelot_crosswind"
+      ]
+    },
+    {
+      "id": "branch_moon_ring",
+      "icon": "minecraft:amethyst_shard",
+      "col": 6,
+      "row": 0,
+      "prereqs": [
+        "ocelot_crosswind"
+      ],
+      "cost": 1,
+      "branch": "moon_ring"
+    },
+    {
+      "id": "branch_stone",
+      "icon": "minecraft:nether_star",
+      "col": 6,
+      "row": 2,
+      "prereqs": [
+        "ocelot_crosswind"
+      ],
+      "cost": 1,
+      "branch": "evolution_stone"
+    }
+  ],
+  "branches": {
+    "moon_ring": {
+      "sp_form": "ssc_addon:ocelot_wind_spirit",
+      "requires_nodes": [
+        "ocelot_crosswind"
+      ]
+    },
+    "evolution_stone": {
+      "sp_form": "ssc_addon:ocelot_nova",
+      "requires_nodes": [
+        "ocelot_crosswind"
+      ]
+    }
+  }
+}

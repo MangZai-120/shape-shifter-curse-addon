@@ -4,8 +4,15 @@ import java.util.*;
 
 /** Pure tree presentation rules; purchases and point awards remain server-owned. */
 public final class EvolutionTreePlan {
-    public record Node(String id, int depth, int lane, int cost, boolean automatic, List<String> prerequisites) {
-        public Node { prerequisites = List.copyOf(prerequisites); }
+    public record Node(String id, int depth, int lane, int cost, boolean automatic, List<String> prerequisites,
+                       List<String> purchasePrerequisites) {
+        public Node {
+            prerequisites = List.copyOf(prerequisites);
+            purchasePrerequisites = List.copyOf(purchasePrerequisites);
+        }
+        public Node(String id, int depth, int lane, int cost, boolean automatic, List<String> prerequisites) {
+            this(id, depth, lane, cost, automatic, prerequisites, prerequisites);
+        }
     }
     public record Boundary(List<String> nodes, long cumulativeCost) { }
     private final Map<String, Node> nodes = new LinkedHashMap<>();
@@ -31,7 +38,7 @@ public final class EvolutionTreePlan {
     }
 
     public boolean prerequisitesMet(Node node, Set<String> unlocked) {
-        return unlocked.containsAll(node.prerequisites());
+        return unlocked.containsAll(node.purchasePrerequisites());
     }
 
     /** Each AND join shares a boundary. Independent paths keep independent totals. */

@@ -1,0 +1,36 @@
+{
+  "shape-shifter-curse:withered_bandage": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:anubis_wolf_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_anubis_wolf_3_withered_bandage_trinket"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_anubis_wolf_3_wither_on_hit"
+        ]
+      }
+    }
+  },
+  "shape-shifter-curse:withered_bandage_plus": {
+    "accessory_powers": [],
+    "all_form": {
+      "add": [],
+      "remove": []
+    },
+    "forms": {
+      "ssc_addon:anubis_wolf_upgrade": {
+        "add": [
+          "shape-shifter-curse:form_anubis_wolf_3_withered_bandage_trinket_plus"
+        ],
+        "remove": [
+          "shape-shifter-curse:form_anubis_wolf_3_wither_on_hit"
+        ]
+      }
+    }
+  }
+}

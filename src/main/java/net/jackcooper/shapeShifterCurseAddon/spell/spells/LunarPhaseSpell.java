@@ -44,7 +44,7 @@ import net.minecraft.util.math.MathHelper;
  * <p>无白名单（玩家/宠物/Boss 全部生效，用户定稿）。按住时准星无目标 → 松手释放失败
  * （不耗法力不进 CD）；蓄力期间目标死亡/远走 → 统一读条安全终止（不产生效果）。</p>
  *
- * <p>数值外置 {@code data/ssc_addon/spells/lunar_phase.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/lunar_phase.json}：
  * 0 直伤 / 25 蓝 / 20s CD（400t）/ custom 档 30t 蓄力（目标锁定后起算）/ interrupt 3。</p>
  */
 public class LunarPhaseSpell extends Spell {

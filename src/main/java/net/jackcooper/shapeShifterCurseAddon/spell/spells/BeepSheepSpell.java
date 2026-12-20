@@ -25,7 +25,7 @@ import net.minecraft.util.math.Vec3d;
  * 免疫，命中只弹开不生效；默认白名单——白名单为空时玩家及玩家宠物/召唤物不受影响，
  * 白名单非空时只保护名单内个体。羊还能走动（不清移动输入，只压攻击与操作）。</p>
  *
- * <p>数值外置 {@code data/ssc_addon/spells/beep_sheep.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/beep_sheep.json}：
  * 0 直伤 / 20 蓝 / 35s CD（700t，L5≈20s，用户定稿「0级cd 35秒，五级20」）/ basic_1 档 0.4s 读条 /
  * interrupt 3。变羊时长 L1=6s、每级 +1.5s（L5=12s）。</p>
  */

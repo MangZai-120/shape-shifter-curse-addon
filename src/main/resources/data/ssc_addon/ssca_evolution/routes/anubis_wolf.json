@@ -1,0 +1,172 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.anubis_wolf.name",
+  "start_form": "ssc_addon:anubis_wolf_upgrade",
+  "base_node": "anubis_wolf_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    45
+  ],
+  "branch_choice_level": 50,
+  "require_full_branch_path": true,
+  "nodes": [
+    {
+      "id": "anubis_wolf_base",
+      "icon": "minecraft:wolf_spawn_egg",
+      "col": 0,
+      "row": 1,
+      "prereqs": [],
+      "cost": 0,
+      "auto_unlock": true
+    },
+    {
+      "id": "anubis_wolf_fear",
+      "icon": "minecraft:skeleton_skull",
+      "col": 1,
+      "row": 1,
+      "prereqs": [
+        "anubis_wolf_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:scare_skeleton"
+      ]
+    },
+    {
+      "id": "anubis_wolf_speed",
+      "icon": "minecraft:soul_sand",
+      "col": 2,
+      "row": 0,
+      "prereqs": [
+        "anubis_wolf_fear"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_anubis_wolf_3_soul_speed"
+      ]
+    },
+    {
+      "id": "anubis_wolf_wither",
+      "icon": "minecraft:wither_rose",
+      "col": 2,
+      "row": 2,
+      "prereqs": [
+        "anubis_wolf_fear"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_anubis_wolf_3_wither_attack"
+      ]
+    },
+    {
+      "id": "anubis_wolf_pack",
+      "icon": "minecraft:bone",
+      "col": 3,
+      "row": 1,
+      "prereqs": [
+        "anubis_wolf_speed",
+        "anubis_wolf_wither"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_anubis_wolf_3_summon_wolf_when_hit",
+        "shape-shifter-curse:form_anubis_wolf_3_summon_wolf_on_hit"
+      ]
+    },
+    {
+      "id": "anubis_wolf_brand",
+      "icon": "minecraft:soul_torch",
+      "col": 4,
+      "row": 0,
+      "prereqs": [
+        "anubis_wolf_pack"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:anubis_wolf_brand"
+      ]
+    },
+    {
+      "id": "anubis_wolf_drain",
+      "icon": "minecraft:glistering_melon_slice",
+      "col": 4,
+      "row": 2,
+      "prereqs": [
+        "anubis_wolf_pack"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_anubis_wolf_3_wither_attack_heal"
+      ]
+    },
+    {
+      "id": "anubis_wolf_execute",
+      "icon": "minecraft:iron_axe",
+      "col": 5,
+      "row": 1,
+      "prereqs": [
+        "anubis_wolf_brand",
+        "anubis_wolf_drain"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_anubis_wolf_3_wither_instant_kill"
+      ]
+    },
+    {
+      "id": "anubis_wolf_reap",
+      "icon": "minecraft:golden_hoe",
+      "col": 6,
+      "row": 1,
+      "prereqs": [
+        "anubis_wolf_execute"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:anubis_wolf_reap"
+      ]
+    },
+    {
+      "id": "branch_moon_ring",
+      "icon": "minecraft:amethyst_shard",
+      "col": 7,
+      "row": 0,
+      "prereqs": [
+        "anubis_wolf_reap"
+      ],
+      "cost": 1,
+      "branch": "moon_ring"
+    },
+    {
+      "id": "branch_stone",
+      "icon": "minecraft:nether_star",
+      "col": 7,
+      "row": 2,
+      "prereqs": [
+        "anubis_wolf_reap"
+      ],
+      "cost": 1,
+      "branch": "evolution_stone"
+    }
+  ],
+  "branches": {
+    "moon_ring": {
+      "sp_form": "ssc_addon:anubis_wolf_netherjudge",
+      "requires_nodes": [
+        "anubis_wolf_reap"
+      ]
+    },
+    "evolution_stone": {
+      "sp_form": "ssc_addon:anubis_wolf_golden_sandstorm",
+      "requires_nodes": [
+        "anubis_wolf_reap"
+      ]
+    }
+  }
+}

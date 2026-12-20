@@ -12,7 +12,11 @@ public final class EvolutionSelection {
     private EvolutionSelection() { }
 
     public static boolean prerequisitesMet(EvolutionComponent comp, EvolutionNode node, Set<String> pending) {
-        for (String prerequisite : node.prereqs) {
+        return prerequisitesMet(comp, node.prereqs, pending);
+    }
+
+    public static boolean prerequisitesMet(EvolutionComponent comp, List<String> prerequisites, Set<String> pending) {
+        for (String prerequisite : prerequisites) {
             if (!comp.isUnlocked(prerequisite) && !pending.contains(prerequisite)) return false;
         }
         return true;
@@ -38,7 +42,8 @@ public final class EvolutionSelection {
                 EvolutionNode node = route.getNode(id);
                 if (node == null || node.autoUnlock || route.isUnlocked(comp, node) || !route.canChoose(comp, node)) {
                     iterator.remove();
-                } else if (node.cost >= 0 && node.cost <= points && prerequisitesMet(comp, node, accepted)) {
+                } else if (node.cost >= 0 && node.cost <= points
+                        && prerequisitesMet(comp, route.purchasePrerequisites(node), accepted)) {
                     points -= node.cost;
                     accepted.add(id);
                     iterator.remove();

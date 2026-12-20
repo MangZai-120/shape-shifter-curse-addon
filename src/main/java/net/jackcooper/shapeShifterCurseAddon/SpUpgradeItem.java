@@ -54,13 +54,16 @@ public class SpUpgradeItem extends Item {
 		registerUpgrade("shape-shifter-curse", "axolotl_3", "ssc_addon", "axolotl_sp");
 		registerUpgrade("shape-shifter-curse", "allay_sp", "ssc_addon", "fallen_allay_sp");
 		registerUpgrade("shape-shifter-curse", "anubis_wolf_3", "ssc_addon", "anubis_wolf_sp");
+		registerUpgrade("ssc_addon", "anubis_wolf_upgrade", "ssc_addon", "anubis_wolf_netherjudge");
 		// 吸血蝙蝠：原版蝙蝠三阶段永久态 → desmodus（月髓环 + 诅咒之月夜进化）
 		registerUpgrade("shape-shifter-curse", "bat_3", "ssc_addon", "bat_desmodus");
 		registerUpgrade("ssc_addon", "bat_upgrade", "ssc_addon", "bat_desmodus");
-		// 风灵：原版豹猫永久形态 ocelot_3 → 风灵（月髓环 + 诅咒之月夜进化）
+		// 永久豹猫可直接进化，进化豹猫须先选择风灵分支。
 		registerUpgrade("shape-shifter-curse", "ocelot_3", "ssc_addon", "ocelot_wind_spirit");
+		registerUpgrade("ssc_addon", "ocelot_upgrade", "ssc_addon", "ocelot_wind_spirit");
 		// 月织蛛：原版蜘蛛三阶段永久态 → 月织蛛（月髓环 + 诅咒之月夜进化）
 		registerUpgrade("shape-shifter-curse", "spider_3", "ssc_addon", "spider_moon_weaver");
+		registerUpgrade("ssc_addon", "spider_upgrade", "ssc_addon", "spider_moon_weaver");
 		// 食梦魔：原版野猫 SP 形态 → 食梦魔（月髓环 + 诅咒之月夜进化）
 		registerUpgrade("shape-shifter-curse", "feral_cat_sp", "ssc_addon", "wild_cat_nightmare");
 		// 永久雪狐可直接进化，进化雪狐须先选择寒棘狐分支。

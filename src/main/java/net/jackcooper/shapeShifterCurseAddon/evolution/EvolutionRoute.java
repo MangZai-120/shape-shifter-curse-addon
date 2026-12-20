@@ -7,6 +7,7 @@ import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Arrays;
@@ -43,6 +44,7 @@ public class EvolutionRoute {
     public final Map<String, Branch> branches;
 
     private final Map<String, EvolutionNode> byId;
+    private final Map<String, List<String>> branchPaths = new LinkedHashMap<>();
     private final String baseNodeId;
 
     /** SP 双分支之一：解锁后融合到对应 SSCA SP 形态。 */
@@ -108,6 +110,17 @@ public class EvolutionRoute {
 
     public boolean isBranchChoice(EvolutionNode node) {
         return branchChoiceLevel > 0 && !node.branch.isEmpty();
+    }
+
+    /** 旧存档保留已购能力，但重排过的路线可以要求选终阶前补齐整条路径。绘图仍只连直接前置。 */
+    public List<String> purchasePrerequisites(EvolutionNode node) {
+        return branchPaths.getOrDefault(node.id, node.prereqs);
+    }
+
+    private void collectPath(EvolutionNode node, Set<String> path) {
+        for (String id : node.prereqs) {
+            if (path.add(id)) collectPath(getNode(id), path);
+        }
     }
 
     public boolean previewOnly(EvolutionNode node) {
@@ -210,6 +223,14 @@ public class EvolutionRoute {
             throw new IllegalArgumentException("Invalid start_form in " + routeId);
         }
         route.validate();
+        if (o.has("require_full_branch_path") && o.get("require_full_branch_path").getAsBoolean()) {
+            for (EvolutionNode node : nodes) {
+                if (!route.isBranchChoice(node) || route.previewOnly(node)) continue;
+                Set<String> path = new LinkedHashSet<>();
+                route.collectPath(node, path);
+                route.branchPaths.put(node.id, List.copyOf(path));
+            }
+        }
         return route;
     }
 

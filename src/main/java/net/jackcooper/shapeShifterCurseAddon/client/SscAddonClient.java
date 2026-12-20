@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BloodSplash;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.OcelotTrailRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.StompVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
@@ -55,6 +56,11 @@ import net.jackcooper.shapeShifterCurseAddon.compat.OptionalAccessoryBridges;
 import net.jackcooper.shapeShifterCurseAddon.particle.client.InwardIceParticle;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.render.tech.SpiderTPEHR;
+import net.onixary.shapeShifterCurseFabric.render.tech.ThirdPersonExtraHandItemRender;
+import net.onixary.shapeShifterCurseFabric.render.tech.ThirdPersonExtraHandItemRender.TPEHRData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,6 +77,8 @@ public class SscAddonClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
 			OptionalAccessoryBridges.register();
 			SscPerkClientData.register();
+			ThirdPersonExtraHandItemRender.register(RegPlayerForms.getPlayerForm(FormIdentifiers.UPGRADE_SPIDER),
+					new TPEHRData(player -> true, new SpiderTPEHR()));
 		});
 
 		ColorPreviewTextures.register();
@@ -198,6 +206,7 @@ public class SscAddonClient implements ClientModInitializer {
         JudgeClient.register();
         SandClient.register();
         BatVisuals.register();
+        OcelotTrailRenderer.register();
         StompImpactParticle.register();
         StompVisuals.register();
         FruitGardenClient.register();

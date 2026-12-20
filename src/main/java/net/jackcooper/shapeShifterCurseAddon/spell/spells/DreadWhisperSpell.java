@@ -35,7 +35,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
  * 恐惧低语（诅咒系，绿色基底，jackcooper）：向准星方向发出锥形恐惧波，
  * 范围内敌人被虚弱 + 缓速 + 击退，零伤害纯控场。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/dread_whisper.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/dread_whisper.json}：
  * 基准锥长 6 格 / 锥角 60° / 虚弱 I + 缓速 II 6s / cd 20s（L5 10s，每级 -2.5s）/ 耗蓝 18；
  * 锥长按 speed_multiplier 缩放。</p>
  */

@@ -32,6 +32,7 @@ public class EvolutionStoneItem extends Item {
 			Map.entry(FormIdentifiers.UPGRADE_SNOW_FOX, FormIdentifiers.SNOW_FOX_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "allay_sp"), FormIdentifiers.ALLAY_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "anubis_wolf_3"), FormIdentifiers.GOLDEN_SANDSTORM_SP),
+			Map.entry(FormIdentifiers.UPGRADE_ANUBIS_WOLF, FormIdentifiers.GOLDEN_SANDSTORM_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "familiar_fox_3"), FormIdentifiers.FAMILIAR_FOX_MANCIANIMA),
 			Map.entry(FormIdentifiers.UPGRADE_FAMILIAR_FOX, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA),
 			Map.entry(new Identifier("shape-shifter-curse", "bat_3"), FormIdentifiers.BAT_PARASITIC_FRUIT),
@@ -39,7 +40,9 @@ public class EvolutionStoneItem extends Item {
 			Map.entry(new Identifier("shape-shifter-curse", "axolotl_3"), FormIdentifiers.AXOLOTL_FLUORESCENT),
 			Map.entry(FormIdentifiers.UPGRADE_AXOLOTL, FormIdentifiers.AXOLOTL_FLUORESCENT),
 			Map.entry(new Identifier("shape-shifter-curse", "ocelot_3"), FormIdentifiers.OCELOT_NOVA),
-			Map.entry(new Identifier("shape-shifter-curse", "spider_3"), FormIdentifiers.SPIDER_SALTICIDAE));
+			Map.entry(FormIdentifiers.UPGRADE_OCELOT, FormIdentifiers.OCELOT_NOVA),
+			Map.entry(new Identifier("shape-shifter-curse", "spider_3"), FormIdentifiers.SPIDER_SALTICIDAE),
+			Map.entry(FormIdentifiers.UPGRADE_SPIDER, FormIdentifiers.SPIDER_SALTICIDAE));
 
 	public static boolean isTarget(@Nullable Identifier form) {
 		return form != null && TARGETS.containsValue(form);

@@ -29,8 +29,9 @@ public final class FrozenAnimationState {
             FRAMES.entrySet().removeIf(entry -> {
                 var entity=entry.getKey();var frame=entry.getValue();
                 if (entity.getWorld()!=client.world || entity.isRemoved() || !entity.isAlive() || entity.deathTime>0) return true;
-                if (!frozen(entity) && frame.resumeAt<0) frame.resumeAt=entity.age;
-                return !frozen(entity) && entity.age-frame.resumeAt>=4;
+                if (FrozenAnimationDrivers.paused(entity)) return false;
+                if (frame.resumeAt<0) frame.resumeAt=entity.age;
+                return entity.age-frame.resumeAt>=4;
             });
         });
     }
@@ -40,17 +41,13 @@ public final class FrozenAnimationState {
     /** The currently rendered entity is frozen or is blending out of its frozen pose. */
     public static boolean hasActivePose() { return current != null; }
 
-    private static boolean frozen(LivingEntity entity) {
-        return FrozenAnimationDrivers.paused(entity);
-    }
     public static void render(Entity entity, float delta, Consumer<Float> draw) {
         Frame previous = current;
         Entity previousEntity = rendering;
         rendering = entity;
-        FrozenAnimationDrivers.sample(entity, delta);
+        boolean paused = FrozenAnimationDrivers.sample(entity, delta);
         current=null;
-        boolean paused=entity instanceof LivingEntity living && frozen(living);
-        if (entity instanceof LivingEntity living && living.isAlive() && living.deathTime==0) {
+        if (entity instanceof LivingEntity living && (paused || !FRAMES.isEmpty()) && living.isAlive() && living.deathTime==0) {
             Frame frame=FRAMES.get(living);
             if (paused) {
                 if (frame==null || frame.resumeAt>=0) { frame=new Frame(delta);FRAMES.put(living,frame); }
@@ -61,7 +58,7 @@ public final class FrozenAnimationState {
                 frame.blend=(float)Math.max(0,Math.min(1,(now-frame.resumeAt)/4));
                 if (frame.blend<1) current=frame;else FRAMES.remove(living);
             }
-        } else if (entity instanceof LivingEntity living) FRAMES.remove(living);
+        } else if (!FRAMES.isEmpty() && entity instanceof LivingEntity living) FRAMES.remove(living);
         try {
             if (current != null) current.calls.clear();
             draw.accept(paused && current!=null ? current.delta : delta);

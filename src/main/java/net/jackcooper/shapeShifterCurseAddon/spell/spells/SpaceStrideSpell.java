@@ -19,7 +19,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
  * 空间漫步（空间系，白色基底，jackcooper）：探索向群体增益——缓降 20s +
  * 跳跃提升 II 10s（自己；随等级延长）。纯机动辅助，无伤害。
  *
- * <p>数值外置 {@code data/ssc_addon/spells/space_stride.json}：
+ * <p>数值外置 {@code data/ssc_addon/ssca_spells/space_stride.json}：
  * 基准缓降 20s / 跳升 II 10s / cd 20s / 耗蓝 12；时长按等级递增。</p>
  */
 public class SpaceStrideSpell extends Spell {

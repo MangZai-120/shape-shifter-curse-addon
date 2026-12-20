@@ -8,6 +8,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -98,7 +99,7 @@ public final class SpellChannelManager {
 			int token = buf.readVarInt();
 			boolean held = buf.readBoolean();
 			ServerPacketExecutor.execute(server, player, handler, held, () -> {
-				Channel channel = ACTIVE.get(player.getUuid());
+				Channel channel = owned(player);
 				// 锁定态（如领域壳扩张后/爆裂红白球生成后，2026-09-23 用户定稿）忽略取消请求：
 				// 不置 cancelHeld → cancelTicks 不累加 → 校准包不带取消态，客户端不会一直显示「取消中」。
 				if (channel != null && channel.spell.isLockedIn(player)) return;
@@ -114,7 +115,15 @@ public final class SpellChannelManager {
 			stop(handler.player, true);
 			NEXT_CAST_OK.remove(handler.player.getUuid()); // GCD 表断线清理防泄漏
 		});
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> clearSlow(handler.player));
+		ServerPlayerEvents.AFTER_RESPAWN.register((previous, player, alive) -> stop(previous, true));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			ServerPlayerEntity player = handler.player;
+			// Fabric 1.20.1 的 JOIN 早于 PlayerManager 更新玩家表，也可能早于旧连接清理。
+			Channel previous = ACTIVE.get(player.getUuid());
+			if (previous != null && previous.player == player) return;
+			if (previous != null) stop(previous.player, true);
+			clearSlow(player);
+		});
 		// 交互打断（2026-09-22 需求）：读条期间玩家主动进行攻击/放块/用物品等交互 →
 		// 按自身打断位取消当前施法（interrupt_mode 含位 2 的法术会被打断，如领域 mode 3）。
 		// 交互本身照常执行（不 FAIL 不取消——打断施法 ≠ 拦截交互）。
@@ -141,13 +150,19 @@ public final class SpellChannelManager {
 		});
 	}
 
+	// Fabric 的假玩家可以与所有者共用 UUID。通道和移速修饰器只属于起手时的那具实体。
+	private static Channel owned(LivingEntity entity) {
+		Channel channel = ACTIVE.get(entity.getUuid());
+		return channel != null && channel.player == entity ? channel : null;
+	}
+
 	public static boolean isCasting(ServerPlayerEntity player) {
-		return ACTIVE.containsKey(player.getUuid());
+		return owned(player) != null;
 	}
 
 	public static boolean releaseLocked(ServerPlayerEntity player) {
-		Channel channel=ACTIVE.get(player.getUuid());
-		return channel!=null&&channel.spell.isLockedIn(player);
+		Channel channel = owned(player);
+		return channel != null && channel.spell.isLockedIn(player);
 	}
 
 	/** Skills interrupt wind preparation; the protected release stage rejects the skill itself. */
@@ -177,7 +192,7 @@ public final class SpellChannelManager {
 
 	public static boolean isImmobile(LivingEntity entity) {
 		if (entity.getWorld().isClient) return entity.getUuid().equals(clientImmobile);
-		Channel channel = ACTIVE.get(entity.getUuid());
+		Channel channel = owned(entity);
 		return channel != null && channel.profile.immobilized();
 	}
 
@@ -215,6 +230,8 @@ public final class SpellChannelManager {
     private static boolean startInternal(ServerPlayerEntity player,Spell spell,ItemStack scroll,int level,
             boolean solo,int token,int mana,int cooldown,BooleanSupplier sourceValid,Consumer<Vec3d> effect,
             IntConsumer settleCooldown,Runnable consumeUse,RuneModifiers modifiers,SpiderSpellLink.Trigger trigger,float normalPower) {
+        // 即便来者不是通道宿主，也不能以同一 UUID 覆盖正在进行的施法。
+        if (ACTIVE.containsKey(player.getUuid())) return false;
         if (SoulFall.silenced(player)||NeoRuntime.blocked(player)||NeoLegacyCasting.isCasting(player)) return false;
         if (AnomalyTeleportGuard.isTeleportSpell(spell)
                 && AnomalyTeleportGuard.reject(player)) return false;
@@ -227,7 +244,7 @@ public final class SpellChannelManager {
 			player.sendMessage(Text.translatable("message.ssc_addon.spellbook.data_syncing"), true);
 			return false;
 		}
-		if (isCasting(player) || !player.isAlive() || player.isSpectator()) return false;
+		if (!player.isAlive() || player.isSpectator()) return false;
 		if (player.hasStatusEffect(SscAddon.PURIFIED)) {
 			player.sendMessage(Text.translatable("message.ssc_addon.spell.purified_blocked"), true);
 			return false;
@@ -296,7 +313,7 @@ public final class SpellChannelManager {
 	}
 
 	public static void release(ServerPlayerEntity player, int token, boolean solo) {
-		Channel channel = ACTIVE.get(player.getUuid());
+		Channel channel = owned(player);
 		if (channel == null || channel.solo != solo || channel.token != token || channel.progress.released()) return;
 		if (!ensureValid(channel)) return;
 		if (channel.mode == SpellCastingRules.Mode.AUTOMATIC) return;
@@ -313,13 +330,13 @@ public final class SpellChannelManager {
 	}
 
 	public static void cancelSelf(ServerPlayerEntity player) {
-		Channel channel = ACTIVE.get(player.getUuid());
+		Channel channel = owned(player);
 		if (channel != null && !channel.spell.isLockedIn(player)
 				&& SpellCastingRules.allowsSelf(channel.interruptMode)) stop(player, true, "message.ssc_addon.spell.cast_interrupted_action");
 	}
 
 	public static void onDamaged(ServerPlayerEntity player) {
-		Channel channel = ACTIVE.get(player.getUuid());
+		Channel channel = owned(player);
 		if (channel != null && (!player.isAlive()
 				|| !channel.spell.isLockedIn(player) && SpellCastingRules.allowsExternal(channel.interruptMode))) stop(player, true, "message.ssc_addon.spell.cast_interrupted_damage");
 	}
@@ -497,11 +514,12 @@ public final class SpellChannelManager {
 	}
 
 	private static void stop(ServerPlayerEntity player, boolean interrupted, Text reason, boolean fullCooldown) {
-		Channel channel = ACTIVE.remove(player.getUuid());
+		Channel channel = owned(player);
 		if (channel == null) return;
+		ACTIVE.remove(player.getUuid());
+		clearSlow(player);
 		channel.style.endCloak();
 		if (interrupted) channel.collapse.finish(false,"range_exceeded".equals(channel.collapse.record.failureReason)?"failed":"interrupted");
-		clearSlow(player);
 		broadcastVisual(channel, false);
 		channel.spell.onChannelEnded(player, interrupted,channel.domainSuppressed);
 		channel.settleCooldown.accept(SpellCastingRules.cooldownAfterStop(
@@ -637,12 +655,12 @@ public final class SpellChannelManager {
 
 	/** 演出管理器在onChannelStarted内读取本次时间快照。 */
 	public static FormSpellStyle.Timing animationTiming(ServerPlayerEntity player) {
-		var channel=ACTIVE.get(player.getUuid());
+		var channel=owned(player);
 		return channel==null?null:channel.style.timing;
 	}
 
     public static double projectileRangeSnapshot(ServerPlayerEntity player) {
-        var channel=ACTIVE.get(player.getUuid());
+        var channel=owned(player);
         return channel==null?Double.NaN:channel.style.projectileRange;
     }
 
