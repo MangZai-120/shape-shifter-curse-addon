@@ -1,12 +1,17 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisEggRenderer;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisNest;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
@@ -17,6 +22,43 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerEntityRenderer.class)
 abstract class OrcafisBabyViewMixin {
+    @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+            at = @At("HEAD"), cancellable = true)
+    private void ssca$renderShell(AbstractClientPlayerEntity player, float yaw, float delta, MatrixStack matrices,
+                                  VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+        if (!OrcafisIncubation.active(player)) return;
+        OrcafisIncubation state = OrcafisIncubation.KEY.get(player);
+        if (state.inJaws()) return;
+        if (!state.held()) OrcafisEggRenderer.draw(player, state, matrices, buffers, light, delta);
+        ci.cancel();
+    }
+
+    @Inject(method = "setupTransforms(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;FFF)V",
+            at = @At("HEAD"))
+    private void ssca$liftPrey(AbstractClientPlayerEntity player, MatrixStack matrices, float age,
+                               float bodyYaw, float delta, CallbackInfo ci) {
+        if (!OrcafisIncubation.active(player)) return;
+        OrcafisIncubation captive = OrcafisIncubation.KEY.get(player);
+        if (!captive.inJaws()) return;
+        var mother = captive.guardian();
+        if (mother == null) return;
+        float tick = mother.motionTick(delta) - OrcafisNest.GRIP;
+        float lift = MathHelper.clamp(tick / 6, 0, 1);
+        lift *= lift * (3 - 2 * lift);
+        float swallowed = MathHelper.clamp((tick - 6) / (OrcafisNest.GULP - OrcafisNest.GRIP - 6), 0, 1);
+        float size = 1 - .93f * swallowed * swallowed;
+        float yaw = MathHelper.lerpAngleDegrees(delta, mother.prevBodyYaw, mother.bodyYaw);
+        Vec3d offset = mother.animatedMouth(delta).subtract(player.getLerpedPos(delta))
+                .subtract(Vec3d.fromPolar(0, yaw).multiply(.14 + .24 * swallowed));
+        // Pivot about the bite rather than the player's feet, even while the jaw rises and turns.
+        matrices.translate(offset.x * lift, offset.y * lift, offset.z * lift);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-lift * (20 + 84 * swallowed)));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+        matrices.scale(size, size, size);
+        matrices.translate(0, -1.16 * lift, 0);
+    }
+
     // Leave room between the near plane and the shoulders, including the armor layer.
     @Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V",
             at = @At("TAIL"))
@@ -30,6 +72,10 @@ abstract class OrcafisBabyViewMixin {
     @ModifyReturnValue(method = "getPositionOffset(Lnet/minecraft/client/network/AbstractClientPlayerEntity;F)Lnet/minecraft/util/math/Vec3d;",
             at = @At("RETURN"))
     private Vec3d ssca$rideOrcafis(Vec3d original, AbstractClientPlayerEntity rider, float delta) {
+        if (OrcafisIncubation.active(rider)) {
+            Vec3d at = OrcafisIncubation.KEY.get(rider).laidAt();
+            if (at != null) return at.subtract(rider.getLerpedPos(delta));
+        }
         if (rider.getVehicle() instanceof PlayerEntity mount && OrcafisBabyForm.is(mount)) {
             return original.add(OrcafisBabyAnimation.riderOffset(rider, mount, delta));
         }

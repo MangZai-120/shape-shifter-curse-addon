@@ -1,11 +1,14 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.client.NightmareFearClient;
 import net.minecraft.client.render.BackgroundRenderer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.CameraSubmersionType;
 import net.minecraft.client.render.FogShape;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,6 +31,15 @@ public class FearFogMixin {
 	@Inject(method = "applyFog", at = @At("RETURN"), require = 0)
 	private static void ssca$fearFog(Camera camera, BackgroundRenderer.FogType fogType, float viewDistance,
 	                                 boolean thickFog, float tickDelta, CallbackInfo ci) {
+		// Vanilla blindness ends at five blocks, inside the guardian camera's orbit.
+		if (camera.getFocusedEntity() instanceof PlayerEntity player && OrcafisIncubation.active(player)
+				&& OrcafisIncubation.KEY.get(player).held() && player.hasStatusEffect(StatusEffects.BLINDNESS)
+				&& camera.getSubmersionType() == CameraSubmersionType.NONE) {
+			RenderSystem.setShaderFogStart(fogType == BackgroundRenderer.FogType.FOG_SKY ? 0 : 5);
+			RenderSystem.setShaderFogEnd(14);
+			RenderSystem.setShaderFogShape(FogShape.SPHERE);
+			return;
+		}
 		float strength = NightmareFearClient.getFogStrength(tickDelta);
 		if (strength <= 0.0F) return;
 		// 天空雾（FOG_SKY）与地形雾（FOG_TERRAIN）都覆盖（仿 custom-fog：不压天空雾则地平线漏景）。

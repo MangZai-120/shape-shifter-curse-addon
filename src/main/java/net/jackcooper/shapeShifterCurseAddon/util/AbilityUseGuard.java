@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.util;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.ability.StompLeap;
 import net.minecraft.entity.player.PlayerEntity;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -33,6 +34,15 @@ public final class AbilityUseGuard {
     }
 
     private static boolean castingWithHandsLocked(PlayerEntity player) {
+        return OrcafisIncubation.active(player) || movementSkillActive(player);
+    }
+
+    public static boolean jumpLocked(PlayerEntity player) {
+        return movementSkillActive(player)
+                || OrcafisIncubation.active(player) && OrcafisIncubation.KEY.get(player).locked();
+    }
+
+    private static boolean movementSkillActive(PlayerEntity player) {
         return SandSkills.travelling(player) || BatSkills.active(player) || StompLeap.locked(player);
     }
 

@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.entity;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix3f;
@@ -44,16 +45,44 @@ public final class OrcafisBabyHitboxes {
         {18.3334f,  4, 97, 149,  0, 69, 102,  0, 30, 48,  0, 22, -55,  4, 22, -130},
     };
     private static final float[][] SURF = {
-        {0,  0, 138, 19,  0, 103, 23,  0, 57, 28,  0, 28, -55,  -5, 15, -132},
-        {4.5f,  0, 142, 27,  0, 107, 25,  0, 58, 28,  0, 27, -55,  -8, 6, -129},
-        {14,  -1, 145, 24,  -1, 111, 25,  -1, 61, 29,  -1, 31, -53,  -11, 42, -127},
-        {23.75f,  -1, 144, 25,  -1, 109, 25,  -1, 60, 28,  -1, 29, -55,  -9, 8, -130},
-        {33.5f,  -1, 145, 23,  -1, 110, 23,  -1, 60, 26,  -1, 30, -55,  -1, 42, -128},
-        {43.75f,  0, 143, 29,  0, 108, 28,  0, 59, 32,  0, 28, -51,  8, 7, -125},
-        {53.25f,  1, 144, 22,  1, 109, 21,  1, 59, 25,  1, 28, -57,  11, 40, -131},
-        {62.75f,  1, 139, 24,  1, 104, 26,  1, 56, 29,  1, 25, -54,  9, 5, -129},
-        {73.25f,  1, 144, 25,  1, 110, 24,  1, 59, 28,  1, 29, -53,  1, 41, -127},
-        {80,  0, 138, 19,  0, 103, 23,  0, 57, 28,  0, 28, -55,  -5, 15, -132},
+        {0,  0, 138, 19,  0, 103, 23,  0, 57, 28,  0, 28, -61,  -5, 15, -138},
+        {2.25f,  0, 139, 22,  0, 105, 24,  0, 57, 28,  0, 26, -61,  -7, 6, -136},
+        {4.5f,  0, 142, 27,  0, 107, 25,  0, 58, 28,  0, 27, -61,  -8, 6, -135},
+        {11,  -1, 148, 28,  -1, 113, 25,  -1, 61, 27,  -1, 30, -60,  -11, 37, -137},
+        {13.75f,  -1, 146, 25,  -1, 111, 25,  -1, 61, 28,  -1, 31, -59,  -11, 42, -133},
+        {16,  -1, 143, 22,  -1, 109, 25,  -1, 60, 30,  -1, 31, -58,  -11, 38, -133},
+        {19,  -1, 141, 21,  -1, 107, 25,  -1, 60, 31,  -1, 32, -58,  -11, 24, -135},
+        {21,  -1, 141, 22,  -1, 107, 25,  -1, 60, 30,  -1, 30, -59,  -10, 12, -135},
+        {23.75f,  -1, 144, 25,  -1, 109, 25,  -1, 60, 28,  -1, 29, -61,  -9, 7, -136},
+        {28.75f,  -1, 148, 29,  -1, 113, 24,  -1, 61, 26,  -1, 31, -61,  -5, 26, -139},
+        {33.5f,  -1, 145, 23,  -1, 110, 23,  -1, 60, 26,  -1, 30, -61,  -1, 42, -134},
+        {38.25f,  0, 140, 20,  0, 106, 24,  0, 59, 29,  0, 31, -58,  3, 27, -134},
+        {41,  0, 140, 24,  0, 106, 27,  0, 59, 32,  0, 29, -57,  6, 11, -133},
+        {43.75f,  0, 143, 29,  0, 108, 28,  0, 59, 32,  0, 28, -57,  8, 7, -131},
+        {48,  0, 147, 30,  0, 112, 25,  0, 60, 27,  1, 31, -60,  10, 22, -137},
+        {51,  1, 146, 26,  1, 111, 22,  1, 60, 25,  1, 29, -62,  11, 35, -139},
+        {53.25f,  1, 144, 22,  1, 109, 21,  1, 59, 25,  1, 28, -62,  11, 40, -137},
+        {55.5f,  1, 140, 19,  1, 106, 21,  1, 57, 26,  1, 28, -62,  11, 36, -136},
+        {58,  1, 137, 18,  1, 103, 23,  1, 56, 28,  1, 28, -60,  11, 25, -137},
+        {60.75f,  1, 137, 21,  1, 103, 24,  1, 56, 29,  1, 26, -60,  10, 9, -136},
+        {62.75f,  1, 139, 24,  1, 104, 26,  1, 56, 29,  1, 25, -60,  9, 4, -135},
+        {65.25f,  1, 143, 30,  1, 108, 27,  1, 58, 30,  1, 27, -59,  8, 8, -134},
+        {68.25f,  1, 146, 32,  1, 111, 28,  1, 60, 30,  1, 30, -58,  5, 22, -135},
+        {71.25f,  1, 146, 29,  1, 112, 26,  1, 60, 28,  1, 29, -58,  3, 36, -134},
+        {73,  1, 145, 25,  1, 110, 24,  1, 59, 28,  1, 29, -59,  1, 40, -133},
+        {76,  1, 140, 19,  1, 106, 22,  1, 58, 27,  0, 29, -61,  -1, 36, -135},
+        {80,  0, 138, 19,  0, 103, 23,  0, 57, 28,  0, 28, -61,  -5, 15, -138},
+    };
+    private static final float[][] SURF_IDLE = {
+        {0,  1, 144, 25,  1, 110, 25,  1, 60, 29,  1, 31, -62,  7, 29, -139},
+        {17.75f,  0, 149, 25,  0, 114, 25,  0, 64, 28,  0, 34, -62,  5, 23, -139},
+        {37.75f,  -1, 144, 25,  -1, 109, 26,  -1, 60, 29,  -1, 31, -62,  0, 18, -139},
+        {57.25f,  -1, 139, 26,  -1, 104, 26,  -1, 55, 29,  -1, 28, -62,  -5, 22, -139},
+        {77,  -1, 144, 24,  -1, 109, 24,  -1, 60, 28,  -1, 31, -63,  -7, 27, -140},
+        {97.75f,  0, 148, 23,  0, 113, 23,  0, 63, 27,  0, 34, -64,  -5, 23, -141},
+        {118.25f,  1, 141, 24,  1, 107, 24,  1, 57, 27,  1, 29, -64,  0, 18, -141},
+        {138.25f,  1, 137, 25,  1, 102, 25,  1, 53, 28,  1, 26, -63,  5, 24, -140},
+        {160,  1, 144, 25,  1, 110, 25,  1, 60, 29,  1, 31, -62,  7, 29, -139},
     };
     private static final float[][] SNEAK = {
         {0,  0, 49, 168,  0, 41, 115,  0, 22, 52,  0, 22, -54,  5, 13, -131},
@@ -68,41 +97,50 @@ public final class OrcafisBabyHitboxes {
         {100,  0, 49, 168,  0, 41, 115,  0, 22, 52,  0, 22, -54,  5, 13, -131},
     };
     private static final float[][] ICE = {
-        {0,  0, 124, 38,  0, 89, 34,  0, 41, 32,  0, 24, -56,  -5, 16, -133},
-        {4.5f,  0, 128, 46,  0, 92, 37,  0, 42, 33,  0, 25, -55,  -8, 12, -132},
-        {14,  -1, 132, 45,  -1, 97, 37,  -1, 46, 34,  -1, 25, -53,  -12, 30, -129},
-        {22.75f,  -1, 126, 44,  -1, 91, 36,  -1, 42, 33,  -1, 25, -55,  -9, 12, -132},
-        {33.5f,  -1, 132, 43,  -1, 97, 35,  -1, 46, 31,  -1, 25, -55,  -1, 30, -130},
-        {43.5f,  0, 127, 48,  0, 91, 39,  0, 42, 36,  0, 25, -52,  8, 11, -128},
-        {53.25f,  1, 132, 42,  1, 97, 34,  1, 45, 30,  1, 24, -56,  12, 30, -133},
-        {62.75f,  1, 126, 44,  1, 90, 37,  1, 41, 34,  1, 24, -54,  9, 11, -131},
-        {68.25f,  1, 133, 52,  1, 97, 40,  1, 45, 35,  1, 25, -52,  6, 20, -130},
-        {73.25f,  1, 132, 45,  1, 97, 36,  1, 46, 33,  1, 24, -53,  1, 30, -129},
-        {78.5f,  0, 125, 37,  0, 90, 33,  0, 41, 32,  0, 24, -56,  -4, 21, -132},
-        {83.75f,  0, 127, 45,  0, 91, 36,  0, 42, 33,  0, 25, -56,  -8, 11, -132},
-        {93.25f,  -1, 133, 45,  -1, 98, 37,  -1, 46, 34,  -1, 25, -53,  -12, 30, -130},
-        {103.5f,  -1, 127, 44,  -1, 91, 36,  -1, 42, 33,  -1, 25, -56,  -9, 12, -133},
-        {114,  -1, 132, 42,  -1, 97, 35,  -1, 45, 32,  -1, 25, -55,  -1, 30, -130},
-        {123.25f,  0, 127, 48,  0, 91, 39,  0, 42, 37,  0, 25, -52,  7, 11, -128},
-        {133.25f,  1, 132, 42,  1, 97, 34,  1, 45, 30,  1, 24, -56,  12, 30, -133},
-        {142.75f,  1, 126, 44,  1, 90, 37,  1, 41, 34,  1, 24, -54,  9, 11, -131},
-        {148.25f,  1, 133, 52,  1, 97, 40,  1, 45, 35,  1, 25, -52,  6, 20, -130},
-        {153,  1, 133, 45,  1, 97, 37,  1, 46, 33,  1, 24, -53,  1, 30, -129},
-        {160,  0, 124, 38,  0, 89, 34,  0, 41, 32,  0, 24, -56,  -5, 16, -133},
+        {0,  0, 124, 38,  0, 89, 34,  0, 41, 32,  0, 24, -59,  -5, 16, -136},
+        {4.5f,  0, 128, 46,  0, 92, 37,  0, 42, 33,  0, 25, -58,  -8, 12, -135},
+        {9,  -1, 133, 49,  -1, 98, 37,  -1, 46, 32,  -1, 25, -57,  -11, 23, -135},
+        {13.75f,  -1, 132, 45,  -1, 97, 37,  -1, 46, 34,  -1, 25, -56,  -12, 30, -132},
+        {18.75f,  -1, 126, 41,  -1, 90, 37,  -1, 42, 35,  -1, 25, -55,  -11, 21, -133},
+        {22.75f,  -1, 126, 44,  -1, 91, 36,  -1, 42, 33,  -1, 25, -58,  -9, 12, -135},
+        {28.5f,  -1, 133, 48,  -1, 98, 36,  -1, 46, 31,  -1, 25, -58,  -5, 21, -136},
+        {33.5f,  -1, 132, 43,  -1, 97, 35,  -1, 46, 31,  -1, 25, -58,  -1, 30, -133},
+        {38.5f,  0, 126, 40,  0, 90, 36,  0, 42, 35,  0, 25, -56,  4, 21, -133},
+        {43.5f,  0, 127, 48,  0, 91, 39,  0, 42, 36,  0, 25, -55,  8, 11, -131},
+        {48,  0, 133, 49,  0, 97, 38,  0, 46, 33,  1, 25, -57,  10, 20, -135},
+        {53.25f,  1, 132, 42,  1, 97, 34,  1, 45, 30,  1, 24, -59,  12, 30, -136},
+        {58.5f,  1, 125, 38,  1, 90, 34,  1, 41, 33,  1, 24, -58,  11, 20, -136},
+        {62.75f,  1, 126, 44,  1, 90, 37,  1, 41, 34,  1, 24, -57,  9, 11, -134},
+        {68.25f,  1, 133, 52,  1, 97, 40,  1, 45, 35,  1, 25, -55,  6, 20, -132},
+        {73,  1, 133, 45,  1, 97, 37,  1, 46, 33,  1, 24, -56,  1, 30, -132},
+        {77,  0, 127, 38,  0, 92, 33,  0, 42, 32,  0, 24, -58,  -2, 25, -134},
+        {80,  0, 124, 38,  0, 89, 34,  0, 41, 32,  0, 24, -59,  -5, 16, -136},
     };
     private static final float[][] FLOAT = {
-        {0,  14, 123, 130,  6, 87, 91,  0, 43, 49,  -2, 36, -52,  -5, 30, -128},
-        {10.25f,  20, 135, 119,  8, 97, 84,  0, 50, 46,  -3, 40, -53,  -18, 25, -129},
-        {24.75f,  8, 140, 112,  4, 103, 77,  0, 53, 42,  -1, 40, -56,  -15, 49, -134},
-        {47,  -19, 122, 119,  -8, 86, 82,  0, 40, 45,  2, 33, -54,  14, 29, -132},
-        {65.5f,  -6, 108, 140,  -3, 75, 96,  1, 35, 50,  1, 35, -52,  14, 55, -127},
-        {80,  14, 123, 130,  6, 87, 91,  0, 43, 49,  -2, 36, -52,  -5, 30, -128},
+        {0,  14, 124, 130,  6, 88, 91,  0, 44, 49,  -2, 36, -55,  -5, 30, -131},
+        {4.75f,  19, 130, 124,  8, 93, 87,  0, 47, 48,  -2, 38, -55,  -12, 24, -131},
+        {10,  20, 136, 119,  8, 98, 84,  0, 51, 46,  -3, 40, -56,  -18, 25, -132},
+        {16.75f,  18, 140, 114,  8, 103, 80,  0, 53, 43,  -3, 41, -57,  -20, 37, -135},
+        {24.75f,  8, 142, 111,  4, 105, 77,  0, 53, 41,  -1, 40, -59,  -16, 49, -136},
+        {30,  1, 140, 110,  0, 103, 76,  0, 52, 41,  0, 38, -59,  -10, 49, -136},
+        {37,  -10, 135, 111,  -4, 98, 76,  0, 48, 41,  1, 36, -58,  0, 39, -136},
+        {42.75f,  -16, 129, 114,  -7, 92, 79,  0, 44, 43,  2, 34, -58,  9, 29, -135},
+        {47,  -19, 123, 118,  -8, 88, 82,  0, 41, 44,  3, 33, -57,  14, 29, -135},
+        {56.75f,  -17, 112, 132,  -7, 79, 91,  0, 36, 48,  3, 33, -55,  19, 44, -133},
+        {65.25f,  -7, 109, 139,  -3, 77, 96,  1, 36, 50,  1, 36, -55,  14, 55, -130},
+        {71,  2, 113, 139,  1, 80, 96,  1, 38, 50,  0, 34, -55,  8, 51, -130},
+        {80,  14, 124, 130,  6, 88, 91,  0, 44, 49,  -2, 36, -55,  -5, 30, -131},
     };
     private static final float[][] SWIM = {
-        {0,  1, 55, 181,  1, 44, 121,  1, 33, 52,  0, 33, -54,  -1, 19, -129},
-        {3.5f,  -1, 55, 181,  0, 42, 121,  0, 32, 52,  0, 30, -55,  -5, 2, -124},
-        {10.25f,  1, 59, 181,  0, 45, 121,  -1, 30, 52,  0, 34, -55,  3, 58, -124},
-        {15,  1, 55, 181,  1, 44, 121,  1, 33, 52,  0, 33, -54,  -1, 19, -129},
+        {0,  1, 57, 181,  1, 45, 121,  1, 34, 52,  0, 33, -54,  -1, 19, -129},
+        {1.75f,  0, 56, 179,  0, 44, 119,  1, 34, 50,  0, 29, -56,  -5, 5, -127},
+        {3.5f,  -1, 56, 181,  0, 44, 121,  0, 33, 52,  0, 30, -55,  -5, 2, -124},
+        {4.75f,  -2, 57, 183,  -1, 44, 123,  0, 32, 54,  0, 33, -53,  -4, 10, -125},
+        {7,  -2, 59, 183,  -1, 45, 123,  0, 31, 53,  0, 32, -53,  0, 36, -129},
+        {8.25f,  -1, 60, 182,  -1, 46, 121,  -1, 31, 52,  0, 33, -54,  1, 48, -127},
+        {10.25f,  0, 60, 181,  0, 47, 121,  -1, 32, 52,  0, 34, -54,  3, 58, -124},
+        {12.25f,  2, 60, 183,  0, 47, 123,  0, 33, 54,  0, 33, -53,  3, 50, -124},
+        {15,  1, 57, 181,  1, 45, 121,  1, 34, 52,  0, 33, -54,  -1, 19, -129},
     };
     private static final float[][] CLIMB = {
         {0,  -17, 198, -11,  -11, 160, -31,  -5, 102, -11,  -1, -2, -18,  19, -73, -47},
@@ -178,11 +216,11 @@ public final class OrcafisBabyHitboxes {
     private final Box[] boxes = new Box[COUNT];
     private final Vector3f[] pose = points(), previous = points(), local = points();
     private final Matrix3f world = new Matrix3f();
-    private final Vector3f point = new Vector3f();
+    private final Vector3f point = new Vector3f(), bendOffset = new Vector3f();
     private float[][] clip;
     private int age = -1, started, lastMoved, landed;
     private boolean airborne, rising, runningJump;
-    private float blendTicks, crouch, yaw, pitch, spineTurn;
+    private float blendTicks, crouch, yaw, pitch, spineTurn, jaw;
     private double lastX, lastY, lastZ;
 
     private static Vector3f[] points() {
@@ -230,7 +268,8 @@ public final class OrcafisBabyHitboxes {
         else if (air) next = RISE;
         else if (low && !water) next = moving ? SNEAK : SNEAK_IDLE;
         else if (surfing && OrcafisBabySkills.landRushing(p)) next = ICE;
-        else if (surfing || water && !OrcafisBabySkills.diving(p)) next = SURF;
+        else if (surfing) next = SURF;
+        else if (water && !OrcafisBabySkills.diving(p)) next = moving ? SURF : SURF_IDLE;
         else if (water) next = moving || Math.abs(dy) > .03 ? SWIM : FLOAT;
         else if (now - landed < (moving ? 3 : 10)) next = LAND;
         else if (!moving || p.hasVehicle()) next = IDLE;
@@ -262,6 +301,7 @@ public final class OrcafisBabyHitboxes {
         float turn = MathHelper.wrapDegrees(p.getHeadYaw() - p.bodyYaw);
         float look = p.isSwimming() || p.isFallFlying() ? 0 : p.getPitch();
         float alpha = reset ? 1 : .5f;
+        jaw = MathHelper.lerp(alpha, jaw, attack == 0 ? jawOpening(p, now, jet) : 0);
         yaw = MathHelper.lerp(alpha, yaw, weight * MathHelper.clamp(turn, -limit, limit));
         pitch = MathHelper.lerp(alpha, pitch, weight * MathHelper.clamp(look, jet ? -64 : -24, jet ? 55 : 32));
         age = now;
@@ -310,7 +350,7 @@ public final class OrcafisBabyHitboxes {
     private void lower(float amount) {
         Vector3f head = local[HEAD], chest = local[CHEST], neck = local[NECK];
         float x = MathHelper.sin(spineTurn), z = MathHelper.cos(spineTurn);
-        float lift = clip == SURF ? .1f : clip == CLIMB ? .35f : 0;
+        float lift = clip == SURF || clip == SURF_IDLE ? .1f : clip == CLIMB ? .35f : 0;
         // The folded upright neck reaches forward before it comes down.
         float reach = amount + amount * (1 - amount) * MathHelper.clamp(1.4f - head.z, 0, 1);
         head.x = MathHelper.lerp(reach, head.x, x * 1.77f + (clip == IDLE ? head.x * 2 : 0));
@@ -325,6 +365,20 @@ public final class OrcafisBabyHitboxes {
         }
     }
 
+    public static float jawOpening(PlayerEntity player, float age, boolean jet) {
+        if (jet) return 1;
+        if (player.isUsingItem()) {
+            UseAction action = player.getActiveItem().getUseAction();
+            if (action == UseAction.EAT || action == UseAction.DRINK) return .54f + .32f * MathHelper.cos(age * 1.45f);
+        }
+        return player.getMainHandStack().isEmpty() ? 0 : .22f;
+    }
+
+    /** Take up the excess fold in the two upper neck joints instead of closing the mouth. */
+    public static float neckBend(float fold, float jaw) {
+        return Math.max(0, fold + jaw * 36 - 74);
+    }
+
     private void aim(float low) {
         Vector3f chest = local[CHEST];
         point.set(chest.x, chest.y + .10f, chest.z - .10f);
@@ -334,6 +388,18 @@ public final class OrcafisBabyHitboxes {
         Vector3f head = local[HEAD].sub(point).rotateX(nod).rotateY(turn).add(point);
         head.x -= .1f * MathHelper.sin(yaw * .6f * MathHelper.RADIANS_PER_DEGREE);
         head.y -= .1f * MathHelper.sin(pitch * .72f * MathHelper.RADIANS_PER_DEGREE);
+        if (clip == IDLE || clip == SURF || clip == SURF_IDLE || clip == ICE) {
+            float bend = neckBend(80 + pitch * .72f, jaw) * (1 - low) * MathHelper.RADIANS_PER_DEGREE;
+            if (bend <= 0) return;
+            // Mean pivot vectors from neck 3 to neck 5 and neck 5 to the skull,
+            // in the same half-block coordinates as the upright tracks.
+            point.set(0, clip == ICE ? .185f : .125f, clip == ICE ? -.37f : -.395f).rotateX(nod).rotateY(turn);
+            bendOffset.set(point).rotateX(bend * .5f).sub(point);
+            local[NECK].fma(.6f, bendOffset);
+            head.add(bendOffset);
+            point.set(0, .44f, clip == ICE ? .096f : .03f).rotateX(nod).rotateY(turn);
+            head.add(bendOffset.set(point).rotateX(bend).sub(point));
+        }
     }
 
     private void box(PlayerEntity p, int index, float x, float y, float z, float turn) {

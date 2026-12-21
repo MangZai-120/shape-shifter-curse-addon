@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisPlacement;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -11,6 +12,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ShieldItem;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 import net.onixary.shapeShifterCurseFabric.features.MouthItemFeature;
 import net.onixary.shapeShifterCurseFabric.util.FeralRenderUtils;
@@ -34,6 +36,10 @@ abstract class OrcafisBabyHeldItemsMixin {
                               ItemStack stack, float yaw, float pitch, CallbackInfo ci) {
         if (!(entity instanceof PlayerEntity player) || !OrcafisBabyForm.is(player)
                 || FeralRenderUtils.isFeralMouthItemBlackListed(stack)) return;
+        if (OrcafisBabyAnimation.placement(player, Hand.MAIN_HAND) != null) {
+            ci.cancel();
+            return;
+        }
         float delta = MinecraftClient.getInstance().getTickDelta();
         Matrix4f head = OrcafisBabyAnimation.attachment(player, delta, "Head");
         Matrix4f jaw = OrcafisBabyAnimation.attachment(player, delta, "mouth");
@@ -48,6 +54,11 @@ abstract class OrcafisBabyHeldItemsMixin {
     @Inject(method = "renderDefaultItemOnBack", at = @At("HEAD"), cancellable = true)
     private void ssca$orcaBack(MatrixStack matrices, VertexConsumerProvider buffers, int light, LivingEntity entity,
                                ItemStack stack, CallbackInfo ci) {
+        OrcafisPlacement place = entity instanceof PlayerEntity player ? OrcafisBabyAnimation.placement(player, Hand.OFF_HAND) : null;
+        if (place != null && place.delivering()) {
+            ci.cancel();
+            return;
+        }
         ssca$orcaFlank(matrices, buffers, light, entity, stack, false, ci);
     }
 

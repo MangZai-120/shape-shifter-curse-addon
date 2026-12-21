@@ -1,13 +1,20 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisPlacement;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.forms.FormEyeHeights;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
 import net.onixary.shapeShifterCurseFabric.features.ExtraItemFeatureRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -54,5 +61,38 @@ abstract class BoughFeralViewMixin {
         }
         matrices.translate(0, down, back / PLAYER_RENDER_SCALE);
         matrices.scale(FAMILIAR_SCALE, FAMILIAR_SCALE, FAMILIAR_SCALE);
+    }
+
+    // SSC has pushed the first-person item stack and translated to the mouth pivot.
+    // Anchor only that pivot in view space, clear of the crosshair at both eye heights.
+    @Inject(method = "render", at = @At(value = "INVOKE", remap = true, ordinal = 0,
+            target = "Lnet/minecraft/client/util/math/MatrixStack;translate(DDD)V", shift = At.Shift.AFTER))
+    private void ssca$orcafisGrip(MatrixStack matrices, VertexConsumerProvider buffers, int light,
+                                    LivingEntity entity, float limb, float speed, float delta, float age,
+                                    float yaw, float pitch, CallbackInfo ci) {
+        if (!(entity instanceof PlayerEntity player) || !OrcafisBabyForm.is(player)) return;
+        float height = ScaleTypes.MODEL_HEIGHT.getScaleData(player).getScale(delta);
+        float width = ScaleTypes.MODEL_WIDTH.getScaleData(player).getScale(delta);
+        OrcafisPlacement place = OrcafisBabyAnimation.firstPersonPlacement(player, Hand.MAIN_HAND, delta);
+        float reach = place == null ? 0 : place.extension();
+        float size = FAMILIAR_SCALE * (place == null ? 1 : Math.max(.01f, place.itemScale()));
+        matrices.peek().getPositionMatrix().setTranslation(0, -(.09375f + reach * .045f) * height,
+                -(.03125f + reach * .25f) * width);
+        matrices.scale(size, size, size);
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", remap = true,
+            target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;getHandSwingProgress(F)F"))
+    private float ssca$placementSwing(float swing, @Local(argsOnly = true) LivingEntity entity) {
+        return entity instanceof PlayerEntity player && OrcafisBabyAnimation.placement(player, Hand.MAIN_HAND) != null
+                ? 0 : swing;
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", remap = true,
+            target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"))
+    private ItemStack ssca$placementBlock(ItemStack held, @Local(argsOnly = true) LivingEntity entity) {
+        if (!(entity instanceof PlayerEntity player)) return held;
+        OrcafisPlacement place = OrcafisBabyAnimation.placement(player, Hand.MAIN_HAND);
+        return place == null ? held : place.display(held);
     }
 }

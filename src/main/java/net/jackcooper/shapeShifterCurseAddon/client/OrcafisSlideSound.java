@@ -4,13 +4,12 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
-import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
+import net.jackcooper.shapeShifterCurseAddon.sound.OrcafisSurface;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.MovingSoundInstance;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.MathHelper;
 
@@ -19,14 +18,15 @@ final class OrcafisSlideSound extends MovingSoundInstance {
     private static final Map<PlayerEntity, OrcafisSlideSound> PLAYING = new IdentityHashMap<>();
     private static final double START_SPEED_SQUARED = .01 * .01;
     private static final double STOP_SPEED_SQUARED = .001 * .001;
+    private final OrcafisSurface surface;
     private final boolean rushing;
     private boolean moving;
     private float gain;
-    private float brushDistance;
 
-    private OrcafisSlideSound(boolean rushing) {
-        super(rushing ? RegAddonSounds.ORCAFIS_GLIDE : RegAddonSounds.ORCAFIS_SLIDE,
+    private OrcafisSlideSound(OrcafisSurface surface, boolean rushing) {
+        super(rushing ? surface.glide : surface.slide,
                 SoundCategory.PLAYERS, SoundInstance.createRandom());
+        this.surface = surface;
         this.rushing = rushing;
         repeat = true;
     }
@@ -54,11 +54,15 @@ final class OrcafisSlideSound extends MovingSoundInstance {
             return;
         }
 
+        var block = OrcafisBabySkills.contactSurface(p);
+        if (block.isAir() || block.getSoundGroup() == BlockSoundGroup.INTENTIONALLY_EMPTY) return;
+        OrcafisSurface surface = OrcafisSurface.of(block);
         var manager = MinecraftClient.getInstance().getSoundManager();
         float speed = (float) Math.sqrt(speedSquared);
-        if (sound == null || sound.rushing != rushing || p.age % 20 == 0 && !manager.isPlaying(sound)) {
+        if (sound == null || sound.surface != surface || sound.rushing != rushing
+                || p.age % 20 == 0 && !manager.isPlaying(sound)) {
             if (sound != null) sound.stop();
-            sound = new OrcafisSlideSound(rushing);
+            sound = new OrcafisSlideSound(surface, rushing);
             sound.follow(p, speed);
             sound.volume = sound.gain * .42f;
             manager.play(sound);
@@ -72,22 +76,13 @@ final class OrcafisSlideSound extends MovingSoundInstance {
         y = p.getY() + .08;
         z = p.getZ();
         float amount = Math.min(1, speed / (rushing ? .5f : .2f));
-        var ground = p.getWorld().getBlockState(p.getSteppingPos());
-        boolean soft = ground.isIn(BlockTags.WOOL) || ground.isIn(BlockTags.WOOL_CARPETS) || ground.isIn(BlockTags.SNOW);
-        boolean smooth = ground.isIn(BlockTags.ICE);
-        float tone = soft ? .88f : smooth ? 1.14f : ground.isIn(BlockTags.SAND) ? .94f : 1f;
-        pitch = MathHelper.lerp(.32f, pitch, (.79f + amount * .23f) * tone);
-        gain = (rushing ? .2f + .36f * amount : .09f + .27f * amount)
-                * (soft ? .58f : smooth ? .74f : 1f) * (p.isSneaking() ? .35f : 1f);
-        // Short, uneven rings of leaves over the continuous scrape. Pace them by
-        // distance, so a slow crawl never turns into a regular footstep cadence.
-        brushDistance -= speed;
-        if (brushDistance <= 0 && !soft && !smooth && speed >= .01f) {
-            brushDistance = (rushing ? 3.8f : .92f) * (1 + random.nextFloat() * .72f);
-            float rustlePitch = (.78f + random.nextFloat() * .24f) * tone;
-            MinecraftClient.getInstance().getSoundManager().play(new PositionedSoundInstance(
-                    RegAddonSounds.ORCAFIS_RUSTLE, SoundCategory.PLAYERS, gain, rustlePitch, random, x, y, z));
-        }
+        boolean soft = surface == OrcafisSurface.WOOL || surface == OrcafisSurface.SNOW;
+        boolean smooth = surface == OrcafisSurface.ICE;
+        // The two original recordings have their own cadence. Follow speed within each recording.
+        float tone = soft ? .88f : smooth ? 1.14f : surface == OrcafisSurface.SAND ? .94f : 1f;
+        pitch = MathHelper.lerp(.32f, pitch, (.78f + amount * .32f) * tone);
+        gain = (rushing ? .10f + .19f * amount : .045f + .145f * amount)
+                * (soft ? .58f : smooth ? .74f : 1f) * (p.isSneaking() ? .22f : 1f);
     }
 
     @Override public void tick() {

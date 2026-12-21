@@ -5,6 +5,9 @@ import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisWallProfile;
 
 import net.jackcooper.shapeShifterCurseAddon.client.model.OrcafisModel;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisNest;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisTidePulse;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisSplashWave;
@@ -64,11 +67,22 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
         boolean waterAttack = motion == Motion.UNDERTOW || motion == Motion.WATER_JET;
         upperLip = lowerLip = null;
         boolean tossing = motion == Motion.ROCK_TOSS;
-        captureMouth = waterAttack || tossing;
+        boolean snoring = entity.nestState() == OrcafisNest.ASLEEP;
+        captureMouth = waterAttack || tossing || snoring;
         finsOnly = motion == Motion.PLOW && entity.motionTick(0) < 62;
         if (captureMouth) renderInverse.set(matrices.peek().getPositionMatrix()).invert();
         if (motion != Motion.BURROW) super.render(entity, yaw, partial, matrices, buffers, light);
         float tick = entity.motionTick(partial);
+        if (snoring && upperLip != null) {
+            float rise = ((entity.age % 50) + partial) / 50;
+            matrices.push();
+            matrices.translate(upperLip.x, upperLip.y + 1 + rise, upperLip.z);
+            matrices.multiply(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation());
+            matrices.scale(-.065f, -.065f, .065f);
+            MinecraftClient.getInstance().textRenderer.draw("Zzz", -8, 0, 0xffb2edff, true,
+                    matrices.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.NORMAL, 0, 0xf000f0);
+            matrices.pop();
+        }
         float v = ((int)(tick / 2) % 12) / 12f;
         if (tossing && tick >= OrcafisRockEntity.PICKUP && tick < OrcafisRockEntity.RELEASE && upperLip != null && lowerLip != null) {
             Vec3d center = OrcafisRockEntity.carriedCenter(upperLip.lerp(lowerLip,.5),

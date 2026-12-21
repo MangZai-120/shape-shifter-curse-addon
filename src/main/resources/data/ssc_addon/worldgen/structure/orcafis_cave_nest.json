@@ -1,0 +1,7 @@
+{
+  "type": "ssc_addon:orcafis_cave_nest",
+  "biomes": "#minecraft:is_overworld",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

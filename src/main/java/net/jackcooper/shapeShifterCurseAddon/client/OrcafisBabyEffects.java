@@ -17,12 +17,14 @@ import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.util.math.Vec3d;
 import virtuoel.pehkui.util.ScaleUtils;
 
-/** Only the player state crosses the wire. The wake and spray follow the rendered rig once per game tick. */
+/** The wake and spray follow the rendered rig once per game tick. */
 public final class OrcafisBabyEffects {
     private OrcafisBabyEffects() {}
 
     public static void register() {
+        OrcafisImpact.register();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            OrcafisImpact.clear();
             OrcafisSlideSound.clear();
             OrcafisGroundTrail.clear();
         });
@@ -42,6 +44,10 @@ public final class OrcafisBabyEffects {
                 var motion = OrcafisBabySkills.STATE.get(p);
                 if (!motion.hasEffects()
                         || !p.isAlive() || !OrcafisBabyForm.is(p)) continue;
+                if (p == viewer && p.isMainPlayer()) {
+                    Vec3d contact = motion.pollWallImpact();
+                    if (contact != Vec3d.ZERO) OrcafisImpact.wall(contact);
+                }
                 if (motion.jetSpray()) jet(world, p, distance < 24 * 24);
                 if (OrcafisBabySkills.rushing(p) || p.isTouchingWater()) wake(world, p, distance);
                 int age = OrcafisBabySkills.attackTicks(p);

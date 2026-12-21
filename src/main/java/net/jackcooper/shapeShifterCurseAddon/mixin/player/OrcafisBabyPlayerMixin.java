@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabyCombat;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -27,7 +28,9 @@ abstract class OrcafisBabyPlayerMixin extends LivingEntity {
     @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
     private Vec3d ssca$surf(Vec3d input) {
         PlayerEntity player = (PlayerEntity)(Object)this;
-        return player.isLogicalSideForUpdatingMovement() ? OrcafisBabySkills.travel(player, input, jumping) : input;
+        if (!player.isLogicalSideForUpdatingMovement()) return input;
+        if (OrcafisIncubation.active(player)) return OrcafisIncubation.KEY.get(player).travel(input);
+        return OrcafisBabySkills.travel(player, input, jumping);
     }
 
     // Check after difficulty scaling, before the hurt timer, armor wear and on-hit effects.
@@ -36,6 +39,14 @@ abstract class OrcafisBabyPlayerMixin extends LivingEntity {
     private boolean ssca$waveGuard(PlayerEntity player, DamageSource source, float amount, Operation<Boolean> hit) {
         float remaining = OrcafisBabyCombat.waveGuard(player, source, amount);
         return remaining > 0 && hit.call(player, source, remaining);
+    }
+
+    // Fabric ALLOW_DAMAGE sees raw damage. Here vanilla has already applied armor, resistance and absorption.
+    @ModifyVariable(method = "applyDamage", argsOnly = true, ordinal = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/damage/DamageSource;getExhaustion()F"))
+    private float ssca$leaveForSwallow(float damage, DamageSource source, float amount) {
+        return (Object) this instanceof ServerPlayerEntity player
+                ? OrcafisIncubation.limitDamage(player, source, damage) : damage;
     }
 
     // Vanilla must first resolve the fall and any death or revival it caused.

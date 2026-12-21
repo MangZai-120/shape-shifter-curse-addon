@@ -18,6 +18,9 @@ public class SSCAddonServerConfig implements ConfigData {
 	@ConfigEntry.Gui.Tooltip(count = 3)
 	public boolean whitelistEnabled = true;
 
+	@ConfigEntry.Gui.Tooltip(count = 2)
+	public boolean orcafisHumanOnly = true;
+
 	// ==================== 故事书语言（影响服务器宝箱生成的书籍内容） ====================
 	@ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
 	public BookLanguage bookLanguage = BookLanguage.CHINESE;

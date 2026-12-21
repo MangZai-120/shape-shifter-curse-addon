@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BloodSplash;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisEggRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.OcelotTrailRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.StompVisuals;
@@ -148,6 +149,7 @@ public class SscAddonClient implements ClientModInitializer {
 		AddonItemRendering.registerModelsAndColors();
 
 		HudRenderCallback.EVENT.register(BloodSplash::draw);
+		HudRenderCallback.EVENT.register(OrcafisEggRenderer::hud);
 		HudRenderCallback.EVENT.register(new SnowFoxSPManaBar());
 		HudRenderCallback.EVENT.register(SnowMantleBar::render);
 		HudRenderCallback.EVENT.register(new AllaySPManaBar());

@@ -25,7 +25,7 @@ public final class OrcafisBabyTargets {
     private Vec3d feet;
     private EntityPose pose;
 
-    static boolean active(PlayerEntity player) {
+    public static boolean active(PlayerEntity player) {
         return player.isAlive() && !player.isSpectator() && !player.isSleeping()
                 && OrcafisBabyForm.is(player) && !player.hasStatusEffect(SscAddon.MIST_FORM);
     }

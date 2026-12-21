@@ -59,8 +59,13 @@ final class OrcafisCollisionRig {
     }
 
     static Pose sample(OrcafisEntity boss) {
-        float tick = boss.motionTick(0);
-        return SAMPLER.get().sample(boss.motion(), boss.getPos(), boss.bodyYaw,
+        return sample(boss, 0);
+    }
+
+    static Pose sample(OrcafisEntity boss, float delta) {
+        float tick = boss.motionTick(delta);
+        float yaw = boss.getWorld().isClient ? MathHelper.lerpAngleDegrees(delta, boss.prevBodyYaw, boss.bodyYaw) : boss.bodyYaw;
+        return SAMPLER.get().sample(boss.motion(), boss.getPos(), yaw,
                 boss.animationTick(tick, false), boss.animationTick(tick, true),
                 boss.jetElevation(), boss.undertowOffset(),boss.surfaceJet());
     }

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -175,6 +177,7 @@ public class SpellbookHudRenderer implements HudRenderCallback {
         MinecraftClient mc = MinecraftClient.getInstance();
         var cfg = SSCAddonConfig.client();
         if (!cfg.showSpellbookHud || mc.player == null || mc.world == null || mc.options.hudHidden) return;
+        if (OrcafisIncubation.active(mc.player)) return;
         ItemStack book = SpellcastClient.getEquippedBook();
         if (book == null || book.isEmpty()) return;
         int slots = SpellbookData.getSlotCount(book);

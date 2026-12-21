@@ -1,13 +1,19 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import java.util.List;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
+import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.FluidTags;
@@ -15,16 +21,23 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.WorldEvents;
 
 /** Vanilla travel handles collision and prediction. Contact is measured only on the server, from actual movement. */
 final class OrcafisBabyRush {
     private enum Surface { WATER, LAVA, LAND, AIR, BLOCKED }
+    private static final double RAM_RADIUS = .62;
+    private static final double RAM_SIDE_REACH = .25;
+    private static final double RAM_HEIGHT_RADIUS = .46;
     private Vec3d last;
+    private Vec3d drive = Vec3d.ZERO, bankContact = Vec3d.ZERO;
+    private double wallX, wallZ;
+    private float course = Float.NaN;
     private int airborne;
     private int still;
-    private boolean sounded;
 
     OrcafisBabyRush(PlayerEntity p) { last = p.getPos(); }
 
@@ -89,7 +102,7 @@ final class OrcafisBabyRush {
         return (float)Math.toDegrees(Math.atan2(-dx, dz));
     }
 
-    static Vec3d steer(PlayerEntity p, Vec3d input, int age, int vertical) {
+    Vec3d steer(PlayerEntity p, Vec3d input, int age, int vertical) {
         Surface surface = surface(p);
         if (surface == Surface.BLOCKED) return input;
         Vec3d v = p.getVelocity();
@@ -99,15 +112,18 @@ final class OrcafisBabyRush {
         speed *= .35 + .65 * ramp;
         if (input.z < 0) speed *= .32;
         float yaw = p.getYaw() - (float)input.x * 25;
-        if (age > 1 && v.horizontalLengthSquared() > .0016) {
-            float current = heading(v.x, v.z);
+        // A collision can zero one or both velocity components. It must not reset the turn limit.
+        if (!Float.isNaN(course)) {
             float limit = surface == Surface.AIR ? 3 : MathHelper.lerp(ramp, 16, input.z < 0 ? 12 : 6);
-            yaw = current + MathHelper.clamp(MathHelper.wrapDegrees(yaw - current), -limit, limit);
+            yaw = course + MathHelper.clamp(MathHelper.wrapDegrees(yaw - course), -limit, limit);
         }
-        Vec3d forward = Vec3d.fromPolar(0, yaw);
+        course = MathHelper.wrapDegrees(yaw);
+        Vec3d forward = Vec3d.fromPolar(0, course);
         double y = v.y;
+        double line = Double.NaN;
         if (surface == Surface.WATER) {
-            double depth = waterline(p) - p.getY();
+            line = waterline(p);
+            double depth = line - p.getY();
             if (vertical >= 0 && depth <= .9) {
                 y = MathHelper.lerp(.72, y, MathHelper.clamp((depth - .14) * .55, -.14, .36));
             } else {
@@ -132,9 +148,61 @@ final class OrcafisBabyRush {
         }
         double thrust = surface == Surface.AIR ? .10 : surface == Surface.WATER ? .28 : .53;
         double next = MathHelper.lerp(thrust, v.horizontalLength(), speed);
-        p.setVelocity(forward.x * next, y, forward.z * next);
+        Vec3d velocity = new Vec3d(forward.x * next, y, forward.z * next);
+        drive = velocity;
+        bankContact = Vec3d.ZERO;
+        if (surface == Surface.WATER) velocity = approachBank(p, velocity, vertical < 0 ? Double.NaN : line);
+        p.setVelocity(velocity);
         // Consume steering once. Vanilla still resolves drag, steps and collisions.
         return Vec3d.ZERO;
+    }
+
+    private Vec3d approachBank(PlayerEntity p, Vec3d velocity, double line) {
+        Box body = p.getBoundingBox();
+        Vec3d forward = velocity.multiply(1, 0, 1);
+        Vec3d allowed = Entity.adjustMovementForCollisions(p, forward, body, p.getWorld(), List.of());
+        if (allowed.squaredDistanceTo(forward) < 1.0e-12) return velocity;
+
+        // The feet ride slightly below the surface. Measure the bank against the waterline.
+        if (line - body.minY <= .9) {
+            double top = body.minY;
+            for (var obstacle : p.getWorld().getBlockCollisions(p, body.stretch(forward))) {
+                top = Math.max(top, obstacle.getMax(Direction.Axis.Y));
+            }
+            double rise = top - body.minY;
+            if (rise > 0 && rise <= 1 && top - line < 1
+                    && p.getWorld().isSpaceEmpty(p, body.offset(0, rise, 0).stretch(forward))) {
+                // Resolve just the lift now, leaving horizontal movement and drag to vanilla.
+                p.move(MovementType.SELF, new Vec3d(0, rise, 0));
+                return forward;
+            }
+        }
+
+        // Stop at the first obstructed axis instead of sliding sideways or triggering the
+        // vanilla climb-out impulse. Vertical swim input stays available at a submerged wall.
+        bankContact = new Vec3d(Math.abs(allowed.x - forward.x) > 1e-7 ? forward.x : 0, 0,
+                Math.abs(allowed.z - forward.z) > 1e-7 ? forward.z : 0);
+        double fraction = 1;
+        if (Math.abs(forward.x) > 1.0e-7) fraction = Math.min(fraction, allowed.x / forward.x);
+        if (Math.abs(forward.z) > 1.0e-7) fraction = Math.min(fraction, allowed.z / forward.z);
+        return velocity.multiply(fraction, 1, fraction);
+    }
+
+    /** Sample after vanilla has resolved steps and zeroed the blocked velocity components. */
+    Vec3d pollWallImpact(PlayerEntity player) {
+        double x = bankContact.x, z = bankContact.z;
+        if (player.horizontalCollision && bankContact == Vec3d.ZERO) {
+            Vec3d velocity = player.getVelocity();
+            if (velocity.x == 0) x = drive.x;
+            if (velocity.z == 0) z = drive.z;
+        }
+        // Keep sliding along the same face quiet, but allow a new impact at a corner.
+        double hitX = x * wallX > 0 ? 0 : x;
+        double hitZ = z * wallZ > 0 ? 0 : z;
+        wallX = x;
+        wallZ = z;
+        if (hitX * hitX + hitZ * hitZ < .025 * .025) return Vec3d.ZERO;
+        return new Vec3d(hitX, 0, hitZ);
     }
 
     boolean advance(ServerPlayerEntity p) {
@@ -146,44 +214,107 @@ final class OrcafisBabyRush {
         last = p.getPos();
         Vec3d change = last.subtract(before);
         // A portal, a recall or a server correction must never sweep the intervening space.
-        if (change.lengthSquared() > 4) return false;
-        double speed = Math.min(1.05, change.horizontalLength());
+        if (change.lengthSquared() > 4) {
+            // A stalled mount can send several movement ticks together. Resume at
+            // the received position without awarding damage for the missing path.
+            double catchUp = Math.min(10, still + 1) * 1.05;
+            boolean resume = p.getFirstPassenger() instanceof PlayerEntity && still >= 2
+                    && change.lengthSquared() <= catchUp * catchUp;
+            still = 0;
+            return resume;
+        }
+        boolean water = surface == Surface.WATER;
+        double horizontal = change.horizontalLength();
+        double speed = Math.min(1.05, water ? change.length() : horizontal);
         if (speed < .04) {
-            if (Math.abs(change.y) > .04 && (surface == Surface.WATER || surface == Surface.LAVA)) {
+            if (Math.abs(change.y) > .04 && surface == Surface.LAVA) {
                 still = 0;
                 return true;
             }
-            if (++still >= 14) return false;
+            if (++still >= (p.getFirstPassenger() instanceof PlayerEntity ? 40 : 14)) {
+                // A head-on stop can outlast the turn limit. The server may stop receiving
+                // movement packets at the wall, so horizontalCollision alone is unreliable.
+                Box sides = p.getBoundingBox().expand(.05, 0, .05);
+                if (!p.getWorld().getBlockCollisions(p, sides).iterator().hasNext()) return false;
+                still = 0;
+            }
             return true;
         }
         still = 0;
-        p.bodyYaw = heading(change.x, change.z);
+        if (horizontal >= .04) p.bodyYaw = heading(change.x, change.z);
         if (p.age % 16 == 0 && (surface == Surface.WATER || surface == Surface.LAVA)) {
             AddonSoundRange.playIncludingSource(p, surface == Surface.WATER
                     ? SoundEvents.ENTITY_BOAT_PADDLE_WATER : SoundEvents.BLOCK_LAVA_POP, .5f, 1.35f);
         }
-        if (!EvolutionTalents.isActive(p, "orca_ram")) return true;
-        Vec3d start = before.add(0, .45, 0);
-        Vec3d dir = new Vec3d(change.x, 0, change.z).normalize();
-        Vec3d end = last.add(0, .45, 0).add(dir.multiply(.65));
-        Box path = new Box(start, end).expand(.68, .46, .68);
-        for (LivingEntity e : p.getServerWorld().getEntitiesByClass(LivingEntity.class, path, t -> t != p)) {
-            // Vanilla starts at 20 and accepts a fresh full hit at 10. Skip the stronger-hit
-            // difference window so a rising speed cannot trigger knockback every tick.
-            if (e.timeUntilRegen > 10 || !OrcafisBabyCombat.enemy(p,e)) continue;
-            Box box = e.getBoundingBox().expand(.62, .46, .62);
-            if (!box.contains(start) && box.raycast(start, end).isEmpty()) continue;
-            if (!LineOfSightUtils.hasLineOfSight(p.getWorld(), p, e)) continue;
-            if (!e.damage(p.getDamageSources().playerAttack(p), (float)(3 + speed * 9))) continue;
-            e.takeKnockback(.30 + 1.40 * speed, -dir.x, -dir.z);
-            e.velocityModified = true;
-            p.getServerWorld().spawnParticles(ParticleTypes.CRIT, e.getX(), e.getBodyY(.5), e.getZ(), 9, .22, .2, .22, .08);
-            AddonSoundRange.playIncludingSource(p, SoundEvents.ENTITY_GOAT_RAM_IMPACT, .82f, .87f);
-            if (!sounded && surface == Surface.LAND && !e.isAlive()) {
-                sounded = true;
-                AddonSoundRange.playIncludingSource(p, OrcafisBabySkills.LAND_RAM, .96f, 1);
+        boolean ram = EvolutionTalents.isActive(p, "orca_ram");
+        // The chest rides partly below the waterline. Keep the top of the land sweep.
+        double height = water ? .32 : .45;
+        double radiusY = water ? RAM_HEIGHT_RADIUS + .13 : RAM_HEIGHT_RADIUS;
+        Vec3d start = before.add(0, height, 0);
+        Vec3d dir = horizontal < .04 ? Vec3d.fromPolar(0, p.bodyYaw) : new Vec3d(change.x, 0, change.z).normalize();
+        Vec3d end = last.add(0, height, 0).add(dir.multiply(.65));
+        // Offset the two sides perpendicular to travel, keeping the nose and rear at the old reach.
+        Vec3d side = new Vec3d(dir.z * RAM_SIDE_REACH, 0, -dir.x * RAM_SIDE_REACH);
+        Box path = new Box(start, end).expand(RAM_RADIUS + Math.abs(side.x), radiusY,
+                RAM_RADIUS + Math.abs(side.z));
+        // Swimming stretches the neck well ahead of the player's feet. Include the
+        // actual forward segments in the same query so overlapping boxes hit only once.
+        Box[] parts = water && ram ? OrcafisBabyTargets.parts(p) : null;
+        if (parts != null) {
+            Box front = parts[OrcafisBabyHitboxes.HEAD].union(parts[OrcafisBabyHitboxes.NECK])
+                    .union(parts[OrcafisBabyHitboxes.CHEST]);
+            path = path.union(front.stretch(-change.x, -change.y, -change.z));
+        }
+        Entity impact = null;
+        for (Entity target : p.getServerWorld().getOtherEntities(p, path, t -> canHit(p, t, ram))) {
+            Box box = target.getBoundingBox().expand(RAM_RADIUS, radiusY, RAM_RADIUS);
+            if (!touches(box, start, end) && !touches(box, start.add(side), end.add(side))
+                    && !touches(box, start.subtract(side), end.subtract(side))
+                    && !(target instanceof LivingEntity && parts != null && touchesFront(parts, target.getBoundingBox(), change))) continue;
+            if (!LineOfSightUtils.hasLineOfSight(p.getWorld(), p, target)) continue;
+            if (target instanceof BoatEntity boat) {
+                // Vanilla breaks boats above 40 wobble (10 per damage) and handles cargo and dismounts.
+                if (!boat.damage(p.getDamageSources().playerAttack(p), 5f) || !boat.isRemoved()) continue;
+                Block wood = boat.getVariant().getBaseBlock();
+                p.getServerWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, boat.getBlockPos(),
+                        Block.getRawIdFromState(wood.getDefaultState()));
+            } else if (target instanceof LivingEntity e) {
+                if (!e.damage(p.getDamageSources().playerAttack(p), (float)(3 + speed * 9))) continue;
+                if (horizontal < .04) e.addVelocity(0, MathHelper.clamp(change.y, -.45, .45), 0);
+                else e.takeKnockback(.30 + 1.40 * speed, -dir.x, -dir.z);
+                e.velocityModified = true;
+                p.getServerWorld().spawnParticles(ParticleTypes.CRIT, e.getX(), e.getBodyY(.5), e.getZ(), 9, .22, .2, .22, .08);
+                AddonSoundRange.playIncludingSource(p, SoundEvents.ENTITY_GOAT_RAM_IMPACT, .82f, .87f);
+                if (surface == Surface.LAND && !e.isAlive()) OrcafisBabySkills.tryPlayLandRam(p);
             }
+            if (impact == null || p.squaredDistanceTo(target) < p.squaredDistanceTo(impact)) impact = target;
+        }
+        if (impact != null) {
+            double dx = impact.getX() - last.x, dz = impact.getZ() - last.z;
+            float yaw = dx * dx + dz * dz < .01 ? p.bodyYaw : heading(dx, dz);
+            OrcafisBabySkills.sendImpact(p, yaw, speed);
         }
         return true;
+    }
+
+    private static boolean canHit(ServerPlayerEntity p, Entity target, boolean ram) {
+        if (target instanceof BoatEntity boat) return boat.canHit() && !p.isConnectedThroughVehicle(boat);
+        // Skip the stronger-hit difference window so rising speed cannot trigger knockback every tick.
+        return ram && target instanceof LivingEntity e && e.timeUntilRegen <= 10 && OrcafisBabyCombat.enemy(p, e);
+    }
+
+    private static boolean touchesFront(Box[] parts, Box target, Vec3d change) {
+        for (int i = OrcafisBabyHitboxes.HEAD; i <= OrcafisBabyHitboxes.CHEST; i++) {
+            Box part = parts[i];
+            if (target.intersects(part)) return true;
+            Vec3d center = part.getCenter();
+            Box expanded = target.expand(part.getXLength() * .5, part.getYLength() * .5, part.getZLength() * .5);
+            if (touches(expanded, center.subtract(change), center)) return true;
+        }
+        return false;
+    }
+
+    private static boolean touches(Box box, Vec3d start, Vec3d end) {
+        return box.contains(start) || box.raycast(start, end).isPresent();
     }
 }

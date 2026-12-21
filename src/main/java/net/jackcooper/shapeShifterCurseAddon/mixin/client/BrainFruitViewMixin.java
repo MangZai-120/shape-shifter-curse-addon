@@ -10,9 +10,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitView;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView;
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitCamera;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.BlockView;
 import org.spongepowered.asm.mixin.Mixin;
@@ -72,6 +74,32 @@ abstract class BrainFruitViewMixin {
         if (camera != client.gameRenderer.getCamera()) {
             original.call(world, focus, third, inverse, delta);
             return;
+        }
+        if (client.player != null && focus == client.player && OrcafisIncubation.active(client.player)) {
+            var captive = OrcafisIncubation.KEY.get(client.player);
+            var mother = captive.guardian();
+            if (mother != null) {
+                // Keep the actual player as focus for blindness and sound. Override this frame only,
+                // so releasing the player or laying the egg restores the original perspective.
+                original.call(world, focus, false, false, delta);
+                float angle = MathHelper.lerpAngleDegrees(delta, mother.prevBodyYaw, mother.bodyYaw);
+                setPos(mother.getLerpedPos(delta).add(0, 2.8, 0));
+                setRotation(angle + 48, 13);
+                moveBy(-clipToSpace(8.75), 0, 0);
+                thirdPerson = true;
+                return;
+            }
+            if (third && !captive.held()) {
+                original.call(world, focus, third, inverse, delta);
+                // A wall or the ground can push the third-person camera inside a rolling shell.
+                Vec3d eye = focus.getLerpedPos(delta).add(0, focus.getStandingEyeHeight(), 0);
+                double clearance = 1.35 * captive.dimensions().width;
+                if (camera.getPos().squaredDistanceTo(eye) < clearance * clearance) {
+                    setPos(eye);
+                    thirdPerson = false;
+                }
+                return;
+            }
         }
         if (focus == client.player && BoughTransformView.watching()) {
             original.call(world, focus, false, false, delta);

@@ -29,7 +29,7 @@ public final class OrcafisBabyCombat {
         if (!OrcafisBabySkills.armored(player) || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.isIn(DamageTypeTags.BYPASSES_RESISTANCE)) return amount;
         if (OrcafisBabySkills.landRushing(player) && inFront(player, source)) {
-            return Math.max(0, amount - 8);
+            amount = Math.max(0, amount - 12);
         }
         return amount * .65f;
     }

@@ -57,7 +57,7 @@
       ],
       "cost": 1,
       "grants_powers": [
-        "shape-shifter-curse:form_ocelot_3_climb_all"
+        "ssc_addon:orca_climb"
       ]
     },
     {

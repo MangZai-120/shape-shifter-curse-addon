@@ -31,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 
 @Mixin(MobEntity.class)
 public abstract class MobEntityMixin implements SoulLanternTaunt.Lured {
@@ -101,6 +102,10 @@ public abstract class MobEntityMixin implements SoulLanternTaunt.Lured {
 				}
 				golem.setAngryAt(null);
 				golem.setAngerTime(0);
+				ci.cancel();
+				return;
+			}
+			if (target instanceof PlayerEntity egg && OrcafisIncubation.active(egg)) {
 				ci.cancel();
 				return;
 			}
@@ -189,6 +194,10 @@ public abstract class MobEntityMixin implements SoulLanternTaunt.Lured {
 			return;
 		}
 
+        if (target instanceof PlayerEntity egg && OrcafisIncubation.active(egg)) {
+            mob.setTarget(null);
+            return;
+        }
         if (target instanceof FruitTurret plant) {
             if (!plant.canBeHuntedBy(mob)) {
                 mob.setTarget(null);

@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
+import net.jackcooper.shapeShifterCurseAddon.worldgen.OrcafisCaveNestStructure;
 import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilkManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
@@ -21,9 +23,6 @@ import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.jackcooper.shapeShifterCurseAddon.ability.PrismSkills;
@@ -118,7 +117,6 @@ import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.LunarSpiritEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.ParasiticSeedProjectile;
 import net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities;
-import net.jackcooper.shapeShifterCurseAddon.entity.SpellBolts;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellCurseMarkEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpellFrostSpikeEntity;
@@ -147,7 +145,6 @@ import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSouls;
 import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarSoulEntity;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.forms.SscAddonForms;
-import net.jackcooper.shapeShifterCurseAddon.item.AddonItemGroups;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItemGroups;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.particle.RegAddonParticles;
@@ -199,7 +196,6 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SharedSpellCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellChannelManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.CurseCircleSpell;
-import net.jackcooper.shapeShifterCurseAddon.spell.spells.FrostWallSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.SummonStoneGolemSpell;
 import net.jackcooper.shapeShifterCurseAddon.spell.UniversalFormationManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceManager;
@@ -210,19 +206,13 @@ import net.jackcooper.shapeShifterCurseAddon.story.TideSpiritStoryManager;
 import net.jackcooper.shapeShifterCurseAddon.tutorial.FormTutorialManager;
 import net.jackcooper.shapeShifterCurseAddon.util.InstinctAnchors;
 import net.minecraft.advancement.criterion.Criteria;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
-import net.minecraft.item.SpawnEggItem;
 import net.minecraft.particle.DefaultParticleType;
 import net.minecraft.potion.Potion;
 import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.resource.featuretoggle.FeatureSet;
 import net.minecraft.screen.ScreenHandlerType;
@@ -453,6 +443,7 @@ public class SscAddon implements ModInitializer {
 	public void onInitialize() {
 		BoughStance.register();
 		OrcafisBabySkills.register();
+		OrcafisIncubation.register();
 		BrainFruitLife.register();
 		SnowFoxMotion.register();
 		SnowMemorySkills.register();
@@ -475,6 +466,7 @@ public class SscAddon implements ModInitializer {
 		RegAddonParticles.register();
 		// 附属实体注册（月织蛛蓄力蛛丝弹，jackcooper）
 		RegAddonEntities.init();
+		OrcafisCaveNestStructure.register();
 		SummonStoneGolemSpell.register();
 		// 附属状态效果注册（蜘网缠身，jackcooper）
 		RegAddonEffects.init();

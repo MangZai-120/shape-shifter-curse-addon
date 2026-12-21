@@ -25,7 +25,7 @@ public final class OrcafisLure {
         if (!coastalWater(world, water)) return Text.translatable(MESSAGE + "ocean");
         Vec3d bait = Vec3d.ofBottomCenter(pos);
         var nearby = world.getEntitiesByClass(OrcafisEntity.class, new Box(pos).expand(RANGE),
-                boss -> boss.isAlive() && boss.squaredDistanceTo(bait) <= RANGE * RANGE);
+                boss -> boss.isAlive() && boss.nest() == null && boss.squaredDistanceTo(bait) <= RANGE * RANGE);
         OrcafisEntity boss = null;
         for (OrcafisEntity candidate : nearby) {
             if (candidate.idleForBait() && (boss == null || candidate.squaredDistanceTo(bait) < boss.squaredDistanceTo(bait)))

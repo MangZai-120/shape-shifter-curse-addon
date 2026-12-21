@@ -1,0 +1,40 @@
+{
+  "type": "shape-shifter-curse:climbing_ex",
+  "condition": {
+    "type": "ssc_addon:orca_rushing",
+    "inverted": true
+  },
+  "start_climb_condition": {
+    "type": "apoli:and",
+    "conditions": [
+      { "type": "apoli:collided_horizontally" },
+      {
+        "type": "apoli:or",
+        "conditions": [
+          { "type": "apoli:block_collision", "offset_x": 0.05, "offset_z": 0.05 },
+          { "type": "apoli:block_collision", "offset_x": -0.05, "offset_z": -0.05 }
+        ]
+      }
+    ]
+  },
+  "continue_climb_condition": {
+    "type": "apoli:and",
+    "conditions": [
+      {
+        "type": "apoli:or",
+        "conditions": [
+          { "type": "apoli:collided_horizontally" },
+          { "type": "apoli:on_block", "inverted": true }
+        ]
+      },
+      {
+        "type": "apoli:or",
+        "conditions": [
+          { "type": "apoli:block_collision", "offset_x": 0.01, "offset_z": 0.01 },
+          { "type": "apoli:block_collision", "offset_x": -0.01, "offset_z": -0.01 }
+        ]
+      }
+    ]
+  },
+  "hidden": true
+}

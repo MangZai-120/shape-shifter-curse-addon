@@ -7,16 +7,17 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
 import net.jackcooper.shapeShifterCurseAddon.ability.AxolotlTailFlint;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
 import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisPlacement;
 import net.minecraft.item.Items;
 import net.jackcooper.shapeShifterCurseAddon.client.UpgradeAxolotlSpearRenderState;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
@@ -33,7 +34,7 @@ public abstract class SpellCastFirstPersonMixin {
     private void ssca$firstPersonPose(AbstractClientPlayerEntity player, float tickDelta, float pitch,
             Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
             VertexConsumerProvider consumers, int light, Operation<Void> original) {
-        if (SandClient.buried(player) || BatVisuals.attached(player)) return;
+        if (OrcafisIncubation.active(player) || SandClient.buried(player) || BatVisuals.attached(player)) return;
         if (item.isEmpty() && OrcafisBabyAnimation.drawWorkingFin(player, hand,
                 tickDelta, matrices, consumers, light)) return;
         if (hand == Hand.MAIN_HAND && BoughAnimation.carriesBlockItem(player)) return;
@@ -46,18 +47,23 @@ public abstract class SpellCastFirstPersonMixin {
         boolean spear = player != null && hand == Hand.MAIN_HAND
                 && UpgradeAxolotlSpearRenderState.isCharging(player.getUuid());
         float progress = ssca$castingProgress(player);
-        float place = item.getItem() instanceof BlockItem && progress <= 0
-                ? OrcafisBabyAnimation.placementReach(player, hand, item.getItem(), tickDelta) : 0;
-        if (!spear && progress <= 0.0F && place == 0) {
+        OrcafisPlacement place = progress <= 0 && !spear
+                ? OrcafisBabyAnimation.firstPersonPlacement(player, hand, tickDelta) : null;
+        if (!spear && progress <= 0.0F && place == null) {
             original.call(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, consumers, light);
             return;
         }
         matrices.push();
         try {
-            if (place > 0) {
-                boolean right = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT);
-                matrices.translate((right ? -.12f : .12f) * place, -.035f * place, -.22f * place);
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-14 * place));
+            if (place != null) {
+                item = place.display(player.getStackInHand(hand));
+                float size = place.itemScale();
+                if (item.isEmpty() || size < .01f) return;
+                swingProgress = 0;
+                float side = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT) ? 1 : -1;
+                float reach = place.extension();
+                matrices.translate(-side * .23f * reach, -.045f * reach, -.38f * reach);
+                matrices.scale(size, size, size);
             }
             // Keep the existing spear-then-casting transform order, including simultaneous states.
             if (spear) {

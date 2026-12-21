@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -16,7 +17,7 @@ final class OrcafisBabyRig {
     private final GeoBone[] animated;
     private final boolean[] jawBones;
     private final float[] open, overlay;
-    private final Joint neck, head;
+    private final Joint neck, midNeck, upperNeck, head;
     private final Quaternionf parent = new Quaternionf(), local = new Quaternionf(), turn = new Quaternionf();
     private final Vector3f angles = new Vector3f();
     private final Matrix3f rotation = new Matrix3f();
@@ -26,6 +27,8 @@ final class OrcafisBabyRig {
     OrcafisBabyRig(BakedGeoModel model, BoughClips.Library library) {
         for (GeoBone bone : model.topLevelBones()) add(bone, null);
         neck = joints.get("allhead");
+        midNeck = joints.get("neck_3_front");
+        upperNeck = joints.get("neck_5_back");
         head = joints.get("Head");
         String[] names = library.bones();
         animated = new GeoBone[names.length];
@@ -49,7 +52,7 @@ final class OrcafisBabyRig {
         for (GeoBone child : bone.getChildBones()) add(child, joint);
     }
 
-    void apply(OrcafisBabyMotion motion, boolean bodyPass) {
+    void apply(OrcafisBabyMotion motion, boolean bodyPass, boolean firstPerson) {
         if (!bodyPass && displayed == motion && motion.revision == revision) return;
         displayed = motion;
         revision = motion.revision;
@@ -79,13 +82,59 @@ final class OrcafisBabyRig {
         }
         // 先让长颈带动头部，再用头骨跟上视线。旋转轴取模型空间，避免仰头时偏航变成侧翻。
         float strike = motion.stroke * (1 - .62f * low);
-        float press = motion.placement * (1 - .70f * low);
-        float turnToBlock = motion.placementYaw * motion.placement;
-        aim(neck, motion.yaw * .4f + strike * 4 + turnToBlock * .4f,
-                motion.pitch * .28f * (1 - low) + strike * 7 + press * (10 + motion.placementPitch * .12f));
+        OrcafisPlacement place = firstPerson ? null : motion.placement;
+        float press = place == null ? 0 : place.reach;
+        float lean = 0, lift = 0;
+        if (place != null && place.mouth) {
+            // A walking head points forward even with the base of the neck raised.
+            lean = press * (1 - low) * (motion.walking() ? 1 : uprightNeck());
+            lift = press * low;
+            if (lean > 0) lowerForPlacement(place, lean);
+        }
+        float yaw = place == null ? motion.yaw : MathHelper.lerp(press, motion.yaw, place.yaw);
+        float nod = (press - lean - lift) * 4;
+        float turn = .4f + .48f * (lean + lift);
+        // A crouched snout starts below a full block. Lift at the base and tip the jaw down.
+        aim(neck, yaw * turn + strike * 4,
+                motion.pitch * .28f * (1 - low) * (1 - lean) + strike * 7 + nod - 14 * lift);
+        float down = Math.max(0, motion.pitch);
         float pitch = motion.pitch * .72f;
-        aim(head, motion.yaw * .6f - strike * 7 + turnToBlock * .6f,
-                MathHelper.lerp(low, pitch, Math.max(-18, pitch)) + strike * 23 + press * (3 + motion.placementPitch * .38f));
+        float swing = strike * (23 - .45f * down);
+        float look = MathHelper.lerp(low, pitch, Math.max(-18, pitch));
+        float dip = MathHelper.lerp(lift, look, 20) * (1 - lean) + swing + nod;
+        // The upright skull already folds roughly 80 degrees over the throat. Leave
+        // room for the lower jaw as it opens, then cancel the extra bend at the skull.
+        if (head == null) return;
+        float fold = -head.bone.getRotX() * MathHelper.DEGREES_PER_RADIAN + dip;
+        float clearance = OrcafisBabyHitboxes.neckBend(fold, motion.jaw);
+        float reach = Math.max(clearance, Math.max(0, strike) * 17 * uprightNeck());
+        if (reach > 0) {
+            aim(midNeck, 0, reach * .5f);
+            aim(upperNeck, 0, reach * .5f);
+        }
+        aim(head, yaw * (1 - turn) - strike * 7, dip - reach);
+    }
+
+    // Near placements fold the neck into an arch. Distant ones straighten the middle
+    // joints. Blend towards a level reach for wall building, keeping the base planted.
+    private void lowerForPlacement(OrcafisPlacement place, float weight) {
+        float d = place.distance;
+        float h = place.height;
+        float torso = (joints.get("allbody").bone.getRotX() + joints.get("upbody").bone.getRotX())
+                * MathHelper.DEGREES_PER_RADIAN;
+        bend(joints.get("body"), weight, MathHelper.lerp(h, 20 + 7 * d - 19 * d * (1 - d), 43 - 6 * d) - torso);
+        bend(joints.get("neck_1_front"), weight, MathHelper.lerp(h, 27 - 14 * d, 24 - 10 * d));
+        bend(joints.get("neck_2_front"), weight, MathHelper.lerp(h, 37 - 41 * d, 20 - 21 * d));
+        bend(midNeck, weight, MathHelper.lerp(h, 35 - 33 * d, 10 - 12 * d));
+        bend(joints.get("neck_4_front"), weight, MathHelper.lerp(h, -6 + 32 * d, 23 - 6 * d));
+        bend(upperNeck, weight, MathHelper.lerp(h, -67 + 11 * d, -45 + 26 * d));
+        bend(joints.get("neck_6_back"), weight, MathHelper.lerp(h, -51 + 27 * d, -33 + 23 * d));
+        bend(head, weight, MathHelper.lerp(h, -51 + 26 * d, -64 + 33 * d));
+    }
+
+    private float uprightNeck() {
+        if (head == null) return 0;
+        return MathHelper.clamp((-head.bone.getRotX() * MathHelper.DEGREES_PER_RADIAN - 20) / 60, 0, 1);
     }
 
     private void lowerHead(float weight) {
@@ -95,14 +144,13 @@ final class OrcafisBabyRig {
         float torso = (joints.get("allbody").bone.getRotX() + joints.get("upbody").bone.getRotX())
                 * MathHelper.DEGREES_PER_RADIAN;
         // 直立时长颈回弯，直接拉直会先把头顶高。让胸口先下探，吻部略作反向补偿。
-        float upright = MathHelper.clamp((-head.bone.getRotX() * MathHelper.DEGREES_PER_RADIAN - 20) / 60, 0, 1);
-        float lead = upright * (1 - weight) * (110 - 60 * weight);
+        float lead = uprightNeck() * (1 - weight) * (110 - 60 * weight);
         bend(chest, weight, 15 - torso - lead);
         bend(joints.get("neck_1_front"), weight, 1);
         bend(joints.get("neck_2_front"), weight, 3);
-        bend(joints.get("neck_3_front"), weight, 6);
+        bend(midNeck, weight, 6);
         bend(joints.get("neck_4_front"), weight, 4);
-        bend(joints.get("neck_5_back"), weight, -22);
+        bend(upperNeck, weight, -22);
         bend(joints.get("neck_6_back"), weight, -3);
         bend(head, weight, -3 + lead * .55f);
     }

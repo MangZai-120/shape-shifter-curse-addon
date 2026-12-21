@@ -1,13 +1,13 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
-import net.minecraft.util.UseAction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
@@ -25,11 +25,7 @@ final class OrcafisBabyMotion {
     private boolean airborne, rising, movingTakeoff, landing;
     private String gait = "idle";
     private int digStart = -STROKE_TICKS - 2, firstStroke;
-    private double placedAt;
-    private float placementFrom;
-    Hand placementHand;
-    Item placementItem;
-    float placement, placementPitch, placementYaw;
+    OrcafisPlacement placement;
     boolean remoteMining;
     float stroke, finReach, grip;
     float yaw, pitch, jaw, crouch;
@@ -48,33 +44,18 @@ final class OrcafisBabyMotion {
     }
 
     void dig(int age) {
-        placementHand = null;
+        placement = null;
         if (age < digStart || age - digStart >= STROKE_TICKS + 2) firstStroke = age;
         if (age < digStart || age - digStart >= STROKE_TICKS) digStart = age;
     }
 
     void place(PlayerEntity player, Hand hand, Item item, BlockPos target, float delta) {
         double now = player.age + (double)delta;
-        // Continuous building can be faster than the return stroke. Pick up where the neck is.
-        placementFrom = placementHand == hand && placementItem == item ? reach(now) : 0;
-        placementHand = hand;
-        placementItem = item;
-        placedAt = now;
+        if (placement != null && !placement.active(player, now)) placement = null;
+        if (placement != null) placement.sample(player, now);
+        placement = new OrcafisPlacement(player, hand, item, target, now, placement);
         remoteMining = false;
         digStart = -STROKE_TICKS - 2;
-        double x = target.getX() + .5 - player.getX();
-        double y = target.getY() + .5 - player.getEyeY();
-        double z = target.getZ() + .5 - player.getZ();
-        double distance = Math.sqrt(x * x + z * z);
-        float azimuth = (float)Math.toDegrees(Math.atan2(-x, z));
-        placementYaw = distance < .1 ? 0 : MathHelper.clamp(MathHelper.wrapDegrees(azimuth - player.getYaw()), -24, 24);
-        placementPitch = MathHelper.clamp((float)Math.toDegrees(Math.atan2(-y, distance)), -55, 65);
-    }
-
-    private float reach(double now) {
-        float t = (float)(now - placedAt);
-        if (t < 0 || t >= 6) return 0;
-        return t < 2 ? MathHelper.lerp(smooth(t / 2), placementFrom, 1) : 1 - smooth((t - 2) / 4);
     }
 
     void firstPersonWork(PlayerEntity player, float delta) {
@@ -85,22 +66,21 @@ final class OrcafisBabyMotion {
 
     private void blockWork(PlayerEntity player, double now, boolean busy) {
         finReach = 0;
-        placement = 0;
         if (busy || player.isUsingItem() || !player.isAlive() || player.isSleeping() || player.isSpectator()) {
             digStart = -STROKE_TICKS - 2;
-            placementHand = null;
+            placement = null;
             stroke = grip = 0;
             return;
         }
-        if (placementHand != null) {
-            if (now >= placedAt && now < placedAt + 6) {
-                placement = reach(now);
-                boolean right = (placementHand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT);
-                finReach = (right ? 1 : -1) * placement * .78f;
+        if (placement != null) {
+            if (placement.active(player, now)) {
+                placement.sample(player, now);
+                boolean right = (placement.hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT);
+                finReach = (right ? 1 : -1) * placement.reach * (placement.mouth ? .28f : .91f);
                 stroke = grip = 0;
                 return;
             }
-            placementHand = null;
+            placement = null;
         }
         if (OrcafisBabySkills.rushing(player)) {
             digStart = -STROKE_TICKS - 2;
@@ -167,7 +147,8 @@ final class OrcafisBabyMotion {
             return moving ? "sneak" : "sneak_idle";
         }
         if (surfing && OrcafisBabySkills.landRushing(player)) return "swim_ice_surface";
-        if (surfing || water && !OrcafisBabySkills.diving(player)) return "swim_surface";
+        if (surfing) return "swim_surface";
+        if (water && !OrcafisBabySkills.diving(player)) return moving ? "swim_surface" : "swim_surface_idle";
         if (water) return moving || Math.abs(dy) > .03 ? "swim" : "swim_idle";
         if (landing) return "jump_land";
         if (!moving || player.hasVehicle()) return "idle";
@@ -232,13 +213,12 @@ final class OrcafisBabyMotion {
         crouch = MathHelper.stepTowards(crouch, low ? 1 : 0, interrupted ? 1 : (float) dt / 5);
         boolean jet = OrcafisBabySkills.jetting(player);
         blockWork(player, now, striking || jet);
-        boolean eating = player.isUsingItem() && (player.getActiveItem().getUseAction() == UseAction.EAT
-                || player.getActiveItem().getUseAction() == UseAction.DRINK);
-        float open = jet ? 1f : eating ? .54f + .32f * MathHelper.cos((float) now * 1.45f)
-                : player.getMainHandStack().isEmpty() ? 0 : .22f;
+        // Keep the same neck posture through the last block, even after the stack is consumed.
+        boolean placing = placement != null && placement.mouth;
+        float open = OrcafisBabyHitboxes.jawOpening(player, (float) now, jet);
         if (stroke != 0) open = player.getMainHandStack().isEmpty() ? .4f * Math.max(0, stroke) : .33f;
-        if (placementHand == Hand.MAIN_HAND) open = MathHelper.lerp(placement, open, .68f);
-        jaw = MathHelper.lerp(alpha, jaw, striking ? 0 : open);
+        if (placing) open = MathHelper.lerp(placement.open, placement.release < 1 ? .22f : open, .56f);
+        jaw = placing ? open : MathHelper.lerp(alpha, jaw, striking ? 0 : open);
         float body = LongNeckRenderUtils.lerpAngle(delta, player.prevBodyYaw, player.bodyYaw);
         float eye = player.isMainPlayer() ? player.getYaw(delta)
                 : LongNeckRenderUtils.lerpAngle(delta, player.prevHeadYaw, player.headYaw);
@@ -253,6 +233,10 @@ final class OrcafisBabyMotion {
 
     boolean hasLowClip() {
         return clip == library.clips().get("sneak") || clip == library.clips().get("sneak_idle");
+    }
+
+    boolean walking() {
+        return gait.equals("walk") || gait.equals("run");
     }
 
     // The source ice stroke dips through the surface like a swimmer. Flatten the downstroke

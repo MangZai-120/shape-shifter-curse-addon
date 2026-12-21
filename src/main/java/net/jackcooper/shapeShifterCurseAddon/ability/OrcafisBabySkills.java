@@ -53,11 +53,14 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
             new Identifier("ssc_addon", "orca_motion"), OrcafisBabySkills.class);
     private static final String RUSH = "ssc_addon:orca_rush";
     public static final Identifier PLACE = new Identifier("ssc_addon", "orca_place");
-    static final SoundEvent LAND_RAM = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.land_ram"));
+    public static final Identifier IMPACT = new Identifier("ssc_addon", "orca_impact");
+    public static final SoundEvent LAND_RAM = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.land_ram"));
+    private static final int LAND_RAM_TICKS = 159; // 7.92 seconds, including the fade-out.
     public static final int BITE = 1, SPIN = 2;
     private final PlayerEntity owner;
     private ServerWorld world;
     private long rushId = -1, attackStart, rushStart, jetStart;
+    private long landRamEndsAt;
     private int attack, rushDuration;
     private boolean jet;
     private LivingEntity prey;
@@ -91,6 +94,27 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     public static boolean rushing(PlayerEntity p) { return STATE.get(p).rushDuration > 0; }
     public static boolean landRushing(PlayerEntity p) { return rushing(p) && OrcafisBabyRush.isDry(p); }
+
+    public Vec3d pollWallImpact() {
+        return rush == null ? Vec3d.ZERO : rush.pollWallImpact(owner);
+    }
+
+    static void sendImpact(ServerPlayerEntity player, float yaw, double speed) {
+        if (!ServerPlayNetworking.canSend(player, IMPACT)) return;
+        PacketByteBuf packet = PacketByteBufs.create();
+        packet.writeByte(Math.round(yaw * 256 / 360));
+        packet.writeByte((int) (255 * Math.min(1, speed)));
+        ServerPlayNetworking.send(player, IMPACT, packet);
+    }
+
+    static void tryPlayLandRam(ServerPlayerEntity player) {
+        OrcafisBabySkills state = STATE.get(player);
+        long now = player.getServerWorld().getTime();
+        if (now < state.landRamEndsAt || player.getRandom().nextInt(100) != 0) return;
+        state.landRamEndsAt = now + LAND_RAM_TICKS;
+        AddonSoundRange.playIncludingSource(player, LAND_RAM, .96f, 1);
+    }
+
     /** The eight-second ice clip has six strokes. Smoothly accelerate its clock with the launch. */
     public static float landTicks(PlayerEntity p, float delta) {
         OrcafisBabySkills state = STATE.get(p);
@@ -130,12 +154,16 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     private int age(long start) { return (int) Math.max(0, owner.getWorld().getTime() - start); }
 
     /** Use the contact at each event, including snow and carpets over a different block. */
-    public static void groundSound(Entity entity, boolean landing) {
-        if (!(entity instanceof ServerPlayerEntity player) || player.isSilent() || player.isSpectator()) return;
+    public static BlockState contactSurface(PlayerEntity player) {
         BlockPos pos = player.getSteppingPos();
         BlockState top = player.getWorld().getBlockState(pos.up());
-        BlockState surface = top.isIn(BlockTags.INSIDE_STEP_SOUND_BLOCKS)
+        return top.isIn(BlockTags.INSIDE_STEP_SOUND_BLOCKS)
                 || top.isIn(BlockTags.COMBINATION_STEP_SOUND_BLOCKS) ? top : player.getWorld().getBlockState(pos);
+    }
+
+    public static void groundSound(Entity entity, boolean landing) {
+        if (!(entity instanceof ServerPlayerEntity player) || player.isSilent() || player.isSpectator()) return;
+        BlockState surface = contactSurface(player);
         if (surface.isAir()) return;
         BlockSoundGroup sounds = surface.getSoundGroup();
         SoundEvent sound = landing ? sounds.getFallSound() : sounds.getStepSound();
@@ -316,7 +344,8 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         int elapsed = state.age(state.rushStart);
         int vertical = (jumping ? 1 : 0) - (player.isSneaking() ? 1 : 0);
         if (state.rushDuration > 0 && elapsed < state.rushDuration) {
-            return OrcafisBabyRush.steer(player, input, elapsed, vertical);
+            if (state.rush == null) state.rush = new OrcafisBabyRush(player);
+            return state.rush.steer(player, input, elapsed, vertical);
         }
         if (player.isTouchingWater()) OrcafisBabyRush.swim(player, vertical);
         return input;
@@ -338,7 +367,9 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
     @Override public void applySyncPacket(PacketByteBuf buf) {
         rushDuration = buf.readVarInt();
-        if (rushDuration > 0) rushStart = buf.readLong();
+        long start = rushDuration > 0 ? buf.readLong() : 0;
+        if (rushDuration == 0 || rushStart != start) rush = null;
+        rushStart = start;
         jet = buf.readBoolean();
         if (jet) jetStart = buf.readLong();
         attack = buf.readUnsignedByte();

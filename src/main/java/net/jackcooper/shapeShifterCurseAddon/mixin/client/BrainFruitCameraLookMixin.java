@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.FruitGardenClient;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitCamera;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -16,6 +17,7 @@ abstract class BrainFruitCameraLookMixin {
     @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
     private void ssca$lookFromFruit(double dx, double dy, CallbackInfo ci) {
         if ((Object)this instanceof ClientPlayerEntity player
-                && (FruitGardenClient.look(dx,dy) || BoughTransformView.watching() || BrainFruitView.look(dx, dy) || BrainFruitCamera.look(dx, dy))) ci.cancel();
+                && (OrcafisIncubation.active(player) && OrcafisIncubation.KEY.get(player).held()
+                || FruitGardenClient.look(dx,dy) || BoughTransformView.watching() || BrainFruitView.look(dx, dy) || BrainFruitCamera.look(dx, dy))) ci.cancel();
     }
 }

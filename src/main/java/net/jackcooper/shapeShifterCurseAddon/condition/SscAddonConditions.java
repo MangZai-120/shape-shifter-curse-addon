@@ -52,6 +52,10 @@ public class SscAddonConditions {
 	}
 
 	public static void register() {
+		register(new ConditionFactory<>(new Identifier("ssc_addon", "orca_rushing"),
+				new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
+						&& OrcafisBabySkills.rushing(player)));
+
 		register(new ConditionFactory<>(new Identifier("ssc_addon", "orca_land_rushing"),
 				new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
 						&& OrcafisBabySkills.landRushing(player)));

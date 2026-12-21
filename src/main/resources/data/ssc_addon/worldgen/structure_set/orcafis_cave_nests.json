@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 2723197,
+    "spacing": 16,
+    "separation": 7
+  },
+  "structures": [
+    {
+      "structure": "ssc_addon:orcafis_cave_nest",
+      "weight": 1
+    }
+  ]
+}

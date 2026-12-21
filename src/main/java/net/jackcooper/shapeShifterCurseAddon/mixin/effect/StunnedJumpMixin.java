@@ -21,7 +21,7 @@ public class StunnedJumpMixin {
 	private void onJump(CallbackInfo ci) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (GrudgeVines.bound(self) || self.hasStatusEffect(RegAddonEffects.SAND_BOUND)
-                || self instanceof PlayerEntity player && (player.hasStatusEffect(SscAddon.STUN) || AbilityUseGuard.handsBusy(player))) {
+                || self instanceof PlayerEntity player && (player.hasStatusEffect(SscAddon.STUN) || AbilityUseGuard.jumpLocked(player))) {
 			ci.cancel();
 		}
 

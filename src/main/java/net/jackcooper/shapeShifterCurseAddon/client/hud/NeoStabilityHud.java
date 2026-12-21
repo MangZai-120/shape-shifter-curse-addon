@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 
@@ -21,7 +22,7 @@ public final class NeoStabilityHud {
     public static void render(DrawContext context, float tickDelta) {
         var client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden || !NeoClient.hud.getBoolean("Visible")) return;
-        if (SSCAddonConfig.client().showDisintegrationDebugBar) {
+        if (SSCAddonConfig.client().showDisintegrationDebugBar && !OrcafisIncubation.active(client.player)) {
             int width = Math.min(WIDTH, client.getWindow().getScaledWidth() - 16);
             draw(context, client.textRenderer, NeoClient.hud, 8, 8, width, System.nanoTime() / 50_000_000.0);
         }

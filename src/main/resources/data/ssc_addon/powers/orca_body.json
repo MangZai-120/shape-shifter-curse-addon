@@ -11,7 +11,7 @@
       "attribute": "minecraft:generic.max_health",
       "name": "Orcafis minecraft:generic.max_health",
       "operation": "addition",
-      "value": 4
+      "value": 40
     }
   ]
 }

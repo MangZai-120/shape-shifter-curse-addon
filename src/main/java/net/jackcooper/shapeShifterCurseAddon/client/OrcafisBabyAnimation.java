@@ -49,7 +49,8 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
     private static final Identifier ORIGIN = new Identifier("origins", "origin");
     private static final Identifier MODEL = new Identifier("ssc_addon", "form_orcafis_baby");
     private static final Map<PlayerEntity, OrcafisBabyMotion> MOTIONS = new MapMaker().weakKeys().makeMap();
-    private static final float PIXEL = .9375f / 16f;
+    static final float MODEL_SCALE = 15f / 16;
+    private static final float PIXEL = MODEL_SCALE / 16;
     private static BoughClips.Library library;
 
     private BakedGeoModel model;
@@ -106,22 +107,29 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
         OrcafisBabyMotion motion = MOTIONS.get(player);
         float grip = motion == null ? 0 : motion.grip;
         float stroke = motion == null ? 0 : motion.stroke;
-        float place = motion != null && motion.placementHand == Hand.MAIN_HAND
-                && player.getMainHandStack().isOf(motion.placementItem) ? motion.placement : 0;
-        if (place > 0) matrices.translate(0, -.035f * place, -.26f * place);
-        // Roll the handle out of the cheek and swing the head of the tool forward.
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-36 + 53 * grip - 37 * stroke + 31 * place));
-        if (grip > 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(82 * grip));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45 + 45 * place));
-        float scale = .725f + .725f * grip;
+        // SSC's familiar uses GROUND at 1.25x. Here the origin is already between the
+        // jaws, with +Y up and -Z out of the snout. Let the head carry the item throughout placement.
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90 + 107 * grip - 37 * stroke));
+        if (grip > 0) {
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(82 * grip));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45 * grip));
+        }
+        float scale = 1.25f + .20f * grip;
         matrices.scale(scale, scale, scale);
-        matrices.translate(.145f * grip, -.1875f + .21f * grip, 0);
+        matrices.translate(.145f * grip, -.10f + .1225f * grip, 0);
     }
 
-    public static float placementReach(PlayerEntity player, Hand hand, Item item, float delta) {
+    public static @Nullable OrcafisPlacement placement(PlayerEntity player, Hand hand) {
         var state = MOTIONS.get(player);
-        if (state == null || state.placementHand != hand || state.placementItem != item
-                || !OrcafisBabyForm.is(player)) return 0;
+        if (state == null || state.placement == null || state.placement.hand != hand
+                || !OrcafisBabyForm.is(player)) return null;
+        return state.placement;
+    }
+
+    public static @Nullable OrcafisPlacement firstPersonPlacement(PlayerEntity player, Hand hand, float delta) {
+        var state = MOTIONS.get(player);
+        if (state == null || state.placement == null || state.placement.hand != hand
+                || !OrcafisBabyForm.is(player)) return null;
         state.firstPersonWork(player, delta);
         return state.placement;
     }
@@ -129,15 +137,15 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
     private static final String[] RIGHT_FIN = {"right_arm_front", "right_arm_2_front", "right_arm_3_front"};
     private static final String[] LEFT_FIN = {"left_arm_front", "left_arm_2_front", "left_arm_3_front"};
 
-    /** SSC hides human arms on this rig. Show the working fin even when the last block was consumed. */
+    /** SSC hides human arms on this rig. Show the working fin during empty-handed mining. */
     public static boolean drawWorkingFin(AbstractClientPlayerEntity player, Hand hand, float delta, MatrixStack matrices,
                                         VertexConsumerProvider buffers, int light) {
         var state = MOTIONS.get(player);
-        if (state == null || (hand == Hand.OFF_HAND && state.placementHand != Hand.OFF_HAND)
+        if (state == null || hand != Hand.MAIN_HAND || state.placement != null
                 || !OrcafisBabyForm.is(player) || player.isInvisible()
                 || LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) return false;
         state.firstPersonWork(player, delta);
-        if (state.finReach == 0 || hand != (state.placementHand == null ? Hand.MAIN_HAND : state.placementHand)) return false;
+        if (state.finReach == 0) return false;
         var form = FormRenderUtils.getFormRenderer(ORIGIN, MODEL);
         if (form == null) return false;
         float side = Math.signum(state.finReach);
@@ -174,7 +182,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
         }
         OrcafisBabyMotion motion = motion(player);
         motion.sample(player, delta);
-        rig.apply(motion, bodyPass);
+        rig.apply(motion, bodyPass, motion.placement != null && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player));
     }
 
     @Override
@@ -205,6 +213,10 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
             hiddenNeck.setHidden(false);
             hiddenNeck = null;
             firstPersonNeck.draw(form, rig, player, matrices, buffers, light, delta);
+        } else {
+            OrcafisPlacement place = motion(player).placement;
+            if (place != null && !LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player))
+                place.draw(rig, player, matrices, buffers, light);
         }
     }
 
