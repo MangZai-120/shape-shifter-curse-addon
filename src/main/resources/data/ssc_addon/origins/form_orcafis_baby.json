@@ -1,6 +1,7 @@
 {
   "powers": [
     "ssc_addon:orca_body",
+    "ssc_addon:orca_voice",
     "ssc_addon:orca_slide",
     "ssc_addon:orca_hop",
     "ssc_addon:orca_rush",

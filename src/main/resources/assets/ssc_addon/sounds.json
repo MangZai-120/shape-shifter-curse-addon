@@ -1,4 +1,52 @@
 {
+  "bough.call": {
+    "subtitle": "subtitles.ssc_addon.bough.call",
+    "sounds": ["ssc_addon:bough/call_1", "ssc_addon:bough/call_2", "ssc_addon:bough/call_3"]
+  },
+  "bough.root_call": {
+    "subtitle": "subtitles.ssc_addon.bough.root_call",
+    "sounds": ["ssc_addon:bough/root_call_1", "ssc_addon:bough/root_call_2"]
+  },
+  "bough.ambient": {
+    "subtitle": "subtitles.ssc_addon.bough.ambient",
+    "sounds": ["ssc_addon:bough/ambient_1", "ssc_addon:bough/ambient_2"]
+  },
+  "bough.hurt": {
+    "subtitle": "subtitles.ssc_addon.bough.hurt",
+    "sounds": ["ssc_addon:bough/hurt_1", "ssc_addon:bough/hurt_2"]
+  },
+  "orcafis_baby.call": {
+    "subtitle": "subtitles.ssc_addon.orcafis_baby.call",
+    "sounds": ["ssc_addon:orcafis_baby/call_1", "ssc_addon:orcafis_baby/call_2", "ssc_addon:orcafis_baby/call_3"]
+  },
+  "orcafis_baby.dive_call": {
+    "subtitle": "subtitles.ssc_addon.orcafis_baby.dive_call",
+    "sounds": ["ssc_addon:orcafis_baby/dive_call_1", "ssc_addon:orcafis_baby/dive_call_2"]
+  },
+  "orcafis_baby.ambient": {
+    "subtitle": "subtitles.ssc_addon.orcafis_baby.ambient",
+    "sounds": ["ssc_addon:orcafis_baby/ambient_1", "ssc_addon:orcafis_baby/ambient_2"]
+  },
+  "orcafis_baby.hurt": {
+    "subtitle": "subtitles.ssc_addon.orcafis_baby.hurt",
+    "sounds": ["ssc_addon:orcafis_baby/hurt_1", "ssc_addon:orcafis_baby/hurt_2"]
+  },
+  "orcafis.ambient": {
+    "subtitle": "subtitles.ssc_addon.orcafis.ambient",
+    "sounds": ["ssc_addon:orcafis/ambient_1", "ssc_addon:orcafis/ambient_2"]
+  },
+  "orcafis.hurt": {
+    "subtitle": "subtitles.ssc_addon.orcafis.hurt",
+    "sounds": ["ssc_addon:orcafis/hurt_1", "ssc_addon:orcafis/hurt_2"]
+  },
+  "orcafis.death": {
+    "subtitle": "subtitles.ssc_addon.orcafis.death",
+    "sounds": ["ssc_addon:orcafis/death_1"]
+  },
+  "orcafis.snore": {
+    "subtitle": "subtitles.ssc_addon.orcafis.snore",
+    "sounds": ["ssc_addon:orcafis/snore_1", "ssc_addon:orcafis/snore_2"]
+  },
   "orcafis_baby.slide": { "subtitle": "subtitles.ssc_addon.orcafis_baby.slide", "sounds": [{"name": "ssc_addon:orcafis_baby/slide", "attenuation_distance": 12, "preload": true}] },
   "orcafis_baby.push": { "subtitle": "subtitles.ssc_addon.orcafis_baby.push", "sounds": [{"name": "ssc_addon:orcafis_baby/push", "attenuation_distance": 16, "preload": true}] },
   "orcafis_baby.glide": { "subtitle": "subtitles.ssc_addon.orcafis_baby.glide", "sounds": [{"name": "ssc_addon:orcafis_baby/glide", "attenuation_distance": 22, "preload": true}] },

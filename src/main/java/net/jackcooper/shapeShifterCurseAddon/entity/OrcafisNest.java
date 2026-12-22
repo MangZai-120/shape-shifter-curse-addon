@@ -305,7 +305,7 @@ public final class OrcafisNest {
         } else {
             mother.idleMotion(Motion.REST);
         }
-        if (asleep && now % 50 == 12) mother.playSound(SoundEvents.ENTITY_FOX_SLEEP, 1.8f, .52f);
+        if (asleep && now >= safeAt && now % 50 == 12) mother.playSound(OrcafisSounds.SNORE, 1.15f, 1f);
         return true;
     }
 }

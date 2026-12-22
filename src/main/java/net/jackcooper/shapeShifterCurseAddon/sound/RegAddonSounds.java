@@ -67,6 +67,10 @@ public final class RegAddonSounds {
 	public static void register() {
         for (SoundEvent sound : SnowFoxSounds.events()) register(sound);
         for (SoundEvent sound : OrcafisSounds.events()) register(sound);
+        for (String voice : new String[] {
+                "orcafis_baby.call", "orcafis_baby.dive_call", "orcafis_baby.ambient", "orcafis_baby.hurt",
+                "bough.call", "bough.root_call", "bough.ambient", "bough.hurt"
+        }) register(SoundEvent.of(new Identifier("ssc_addon", voice)));
         for (GardenSound sound : GardenSound.values()) register(sound.event);
         for (SalticidaeSound sound : SalticidaeSound.values()) register(sound.event);
         register(BAT_SWOOP);

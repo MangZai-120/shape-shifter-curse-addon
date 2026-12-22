@@ -1,0 +1,33 @@
+{
+  "type": "apoli:multiple",
+  "call": {
+    "type": "apoli:active_self",
+    "key": { "key": "key.shape-shifter-curse.make_sound", "continuous": false },
+    "cooldown": 30,
+    "hud_render": { "should_render": false },
+    "entity_action": {
+      "type": "apoli:if_else",
+      "condition": { "type": "apoli:submerged_in", "fluid": "water" },
+      "if_action": { "type": "apoli:play_sound", "sound": "ssc_addon:orcafis_baby.dive_call", "volume": 0.86 },
+      "else_action": { "type": "apoli:play_sound", "sound": "ssc_addon:orcafis_baby.call", "volume": 0.86 }
+    }
+  },
+  "idle": {
+    "type": "apoli:action_over_time",
+    "interval": 200,
+    "condition": {
+      "type": "apoli:and",
+      "conditions": [
+        { "type": "shape-shifter-curse:enable_random_sound" },
+        { "type": "apoli:resource", "resource": "ssc_addon:orca_voice_call", "comparison": "==", "compare_to": 0 },
+        { "type": "shape-shifter-curse:chance", "chance": 0.3 }
+      ]
+    },
+    "entity_action": { "type": "apoli:play_sound", "sound": "ssc_addon:orcafis_baby.ambient", "volume": 0.48 }
+  },
+  "hurt": {
+    "type": "apoli:self_action_when_hit",
+    "condition": { "type": "shape-shifter-curse:chance", "chance": 0.8 },
+    "entity_action": { "type": "apoli:play_sound", "sound": "ssc_addon:orcafis_baby.hurt", "volume": 0.72 }
+  }
+}

@@ -31,6 +31,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.util.math.BlockPos;
@@ -262,6 +263,20 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         setNoGravity(true);
         setPersistent();
     }
+
+    @Override public int getMinAmbientSoundDelay() { return 360; }
+
+    @Override protected @Nullable SoundEvent getAmbientSound() {
+        if (isAiDisabled() || isMotionPaused() || solo != null || getTarget() != null || !encounter.idle()) return null;
+        if (nest != null && nestState() != OrcafisNest.GUARD) return null;
+        return switch (motion()) {
+            case REST, WALK, SWIM -> OrcafisSounds.AMBIENT;
+            default -> null;
+        };
+    }
+
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return OrcafisSounds.HURT; }
+    @Override protected SoundEvent getDeathSound() { return OrcafisSounds.DEATH; }
 
     boolean idleForBait() {
         return nest == null && solo == null && !isAiDisabled() && !immobilizedByIce() && getTarget() == null && encounter.idle();

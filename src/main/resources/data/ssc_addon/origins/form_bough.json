@@ -1,6 +1,7 @@
 {
   "powers": [
     "ssc_addon:bough_body",
+    "ssc_addon:bough_voice",
     "ssc_addon:bough_diet",
     "ssc_addon:bough_take_root",
     "ssc_addon:bough_binding_roots",
