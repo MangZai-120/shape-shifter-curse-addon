@@ -31,11 +31,11 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
+import net.minecraft.util.shape.VoxelShapes;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -221,34 +221,60 @@ public final class DeerSkills {
         }
     }
 
+    // The decoy is 1.7 blocks high. A full-sized deer can need a slight offset under a low ceiling.
+    @Nullable
+    private Vec3d returnLanding(Vec3d feet) {
+        if (PlayerMomentum.safe(player, feet)) return feet;
+        var chunk = echo.getChunkPos();
+        if (!world.getChunkManager().isChunkLoaded(chunk.x, chunk.z)) return null;
+
+        Box body = player.getBoundingBox();
+        Vec3d center = body.getCenter().add(feet.subtract(player.getPos()));
+        var nearest = world.findClosestCollision(player, VoxelShapes.cuboid(Box.of(center, 2, 2, 2)), center,
+                body.getXLength(), body.getYLength(), body.getZLength());
+        if (nearest.isEmpty()) return null;
+        Vec3d adjusted = feet.add(nearest.get().subtract(center));
+        return PlayerMomentum.safe(player, adjusted) ? adjusted : null;
+    }
+
     private boolean swap() {
-        if (!canReturn || echo == null || !echo.isAlive()) return fail("echo");
-        if (!canMove() || player.squaredDistanceTo(echo) > 24 * 24) return fail("space");
-        Vec3d from = player.getPos(), to = echo.getPos();
-        Vec3d offset = to.subtract(from);
-        if (!PlayerMomentum.safe(player, to) || !echo.isOnGround() || echo.isOnFire()
-                || world.raycast(new RaycastContext(player.getEyePos(), to.add(0, player.getStandingEyeHeight(), 0),
-                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player)).getType() != HitResult.Type.MISS)
-            return fail("space");
-        Vec3d a = from.add(0, 0.85, 0), b = to.add(0, 0.85, 0);
-        echo.refreshPositionAndAngles(from.x, from.y, from.z, echo.getYaw(), 0);
+        if (!canReturn || echo == null || !echo.isAlive() || echo.getWorld() != world) return fail("echo");
+        if (SandSkills.rooted(player) || player.hasVehicle() || player.isSleeping()) return fail("immobile");
+        Vec3d from = player.getPos(), original = echo.getPos();
+        Vec3d to = returnLanding(original);
+        if (to == null) return fail("landing");
+
+        // A teleport can be vetoed by a domain. Spend the swap only once both moves succeed.
+        echo.requestTeleport(from.x, from.y, from.z);
+        if (echo.getPos().squaredDistanceTo(from) > 1.0E-6) return fail("landing");
         player.requestTeleport(to.x, to.y, to.z);
+        if (player.getPos().squaredDistanceTo(to) > 1.0E-6) {
+            echo.requestTeleport(original.x, original.y, original.z);
+            return fail("landing");
+        }
         player.setVelocity(Vec3d.ZERO);
         player.velocityModified = true;
         player.fallDistance = 0;
         canReturn = false;
         PowerUtils.setResourceValueAndSync(player, ECHO, 0);
+        returnTrail(from.add(0, 0.85, 0), to.add(0, 0.85, 0));
+        play(to, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.5f);
+        return true;
+    }
+
+    private void returnTrail(Vec3d a, Vec3d b) {
         float damage = ManaUtils.getPlayerMana(player) > 50 ? 11 : 7;
-        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, new Box(a, b).expand(1.1),
+        // LivingEntity.canSee already rejects targets beyond 128 blocks in 1.20.1.
+        // Bound the damage query and particle count independently of the teleport distance.
+        Box path = new Box(a, b).expand(1.1).intersection(player.getBoundingBox().expand(128));
+        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, path,
                 e -> !(e instanceof MistDeerEntity) && AbilityUseGuard.enemy(player, e))) {
             Box box = target.getBoundingBox().expand(0.85);
             if ((box.contains(a) || box.raycast(a, b).isPresent()) && player.canSee(target))
                 target.damage(world.getDamageSources().playerAttack(player), damage);
         }
-        int n = (int) (offset.length() * 2) + 1;
+        int n = Math.min(128, (int) (a.distanceTo(b) * 2) + 1);
         for (int i = 0; i <= n; i++) mist(a.lerp(b, (double) i / n), 2);
-        play(to, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.5f);
-        return true;
     }
 
     private boolean herd() {
