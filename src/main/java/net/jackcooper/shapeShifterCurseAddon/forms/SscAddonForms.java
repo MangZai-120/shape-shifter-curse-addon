@@ -29,6 +29,8 @@ public final class SscAddonForms {
 	private SscAddonForms() {}
 
 	public static void register() {
+        var sikaDeer = RegPlayerForms.getPlayerForm(FormIdentifiers.SIKA_DEER);
+        if (sikaDeer != null) DeerForms.register(sikaDeer);
         BoughForm.register();
         OrcafisBabyForm orcafis = new OrcafisBabyForm(FormIdentifiers.ORCAFIS_BABY);
         RegPlayerForms.registerPlayerForm(orcafis);

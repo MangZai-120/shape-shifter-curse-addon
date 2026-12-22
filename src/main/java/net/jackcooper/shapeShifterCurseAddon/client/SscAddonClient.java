@@ -70,6 +70,7 @@ public class SscAddonClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		DeerGuardWalk.register();
 		BoughClient.register();
 		OrcafisWallSound.register();
 		OrcafisBabyAnimation.register();

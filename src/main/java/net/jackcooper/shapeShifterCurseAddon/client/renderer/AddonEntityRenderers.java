@@ -63,6 +63,7 @@ public final class AddonEntityRenderers {
 		EntityRendererRegistry.register(RegAddonEntities.ORCAFIS_ROCK, OrcafisRockRenderer::new);
 		EntityRendererRegistry.register(RegAddonEntities.WEB_MEMBRANE_BULLET, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(RegAddonEntities.SPIDER_SWING_BULLET, FlyingItemEntityRenderer::new);
+        EntityRendererRegistry.register(RegAddonEntities.MIST_DEER, MistDeerRenderer::new);
 		EntityRendererRegistry.register(SscAddon.GHOST_CAT_ENTITY, GhostCatRenderer::new);
 		EntityRendererRegistry.register(SscAddon.SPELL_MOONLIGHT_ARROW_ENTITY, MoonlightArrowRenderer::new);
 		EntityRendererRegistry.register(SscAddon.SPELL_CURSE_MARK_ENTITY, ctx -> new FlyingItemEntityRenderer<SpellCurseMarkEntity>(ctx, 0.75F, true));

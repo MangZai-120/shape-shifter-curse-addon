@@ -1,0 +1,17 @@
+{
+  "type": "ssc_addon:fail_aware_active_self",
+  "name": "power.ssc_addon.crown_grove.name",
+  "description": "power.ssc_addon.crown_grove.description",
+  "key": {
+    "key": "key.shape-shifter-curse.active_skill_3"
+  },
+  "entity_action": {
+    "type": "ssc_addon:crown_grove"
+  },
+  "cooldown": 800,
+  "fail_cooldown": 0,
+  "cooldown_start": "on_cast",
+  "hud_render": {
+    "should_render": false
+  }
+}

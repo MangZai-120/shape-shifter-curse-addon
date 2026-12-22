@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.hud;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilk;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitSelection;
@@ -282,6 +283,14 @@ public final class SkillHudCatalog {
         pair("golden_sandstorm_sp", "wither_sand", "form_golden_sandstorm_sp_wither_sand", "brand_detonation", "form_golden_sandstorm_sp_erosion_brand");
         pair("ocelot_nova", "nova_explosion", "form_ocelot_nova_charge", "spirit_leap", "form_ocelot_nova_leap");
         pair("ocelot_wind_spirit", "wind_dash", "form_ocelot_wind_spirit_wind_dash", "wind_claws", "form_ocelot_wind_spirit_claw_buff");
+        FORMS.put("sika_deer_mistveil", List.of(
+                skill("mist_leap", "mist_leap", true),
+                skill("mist_return", "mist_return", false, p -> hasResource(p, DeerSkills.ECHO, 1)),
+                skill("mist_herd", "mist_herd", false, p -> hasMana(p, DeerSkills.HERD_COST))));
+        FORMS.put("sika_deer_crownwood", List.of(
+                skill("crown_roots", "crown_roots", true, p -> hasMana(p, DeerSkills.ROOT_COST)),
+                skill("crown_guard", null, false, p -> hasMana(p, 25.1)),
+                skill("crown_grove", "crown_grove", false, p -> hasMana(p, DeerSkills.GROVE_COST))));
         pair("spider_salticidae", "jump_kill", "form_spider_salticidae_jump_kill", "venom_strike", "form_spider_salticidae_venom");
         pair("wild_cat_nightmare", "nightmare_fear", "form_wild_cat_nightmare_fear", "nightmare_spook", "form_wild_cat_nightmare_spook");
         // 野猫SP：主技能双态图标——隐身中再按主键=破隐+弱点识破，切 weakness_spot；

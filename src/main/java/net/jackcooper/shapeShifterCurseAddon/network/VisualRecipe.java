@@ -6,7 +6,8 @@ import java.util.random.RandomGenerator;
 public final class VisualRecipe {
     public enum Kind {
         RED_RING(512, true), AMULET_RING(512, true), EMPOWERED_AMULET_RING(512, true),
-        NOVA_CHARGE(32, false), FROST_STORM(512, true), SEED_FIELD(32, false);
+        NOVA_CHARGE(32, false), FROST_STORM(512, true), SEED_FIELD(32, false),
+        CROWN_GROVE(48, false), CROWN_GUARD(48, false), CROWN_ROOT(32, false);
         public final double range;
         public final boolean force;
         Kind(double range, boolean force) { this.range = range; this.force = force; }
@@ -23,7 +24,7 @@ public final class VisualRecipe {
             case RED_RING, AMULET_RING, EMPOWERED_AMULET_RING -> true;
             case NOVA_CHARGE -> batch.particle() == Particle.LARGE_SMOKE || batch.particle() == Particle.FLAME;
             case FROST_STORM -> true;
-            case SEED_FIELD -> false;
+            case SEED_FIELD, CROWN_GROVE, CROWN_GUARD, CROWN_ROOT -> false;
         };
     }
 

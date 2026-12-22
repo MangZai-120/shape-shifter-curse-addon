@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:echo_shard"
+    },
+    "title": {
+      "translate": "advancements.ssc_addon.on_transform_sika_deer_mistveil.title"
+    },
+    "description": {
+      "translate": "advancements.ssc_addon.on_transform_sika_deer_mistveil.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "ssc_addon:player_form_shock",
+  "criteria": {
+    "on_transform_sika_deer_mistveil": {
+      "trigger": "ssc_addon:on_transform_addon_form",
+      "conditions": {
+        "form_id": "ssc_addon:sika_deer_mistveil"
+      }
+    }
+  },
+  "requirements": []
+}

@@ -51,6 +51,7 @@ public class SpUpgradeItem extends Item {
 		// From: shape-shifter-curse:form_familiar_fox_3
 		// To:   ssc_addon:form_familiar_fox_sp
 		registerUpgrade("shape-shifter-curse", "familiar_fox_3", "ssc_addon", "familiar_fox_sp");
+		UPGRADE_MAP.put(FormIdentifiers.SIKA_DEER, FormIdentifiers.MISTVEIL);
 		registerUpgrade("shape-shifter-curse", "axolotl_3", "ssc_addon", "axolotl_sp");
 		registerUpgrade("shape-shifter-curse", "allay_sp", "ssc_addon", "fallen_allay_sp");
 		registerUpgrade("shape-shifter-curse", "anubis_wolf_3", "ssc_addon", "anubis_wolf_sp");

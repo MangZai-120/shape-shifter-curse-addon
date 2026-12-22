@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.event;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.PlayerMomentum;
 import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
 import net.fabricmc.api.EnvType;
@@ -119,6 +120,7 @@ public final class SscAddonServerEvents {
 			// 冻雪智被动「寒棘护体」反刺层过期清理（世界级，每 tick 轻量）
 			FrostArmorManager.tick(world);
 			for (ServerPlayerEntity player : world.getPlayers()) {
+				DeerSkills.tick(player);
 				OrcafisScaleArmorItem.tickSetBonus(player);
 				// 修复局域网多人游戏中远程玩家的自定义可食用物品Map未在服务端刷新的问题
 				// 原版mod在集成服务器(EnvType.CLIENT)环境下跳过了OnServerTick，导致非主机玩家无法食用自定义食物（如悦灵吃紫水晶）
@@ -184,6 +186,7 @@ public final class SscAddonServerEvents {
 
 		// 月织蛛「织网术」/「蛛丝荡漾」/ 食梦魔「惊吓」：玩家掉线清理状态，防僵尸 UUID 残留
 		PlayerSessionCleanup.register((netHandler, server) -> {
+			DeerSkills.clear(netHandler.player);
 			ForcedSneakSync.forget(netHandler.player);
 			SpiderMoonWeaverWebManager.onDisconnect(netHandler.player);
 			SpiderMoonWeaverSwingManager.onDisconnect(netHandler.player);

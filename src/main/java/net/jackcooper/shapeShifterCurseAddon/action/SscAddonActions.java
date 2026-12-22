@@ -1,4 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.action;
+
+import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.OcelotTrailPower;
@@ -120,6 +122,10 @@ public class SscAddonActions {
 		registerEntity(new ActionFactory<>(new Identifier("ssc_addon", "orca_ground_sound"),
 				new SerializableData().add("landing", SerializableDataTypes.BOOLEAN),
 				(data, entity) -> OrcafisBabySkills.groundSound(entity, data.getBoolean("landing"))));
+        for (String skill : DeerSkills.ACTIONS) {
+            registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
+                    (data, entity) -> DeerSkills.use(entity, skill)));
+        }
 		for (String skill : List.of("orca_rush", "orca_jet", "orca_spin")) {
 			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
 					(data, entity) -> OrcafisBabySkills.use(entity, skill)));

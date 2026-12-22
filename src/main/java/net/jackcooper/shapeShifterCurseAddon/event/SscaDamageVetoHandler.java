@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.event;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostArmorManager;
 import net.minecraft.entity.mob.MobEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
@@ -43,6 +44,7 @@ public final class SscaDamageVetoHandler {
             if (source.getAttacker() instanceof MobEntity mob && GrudgeVines.bound(mob) && FrostArmorManager.isMeleeHit(source)) return false;
             if (entity instanceof ServerPlayerEntity player && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
                     && BatHuntPower.isSwooping(player)) return false;
+            if (amount > 0 && DeerSkills.intercepts(entity, source)) return false;
             GrudgeVines.damage(entity,source,amount);
             if (entity instanceof ServerPlayerEntity player && (SandSkills.evades(player, source) || BatSkills.evades(player, source))) return false;
 			if (entity instanceof ServerPlayerEntity caster && VortexChargeManager.suppressesNpcAttack(caster, source.getAttacker())) {

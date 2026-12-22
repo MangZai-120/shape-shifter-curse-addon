@@ -8,10 +8,10 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.util.math.Vec3d;
 
-/** 玩家移动包更新位置，未必更新速度。血蚀弹和踏跃从相邻两刻的位置还原惯性。 */
+/** 玩家移动包更新位置，未必更新速度。血蚀弹、踏跃和雾跃从相邻两刻的位置还原惯性。 */
 public final class PlayerMomentum {
     private static final Map<ServerPlayerEntity, PlayerMomentum> SAMPLES = new IdentityHashMap<>();
     private Vec3d last, previous;
@@ -21,7 +21,7 @@ public final class PlayerMomentum {
     public static void sample(ServerPlayerEntity player) {
         var form = FormUtils.getCurrentFormId(player);
         if (!player.isAlive() || !(FormIdentifiers.BAT_DESMODUS.equals(form)
-                || FormIdentifiers.SPIDER_SALTICIDAE.equals(form))) {
+                || FormIdentifiers.SPIDER_SALTICIDAE.equals(form) || FormIdentifiers.MISTVEIL.equals(form))) {
             if (!SAMPLES.isEmpty()) SAMPLES.remove(player);
             return;
         }
@@ -49,7 +49,8 @@ public final class PlayerMomentum {
     static boolean safe(ServerPlayerEntity player, Vec3d pos) {
         var world = player.getServerWorld();
         var box = player.getBoundingBox().offset(pos.subtract(player.getPos()));
-        return world.isChunkLoaded(BlockPos.ofFloored(pos)) && world.getWorldBorder().contains(box)
+        return world.getChunkManager().isChunkLoaded(ChunkSectionPos.getSectionCoord(pos.x), ChunkSectionPos.getSectionCoord(pos.z))
+                && world.getWorldBorder().contains(box)
                 && box.minY >= world.getBottomY() && box.maxY < world.getTopY()
                 && !DomainManager.blocksTeleport(player, world, pos) && world.isSpaceEmpty(player, box);
     }

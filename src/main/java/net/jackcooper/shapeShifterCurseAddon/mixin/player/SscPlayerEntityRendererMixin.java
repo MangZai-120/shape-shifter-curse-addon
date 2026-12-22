@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.player;
 
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
@@ -9,6 +10,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,6 +18,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerEntityRenderer.class)
 public class SscPlayerEntityRendererMixin {
+
+	// SSC cancels the player renderer's 15/16 scale only for its own sika deer group.
+	@Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V",
+			at = @At("TAIL"))
+	private void ssca$scaleDeer(AbstractClientPlayerEntity player, MatrixStack matrices, float delta, CallbackInfo ci) {
+		var id = FormTextureUtils.getPlayerForm_Render(player).getFormID();
+		if (FormIdentifiers.MISTVEIL.equals(id) || FormIdentifiers.CROWNWOOD.equals(id)) {
+			float scale = 1.0f / 0.9375f;
+			matrices.scale(scale, scale, scale);
+		}
+	}
 
 	// Inject before super.render() to ensure setModelPose has run, but modify visibility before Main Model renders.
 	@Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",

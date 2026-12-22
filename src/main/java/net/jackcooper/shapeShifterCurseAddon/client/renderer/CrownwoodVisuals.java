@@ -1,0 +1,113 @@
+package net.jackcooper.shapeShifterCurseAddon.client.renderer;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals.View;
+import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+
+import java.util.List;
+
+public final class CrownwoodVisuals {
+    private static final Identifier MODEL = new Identifier("ssc_addon", "geo/effect/crownwood.geo.json");
+    private static final RenderLayer LAYER = RenderLayer.getEntityTranslucent(
+            new Identifier("ssc_addon", "textures/effect/crownwood.png"));
+    private static final GeoBoneCubes CUBES = new GeoBoneCubes();
+    private static final GrudgeVineRenderer ROOTS = new GrudgeVineRenderer();
+    private static BakedGeoModel cached;
+    private static GeoBone shield, sapling, flower;
+
+    private CrownwoodVisuals() {}
+
+    private static void prepare() {
+        var model = GeckoLibCache.getBakedModels().get(MODEL);
+        if (model == null) throw new IllegalStateException("Missing " + MODEL);
+        if (model == cached) return;
+        shield = model.getBone("shield").orElseThrow();
+        sapling = model.getBone("sapling").orElseThrow();
+        flower = model.getBone("flower").orElseThrow();
+        cached = model;
+    }
+
+    public static void render(WorldRenderContext context, List<View> views) {
+        if (context.consumers() == null) return;
+        var matrices = context.matrixStack();
+        Vec3d eye = context.camera().getPos();
+        float delta = context.tickDelta();
+        for (View view : views) {
+            Kind kind = view.key().kind();
+            if (kind != Kind.CROWN_GUARD && kind != Kind.CROWN_GROVE && kind != Kind.CROWN_ROOT) continue;
+            float age = context.world().getTime() - view.epoch() + delta;
+            var owner = context.world().getEntityById(view.entityId());
+            boolean fixed = kind == Kind.CROWN_GROVE;
+            if (!fixed && (owner == null || !owner.getUuid().equals(view.key().source()))) continue;
+            Vec3d at = fixed ? view.pos() : owner.getLerpedPos(delta);
+            if (at.squaredDistanceTo(eye) > 56 * 56) continue;
+            float growth = MathHelper.clamp(age / 6, 0, 1);
+            if (view.duration() > 0)
+                growth = Math.min(growth, MathHelper.clamp((view.duration() - age) / 8, 0, 1));
+            if (growth <= 0) continue;
+            matrices.push();
+            try {
+                matrices.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
+                if (kind == Kind.CROWN_ROOT) {
+                    ROOTS.bind(matrices.peek(), context.consumers(), 0xf000f0, owner.getId(), age, growth,
+                            owner.getWidth(), Math.min(1.7f, owner.getHeight()));
+                    continue;
+                }
+                prepare();
+                var buffer = context.consumers().getBuffer(LAYER);
+                if (fixed) {
+                    grove(context, view, matrices, buffer, growth, age);
+                } else {
+                    float yaw = MathHelper.lerpAngleDegrees(delta, owner.prevYaw, owner.getYaw());
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+                    matrices.translate(0, 0, .85);
+                    matrices.scale(.65f + growth * .35f, growth, 1);
+                    boolean ownView = context.camera().getFocusedEntity() == owner && !context.camera().isThirdPerson();
+                    draw(matrices, buffer, shield, growth * (ownView ? .15f : .38f));
+                }
+            } finally {
+                matrices.pop();
+            }
+        }
+    }
+
+    // Place each sprout on the nearest surface. No blocks or display entities persist in the world.
+    private static void grove(WorldRenderContext context, View view, MatrixStack matrices,
+                              VertexConsumer buffer, float growth, float age) {
+        for (int i = 0; i < 28; i++) {
+            boolean tree = i < 10;
+            float angle = tree ? i * MathHelper.TAU / 10 : i * 2.4f;
+            double radius = tree ? view.radius() - .4 : 1.5 + (i * 13 % 17) * .26;
+            Vec3d pos = view.pos().add(MathHelper.sin(angle) * radius, 0, MathHelper.cos(angle) * radius);
+            BlockPos floor = BlockPos.ofFloored(pos).up();
+            for (int k = 0; k < 5 && context.world().getBlockState(floor).isAir(); k++) floor = floor.down();
+            var ground = context.world().getBlockState(floor).getCollisionShape(context.world(), floor);
+            if (ground.isEmpty() || !context.world().getBlockState(floor.up()).isAir()) continue;
+            double height = floor.getY() + ground.getMax(Direction.Axis.Y);
+            matrices.push();
+            matrices.translate(pos.x - view.pos().x, height - view.pos().y, pos.z - view.pos().z);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(angle + MathHelper.sin(age * .07f + i) * .08f));
+            float size = .82f + (i % 4) * .11f;
+            matrices.scale(size, size * growth, size);
+            draw(matrices, buffer, tree ? sapling : flower, .84f * growth);
+            matrices.pop();
+        }
+    }
+
+    private static void draw(MatrixStack matrices, VertexConsumer vertices, GeoBone bone, float alpha) {
+        CUBES.draw(matrices, bone, vertices, 0xf000f0, OverlayTexture.DEFAULT_UV, 1, 1, 1, alpha);
+    }
+}

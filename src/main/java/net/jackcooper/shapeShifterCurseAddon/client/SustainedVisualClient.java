@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.CrownwoodVisuals;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -61,6 +63,9 @@ public final class SustainedVisualClient {
             });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            if (world == context.world() && !views.isEmpty()) CrownwoodVisuals.render(context, views);
+        });
         ClientTickEvents.END_CLIENT_TICK.register(SustainedVisualClient::tick);
     }
 
@@ -80,6 +85,8 @@ public final class SustainedVisualClient {
         lastTick = now;
         if (now - received > 60) { views = List.of(); return; }
         for (View view : views) {
+            Kind kind = view.key().kind();
+            if (kind == Kind.CROWN_GUARD || kind == Kind.CROWN_GROVE || kind == Kind.CROWN_ROOT) continue;
             int age = (int) Math.max(0, now - view.epoch());
             if (view.duration() > 0 && age > view.duration()) continue;
             Entity source = world.getEntityById(view.entityId());

@@ -131,6 +131,8 @@ public final class RegAddonEntities {
 			registerEntity("laser_beam", SpawnGroup.MISC, LaserBeamEntity::new, 0.5f, 0.5f, 96, 1);
 	public static final EntityType<WaterSpearEntity> WATER_SPEAR_ENTITY =
 			registerEntity("water_spear", SpawnGroup.MISC, WaterSpearEntity::new, 0.5f, 0.5f, 4, 20);
+    public static final EntityType<MistDeerEntity> MIST_DEER =
+            registerEntity("mist_deer", SpawnGroup.MISC, MistDeerEntity::new, 0.6f, 1.7f, 64, 2);
 	public static final EntityType<GhostCatEntity> GHOST_CAT_ENTITY =
 			registerEntity("ghost_cat", SpawnGroup.MISC, GhostCatEntity::new, 0.6f, 0.8f, 6, 2);
 	public static final EntityType<AllayFriendMarkerEntity> FRIEND_MARKER_ENTITY_TYPE =
@@ -161,6 +163,7 @@ public final class RegAddonEntities {
 		FabricDefaultAttributeRegistry.register(WITCH_FAMILIAR_ENTITY, WitchFamiliarEntity.createWitchFamiliarAttributes());
 		FabricDefaultAttributeRegistry.register(TAMED_FAMILIAR_ENTITY, WitchFamiliarEntity.createWitchFamiliarAttributes());
 		FabricDefaultAttributeRegistry.register(AXOLOTL_SHIFTER_ENTITY, AxolotlShifterEntity.createAxolotlShifterAttributes());
+        FabricDefaultAttributeRegistry.register(MIST_DEER, MistDeerEntity.createMobAttributes());
 		FabricDefaultAttributeRegistry.register(GHOST_CAT_ENTITY, GhostCatEntity.createGhostCatAttributes());
 		FabricDefaultAttributeRegistry.register(SOUL_LANTERN_ENTITY, SoulLanternEntity.attributes());
 		FabricDefaultAttributeRegistry.register(FRUIT_TURRET, FruitTurret.attributes());

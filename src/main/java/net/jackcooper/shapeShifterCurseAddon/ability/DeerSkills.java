@@ -1,0 +1,407 @@
+package net.jackcooper.shapeShifterCurseAddon.ability;
+
+import io.github.apace100.apoli.power.CooldownPower;
+import io.github.apace100.apoli.power.PowerType;
+import io.github.apace100.apoli.power.PowerTypeReference;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.entity.MistDeerEntity;
+import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
+import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
+import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind;
+import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+public final class DeerSkills {
+    public static final List<String> ACTIONS = List.of("mist_leap", "mist_return", "mist_herd", "crown_roots", "crown_grove");
+    public static final Identifier ECHO = new Identifier("ssc_addon", "mist_echo");
+    public static final Identifier ALERT = new Identifier("ssc_addon", "mist_alert");
+    public static final Identifier GROWTH = new Identifier("ssc_addon", "crown_growth");
+    public static final int HERD_COST = 40, ROOT_COST = 15, GROVE_COST = 65;
+    private static final PowerType<?> HELD = new PowerTypeReference<>(
+            new Identifier("shape-shifter-curse", "form_sika_deer_3_antler_block_held"));
+    private static final String MIST_LEAP = "ssc_addon:mist_leap";
+    private static final int GROVE_TICKS = 160;
+    private static final Map<UUID, DeerSkills> ACTIVE = new HashMap<>();
+
+    private final ServerPlayerEntity player;
+    private final ServerWorld world;
+    private final boolean mist;
+    private MistDeerEntity echo;
+    // Retrace spends the swap, but the decoy keeps running for the rest of its lifetime.
+    private boolean canReturn;
+    private long evadeUntil, nextReward, groveEnd;
+    private Vec3d grove;
+    private long guardStart = -1;
+    private final List<LivingEntity> roots = new ArrayList<>();
+
+    private DeerSkills(ServerPlayerEntity player, boolean mist) {
+        this.player = player;
+        this.world = player.getServerWorld();
+        this.mist = mist;
+    }
+
+    private static DeerSkills state(ServerPlayerEntity player) {
+        UUID id = player.getUuid();
+        DeerSkills state = ACTIVE.get(id);
+        Identifier form = FormUtils.getCurrentFormId(player);
+        boolean mist = FormIdentifiers.MISTVEIL.equals(form);
+        boolean valid = (mist || FormIdentifiers.CROWNWOOD.equals(form)) && player.isAlive() && !player.isSpectator();
+        if (state != null && (!valid || player != state.player || state.world != player.getWorld() || mist != state.mist)) {
+            clear(state.player);
+            state = null;
+        }
+        if (valid && state == null) {
+            state = new DeerSkills(player, mist);
+            ACTIVE.put(id, state);
+        }
+        return state;
+    }
+
+    public static void clear(ServerPlayerEntity player) {
+        DeerSkills state = ACTIVE.get(player.getUuid());
+        if (state != null && state.player == player) {
+            ACTIVE.remove(player.getUuid());
+            if (state.echo != null) {
+                state.echo.discard();
+                SkillBarSync.clear(player, MIST_LEAP);
+            }
+        }
+    }
+
+    public static void tick(ServerPlayerEntity player) {
+        DeerSkills state = state(player);
+        if (state == null) return;
+        if (state.mist) state.tickMist();
+        else state.tickForest();
+    }
+
+    public static void use(Entity actor, String skill) {
+        if (actor instanceof ServerPlayerEntity player && !AbilityUseGuard.cannotStart(player)) {
+            DeerSkills state = state(player);
+            if (state != null && !SkillBlocker.isSkillBlocked(player, FormUtils.getCurrentFormId(player).getPath(), skill)
+                    && state.cast(skill)) return;
+        }
+        FailAwareActiveSelfPower.markFail();
+    }
+
+    private boolean cast(String skill) {
+        if (mist) {
+            return switch (skill) {
+                case "mist_leap" -> leap();
+                case "mist_return" -> swap();
+                case "mist_herd" -> herd();
+                default -> false;
+            };
+        }
+        if (guarding()) return false;
+        return switch (skill) {
+            case "crown_roots" -> roots();
+            case "crown_grove" -> grow();
+            default -> false;
+        };
+    }
+
+    private boolean enough(int cost) {
+        if (ManaUtils.getPlayerMana(player) >= cost) return true;
+        return fail("courage");
+    }
+
+    private boolean fail(String reason) {
+        player.sendMessage(Text.translatable("message.ssc_addon.deer." + reason), true);
+        return false;
+    }
+
+    private Vec3d forward() {
+        return Vec3d.fromPolar(0, player.getYaw()).normalize();
+    }
+
+    private void play(Vec3d at, SoundEvent sound, float pitch) {
+        world.playSound(null, at.x, at.y, at.z, sound, SoundCategory.PLAYERS, 0.85f, pitch);
+    }
+
+    private void tickMist() {
+        if (echo != null && !echo.isAlive()) {
+            echo = null;
+            canReturn = false;
+            SkillBarSync.clear(player, MIST_LEAP);
+        }
+        PowerUtils.setResourceValueAndSync(player, ECHO, canReturn ? 1 : 0);
+        if (player.age % 4 != 0) return;
+        double courage = ManaUtils.getPlayerMana(player);
+        if (courage < 50) player.addStatusEffect(new StatusEffectInstance(
+                StatusEffects.SPEED, 10, courage < 25 ? 1 : 0, false, false, false));
+        Box area = player.getBoundingBox().expand(5);
+        boolean threat = !world.getEntitiesByClass(MobEntity.class, area,
+                mob -> mob.getTarget() == player && mob.squaredDistanceTo(player) < 16 && mob.canSee(player)).isEmpty()
+                || !world.getEntitiesByClass(ProjectileEntity.class, area, this::incoming).isEmpty();
+        if (threat && PowerUtils.getResourceValue(player, ALERT) == 0) {
+            play(player.getEyePos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.65f);
+            mist(player.getEyePos(), 8);
+        }
+        PowerUtils.setResourceValueAndSync(player, ALERT, threat ? 1 : 0);
+        if (player.isSprinting() && player.age % 8 == 0) mist(player.getPos().add(0, 0.55, 0), 2);
+    }
+
+    private boolean incoming(ProjectileEntity shot) {
+        return shot.getOwner() != player && shot.getVelocity().lengthSquared() > 0.04
+                && player.getBoundingBox().expand(0.4).raycast(shot.getPos(), shot.getPos().add(shot.getVelocity().multiply(6))).isPresent();
+    }
+
+    private void mist(Vec3d at, int count) {
+        world.spawnParticles(ParticleTypes.GLOW, at.x, at.y, at.z, count, 0.32, 0.25, 0.32, 0.02);
+    }
+
+    private boolean canMove() {
+        return !SandSkills.rooted(player) && !player.hasVehicle() && !player.isSleeping()
+                && !player.isFallFlying() && !player.isInsideWall();
+    }
+
+    private boolean leap() {
+        if (!canMove() || !player.isOnGround() && !player.isTouchingWater()) return fail("ground");
+        Vec3d stride = PlayerMomentum.current(player).multiply(1, 0, 1);
+        Vec3d direction = stride.lengthSquared() > 0.0025 && stride.lengthSquared() < 4
+                ? stride.normalize() : forward();
+        MistDeerEntity decoy = MistDeerEntity.spawn(player, player.getPos(), forward(), null);
+        if (decoy == null) return fail("space");
+        if (echo != null) echo.discard();
+        echo = decoy;
+        canReturn = true;
+        SkillBarSync.countdown(player, MIST_LEAP, MistDeerEntity.DECOY_LIFETIME);
+        boolean lured = decoy.lure(player);
+        double fear = 1.0 - ManaUtils.getPlayerManaPercent(player, 0);
+        player.setVelocity(direction.multiply(0.98 + 0.36 * fear).add(0, 0.38, 0));
+        player.velocityModified = true;
+        evadeUntil = world.getTime() + 4 + Math.round(3 * fear);
+        if (lured) reward();
+        PowerUtils.setResourceValueAndSync(player, ECHO, 1);
+        play(player.getPos(), SoundEvents.ENTITY_FOX_TELEPORT, 1.4f);
+        mist(player.getPos().add(0, 0.7, 0), 18);
+        return true;
+    }
+
+    private void reward() {
+        if (world.getTime() >= nextReward) {
+            ManaUtils.gainPlayerMana(player, 15);
+            nextReward = world.getTime() + 10;
+            mist(player.getEyePos(), 8);
+        }
+    }
+
+    private boolean swap() {
+        if (!canReturn || echo == null || !echo.isAlive()) return fail("echo");
+        if (!canMove() || player.squaredDistanceTo(echo) > 24 * 24) return fail("space");
+        Vec3d from = player.getPos(), to = echo.getPos();
+        Vec3d offset = to.subtract(from);
+        if (!PlayerMomentum.safe(player, to) || !echo.isOnGround() || echo.isOnFire()
+                || world.raycast(new RaycastContext(player.getEyePos(), to.add(0, player.getStandingEyeHeight(), 0),
+                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player)).getType() != HitResult.Type.MISS)
+            return fail("space");
+        Vec3d a = from.add(0, 0.85, 0), b = to.add(0, 0.85, 0);
+        echo.refreshPositionAndAngles(from.x, from.y, from.z, echo.getYaw(), 0);
+        player.requestTeleport(to.x, to.y, to.z);
+        player.setVelocity(Vec3d.ZERO);
+        player.velocityModified = true;
+        player.fallDistance = 0;
+        canReturn = false;
+        PowerUtils.setResourceValueAndSync(player, ECHO, 0);
+        float damage = ManaUtils.getPlayerMana(player) > 50 ? 11 : 7;
+        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, new Box(a, b).expand(1.1),
+                e -> !(e instanceof MistDeerEntity) && AbilityUseGuard.enemy(player, e))) {
+            Box box = target.getBoundingBox().expand(0.85);
+            if ((box.contains(a) || box.raycast(a, b).isPresent()) && player.canSee(target))
+                target.damage(world.getDamageSources().playerAttack(player), damage);
+        }
+        int n = (int) (offset.length() * 2) + 1;
+        for (int i = 0; i <= n; i++) mist(a.lerp(b, (double) i / n), 2);
+        play(to, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.5f);
+        return true;
+    }
+
+    private boolean herd() {
+        if (!enough(HERD_COST)) return false;
+        Set<UUID> hit = new HashSet<>();
+        Vec3d front = forward(), side = front.rotateY((float) Math.PI / 2);
+        int spawned = 0;
+        for (int i = -3; i <= 3; i++) {
+            Vec3d at = player.getPos().add(side.multiply(i * 1.18)).subtract(front.multiply(Math.abs(i) * 0.48));
+            if (PlayerMomentum.safe(player, at)
+                    && MistDeerEntity.spawn(player, at, front.rotateY(-0.035f * i), hit) != null) spawned++;
+        }
+        if (spawned == 0) return fail("space");
+        ManaUtils.consumePlayerMana(player, HERD_COST);
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 55, 2, false, false, false));
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 35, 0, false, false, false));
+        play(player.getPos(), SoundEvents.ENTITY_HORSE_GALLOP, 0.83f);
+        return true;
+    }
+
+    private boolean guarding() {
+        return HELD.get(player) instanceof CooldownPower held && held.getRemainingTicks() > 0
+                && !AbilityUseGuard.blocked(player) && !SkillBlocker.isSkillBlocked(player, "sika_deer_crownwood", "crown_guard");
+    }
+
+    private void tickForest() {
+        double courage = ManaUtils.getPlayerMana(player);
+        if (grove != null && world.getTime() >= groveEnd) grove = null;
+        int stage = grove != null ? 0 : courage >= 70 ? 2 : courage >= 30 ? 1 : 0;
+        PowerUtils.setResourceValueAndSync(player, GROWTH, stage);
+        if (stage > 0 && player.age % 20 == 0) {
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 25, stage - 1, false, false, false));
+            if (stage == 2 && player.age % 40 == 0) {
+                for (LivingEntity friend : nearby(player.getPos(), 5)) {
+                    if (friend.getHealth() < friend.getMaxHealth() && WhitelistUtils.isBuffTarget(player, friend)) {
+                        friend.heal(friend == player ? 1.5f : 1);
+                        foliage(friend.getPos().add(0, 0.8, 0), 3);
+                    }
+                }
+            }
+        }
+        if (grove != null) {
+            int age = (int) (world.getTime() - groveEnd + GROVE_TICKS);
+            SustainedVisuals.touchAt(player, Kind.CROWN_GROVE, grove, age, GROVE_TICKS, 7, 0);
+            if (age > 0 && age % 20 == 0) pulse();
+        }
+        if (guarding()) {
+            if (guardStart < 0) guardStart = world.getTime();
+            SustainedVisuals.touch(player, Kind.CROWN_GUARD, (int) (world.getTime() - guardStart), 0, 2.5, 0);
+        } else guardStart = -1;
+        if (!roots.isEmpty()) {
+            roots.removeIf(target -> !target.isAlive() || target.getWorld() != world || !target.hasStatusEffect(SscAddon.ROOTED));
+            for (LivingEntity target : roots) {
+                int remaining = target.getStatusEffect(SscAddon.ROOTED).getDuration();
+                SustainedVisuals.touch(target, Kind.CROWN_ROOT, Math.max(0, 55 - remaining), 55, 0, 0);
+            }
+        }
+    }
+
+    private List<LivingEntity> nearby(Vec3d at, int radius) {
+        return world.getEntitiesByClass(LivingEntity.class, Box.of(at, 2 * radius, 6, 2 * radius),
+                e -> e.isAlive() && !e.isSpectator() && !(e instanceof MistDeerEntity) && e.squaredDistanceTo(at) <= radius * radius);
+    }
+
+    private void foliage(Vec3d at, int count) {
+        world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y, at.z, count, 0.15, 0.25, 0.15, 0.02);
+    }
+
+    private boolean roots() {
+        if (!player.isOnGround()) return fail("ground");
+        if (!enough(ROOT_COST)) return false;
+        ManaUtils.consumePlayerMana(player, ROOT_COST);
+        for (LivingEntity target : nearby(player.getPos(), 6)) {
+            if (!AbilityUseGuard.enemy(player, target) || !player.canSee(target)) continue;
+            if (target.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 55, 0, false, false, true), player))
+                roots.add(target);
+            target.damage(world.getDamageSources().playerAttack(player), 5);
+            foliage(target.getPos().add(0, 0.4, 0), 12);
+        }
+        play(player.getPos(), SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 0.65f);
+        ring(player.getPos(), 6);
+        return true;
+    }
+
+    private boolean grow() {
+        if (!player.isOnGround()) return fail("ground");
+        if (!enough(GROVE_COST)) return false;
+        ManaUtils.consumePlayerMana(player, GROVE_COST);
+        grove = player.getPos();
+        groveEnd = world.getTime() + GROVE_TICKS;
+        pulse();
+        play(grove, SoundEvents.BLOCK_FLOWERING_AZALEA_PLACE, 0.75f);
+        play(grove, SoundEvents.BLOCK_BEACON_ACTIVATE, 1.35f);
+        return true;
+    }
+
+    private void ring(Vec3d center, int radius) {
+        for (int i = 0; i < 36; i++) {
+            double angle = i * Math.PI / 18;
+            foliage(center.add(radius * Math.cos(angle), 0.25, radius * Math.sin(angle)), 1);
+        }
+    }
+
+    private void pulse() {
+        world.spawnParticles(ParticleTypes.CHERRY_LEAVES, grove.x, grove.y + 2.5, grove.z, 16, 3, 1, 3, 0.03);
+        for (LivingEntity target : nearby(grove, 7)) {
+            if (WhitelistUtils.isBuffTarget(player, target)) {
+                if (target.getHealth() < target.getMaxHealth()) {
+                    target.heal(2);
+                    foliage(target.getPos().add(0, 1, 0), 5);
+                }
+            } else if (AbilityUseGuard.enemy(player, target)) {
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 22, 2, false, true, true), player);
+            }
+        }
+    }
+
+    public static boolean intercepts(LivingEntity victim, DamageSource damage) {
+        if (ACTIVE.isEmpty() || damage.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || damage.isIn(DamageTypeTags.BYPASSES_SHIELD) || damage.getAttacker() == victim
+                || !(damage.getAttacker() instanceof LivingEntity attacker)) return false;
+        DeerSkills own = ACTIVE.get(victim.getUuid());
+        if (own != null && own.mist && own.player == victim && own.world == victim.getWorld()
+                && own.evadeUntil > own.world.getTime() && FormUtils.isForm(victim, FormIdentifiers.MISTVEIL)
+                && !AbilityUseGuard.blocked(victim)) {
+            own.reward();
+            return true;
+        }
+        for (DeerSkills state : ACTIVE.values()) {
+            if (state.mist || state.world != victim.getWorld() || state.player == victim || state.player == attacker
+                    || !state.player.isAlive() || state.player.squaredDistanceTo(victim) > 32
+                    || !FormUtils.isForm(state.player, FormIdentifiers.CROWNWOOD) || !state.guarding()) continue;
+            if (state.covers(victim, attacker)) {
+                if (state.nextReward <= state.world.getTime()) {
+                    ManaUtils.gainPlayerMana(state.player, 10);
+                    state.nextReward = state.world.getTime() + 5;
+                    state.play(state.player.getPos(), SoundEvents.ITEM_SHIELD_BLOCK, 0.9f);
+                    state.foliage(victim.getEyePos(), 6);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Intersect the incoming attack with the antler wall. Flanking and attacks from inside pass through.
+    private boolean covers(LivingEntity victim, LivingEntity attacker) {
+        Vec3d normal = forward(), center = player.getPos().add(normal.multiply(0.85)).add(0, 1.2, 0);
+        Vec3d start = attacker.getEyePos().subtract(center), end = victim.getEyePos().subtract(center);
+        double from = start.dotProduct(normal), to = end.dotProduct(normal);
+        if (from <= 0 || to >= 0 || to < -5) return false;
+        Vec3d crossing = start.lerp(end, from / (from - to));
+        return Math.abs(crossing.y) <= 1.3 && crossing.horizontalLengthSquared() <= 6.25
+                && WhitelistUtils.isBuffTarget(player, victim);
+    }
+}

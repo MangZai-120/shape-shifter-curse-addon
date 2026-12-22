@@ -1,5 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
 import net.jackcooper.shapeShifterCurseAddon.client.UpgradeAxolotlSpearRenderState;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
@@ -13,10 +17,43 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowFoxMotion;
 
-/** Existing spear and casting poses, with one explicit application order. */
+/** Form-specific overlays applied after the SSC movement pose. */
 public final class FormPoseOverrides {
     private FormPoseOverrides() {}
 
+    public static void deer(FormModel model, PlayerEntity player, float delta) {
+        if (player == null) return;
+        var form = FormUtils.getCurrentFormId(player);
+        if (FormIdentifiers.CROWNWOOD.equals(form)) {
+            int stage = PowerUtils.getClientResourceValue(player, DeerSkills.GROWTH);
+            var leaf = model.getCachedGeoBone("crownLeaf");
+            var flower = model.getCachedGeoBone("crownBloom");
+            float sway = 0.022f * MathHelper.sin((player.age + delta) * 0.12f);
+            if (leaf != null) {
+                leaf.setHidden(stage < 1);
+                leaf.setRotZ(sway);
+            }
+            if (flower != null) {
+                flower.setHidden(stage < 2);
+                flower.setRotZ(sway);
+            }
+            var amber = model.getCachedGeoBone("crownAmber");
+            if (amber != null) {
+                float stride = player.limbAnimator.getSpeed(delta);
+                float swing = MathHelper.sin(player.limbAnimator.getPos(delta) * .67f) * stride * .18f;
+                amber.setRotX(swing + .035f * MathHelper.sin((player.age + delta) * .15f));
+            }
+        } else if (FormIdentifiers.MISTVEIL.equals(form)) {
+            boolean alert = PowerUtils.getClientResourceValue(player, DeerSkills.ALERT) > 0;
+            var mark = model.getCachedGeoBone("mistWarning");
+            if (mark != null) mark.setHidden(!alert);
+            var left = model.getCachedGeoBone("ear_a_0");
+            var right = model.getCachedGeoBone("ear_b_0");
+            float lift = alert ? -0.35f : 0.0f;
+            if (left != null) left.setRotZ(lift);
+            if (right != null) right.setRotZ(-lift);
+        }
+    }
 
     public static void snowFox(FormModel model, PlayerEntity player, float delta) {
         if (player == null) return;
