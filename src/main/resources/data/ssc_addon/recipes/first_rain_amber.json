@@ -1,0 +1,31 @@
+{
+  "type": "shape-shifter-curse:altar_shaped",
+  "time": 100,
+  "fuel_cost": 40,
+  "pattern": [
+    "STS",
+    "LML",
+    " H "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "T": {
+      "item": "minecraft:ghast_tear"
+    },
+    "L": {
+      "item": "minecraft:flowering_azalea_leaves"
+    },
+    "H": {
+      "item": "minecraft:honeycomb"
+    },
+    "M": {
+      "item": "shape-shifter-curse:moondust_crystal_shard"
+    }
+  },
+  "result": {
+    "item": "ssc_addon:first_rain_amber",
+    "count": 1
+  }
+}

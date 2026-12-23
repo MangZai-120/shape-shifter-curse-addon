@@ -80,6 +80,10 @@ public final class AddonItemGroups {
 		entries.add(RegAddonItems.NIGHTMARE_RING);
 		entries.add(RegAddonItems.FROST_SPINE_COLLAR);
 		entries.add(RegAddonItems.VENOM_GLAND);
+		entries.add(RegAddonItems.MISTBOUND_BELL);
+		entries.add(RegAddonItems.FROSTTRAIL_RING);
+		entries.add(RegAddonItems.FIRST_RAIN_AMBER);
+		entries.add(RegAddonItems.ROOTGUARD_RING);
 		entries.add(RegAddonItems.BLOOD_GARNET);
 		entries.add(RegAddonItems.BLOODLUST_RING);
 		entries.add(RegAddonItems.HUMUS_RING);

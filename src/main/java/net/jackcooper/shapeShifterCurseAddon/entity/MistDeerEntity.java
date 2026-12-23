@@ -1,8 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.EntityType;
@@ -30,10 +32,12 @@ import java.util.UUID;
 /** The decoy is a real, short-lived AI target. A herd shares one hit set for the entire charge. */
 public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatable {
     public static final int DECOY_LIFETIME = 130;
+    private static final int BELL_LIFETIME = 200;
     private static final int HERD_LIFETIME = 36;
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("sika_deer_3_walk");
     private static final RawAnimation REST = RawAnimation.begin().thenLoop("sika_deer_3_idle");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private int lifetime = DECOY_LIFETIME;
     private UUID owner;
     private Vec3d heading = Vec3d.ZERO;
     private Set<UUID> herdHits;
@@ -43,6 +47,10 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
         setStepHeight(1);
     }
 
+    public int lifetime() {
+        return lifetime;
+    }
+
     @Nullable
     public static MistDeerEntity spawn(ServerPlayerEntity player, Vec3d at, Vec3d direction, @Nullable Set<UUID> hits) {
         ServerWorld world = player.getServerWorld();
@@ -50,6 +58,9 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
         echo.owner = player.getUuid();
         echo.heading = direction;
         echo.herdHits = hits;
+        // Snapshot once so equipment changes cannot desync the decoy and its HUD timer.
+        if (hits != null) echo.lifetime = HERD_LIFETIME;
+        else if (TrinketUtils.isWearing(player, RegAddonItems.MISTBOUND_BELL)) echo.lifetime = BELL_LIFETIME;
         float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
         echo.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
         echo.setHeadYaw(yaw);
@@ -76,7 +87,7 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
         if (getWorld() instanceof ServerWorld world) {
             if (owner == null || !(world.getPlayerByUuid(owner) instanceof ServerPlayerEntity player)
                     || !player.isAlive() || player.isSpectator() || !FormUtils.isForm(player, FormIdentifiers.MISTVEIL)
-                    || age >= (herdHits == null ? DECOY_LIFETIME : HERD_LIFETIME) || isInLava()) {
+                    || age >= lifetime || isInLava()) {
                 discard();
                 return;
             }

@@ -36,6 +36,8 @@ public final class AccessoryFormEffects {
                 case "nightmare_ring" -> WILD_CAT_NIGHTMARE.equals(form);
                 case "nova_revive_necklace" -> OCELOT_NOVA.equals(form);
                 case "wind_spirit_stamina_necklace" -> OCELOT_SP.equals(form);
+                case "mistbound_bell", "frosttrail_ring" -> MISTVEIL.equals(form);
+                case "first_rain_amber", "rootguard_ring" -> CROWNWOOD.equals(form);
                 case "venom_gland" -> SPIDER_SALTICIDAE.equals(form);
                 default -> true;
             };

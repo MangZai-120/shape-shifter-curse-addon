@@ -5,6 +5,7 @@ import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeReference;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.MistDeerEntity;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
 import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind;
@@ -14,6 +15,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
+import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -200,7 +202,7 @@ public final class DeerSkills {
         if (echo != null) echo.discard();
         echo = decoy;
         canReturn = true;
-        SkillBarSync.countdown(player, MIST_LEAP, MistDeerEntity.DECOY_LIFETIME);
+        SkillBarSync.countdown(player, MIST_LEAP, decoy.lifetime());
         boolean lured = decoy.lure(player);
         double fear = 1.0 - ManaUtils.getPlayerManaPercent(player, 0);
         player.setVelocity(direction.multiply(0.98 + 0.36 * fear).add(0, 0.38, 0));
@@ -264,15 +266,25 @@ public final class DeerSkills {
 
     private void returnTrail(Vec3d a, Vec3d b) {
         float damage = ManaUtils.getPlayerMana(player) > 50 ? 11 : 7;
+        boolean frost = TrinketUtils.isWearing(player, RegAddonItems.FROSTTRAIL_RING);
+        boolean frostHit = false;
         // LivingEntity.canSee already rejects targets beyond 128 blocks in 1.20.1.
         // Bound the damage query and particle count independently of the teleport distance.
         Box path = new Box(a, b).expand(1.1).intersection(player.getBoundingBox().expand(128));
         for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, path,
                 e -> !(e instanceof MistDeerEntity) && AbilityUseGuard.enemy(player, e))) {
             Box box = target.getBoundingBox().expand(0.85);
-            if ((box.contains(a) || box.raycast(a, b).isPresent()) && player.canSee(target))
-                target.damage(world.getDamageSources().playerAttack(player), damage);
+            if (!box.contains(a) && box.raycast(a, b).isEmpty()) continue;
+            if (!player.canSee(target)) continue;
+            boolean damaged = target.damage(world.getDamageSources().playerAttack(player), damage);
+            if (frost && damaged) {
+                frostHit = true;
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 1), player);
+                world.spawnParticles(ParticleTypes.SNOWFLAKE, target.getX(), target.getBodyY(0.5), target.getZ(),
+                        10, 0.35, 0.35, 0.35, 0.025);
+            }
         }
+        if (frostHit) ManaUtils.gainPlayerMana(player, 10);
         int n = Math.min(128, (int) (a.distanceTo(b) * 2) + 1);
         for (int i = 0; i <= n; i++) mist(a.lerp(b, (double) i / n), 2);
     }
@@ -319,7 +331,7 @@ public final class DeerSkills {
         if (grove != null) {
             int age = (int) (world.getTime() - groveEnd + GROVE_TICKS);
             SustainedVisuals.touchAt(player, Kind.CROWN_GROVE, grove, age, GROVE_TICKS, 7, 0);
-            if (age > 0 && age % 20 == 0) pulse();
+            if (age > 0 && age % 20 == 0) pulse(false);
         }
         if (guarding()) {
             if (guardStart < 0) guardStart = world.getTime();
@@ -347,12 +359,23 @@ public final class DeerSkills {
         if (!player.isOnGround()) return fail("ground");
         if (!enough(ROOT_COST)) return false;
         ManaUtils.consumePlayerMana(player, ROOT_COST);
-        for (LivingEntity target : nearby(player.getPos(), 6)) {
+        List<LivingEntity> inRange = nearby(player.getPos(), 6);
+        boolean rooted = false;
+        for (LivingEntity target : inRange) {
             if (!AbilityUseGuard.enemy(player, target) || !player.canSee(target)) continue;
-            if (target.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 55, 0, false, false, true), player))
+            if (target.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 55, 0, false, false, true), player)) {
                 roots.add(target);
+                rooted = true;
+            }
             target.damage(world.getDamageSources().playerAttack(player), 5);
             foliage(target.getPos().add(0, 0.4, 0), 12);
+        }
+        if (rooted && TrinketUtils.isWearing(player, RegAddonItems.ROOTGUARD_RING)) {
+            for (LivingEntity ally : inRange) {
+                if (ally.isAlive() && WhitelistUtils.isBuffTarget(player, ally)) {
+                    ally.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 0), player);
+                }
+            }
         }
         play(player.getPos(), SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 0.65f);
         ring(player.getPos(), 6);
@@ -365,7 +388,7 @@ public final class DeerSkills {
         ManaUtils.consumePlayerMana(player, GROVE_COST);
         grove = player.getPos();
         groveEnd = world.getTime() + GROVE_TICKS;
-        pulse();
+        pulse(TrinketUtils.isWearing(player, RegAddonItems.FIRST_RAIN_AMBER));
         play(grove, SoundEvents.BLOCK_FLOWERING_AZALEA_PLACE, 0.75f);
         play(grove, SoundEvents.BLOCK_BEACON_ACTIVATE, 1.35f);
         return true;
@@ -378,13 +401,14 @@ public final class DeerSkills {
         }
     }
 
-    private void pulse() {
+    private void pulse(boolean firstRain) {
         world.spawnParticles(ParticleTypes.CHERRY_LEAVES, grove.x, grove.y + 2.5, grove.z, 16, 3, 1, 3, 0.03);
         for (LivingEntity target : nearby(grove, 7)) {
             if (WhitelistUtils.isBuffTarget(player, target)) {
                 if (target.getHealth() < target.getMaxHealth()) {
-                    target.heal(2);
-                    foliage(target.getPos().add(0, 1, 0), 5);
+                    boolean rescue = firstRain && target.getHealth() <= target.getMaxHealth() * 0.5f;
+                    target.heal(rescue ? 6 : 2);
+                    foliage(target.getPos().add(0, 1, 0), rescue ? 15 : 5);
                 }
             } else if (AbilityUseGuard.enemy(player, target)) {
                 target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 22, 2, false, true, true), player);
