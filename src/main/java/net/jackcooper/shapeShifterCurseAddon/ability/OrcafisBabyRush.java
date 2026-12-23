@@ -33,6 +33,7 @@ final class OrcafisBabyRush {
     private static final double RAM_SIDE_REACH = .25;
     private static final double RAM_HEIGHT_RADIUS = .46;
     private Vec3d last;
+    private Vec3d step = Vec3d.ZERO;
     private Vec3d drive = Vec3d.ZERO, bankContact = Vec3d.ZERO;
     private double wallX, wallZ;
     private float course = Float.NaN;
@@ -213,8 +214,10 @@ final class OrcafisBabyRush {
         Vec3d before = last;
         last = p.getPos();
         Vec3d change = last.subtract(before);
+        step = change;
         // A portal, a recall or a server correction must never sweep the intervening space.
         if (change.lengthSquared() > 4) {
+            step = Vec3d.ZERO;
             // A stalled mount can send several movement ticks together. Resume at
             // the received position without awarding damage for the missing path.
             double catchUp = Math.min(10, still + 1) * 1.05;
@@ -259,19 +262,24 @@ final class OrcafisBabyRush {
                 RAM_RADIUS + Math.abs(side.z));
         // Swimming stretches the neck well ahead of the player's feet. Include the
         // actual forward segments in the same query so overlapping boxes hit only once.
-        Box[] parts = water && ram ? OrcafisBabyTargets.parts(p) : null;
+        Box[] parts = water ? OrcafisBabyTargets.parts(p) : null;
         if (parts != null) {
             Box front = parts[OrcafisBabyHitboxes.HEAD].union(parts[OrcafisBabyHitboxes.NECK])
                     .union(parts[OrcafisBabyHitboxes.CHEST]);
             path = path.union(front.stretch(-change.x, -change.y, -change.z));
         }
         Entity impact = null;
-        for (Entity target : p.getServerWorld().getOtherEntities(p, path, t -> canHit(p, t, ram))) {
+        for (Entity target : p.getServerWorld().getOtherEntities(p, path,
+                t -> t instanceof ServerPlayerEntity other && OrcafisBabySkills.rushing(other) || canHit(p, t, ram))) {
             Box box = target.getBoundingBox().expand(RAM_RADIUS, radiusY, RAM_RADIUS);
             if (!touches(box, start, end) && !touches(box, start.add(side), end.add(side))
                     && !touches(box, start.subtract(side), end.subtract(side))
                     && !(target instanceof LivingEntity && parts != null && touchesFront(parts, target.getBoundingBox(), change))) continue;
             if (!LineOfSightUtils.hasLineOfSight(p.getWorld(), p, target)) continue;
+            if (target instanceof ServerPlayerEntity other && OrcafisBabySkills.rushing(other)) {
+                if (OrcafisBabySkills.clash(p, this, other)) return false;
+                if (!canHit(p, other, ram)) continue;
+            }
             if (target instanceof BoatEntity boat) {
                 // Vanilla breaks boats above 40 wobble (10 per damage) and handles cargo and dismounts.
                 if (!boat.damage(p.getDamageSources().playerAttack(p), 5f) || !boat.isRemoved()) continue;
@@ -279,7 +287,7 @@ final class OrcafisBabyRush {
                 p.getServerWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, boat.getBlockPos(),
                         Block.getRawIdFromState(wood.getDefaultState()));
             } else if (target instanceof LivingEntity e) {
-                if (!e.damage(p.getDamageSources().playerAttack(p), (float)(3 + speed * 9))) continue;
+                if (!ramDamage(p, e, speed)) continue;
                 if (horizontal < .04) e.addVelocity(0, MathHelper.clamp(change.y, -.45, .45), 0);
                 else e.takeKnockback(.30 + 1.40 * speed, -dir.x, -dir.z);
                 e.velocityModified = true;
@@ -301,6 +309,43 @@ final class OrcafisBabyRush {
         if (target instanceof BoatEntity boat) return boat.canHit() && !p.isConnectedThroughVehicle(boat);
         // Skip the stronger-hit difference window so rising speed cannot trigger knockback every tick.
         return ram && target instanceof LivingEntity e && e.timeUntilRegen <= 10 && OrcafisBabyCombat.enemy(p, e);
+    }
+
+    private static boolean ramDamage(ServerPlayerEntity p, LivingEntity target, double speed) {
+        return target.damage(p.getDamageSources().playerAttack(p), (float)(3 + speed * 9));
+    }
+
+    boolean rebound(ServerPlayerEntity p, ServerPlayerEntity other, OrcafisBabyRush incoming) {
+        // Server player ticks run in sequence. Use the other's pending displacement or its just-sampled step.
+        Vec3d motion = other.getPos().subtract(incoming.last);
+        if (motion.lengthSquared() == 0) motion = incoming.step;
+        double a = step.horizontalLength(), b = motion.horizontalLength();
+        if (a < .04 || b < .04 || motion.lengthSquared() > 4) return false;
+        Vec3d forward = step.multiply(1, 0, 1).normalize();
+        Vec3d opposite = motion.multiply(1, 0, 1).normalize();
+        Vec3d axis = other.getPos().subtract(motion).subtract(last.subtract(step)).multiply(1, 0, 1).normalize();
+        if (forward.dotProduct(opposite) > -.5 || forward.dotProduct(axis) < .5
+                || opposite.dotProduct(axis) > -.5) return false;
+
+        // Both riders recoil even without Ram. Ordinary PvP, ally and Waveguard rules still govern damage.
+        if (canHit(p, other, EvolutionTalents.isActive(p, "orca_ram"))) {
+            ramDamage(p, other, Math.min(1.05, terrain(p) == Surface.WATER ? step.length() : a));
+        }
+        if (canHit(other, p, EvolutionTalents.isActive(other, "orca_ram"))) {
+            ramDamage(other, p, Math.min(1.05, terrain(other) == Surface.WATER ? motion.length() : b));
+        }
+        double power = MathHelper.clamp((a + b) * .75, .45, 1.15);
+        recoil(p, axis, power);
+        recoil(other, axis.negate(), power);
+        AddonSoundRange.playIncludingSource(p, SoundEvents.ENTITY_GOAT_RAM_IMPACT, .9f, .82f);
+        return true;
+    }
+
+    private static void recoil(ServerPlayerEntity player, Vec3d toward, double power) {
+        if (!player.isAlive()) return;
+        player.setVelocity(-toward.x * power, .22, -toward.z * power);
+        player.velocityModified = true;
+        OrcafisBabySkills.sendImpact(player, heading(toward.x, toward.z), power);
     }
 
     private static boolean touchesFront(Box[] parts, Box target, Vec3d change) {

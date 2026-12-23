@@ -21,6 +21,7 @@ import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -191,7 +192,8 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (hand != Hand.MAIN_HAND || !(entity instanceof PlayerEntity mount) || !OrcafisBabyForm.is(mount)
                     || !player.getMainHandStack().isEmpty() || player.isSneaking() || !mount.isSneaking()
-                    || player.hasVehicle() || player.hasPassengers() || mount.hasVehicle() || mount.hasPassengers()
+                    || FormUtils.cannotRide(player) || player.hasVehicle() || player.hasPassengers()
+                    || mount.hasVehicle() || mount.hasPassengers()
                     || !mount.isAlive() || !player.isAlive() || player.isSpectator() || mount.isSpectator()
                     || player.isSleeping() || mount.isSleeping() || AbilityUseGuard.blocked(mount)
                     || AbilityUseGuard.blocked(player) || player.squaredDistanceTo(mount) > 16) return ActionResult.PASS;
@@ -285,6 +287,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
 
     private void endRush(ServerPlayerEntity p) {
+        if (rush == null) return;
         rush = null;
         rushDuration = 0;
         if (SkillCooldowns.currentCastId(p, RUSH) == rushId) {
@@ -293,6 +296,20 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         }
         rushId = -1;
         STATE.sync(p);
+    }
+
+    private boolean canContinueRush(ServerPlayerEntity player) {
+        return age(rushStart) < rushDuration && SkillCooldowns.isCasting(player, RUSH)
+                && !GrudgeVines.bound(player) && !player.getAbilities().flying && !player.isFallFlying();
+    }
+
+    static boolean clash(ServerPlayerEntity player, OrcafisBabyRush incoming, ServerPlayerEntity other) {
+        OrcafisBabySkills state = STATE.get(other);
+        if (state.rush == null || state.world != other.getWorld() || !canAct(other)
+                || !state.canContinueRush(other) || !incoming.rebound(player, other, state.rush)) return false;
+        // The caller ends its own rush when advance returns false. Stop the other side in the same tick.
+        state.endRush(other);
+        return true;
     }
 
     private void stop(ServerPlayerEntity p) {
@@ -311,12 +328,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (attack == 0 && !jet && rush == null) return;
         if (!(owner instanceof ServerPlayerEntity p)) return;
         if (world != p.getWorld() || !canAct(p)) { stop(p); return; }
-        if (rush != null) {
-            if (age(rushStart) >= rushDuration || !SkillCooldowns.isCasting(p, RUSH)
-                    || GrudgeVines.bound(p) || p.getAbilities().flying || p.isFallFlying() || !rush.advance(p)) {
-                endRush(p);
-            }
-        }
+        if (rush != null && (!canContinueRush(p) || !rush.advance(p))) endRush(p);
         if (jet) {
             int time = age(jetStart);
             if (time == 1 || time == 12 || time == 23) OrcafisBabyCombat.jet(p);

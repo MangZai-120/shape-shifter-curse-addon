@@ -120,6 +120,8 @@ public final class SscAddonServerEvents {
 			// 冻雪智被动「寒棘护体」反刺层过期清理（世界级，每 tick 轻量）
 			FrostArmorManager.tick(world);
 			for (ServerPlayerEntity player : world.getPlayers()) {
+				// A form change or a restored RootVehicle can leave an existing passenger attached.
+				if (player.hasVehicle() && FormUtils.cannotRide(player)) player.stopRiding();
 				DeerSkills.tick(player);
 				OrcafisScaleArmorItem.tickSetBonus(player);
 				// 修复局域网多人游戏中远程玩家的自定义可食用物品Map未在服务端刷新的问题

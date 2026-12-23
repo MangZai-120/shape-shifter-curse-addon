@@ -196,6 +196,7 @@
         "effect.SscAddonTravelMixin",
         "player.OrcafisSwimmingMixin",
         "player.OrcafisBabyPlayerMixin",
+        "player.FormRidingMixin",
         "entity.OrcafisBabyLivingMixin",
         "entity.OrcafisBabyMountMixin",
         "entity.OrcafisIceOpeningMixin",

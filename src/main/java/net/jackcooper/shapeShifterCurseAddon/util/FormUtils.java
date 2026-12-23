@@ -47,6 +47,12 @@ public class FormUtils {
 		return false;
 	}
 
+	public static boolean cannotRide(PlayerEntity rider) {
+		Identifier form = getCurrentFormId(rider);
+		return FormIdentifiers.UPGRADE_SIKA_DEER.equals(form) || FormIdentifiers.MISTVEIL.equals(form)
+				|| FormIdentifiers.CROWNWOOD.equals(form) || FormIdentifiers.ORCAFIS_BABY.equals(form);
+	}
+
 	public static boolean isFamiliarFoxSP(LivingEntity entity) {
 		return isForm(entity, FormIdentifiers.FAMILIAR_FOX_SP);
 	}
