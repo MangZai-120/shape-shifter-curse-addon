@@ -14,7 +14,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Ocelot3;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Spider3;
 
 /** The support point is measured on the posed rider, before Pehkui scaling. */
-enum OrcafisSeat {
+enum RiderPose {
     BIPED(4, .16f, .56f),
     SHORT_LEGS(4, .12f, .38f),
     YOUNG_OCELOT(4, .12f, .43f),
@@ -31,23 +31,22 @@ enum OrcafisSeat {
     DEER(1.5f, .42f, .04f),
     SHEEP(2, .39f, .11f);
 
-    final float backPixels;
+    final float orcaBackPixels;
     final float forward;
     final float height;
 
-    OrcafisSeat(float backPixels, float forward, float height) {
-        this.backPixels = backPixels;
+    RiderPose(float orcaBackPixels, float forward, float height) {
+        this.orcaBackPixels = orcaBackPixels;
         this.forward = forward;
         this.height = height;
     }
 
-    static OrcafisSeat forRider(PlayerEntity rider) {
+    static RiderPose forRider(PlayerEntity rider) {
         if (rider.hasStatusEffect(SscAddon.SHEEP_FORM)) return SHEEP;
         IForm form = FormUtils.getCurrentForm(rider);
         if (form == null) return BIPED;
         Identifier id = form.getFormID();
-        if (FormIdentifiers.SIKA_DEER.equals(id) || FormIdentifiers.UPGRADE_SIKA_DEER.equals(id)
-                || FormIdentifiers.MISTVEIL.equals(id) || FormIdentifiers.CROWNWOOD.equals(id)) return DEER;
+        if (FormUtils.isAdultDeer(id)) return DEER;
         if (form instanceof Form_Ocelot3) return OCELOT;
         if (form instanceof Form_AnubisWolf3 || FormIdentifiers.ANUBIS_WOLF_SP.equals(id)
                 || FormIdentifiers.GOLDEN_SANDSTORM_SP.equals(id) || form == RegPlayerForms.SNOW_FOX_3) return WOLF;

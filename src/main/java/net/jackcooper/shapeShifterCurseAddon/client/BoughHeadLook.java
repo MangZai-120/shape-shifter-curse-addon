@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
@@ -87,6 +88,11 @@ final class BoughHeadLook {
         if (falling) reach *= .5f;
         float lift = low ? .75f : .65f;
         collarOffset.set(0, (climbing ? 3f : lift) * reach, (climbing ? lift : 3f) * reach);
+        // Keep the gaze rotation and neck lift, but leave the space in front of the rider for antlers.
+        if (gait.equals("ride") && player.getVehicle() instanceof PlayerEntity mount
+                && FormUtils.isAdultDeer(FormUtils.getCurrentFormId(mount))) {
+            collarOffset.z = 0;
+        }
         parent.transformInverse(collarOffset);
         state.neckPosition.add(-collarOffset.x, collarOffset.y, collarOffset.z);
         yaw *= -MathHelper.RADIANS_PER_DEGREE;

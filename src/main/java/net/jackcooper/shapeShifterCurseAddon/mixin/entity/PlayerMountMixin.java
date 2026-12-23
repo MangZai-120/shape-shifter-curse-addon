@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.EntityPassengersSetS2CPacket;
@@ -12,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
-abstract class OrcafisBabyMountMixin {
+abstract class PlayerMountMixin {
     // Vanilla sends passenger changes to trackers. A player does not track their own entity.
     @Inject(method = {"addPassenger", "removePassenger"}, at = @At("RETURN"))
     private void ssca$syncRider(Entity passenger, CallbackInfo ci) {
         if ((Object)this instanceof ServerPlayerEntity mount && passenger instanceof PlayerEntity
-                && OrcafisBabyForm.is(mount)) {
+                && (OrcafisBabyForm.is(mount) || FormUtils.isAdultDeer(FormUtils.getCurrentFormId(mount)))) {
             mount.networkHandler.sendPacket(new EntityPassengersSetS2CPacket(mount));
         }
     }

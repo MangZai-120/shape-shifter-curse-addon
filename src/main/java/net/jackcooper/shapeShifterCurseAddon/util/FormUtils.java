@@ -51,6 +51,11 @@ public class FormUtils {
 		return FormIdentifiers.ORCAFIS_BABY.equals(getCurrentFormId(rider));
 	}
 
+	public static boolean isAdultDeer(@Nullable Identifier id) {
+		return FormIdentifiers.SIKA_DEER.equals(id) || FormIdentifiers.UPGRADE_SIKA_DEER.equals(id)
+				|| FormIdentifiers.MISTVEIL.equals(id) || FormIdentifiers.CROWNWOOD.equals(id);
+	}
+
 	public static boolean isFamiliarFoxSP(LivingEntity entity) {
 		return isForm(entity, FormIdentifiers.FAMILIAR_FOX_SP);
 	}

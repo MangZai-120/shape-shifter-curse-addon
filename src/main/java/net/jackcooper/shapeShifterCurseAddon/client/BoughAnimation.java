@@ -34,6 +34,7 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
@@ -871,15 +872,7 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         if (!fullBody || detachedStrike) {
             float clock = motion.jump.clock(now);
             motion.gait.sample(clock, basePose, 0, basePose.length);
-            if (base.equals("ride") && p.getVehicle() instanceof PlayerEntity mount && OrcafisBabyForm.is(mount)) {
-                // Spread the knees around the broad back while both hands stay planted.
-                Integer left = boneOffsets.get(model.getCachedGeoBone("BipedLeftLeg"));
-                Integer right = boneOffsets.get(model.getCachedGeoBone("BipedRightLeg"));
-                if (left != null && right != null) {
-                    basePose[left + 2] -= 22f;
-                    basePose[right + 2] += 22f;
-                }
-            }
+            if (base.equals("ride") && p.getVehicle() instanceof PlayerEntity mount) fitSeat(model, mount);
             if (dragWeight > 0 && !motion.layers[TAIL].playingAction)
                 tailAim.sampleHammerGait(motion.gait, clock, dragWeight, basePose);
             motion.jump.overlay(jumpPose, basePose, now, false);
@@ -1004,6 +997,59 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
             Integer offset = boneOffsets.get(bone);
             if (offset != null) swing.sample(progress * swing.length, basePose, offset, BoughClips.STRIDE, true);
         }
+    }
+
+    private void fitSeat(FormModel model, PlayerEntity mount) {
+        if (OrcafisBabyForm.is(mount)) {
+            // Spread the knees around the broad back while both hands stay planted.
+            Integer left = boneOffsets.get(model.getCachedGeoBone("BipedLeftLeg"));
+            Integer right = boneOffsets.get(model.getCachedGeoBone("BipedRightLeg"));
+            if (left != null && right != null) {
+                basePose[left + 2] -= 22f;
+                basePose[right + 2] += 22f;
+            }
+        } else if (FormUtils.isAdultDeer(FormUtils.getCurrentFormId(mount))) {
+            // Sit upright behind the antlers. The neck and tail root use inverted binding frames.
+            // Offset their pitch so the ride clip keeps its breathing, gaze and tail motion.
+            straighten(model, "BipedBody");
+            straighten(model, "BipedHead");
+            straighten(model, "tail_1");
+            // Fold the elbows back to keep the palms on the withers.
+            braceArm(model, "BipedLeftArm", -25, -13, -10);
+            braceArm(model, "BipedRightArm", -25, 13, 10);
+            // The left shoulder owns Arm_Right in the source rig.
+            braceArm(model, "Arm_Right", 55, 13, 3);
+            braceArm(model, "Arm_Left", 55, -13, -3);
+            braceArm(model, "Leg_Hand_Left_main", 20, 24, 16);
+            braceArm(model, "Leg_Hand_Right_main", 20, -24, -16);
+            fitDeerLeg(model, "BipedLeftLeg", "Leg_Left", 1);
+            fitDeerLeg(model, "BipedRightLeg", "Leg_Right", -1);
+        }
+    }
+
+    private void fitDeerLeg(FormModel model, String thigh, String shin, int side) {
+        Integer hip = boneOffsets.get(model.getCachedGeoBone(thigh));
+        Integer knee = boneOffsets.get(model.getCachedGeoBone(shin));
+        if (hip == null || knee == null) return;
+        // Clear the flanks at the hip and keep the lower legs tucked under the knees.
+        basePose[hip + 3] += side * 1.5f;
+        basePose[hip + 4] += 1.7f;
+        basePose[hip] += 20f;
+        basePose[hip + 1] -= side * 12f;
+        basePose[knee + 1] -= side * 21f;
+    }
+
+    private void straighten(FormModel model, String bone) {
+        Integer offset = boneOffsets.get(model.getCachedGeoBone(bone));
+        if (offset != null) basePose[offset] -= 56f;
+    }
+
+    private void braceArm(FormModel model, String bone, float pitch, float yaw, float roll) {
+        Integer offset = boneOffsets.get(model.getCachedGeoBone(bone));
+        if (offset == null) return;
+        basePose[offset] = pitch;
+        basePose[offset + 1] = yaw;
+        basePose[offset + 2] = roll;
     }
 
     private static void applyWeaponArms(FormModel model, PlayerEntityRenderer renderer) {

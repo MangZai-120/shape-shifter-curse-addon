@@ -314,9 +314,9 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
     public static Vec3d riderOffset(PlayerEntity rider, PlayerEntity mount, float delta) {
         Matrix4f back = attachment(mount, delta, "upbody");
         if (back == null) return Vec3d.ZERO;
-        OrcafisSeat seat = OrcafisSeat.forRider(rider);
+        RiderPose seat = RiderPose.forRider(rider);
         // The rotated chest cube spans local Z -16..0 and its upper face is at Y 9.2.
-        Vec3d contact = worldPoint(mount, delta, back.transformPosition(1, 9.2f, -seat.backPixels, new Vector3f()));
+        Vec3d contact = worldPoint(mount, delta, back.transformPosition(1, 9.2f, -seat.orcaBackPixels, new Vector3f()));
         float yaw = MathHelper.lerpAngleDegrees(delta, mount.prevBodyYaw, mount.bodyYaw) * MathHelper.RADIANS_PER_DEGREE;
         float forward = seat.forward * ScaleUtils.getModelWidthScale(rider, delta);
         float height = seat.height * ScaleUtils.getModelHeightScale(rider, delta);
@@ -326,9 +326,9 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
 
     /** Tilt long quadrupeds around the paws. A full tilt would lift their noses on steep strokes. */
     public static void alignRider(PlayerEntity rider, PlayerEntity mount, MatrixStack matrices, float delta) {
-        OrcafisSeat seat = OrcafisSeat.forRider(rider);
-        if (seat != OrcafisSeat.DEER && seat != OrcafisSeat.WOLF
-                && seat != OrcafisSeat.OCELOT && seat != OrcafisSeat.PAWS) return;
+        RiderPose seat = RiderPose.forRider(rider);
+        if (seat != RiderPose.DEER && seat != RiderPose.WOLF
+                && seat != RiderPose.OCELOT && seat != RiderPose.PAWS) return;
         Matrix4f back = attachment(mount, delta, "upbody");
         if (back == null) return;
         float pitch = .55f * (float)Math.asin(MathHelper.clamp(back.m21(), -.5f, .5f));
