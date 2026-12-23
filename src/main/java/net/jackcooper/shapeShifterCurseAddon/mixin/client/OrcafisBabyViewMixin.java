@@ -35,8 +35,12 @@ abstract class OrcafisBabyViewMixin {
 
     @Inject(method = "setupTransforms(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;FFF)V",
             at = @At("HEAD"))
-    private void ssca$liftPrey(AbstractClientPlayerEntity player, MatrixStack matrices, float age,
-                               float bodyYaw, float delta, CallbackInfo ci) {
+    private void ssca$alignCarriedPlayer(AbstractClientPlayerEntity player, MatrixStack matrices, float age,
+                                         float bodyYaw, float delta, CallbackInfo ci) {
+        if (player.getVehicle() instanceof PlayerEntity mount && OrcafisBabyForm.is(mount)) {
+            OrcafisBabyAnimation.alignRider(player, mount, matrices, delta);
+            return;
+        }
         if (!OrcafisIncubation.active(player)) return;
         OrcafisIncubation captive = OrcafisIncubation.KEY.get(player);
         if (!captive.inJaws()) return;
@@ -71,13 +75,10 @@ abstract class OrcafisBabyViewMixin {
 
     @ModifyReturnValue(method = "getPositionOffset(Lnet/minecraft/client/network/AbstractClientPlayerEntity;F)Lnet/minecraft/util/math/Vec3d;",
             at = @At("RETURN"))
-    private Vec3d ssca$rideOrcafis(Vec3d original, AbstractClientPlayerEntity rider, float delta) {
+    private Vec3d ssca$laidEggPosition(Vec3d original, AbstractClientPlayerEntity rider, float delta) {
         if (OrcafisIncubation.active(rider)) {
             Vec3d at = OrcafisIncubation.KEY.get(rider).laidAt();
             if (at != null) return at.subtract(rider.getLerpedPos(delta));
-        }
-        if (rider.getVehicle() instanceof PlayerEntity mount && OrcafisBabyForm.is(mount)) {
-            return original.add(OrcafisBabyAnimation.riderOffset(rider, mount, delta));
         }
         return original;
     }

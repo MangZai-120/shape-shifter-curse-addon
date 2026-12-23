@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
+import net.jackcooper.shapeShifterCurseAddon.mixin.player.PlayerMovementAccessor;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
@@ -32,6 +33,7 @@ final class OrcafisBabyRush {
     private static final double RAM_RADIUS = .62;
     private static final double RAM_SIDE_REACH = .25;
     private static final double RAM_HEIGHT_RADIUS = .46;
+    private static final double MAX_STEP = 1.05;
     private Vec3d last;
     private Vec3d step = Vec3d.ZERO;
     private Vec3d drive = Vec3d.ZERO, bankContact = Vec3d.ZERO;
@@ -39,8 +41,17 @@ final class OrcafisBabyRush {
     private float course = Float.NaN;
     private int airborne;
     private int still;
+    private int lastMovePackets;
+    private int lastTeleportId;
 
-    OrcafisBabyRush(PlayerEntity p) { last = p.getPos(); }
+    OrcafisBabyRush(PlayerEntity p) {
+        last = p.getPos();
+        if (p instanceof ServerPlayerEntity player) {
+            PlayerMovementAccessor movement = (PlayerMovementAccessor)player.networkHandler;
+            lastMovePackets = movement.ssca$getMovePacketsCount();
+            lastTeleportId = movement.ssca$getRequestedTeleportId();
+        }
+    }
 
     // Keep visual/audio surface checks independent of talent lookups and movement permission.
     private static Surface terrain(PlayerEntity p) {
@@ -215,20 +226,25 @@ final class OrcafisBabyRush {
         last = p.getPos();
         Vec3d change = last.subtract(before);
         step = change;
+        PlayerMovementAccessor movement = (PlayerMovementAccessor)p.networkHandler;
+        int movePackets = movement.ssca$getMovePacketsCount();
+        int teleportId = movement.ssca$getRequestedTeleportId();
+        int packets = movePackets - lastMovePackets;
+        boolean teleported = teleportId != lastTeleportId;
+        lastMovePackets = movePackets;
+        lastTeleportId = teleportId;
         // A portal, a recall or a server correction must never sweep the intervening space.
         if (change.lengthSquared() > 4) {
             step = Vec3d.ZERO;
-            // A stalled mount can send several movement ticks together. Resume at
-            // the received position without awarding damage for the missing path.
-            double catchUp = Math.min(10, still + 1) * 1.05;
-            boolean resume = p.getFirstPassenger() instanceof PlayerEntity && still >= 2
-                    && change.lengthSquared() <= catchUp * catchUp;
+            // After a server stall, several client moves can arrive without any idle server ticks.
+            // Resume only at the new position, without sweeping damage across the missing path.
+            double catchUp = Math.min(10, packets) * MAX_STEP;
             still = 0;
-            return resume;
+            return !teleported && packets > 1 && change.lengthSquared() <= catchUp * catchUp;
         }
         boolean water = surface == Surface.WATER;
         double horizontal = change.horizontalLength();
-        double speed = Math.min(1.05, water ? change.length() : horizontal);
+        double speed = Math.min(MAX_STEP, water ? change.length() : horizontal);
         if (speed < .04) {
             if (Math.abs(change.y) > .04 && surface == Surface.LAVA) {
                 still = 0;

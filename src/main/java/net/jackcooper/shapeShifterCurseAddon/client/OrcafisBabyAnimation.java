@@ -29,6 +29,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
@@ -313,10 +314,30 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
     public static Vec3d riderOffset(PlayerEntity rider, PlayerEntity mount, float delta) {
         Matrix4f back = attachment(mount, delta, "upbody");
         if (back == null) return Vec3d.ZERO;
-        // 鞍点在前胸甲的后缘，为回弯的长颈与骑乘者的头部留出空间。
-        Vec3d seat = worldPoint(mount, delta, back.transformPosition(1, 10, 0, new Vector3f()));
-        // 仅校正视觉坐点，服务端骑乘位置与碰撞始终使用原来的物理坐标。
-        float hip = .9375f * .75f * ScaleUtils.getModelHeightScale(rider, delta);
-        return seat.subtract(rider.getLerpedPos(delta)).add(0, -hip, 0);
+        OrcafisSeat seat = OrcafisSeat.forRider(rider);
+        // The rotated chest cube spans local Z -16..0 and its upper face is at Y 9.2.
+        Vec3d contact = worldPoint(mount, delta, back.transformPosition(1, 9.2f, -seat.backPixels, new Vector3f()));
+        float yaw = MathHelper.lerpAngleDegrees(delta, mount.prevBodyYaw, mount.bodyYaw) * MathHelper.RADIANS_PER_DEGREE;
+        float forward = seat.forward * ScaleUtils.getModelWidthScale(rider, delta);
+        float height = seat.height * ScaleUtils.getModelHeightScale(rider, delta);
+        return contact.subtract(rider.getLerpedPos(delta))
+                .add(MathHelper.sin(yaw) * forward, -height, -MathHelper.cos(yaw) * forward);
+    }
+
+    /** Tilt long quadrupeds around the paws. A full tilt would lift their noses on steep strokes. */
+    public static void alignRider(PlayerEntity rider, PlayerEntity mount, MatrixStack matrices, float delta) {
+        OrcafisSeat seat = OrcafisSeat.forRider(rider);
+        if (seat != OrcafisSeat.DEER && seat != OrcafisSeat.WOLF
+                && seat != OrcafisSeat.OCELOT && seat != OrcafisSeat.PAWS) return;
+        Matrix4f back = attachment(mount, delta, "upbody");
+        if (back == null) return;
+        float pitch = .55f * (float)Math.asin(MathHelper.clamp(back.m21(), -.5f, .5f));
+        float yaw = MathHelper.lerpAngleDegrees(delta, mount.prevBodyYaw, mount.bodyYaw);
+        // Pehkui has already scaled this matrix, so the support point is in rider model units.
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+        matrices.translate(0, seat.height, seat.forward);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation(pitch));
+        matrices.translate(0, -seat.height, -seat.forward);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
     }
 }

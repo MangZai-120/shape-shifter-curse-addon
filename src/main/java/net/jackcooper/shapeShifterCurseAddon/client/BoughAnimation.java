@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BoughTransformation;
 import net.jackcooper.shapeShifterCurseAddon.forms.FormBodyScales;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughParryStroke;
 import net.jackcooper.shapeShifterCurseAddon.client.model.BoughGeometry;
 import net.minecraft.client.MinecraftClient;
@@ -870,6 +871,15 @@ public final class BoughAnimation implements IModelAnimationSystem, IModifyHead_
         if (!fullBody || detachedStrike) {
             float clock = motion.jump.clock(now);
             motion.gait.sample(clock, basePose, 0, basePose.length);
+            if (base.equals("ride") && p.getVehicle() instanceof PlayerEntity mount && OrcafisBabyForm.is(mount)) {
+                // Spread the knees around the broad back while both hands stay planted.
+                Integer left = boneOffsets.get(model.getCachedGeoBone("BipedLeftLeg"));
+                Integer right = boneOffsets.get(model.getCachedGeoBone("BipedRightLeg"));
+                if (left != null && right != null) {
+                    basePose[left + 2] -= 22f;
+                    basePose[right + 2] += 22f;
+                }
+            }
             if (dragWeight > 0 && !motion.layers[TAIL].playingAction)
                 tailAim.sampleHammerGait(motion.gait, clock, dragWeight, basePose);
             motion.jump.overlay(jumpPose, basePose, now, false);
