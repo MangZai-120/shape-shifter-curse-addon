@@ -62,7 +62,9 @@ public final class FormTutorialKeys {
     private static Text slotKey(Identifier form, boolean primary, boolean compact) {
         if (!primary && FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(form)) return FormTutorialScreen.text("no_secondary");
         var custom = SSCAddonConfig.client().getFormKeybind(form.getPath());
-        if (!FormTutorialCatalog.usesSscKeys(form) && custom != null && custom.enabled) {
+        // Crownwood inherits SSC's held antler block, but its primary uses the addon binding.
+        boolean nativeKey = FormTutorialCatalog.usesSscKeys(form) || (!primary && FormIdentifiers.CROWNWOOD.equals(form));
+        if (!nativeKey && custom != null && custom.enabled) {
             String name = primary ? custom.primaryKey : custom.secondaryKey;
             if (name == null || name.isBlank() || "key.keyboard.unknown".equals(name)) return unbound(compact);
             try { return InputUtil.fromTranslationKey(name).getLocalizedText(); }

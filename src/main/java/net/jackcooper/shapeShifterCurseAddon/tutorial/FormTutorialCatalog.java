@@ -24,6 +24,8 @@ public final class FormTutorialCatalog {
             FormIdentifiers.OCELOT_SP,
             FormIdentifiers.UPGRADE_OCELOT,
             FormIdentifiers.UPGRADE_ANUBIS_WOLF,
+            FormIdentifiers.MISTVEIL,
+            FormIdentifiers.CROWNWOOD,
             FormIdentifiers.UPGRADE_SIKA_DEER,
             FormIdentifiers.UPGRADE_SPIDER,
             FormIdentifiers.ORCAFIS_BABY,

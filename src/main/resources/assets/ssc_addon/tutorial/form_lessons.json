@@ -2164,6 +2164,60 @@
         "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer.png",
         "focus": "SELF"
       },
+    "mist_alert": {
+      "kind": "TRAIT",
+      "diagram": "RESOURCE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_branch_moon_ring.png",
+      "focus": "SELF"
+    },
+    "mist_leap": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/mist_leap.png",
+      "focus": "SELF",
+      "power": "ssc_addon:mist_leap"
+    },
+    "mist_return": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/mist_return.png",
+      "focus": "SELF",
+      "power": "ssc_addon:mist_return"
+    },
+    "mist_herd": {
+      "kind": "ACTIVE",
+      "diagram": "SUMMON",
+      "icon": "ssc_addon:textures/gui/skill_icons/mist_herd.png",
+      "focus": "MINIONS",
+      "power": "ssc_addon:mist_herd"
+    },
+    "crown_growth": {
+      "kind": "TRAIT",
+      "diagram": "RESOURCE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_branch_stone.png",
+      "focus": "SELF"
+    },
+    "crown_roots": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/crown_roots.png",
+      "focus": "TARGET",
+      "power": "ssc_addon:crown_roots"
+    },
+    "crown_guard": {
+      "kind": "ACTIVE",
+      "diagram": "SHIELD",
+      "icon": "ssc_addon:textures/gui/skill_icons/crown_guard.png",
+      "focus": "ALLY",
+      "power": "shape-shifter-curse:form_sika_deer_3_antler_block"
+    },
+    "crown_grove": {
+      "kind": "ACTIVE",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/skill_icons/crown_grove.png",
+      "focus": "ALLY",
+      "power": "ssc_addon:crown_grove"
+    },
     "orca_growth": {
       "kind": "TRAIT",
       "diagram": "EVOLUTION",
@@ -2593,6 +2647,18 @@
         "evolution_branches",
         "sika_deer_final"
       ],
+    "ssc_addon:sika_deer_mistveil": [
+      "mist_alert",
+      "mist_leap",
+      "mist_return",
+      "mist_herd"
+    ],
+    "ssc_addon:sika_deer_crownwood": [
+      "crown_growth",
+      "crown_roots",
+      "crown_guard",
+      "crown_grove"
+    ],
     "ssc_addon:orcafis_baby": [
       "orca_growth",
       "evolution",
