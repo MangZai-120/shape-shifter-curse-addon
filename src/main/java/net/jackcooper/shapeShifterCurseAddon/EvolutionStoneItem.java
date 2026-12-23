@@ -41,6 +41,7 @@ public class EvolutionStoneItem extends Item {
 			Map.entry(FormIdentifiers.UPGRADE_AXOLOTL, FormIdentifiers.AXOLOTL_FLUORESCENT),
 			Map.entry(new Identifier("shape-shifter-curse", "ocelot_3"), FormIdentifiers.OCELOT_NOVA),
 			Map.entry(FormIdentifiers.UPGRADE_OCELOT, FormIdentifiers.OCELOT_NOVA),
+			Map.entry(FormIdentifiers.UPGRADE_SIKA_DEER, FormIdentifiers.CROWNWOOD),
 			Map.entry(FormIdentifiers.SIKA_DEER, FormIdentifiers.CROWNWOOD),
 			Map.entry(new Identifier("shape-shifter-curse", "spider_3"), FormIdentifiers.SPIDER_SALTICIDAE),
 			Map.entry(FormIdentifiers.UPGRADE_SPIDER, FormIdentifiers.SPIDER_SALTICIDAE));

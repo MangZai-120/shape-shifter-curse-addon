@@ -1,0 +1,174 @@
+{
+  "enabled": true,
+  "display_name": "evolution.ssc_addon.sika_deer.name",
+  "start_form": "ssc_addon:sika_deer_upgrade",
+  "base_node": "sika_deer_base",
+  "level_milestones": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    45
+  ],
+  "branch_choice_level": 50,
+  "require_full_path": true,
+  "nodes": [
+    {
+      "id": "sika_deer_base",
+      "icon": "shape-shifter-curse:custom_deer_spawn_egg",
+      "col": 0,
+      "row": 1,
+      "prereqs": [],
+      "cost": 0,
+      "auto_unlock": true
+    },
+    {
+      "id": "sika_deer_sprint",
+      "icon": "minecraft:sugar",
+      "col": 1,
+      "row": 1,
+      "prereqs": [
+        "sika_deer_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_sprint_speed_accelerate",
+        "shape-shifter-curse:form_sika_deer_3_predator_spawn"
+      ]
+    },
+    {
+      "id": "sika_deer_hooves",
+      "icon": "minecraft:magma_block",
+      "col": 2,
+      "row": 1,
+      "prereqs": [
+        "sika_deer_sprint"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_step_height",
+        "shape-shifter-curse:bypass_stepping_effect"
+      ]
+    },
+    {
+      "id": "sika_deer_night",
+      "icon": "minecraft:glow_berries",
+      "col": 3,
+      "row": 0,
+      "prereqs": [
+        "sika_deer_hooves"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_night_vision"
+      ]
+    },
+    {
+      "id": "sika_deer_vitality",
+      "icon": "minecraft:golden_apple",
+      "col": 3,
+      "row": 2,
+      "prereqs": [
+        "sika_deer_hooves"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_health",
+        "shape-shifter-curse:form_sika_deer_regeneration"
+      ]
+    },
+    {
+      "id": "sika_deer_scan",
+      "icon": "minecraft:echo_shard",
+      "col": 4,
+      "row": 0,
+      "prereqs": [
+        "sika_deer_night"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_depth_scan"
+      ]
+    },
+    {
+      "id": "sika_deer_guard",
+      "icon": "minecraft:shield",
+      "col": 4,
+      "row": 2,
+      "prereqs": [
+        "sika_deer_vitality"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_antler_block"
+      ]
+    },
+    {
+      "id": "sika_deer_leap",
+      "icon": "minecraft:rabbit_foot",
+      "col": 5,
+      "row": 1,
+      "prereqs": [
+        "sika_deer_scan",
+        "sika_deer_guard"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_jump_high"
+      ]
+    },
+    {
+      "id": "sika_deer_kick",
+      "icon": "minecraft:iron_horse_armor",
+      "col": 6,
+      "row": 1,
+      "prereqs": [
+        "sika_deer_leap"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_sika_deer_3_melee_speed_down",
+        "shape-shifter-curse:form_sika_deer_3_brave_melee_up"
+      ]
+    },
+    {
+      "id": "branch_moon_ring",
+      "icon": "ssc_addon:sp_upgrade_thing",
+      "col": 7,
+      "row": 0,
+      "prereqs": [
+        "sika_deer_kick"
+      ],
+      "cost": 1,
+      "branch": "moon_ring"
+    },
+    {
+      "id": "branch_stone",
+      "icon": "ssc_addon:evolution_stone",
+      "col": 7,
+      "row": 2,
+      "prereqs": [
+        "sika_deer_kick"
+      ],
+      "cost": 1,
+      "branch": "evolution_stone"
+    }
+  ],
+  "branches": {
+    "moon_ring": {
+      "sp_form": "ssc_addon:sika_deer_mistveil",
+      "requires_nodes": [
+        "sika_deer_kick"
+      ]
+    },
+    "evolution_stone": {
+      "sp_form": "ssc_addon:sika_deer_crownwood",
+      "requires_nodes": [
+        "sika_deer_kick"
+      ]
+    }
+  }
+}

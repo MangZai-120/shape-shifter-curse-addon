@@ -91,6 +91,7 @@ public class FormIdentifiers {
 	public static final Identifier EMPOWER_RING_TICKS = new Identifier("ssc_addon", "form_empower_state_ring_ticks");
 	public static final Identifier EMPOWER_RING_DURATION = new Identifier("ssc_addon", "form_empower_state_ring_duration");
 
+	public static final Identifier UPGRADE_SIKA_DEER = new Identifier("ssc_addon", "sika_deer_upgrade");
 	public static final Identifier SIKA_DEER = new Identifier("shape-shifter-curse", "sika_deer_3");
 	public static final Identifier MISTVEIL = new Identifier("ssc_addon", "sika_deer_mistveil");
 	public static final Identifier CROWNWOOD = new Identifier("ssc_addon", "sika_deer_crownwood");

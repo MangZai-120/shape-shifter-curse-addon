@@ -44,7 +44,7 @@ public class EvolutionRoute {
     public final Map<String, Branch> branches;
 
     private final Map<String, EvolutionNode> byId;
-    private final Map<String, List<String>> branchPaths = new LinkedHashMap<>();
+    private final Map<String, List<String>> purchasePaths = new LinkedHashMap<>();
     private final String baseNodeId;
 
     /** SP 双分支之一：解锁后融合到对应 SSCA SP 形态。 */
@@ -112,9 +112,9 @@ public class EvolutionRoute {
         return branchChoiceLevel > 0 && !node.branch.isEmpty();
     }
 
-    /** 旧存档保留已购能力，但重排过的路线可以要求选终阶前补齐整条路径。绘图仍只连直接前置。 */
+    /** 旧存档保留已购能力。重排后可要求新加点前补齐整条路径，绘图仍只连直接前置。 */
     public List<String> purchasePrerequisites(EvolutionNode node) {
-        return branchPaths.getOrDefault(node.id, node.prereqs);
+        return purchasePaths.getOrDefault(node.id, node.prereqs);
     }
 
     private void collectPath(EvolutionNode node, Set<String> path) {
@@ -223,12 +223,14 @@ public class EvolutionRoute {
             throw new IllegalArgumentException("Invalid start_form in " + routeId);
         }
         route.validate();
-        if (o.has("require_full_branch_path") && o.get("require_full_branch_path").getAsBoolean()) {
+        boolean fullPath = o.has("require_full_path") && o.get("require_full_path").getAsBoolean();
+        boolean fullBranchPath = o.has("require_full_branch_path") && o.get("require_full_branch_path").getAsBoolean();
+        if (fullPath || fullBranchPath) {
             for (EvolutionNode node : nodes) {
-                if (!route.isBranchChoice(node) || route.previewOnly(node)) continue;
+                if ((!fullPath && !route.isBranchChoice(node)) || route.previewOnly(node)) continue;
                 Set<String> path = new LinkedHashSet<>();
                 route.collectPath(node, path);
-                route.branchPaths.put(node.id, List.copyOf(path));
+                route.purchasePaths.put(node.id, List.copyOf(path));
             }
         }
         return route;

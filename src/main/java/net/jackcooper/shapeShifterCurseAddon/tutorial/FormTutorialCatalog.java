@@ -24,6 +24,7 @@ public final class FormTutorialCatalog {
             FormIdentifiers.OCELOT_SP,
             FormIdentifiers.UPGRADE_OCELOT,
             FormIdentifiers.UPGRADE_ANUBIS_WOLF,
+            FormIdentifiers.UPGRADE_SIKA_DEER,
             FormIdentifiers.UPGRADE_SPIDER,
             FormIdentifiers.ORCAFIS_BABY,
             FormIdentifiers.OCELOT_NOVA,
@@ -48,6 +49,7 @@ public final class FormTutorialCatalog {
 
     /** These powers use SSC's native skill binding instead of SSCA's per-form virtual binding. */
     public static boolean usesSscKeys(Identifier form) {
-        return FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(form) || FormIdentifiers.UPGRADE_SPIDER.equals(form);
+        return FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(form) || FormIdentifiers.UPGRADE_SPIDER.equals(form)
+                || FormIdentifiers.UPGRADE_SIKA_DEER.equals(form);
     }
 }

@@ -46,7 +46,8 @@ final class DeerGuardWalk implements IAnimation {
                 || !player.isAlive() || !player.isOnGround() || player.hasVehicle()
                 || player.isSleeping() || player.isSwimming()) return;
         var form = FormUtils.getCurrentFormId(player);
-        if (!FormIdentifiers.SIKA_DEER.equals(form) && !FormIdentifiers.CROWNWOOD.equals(form)) return;
+        if (!FormIdentifiers.SIKA_DEER.equals(form) && !FormIdentifiers.UPGRADE_SIKA_DEER.equals(form)
+                && !FormIdentifiers.CROWNWOOD.equals(form)) return;
 
         float speed = player.limbAnimator.getSpeed(delta);
         if (speed <= .01f) return;

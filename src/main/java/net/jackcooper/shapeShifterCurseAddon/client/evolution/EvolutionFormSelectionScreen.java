@@ -9,6 +9,7 @@ import net.minecraft.util.Identifier;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRoute;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,7 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
     protected record FormPage(Identifier formId, String routeId, String portrait, Text name, Text description) {}
 
     private static final List<String> DISPLAY_ORDER = List.of("familiar_fox", "axolotl", "snow_fox", "bough", "bat",
-            "ocelot", "anubis_wolf", "spider", "orcafis_baby");
+            "ocelot", "anubis_wolf", "spider", "sika_deer", "orcafis_baby");
     private final List<FormPage> forms = new ArrayList<>();
     private int page;
 
@@ -33,7 +34,9 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
         forms.clear();
         Map<String, EvolutionRoute> routes = new TreeMap<>();
         for (EvolutionRoute route : EvolutionRegistry.CLIENT.all().values()) {
-            if (route.enabled && route.startForm != null) routes.put(route.routeId, route);
+            if (route.enabled && route.startForm != null && RegPlayerForms.getPlayerForm(route.startForm) != null) {
+                routes.put(route.routeId, route);
+            }
         }
         for (String routeId : DISPLAY_ORDER) {
             EvolutionRoute preferred = routes.remove(routeId);

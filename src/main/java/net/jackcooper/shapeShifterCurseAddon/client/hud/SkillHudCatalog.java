@@ -60,6 +60,7 @@ import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import java.util.Objects;
 import net.minecraft.client.MinecraftClient;
+import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 
 @Environment(EnvType.CLIENT)
@@ -324,6 +325,11 @@ public final class SkillHudCatalog {
                 skill("orca_rush", "orca_rush", true),
                 skill("orca_jet", "orca_jet", null, 0, "orca_jet", false),
                 skill("orca_spin", "orca_spin", null, 0, "orca_spin", true)));
+        FORMS.put("sika_deer_upgrade", List.of(
+                skill("sika_deer_scan", null, "shape-shifter-curse:form_sika_deer_3_depth_scan_timer",
+                        60, "sika_deer_scan", true),
+                skill("sika_deer_guard", null, null, 0, "sika_deer_guard", false,
+                        p -> ManaUtils.getPlayerMana(p) > 25 && !p.isUsingItem())));
         FORMS.put("spider_upgrade", List.of(
                 skill("spider_shot", "shape-shifter-curse:form_spider_3_web_projectile", null, 0, "spider_shot", true,
                         p -> hasMana(p, 6)),

@@ -19,12 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerEntityRenderer.class)
 public class SscPlayerEntityRendererMixin {
 
-	// SSC cancels the player renderer's 15/16 scale only for its own sika deer group.
+	// SSC 1.10.3 compensates only its own group. From 1.10.4 the inherited flag handles it.
 	@Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V",
 			at = @At("TAIL"))
 	private void ssca$scaleDeer(AbstractClientPlayerEntity player, MatrixStack matrices, float delta, CallbackInfo ci) {
-		var id = FormTextureUtils.getPlayerForm_Render(player).getFormID();
-		if (FormIdentifiers.MISTVEIL.equals(id) || FormIdentifiers.CROWNWOOD.equals(id)) {
+		var form = FormTextureUtils.getPlayerForm_Render(player);
+		var id = form.getFormID();
+		if ((FormIdentifiers.UPGRADE_SIKA_DEER.equals(id) || FormIdentifiers.MISTVEIL.equals(id)
+				|| FormIdentifiers.CROWNWOOD.equals(id)) && !form.getFormFlag().contains("no_vanilla_scale_modify")) {
 			float scale = 1.0f / 0.9375f;
 			matrices.scale(scale, scale, scale);
 		}

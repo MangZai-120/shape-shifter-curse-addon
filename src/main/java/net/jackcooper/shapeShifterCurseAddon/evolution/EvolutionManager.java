@@ -65,6 +65,7 @@ public final class EvolutionManager {
                     && !FormIdentifiers.UPGRADE_BAT.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_OCELOT.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_ANUBIS_WOLF.equals(nowFormId)
+                    && !FormIdentifiers.UPGRADE_SIKA_DEER.equals(nowFormId)
                     && !FormIdentifiers.UPGRADE_SPIDER.equals(nowFormId)
                     && !FormIdentifiers.ORCAFIS_BABY.equals(nowFormId);
         }
