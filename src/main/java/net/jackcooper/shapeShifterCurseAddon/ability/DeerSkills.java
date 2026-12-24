@@ -6,6 +6,7 @@ import io.github.apace100.apoli.power.PowerTypeReference;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.MistDeerEntity;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
+import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
 import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe.Kind;
@@ -33,6 +34,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShapes;
@@ -271,10 +273,12 @@ public final class DeerSkills {
         // LivingEntity.canSee already rejects targets beyond 128 blocks in 1.20.1.
         // Bound the damage query and particle count independently of the teleport distance.
         Box path = new Box(a, b).expand(1.1).intersection(player.getBoundingBox().expand(128));
-        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, path,
-                e -> !(e instanceof MistDeerEntity) && AbilityUseGuard.enemy(player, e))) {
-            Box box = target.getBoundingBox().expand(0.85);
-            if (!box.contains(a) && box.raycast(a, b).isEmpty()) continue;
+        // A diagonal swap can enclose a crowd. Only check teams for entities on the trail.
+        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, path, e -> {
+            if (e == player || e instanceof MistDeerEntity) return false;
+            Box box = e.getBoundingBox().expand(0.85);
+            return (box.contains(a) || box.raycast(a, b).isPresent()) && AbilityUseGuard.enemy(player, e);
+        })) {
             if (!player.canSee(target)) continue;
             boolean damaged = target.damage(world.getDamageSources().playerAttack(player), damage);
             if (frost && damaged) {
@@ -323,7 +327,7 @@ public final class DeerSkills {
                 for (LivingEntity friend : nearby(player.getPos(), 5)) {
                     if (friend.getHealth() < friend.getMaxHealth() && WhitelistUtils.isBuffTarget(player, friend)) {
                         friend.heal(friend == player ? 1.5f : 1);
-                        foliage(friend.getPos().add(0, 0.8, 0), 3);
+                        healingLeaves(friend, 3);
                     }
                 }
             }
@@ -347,7 +351,9 @@ public final class DeerSkills {
     }
 
     private List<LivingEntity> nearby(Vec3d at, int radius) {
-        return world.getEntitiesByClass(LivingEntity.class, Box.of(at, 2 * radius, 6, 2 * radius),
+        // Include feet exactly on the upper boundary. The distance check defines the sphere.
+        Box bounds = new Box(BlockPos.ofFloored(at)).expand(radius);
+        return world.getEntitiesByClass(LivingEntity.class, bounds,
                 e -> e.isAlive() && !e.isSpectator() && !(e instanceof MistDeerEntity) && e.squaredDistanceTo(at) <= radius * radius);
     }
 
@@ -355,14 +361,25 @@ public final class DeerSkills {
         world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y, at.z, count, 0.15, 0.25, 0.15, 0.02);
     }
 
+    private void healingLeaves(LivingEntity target, int count) {
+        // Mark the recipient, not the caster, for first-person particle avoidance.
+        DecorationParticles.spawn(world, target, ParticleTypes.HAPPY_VILLAGER,
+                target.getX(), target.getBodyY(1) + 0.6, target.getZ(), count, 0.3, 0.1, 0.3, 0.02);
+    }
+
     private boolean roots() {
         if (!player.isOnGround()) return fail("ground");
         if (!enough(ROOT_COST)) return false;
         ManaUtils.consumePlayerMana(player, ROOT_COST);
-        List<LivingEntity> inRange = nearby(player.getPos(), 6);
+        List<LivingEntity> allies = TrinketUtils.isWearing(player, RegAddonItems.ROOTGUARD_RING) ? new ArrayList<>() : null;
         boolean rooted = false;
-        for (LivingEntity target : inRange) {
-            if (!AbilityUseGuard.enemy(player, target) || !player.canSee(target)) continue;
+        for (LivingEntity target : nearby(player.getPos(), 6)) {
+            // With the whitelist off, a PvP opponent can also pass the generic buff check.
+            if (!AbilityUseGuard.enemy(player, target)) {
+                if (allies != null && WhitelistUtils.isBuffTarget(player, target)) allies.add(target);
+                continue;
+            }
+            if (!player.canSee(target)) continue;
             if (target.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 55, 0, false, false, true), player)) {
                 roots.add(target);
                 rooted = true;
@@ -370,11 +387,9 @@ public final class DeerSkills {
             target.damage(world.getDamageSources().playerAttack(player), 5);
             foliage(target.getPos().add(0, 0.4, 0), 12);
         }
-        if (rooted && TrinketUtils.isWearing(player, RegAddonItems.ROOTGUARD_RING)) {
-            for (LivingEntity ally : inRange) {
-                if (ally.isAlive() && WhitelistUtils.isBuffTarget(player, ally)) {
-                    ally.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 0), player);
-                }
+        if (rooted && allies != null) {
+            for (LivingEntity ally : allies) {
+                if (ally.isAlive()) ally.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 0), player);
             }
         }
         play(player.getPos(), SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 0.65f);
@@ -408,7 +423,7 @@ public final class DeerSkills {
                 if (target.getHealth() < target.getMaxHealth()) {
                     boolean rescue = firstRain && target.getHealth() <= target.getMaxHealth() * 0.5f;
                     target.heal(rescue ? 6 : 2);
-                    foliage(target.getPos().add(0, 1, 0), rescue ? 15 : 5);
+                    healingLeaves(target, rescue ? 8 : 5);
                 }
             } else if (AbilityUseGuard.enemy(player, target)) {
                 target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 22, 2, false, true, true), player);
