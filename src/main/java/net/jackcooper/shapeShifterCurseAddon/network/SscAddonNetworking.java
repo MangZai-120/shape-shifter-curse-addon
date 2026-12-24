@@ -190,8 +190,6 @@ public class SscAddonNetworking {
 	public static final Identifier PACKET_FEAR_HIDE = new Identifier("ssc_addon", "fear_hide");
 	/** S2C：恐惧目标「梦魇显形 1 秒」——梦魔攻击恐惧目标时，该梦魔在其眼里显形（清除隐匿窗口并 1s 内不再隐匿）。payload: UUID nightmareUuid + varint revealTicks。 */
 	public static final Identifier PACKET_FEAR_REVEAL = new Identifier("ssc_addon", "fear_reveal");
-	/** S2C：「惊吓」幽灵实体标记（幽灵苦力怕/幽灵野猫）——仅目标本人。payload: UUID ghostUuid + varint lifeTicks（客户端对该实体局部取消隐身→只有目标看得见它）。 */
-	public static final Identifier PACKET_SPOOK_GHOST = new Identifier("ssc_addon", "spook_ghost");
 	/** C2S：注魔台 - 点击「升级」按钮请求升级魔法书。无 payload，服务端重验条件后扣材料。 */
 	public static final Identifier PACKET_INFUSION_ALTAR_UPGRADE = new Identifier("ssc_addon", "infusion_altar_upgrade");
 	/** C2S：法术研究台 - 抄写法阵。payload: String elementId + varint level。服务端重验：已学习+纸+对应系墨×等级。 */
@@ -473,14 +471,6 @@ public class SscAddonNetworking {
 		buf.writeUuid(nightmareUuid);
 		buf.writeVarInt(revealTicks);
 		ServerPlayNetworking.send(target, PACKET_FEAR_REVEAL, buf);
-	}
-
-	/** S2C：向目标本人发「幽灵实体」标记（客户端对该真实体局部取消隐身，仅目标可见）。 */
-	public static void sendSpookGhost(ServerPlayerEntity target, UUID ghostUuid, int lifeTicks) {
-		PacketByteBuf buf = PacketByteBufs.create();
-		buf.writeUuid(ghostUuid);
-		buf.writeVarInt(lifeTicks);
-		ServerPlayNetworking.send(target, PACKET_SPOOK_GHOST, buf);
 	}
 
 	/** S2C：月织蛛蛛丝荡漾 - 向追踪该玩家的客户端 + 玩家自身广播摆荡状态（销点/绳长/状态/canExtend）。 */

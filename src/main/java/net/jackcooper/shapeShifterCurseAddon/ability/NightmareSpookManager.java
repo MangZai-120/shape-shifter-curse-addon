@@ -1,14 +1,20 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.entity.GhostCatEntity;
+import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.MobEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.GhostCatEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
@@ -19,35 +25,29 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
-import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.HashSet;
-import java.util.Set;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
-import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
-import net.minecraft.util.ActionResult;
 
 /**
  * 食梦魔（Nightmare）次要技能「惊吓」（Spook）—— 服务端权威。
  *
  * <p>按键（sp_secondary，CD 8s）对所有已入梦目标生效：</p>
  * <ul>
- *   <li><b>幽灵苦力怕</b>：目标身后空气位生成真实 {@link CreeperEntity}（NoAI/无敌/对他人
- *       隐身），仅目标客户端可见（mixin 局部显形）；引信音效与到期爆炸声/粒全部
- *       <b>S2C 直发目标</b>（他人零感知）；3 秒后无实伤爆除。</li>
+ *   <li><b>幽灵苦力怕</b>：仅施法者和对应目标追踪，只有目标能触发反击。
+ *       引信声、爆炸声和粒子直发目标，3 秒后无伤消散。</li>
  *   <li><b>幽灵野猫</b>：目标攻击苦力怕后，从苦力怕消散处生成真实
- *       {@link GhostCatEntity}（野猫形态 geo 模型，NoAI/无敌/对他人隐身，仅目标可见），先
+ *       {@link GhostCatEntity}（野猫形态 geo 模型，NoAI/无敌，仅目标可见），先
  *       <b>猫哈气</b>（定向音效），朝目标奔跑（服务端手动驱动位移），距目标 4 格<b>起跳扑脸</b>，
  *       贴身挥爪（12 点魔法伤害），随后烟雾消散 + 头顶仅目标可见的烟花。</li>
  * </ul>
@@ -75,7 +75,7 @@ public final class NightmareSpookManager {
 	/** 服务端权威 balance 快照读取（快照未初始化时回退上方默认常量）。 */
 	private static final BalanceReader BAL = new BalanceReader("abilities.nightmare_spook");
 
-	/** 活跃幽灵苦力怕：实体 UUID -> 目标玩家 UUID。 */
+	/** 每只苦力怕独立绑定一名目标和一名施法者。 */
 	private record CreeperState(UUID target, UUID caster) {}
 	private static final Map<UUID, CreeperState> CREEPERS = new ConcurrentHashMap<>();
 	/** 活跃幽灵野猫：实体 UUID -> CatState。 */
@@ -169,28 +169,53 @@ public final class NightmareSpookManager {
 
 	// ==================== 幽灵苦力怕 ====================
 
-	/** 在目标身后 180° 随机方向 2~3 格的空气位置生成幽灵苦力怕（真实体，仅目标可见）。 */
-	private static boolean spawnGhostCreeper(ServerWorld world, ServerPlayerEntity caster, LivingEntity target) {
-		if (!(target instanceof ServerPlayerEntity sp)) return false;
+	/** 客户端仍使用原版苦力怕。服务端在首次发包和重新进入追踪范围时都检查接收者。 */
+	private static final class GhostCreeper extends CreeperEntity {
+		GhostCreeper(ServerWorld world) {
+			super(EntityType.CREEPER, world);
+		}
+
+		@Override
+		public boolean canBeSpectated(ServerPlayerEntity viewer) {
+			CreeperState state = CREEPERS.get(getUuid());
+			return state != null && (state.caster().equals(viewer.getUuid()) || state.target().equals(viewer.getUuid()));
+		}
+
+		@Override
+		public boolean shouldSave() {
+			// 重载原版实体会丢失追踪限制和施法记录。
+			return false;
+		}
+
+		@Override
+		protected ActionResult interactMob(PlayerEntity player, Hand hand) {
+			// 幻象不能被打火石或火焰弹真正点燃。
+			return ActionResult.FAIL;
+		}
+	}
+
+	/** 在目标身后 180° 随机方向 2~3 格的空气位置生成幽灵苦力怕。 */
+	private static boolean spawnGhostCreeper(ServerWorld world, ServerPlayerEntity caster, ServerPlayerEntity target) {
+		if (target.getWorld() != world) return false;
 		Vec3d pos = findAirPosBehind(world, target, 2.0, 3.0, 16, 0.9, 1.5);
 		if (pos == null) return false;
 
-		CreeperEntity creeper = EntityType.CREEPER.create(world);
+		GhostCreeper creeper = new GhostCreeper(world);
 		creeper.refreshPositionAndAngles(pos.x, pos.y, pos.z, 0.0f, 0.0f);
 		faceTarget(creeper, target, true);
-		// 幽灵化数据：禁 AI（站桩）、无敌、对他人隐身、无重力、持久化
 		creeper.setAiDisabled(true);
 		creeper.setInvulnerable(true);
-		creeper.setInvisible(true);
+		creeper.setSilent(true); // 闪白时原版会再次向周围播放引信声。
 		creeper.setNoGravity(true);
 		creeper.setPersistent();
 		creeper.addCommandTag("ssca_ghost_creeper");
-        CREEPERS.put(creeper.getUuid(), new CreeperState(sp.getUuid(),caster.getUuid()));
-        if (!world.spawnEntity(creeper)) { CREEPERS.remove(creeper.getUuid()); return false; }
-		// 幽灵标记包（仅目标）：客户端对该实体局部取消 invisible
-		SscAddonNetworking.sendSpookGhost(sp, creeper.getUuid(), BAL.i("creeper_life_ticks", CREEPER_LIFE_TICKS));
+		CREEPERS.put(creeper.getUuid(), new CreeperState(target.getUuid(), caster.getUuid()));
+		if (!world.spawnEntity(creeper)) {
+			CREEPERS.remove(creeper.getUuid());
+			return false;
+		}
 		// 引信嘶嘶声（定向，仅目标听到，从幽灵方向传来）
-		playSoundAt(sp, SoundEvents.ENTITY_CREEPER_PRIMED, pos.x, pos.y, pos.z, 1.0f, 1.0f);
+		playSoundAt(target, SoundEvents.ENTITY_CREEPER_PRIMED, pos.x, pos.y, pos.z, 1.0f, 1.0f);
 		return true;
 	}
 
@@ -211,6 +236,11 @@ public final class NightmareSpookManager {
 
 	// ==================== 幽灵野猫 ====================
 
+	public static boolean isGhostCatTarget(UUID catId, ServerPlayerEntity viewer) {
+		CatState state = CATS.get(catId);
+		return state != null && state.target.getUuid().equals(viewer.getUuid());
+	}
+
 	/** 从苦力怕消散处生成幽灵野猫（野猫形态模型真实体，仅目标可见）→ 奔跑 → 跳脸攻击。 */
 	private static void spawnGhostCat(ServerWorld world, ServerPlayerEntity target, Vec3d nearPos,UUID casterId) {
 		// 生成点：优先苦力怕原位置附近（野猫「从苦力怕消散处扑出」），失败退目标身后
@@ -221,17 +251,17 @@ public final class NightmareSpookManager {
 		GhostCatEntity cat = SscAddon.GHOST_CAT_ENTITY.create(world);
 		cat.refreshPositionAndAngles(pos.x, pos.y, pos.z, 0.0f, 0.0f);
 		faceTarget(cat, target, true);
-		// 幽灵化：NoAI + 无敌 + 隐身（仅目标客户端显形）；保留重力（要贴地跑/跳）
+		// 保留重力以便贴地跑跳，猫的声效由下方定向发送。
 		cat.setAiDisabled(true);
 		cat.setInvulnerable(true);
-		cat.setInvisible(true);
+		cat.setSilent(true);
 		cat.setPersistent();
 		cat.addCommandTag("ssca_ghost_cat");
-        long now = world.getTime();
-        CATS.put(cat.getUuid(), new CatState(target, casterId, now));
-        if (!world.spawnEntity(cat)) { CATS.remove(cat.getUuid()); return; }
-		// 显形标记包（仅目标）
-		SscAddonNetworking.sendSpookGhost(target, cat.getUuid(), BAL.i("cat_life_ticks", CAT_LIFE_TICKS));
+		CATS.put(cat.getUuid(), new CatState(target, casterId, world.getTime()));
+		if (!world.spawnEntity(cat)) {
+			CATS.remove(cat.getUuid());
+			return;
+		}
 		// 猫哈气音效（定向，仅目标听到）
 		playSoundAt(target, SoundEvents.ENTITY_CAT_HISS, pos.x, pos.y, pos.z, 1.0f, 1.0f);
 		// 出场小烟雾（定向粒子，仅目标）
@@ -472,6 +502,8 @@ public final class NightmareSpookManager {
 
 	/** 服务端事件注册（由 SscAddonServerEvents 调用）：目标攻击幽灵苦力怕的判定。 */
 	public static void registerEvents() {
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+				clearFor(player.getUuid(), origin.getServer()));
 		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
 			// AttackEntityCallback 注入 PlayerEntity.attack，服务端触发（ServerPlayerEntityMixin 已核实）
 			if (world.isClient || !(player instanceof ServerPlayerEntity sp)) return ActionResult.PASS;

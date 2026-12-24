@@ -322,7 +322,6 @@
         "client.SpellbookSlotBackgroundMixin",
         "client.IrisWrathBlindnessMixin",
         "client.FearHideRendererMixin",
-        "client.SpookGhostVisibleMixin",
 
         "client.IrisShaderPackMixin",
         "client.CreativePotionStackMixin",

@@ -197,7 +197,6 @@ public class SscAddonClient implements ClientModInitializer {
 		DreamVeilRenderer.register();
 		NightmareFearClient.register();
 		ClientTickEvents.END_CLIENT_TICK.register(NightmareFearClient::tick);
-		NightmareSpookClient.register();
 		UpgradeAxolotlSkillClient.register();
 		SnowFoxEvolutionClient.register();
 		WindSpiritClawClient.register();
