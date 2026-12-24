@@ -4,7 +4,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -20,15 +19,13 @@ import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath.Bend;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.entity.LaserBeamEntity;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import org.joml.Vector3f;
 
 /**
- * 荧光幼灵「法阵激光」渲染器：前方朝准星的发光法阵 + 释放期的穿墙光柱（自发光、粗彩带）。
+ * 荧光幼灵「法阵激光」渲染器：前方朝准星的发光法阵 + 释放期的双层信标式光柱。
  *
  * <p>法阵渲染在玩家眼前 {@code arrayDist} 处、法平面垂直于准星方向（本地 +Z=准星）；
  * 蓄力/释放/消退全程显示、随时间自转。光柱在释放(phase1)/消退(phase2)沿 +Z 延伸，
@@ -36,18 +33,6 @@ import org.joml.Vector3f;
  */
 @Environment(EnvType.CLIENT)
 public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
-	private static final Identifier TEXTURE = new Identifier("minecraft", "textures/misc/white.png");
-
-	private static final float[] CYAN   = {0.35f, 0.90f, 1.00f, 0.85f};
-	private static final float[] BLUE   = {0.35f, 0.55f, 1.00f, 0.85f};
-	private static final float[] PURPLE = {0.70f, 0.40f, 1.00f, 0.85f};
-	private static final float[] GOLD   = {1.00f, 0.85f, 0.40f, 0.90f};
-	private static final float[] WHITE  = {0.90f, 0.97f, 1.00f, 0.90f};
-	private static final float[] BEAM   = {0.55f, 0.92f, 1.00f, 0.45f};
-	private static final float[] LOCAL_SHELL = {.25f, .65f, 1, .09f};
-	private static final float[] LOCAL_CORE = {.56f, .92f, 1, .16f};
-	private static final float[] BEAM_CORE = {0.95f, 0.99f, 1.00f, 0.85f};
-
 	// 与 LaserBeamEntity 一致（RELEASE_TICKS 仅作文档参考，渲染逻辑不直接读取故不在此声明）
 	private static final int FADE_TICKS = 30;
 
@@ -92,21 +77,17 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 
 		int phaseId = entity.getPhaseId();
 		float pt = entity.getPhaseTick() + tickDelta;
-		float age = pt + phaseId * 200f;   // 连续自转时间
-
-		// 法阵/光柱用 lightning 渲染层（天然双面、发光、无视光照，任意角度可见）
-		VertexConsumer buf = vcp.getBuffer(RenderLayer.getLightning());
-
-		// === 法阵（XY 平面，法线 +Z 沿光柱）===
-		drawArray(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), age);
-
-		// === 蓄力期四条白线（客户端绘制，无粒子残留）===
-		matrices.pop();
+		float age = entity.age + tickDelta;
+		float visibility = SpellSprites.fade(age / 6);
+		if (phaseId == 2) visibility *= SpellSprites.fade((FADE_TICKS - pt) / 12);
 		Vec3d start = new Vec3d(ox, oy, oz).add(aim.multiply(d));
+		drawArray(SpellSprites.circles(vcp), matrices, start, 2.2f, age, visibility);
+		matrices.pop();
+		ArrayAfterglow.remember(entity, 0, start, -beamYaw, beamPitch, 2.2f, age, visibility, tickDelta);
 		float radius = phaseId == 2 ? 2.5f * Math.max(0, 1 - pt / FADE_TICKS) : 2.5f;
 		if (phaseId == 0) spawnArrayCoreParticleIfThirdPerson(start.x, start.y, start.z);
 		if (radius > .02f) {
-			lightPath(entity, matrices, buf, new Vec3d(ex,ey,ez), start, start.add(aim.multiply(entity.beamLength())),
+			lightPath(entity, matrices, vcp, tickDelta, new Vec3d(ex,ey,ez), start, start.add(aim.multiply(entity.beamLength())),
 					radius, phaseId == 0 ? pt * 140f / entity.getChargeTicks() : -1);
 		}
 		super.render(entity, yaw, tickDelta, matrices, vcp, light);
@@ -140,9 +121,10 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		};
 		int left = entity.getArraysLeft();
 		int firingIdx = entity.isFiring() ? entity.getFiringIdx() : -1;
-		float age = entity.getPhaseTick() + tickDelta;
-		float scale = entity.enhArrayScale();
-		VertexConsumer buf = vcp.getBuffer(RenderLayer.getLightning());
+		float age = entity.age + tickDelta;
+		float visibility = SpellSprites.fade(age / 6);
+		float arrayRadius = 2.2f * entity.enhArrayScale();
+		VertexConsumer buf = SpellSprites.circles(vcp);
 		// 剩余待发射法阵（斜后方，缩小旋转，实时朝锁定点预瞑——未同步时回退朝准星）
 		Vec3d lock = entity.getLockPoint();
 		for (int i = ENH_ARRAY_COUNT - left; i < ENH_ARRAY_COUNT; i++) {
@@ -161,8 +143,8 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 			matrices.translate(p.x - ex, p.y - ey, p.z - ez);
 			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ryaw));
 			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rpitch));
-			matrices.scale(scale, scale, scale);
-			drawArray(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), age);
+			drawArray(buf, matrices, p, arrayRadius, age, visibility);
+			ArrayAfterglow.remember(entity, i, p, ryaw, rpitch, arrayRadius, age, visibility, tickDelta);
 			matrices.pop();
 		}
 		// 发射光柱：从当前法阵位置指向「发射瞬间定格的世界锁定点」——法阵随玩家移动，激光始终连法阵与固定落点（追踪锁定）
@@ -179,13 +161,11 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 				matrices.translate(fp.x - ex, fp.y - ey, fp.z - ez);
 				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-fyaw));
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(fpitch));
-				matrices.push();
-				matrices.scale(scale, scale, scale);
-				drawArray(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), age);
-				matrices.pop();
+				drawArray(buf, matrices, fp, arrayRadius, age, visibility);
+				ArrayAfterglow.remember(entity, firingIdx, fp, -fyaw, fpitch, arrayRadius, age, visibility, tickDelta);
 				matrices.pop();
 				float radius = entity.enhBeamRadius() * (owner instanceof LivingEntity living && FormUtils.isForm(living, FormIdentifiers.AXOLOTL_ALING) ? 1.2f : 1);
-				lightPath(entity, matrices, buf, new Vec3d(ex,ey,ez), fp, fireLock, radius, -1);
+				lightPath(entity, matrices, vcp, tickDelta, new Vec3d(ex,ey,ez), fp, fireLock, radius, -1);
 			}
 		}
 	}
@@ -215,7 +195,7 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	private static final float CORNER_START = 2.4f;
 	private static final float CORNER_END = 0.55f;
 
-	private void drawChargeLines(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float pt, double beamLen) {
+	private void drawChargeLines(VertexConsumer buf, MatrixStack matrices, float time, float pt, float beamLen) {
 		float length;
 		float spacing;
 		float rot;
@@ -240,67 +220,34 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 			float ang = rot + i * (float) (Math.PI / 2) + (float) (Math.PI / 4);
 			float ox = (float) Math.cos(ang) * spacing;
 			float oy = (float) Math.sin(ang) * spacing;
-			// 沿 +Z 方向的四边形带（ox,oy → ox,oy,length）
-			SpellArrayMesh.quad(buf, pose, nrm,
-					ox - halfW, oy - halfW, 0f, ox - halfW, oy - halfW, length,
-					ox + halfW, oy + halfW, length, ox + halfW, oy + halfW, 0f, WHITE);
+			if (length <= 0) continue;
+			matrices.push();
+			matrices.translate(ox, oy, 0);
+			SpellBeam.laser(buf, matrices, halfW, length, time, 0xA9EEFF, false);
+			matrices.pop();
 		}
 	}
 
-	// ==================== 法阵（XY 平面）====================
-	private void drawArray(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float age) {
-		float r = 2.2f;
-		float spin = age * 0.03f;
-		float w = r * 0.035f;
-		SpellArrayMesh.ring(buf, pose, nrm, r * 0.98f, w * 1.3f, 64, spin, CYAN);
-		SpellArrayMesh.ring(buf, pose, nrm, r * 0.72f, w, 56, -spin * 1.5f, PURPLE);
-		SpellArrayMesh.ring(buf, pose, nrm, r * 0.45f, w, 40, spin * 2.0f, BLUE);
-		hexagram(buf, pose, nrm, r * 0.82f, spin * 0.8f, w * 0.9f, GOLD);
-		for (int i = 0; i < 24; i++) {
-			double a = spin + Math.PI * 2 * i / 24;
-			thickRadial(buf, pose, nrm, a, r * 0.82f, r * 0.98f, w * 0.7f, WHITE);
-		}
+	static void drawArray(VertexConsumer buf, MatrixStack matrices, Vec3d center, float radius, float age, float visibility) {
+		SpellSprites.upright(buf, matrices, center, SpellSprites.TIDE, radius, age * .03f, visibility);
+		SpellSprites.upright(buf, matrices, center, SpellSprites.STAR, radius, age * .024f, visibility);
 	}
 
-	private void hexagram(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float r, float spin, float halfW, float[] c) {
-		triThick(buf, pose, nrm, r, spin + (float) (Math.PI / 2), halfW, c);
-		triThick(buf, pose, nrm, r, spin + (float) (Math.PI / 6), halfW, c);
-	}
-
-	private void triThick(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float r, float start, float halfW, float[] c) {
-		for (int i = 0; i < 3; i++) {
-			double a1 = start + Math.PI * 2 * i / 3;
-			double a2 = start + Math.PI * 2 * (i + 1) / 3;
-			SpellArrayMesh.line(buf, pose, nrm,
-					(float) (Math.cos(a1) * r), (float) (Math.sin(a1) * r),
-					(float) (Math.cos(a2) * r), (float) (Math.sin(a2) * r), halfW, c);
-		}
-	}
-
-	private void thickRadial(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, double angle, float r1, float r2, float halfW, float[] c) {
-		float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
-		float px = -sa * halfW, py = ca * halfW;
-		SpellArrayMesh.quad(buf, pose, nrm,
-				r1 * ca - px, r1 * sa - py, 0f, r2 * ca - px, r2 * sa - py, 0f,
-				r2 * ca + px, r2 * sa + py, 0f, r1 * ca + px, r1 * sa + py, 0f, c);
-	}
-
-	// ==================== 光柱（沿 +Z 的圆柱）====================
-	private void lightPath(LaserBeamEntity entity, MatrixStack ms, VertexConsumer buf, Vec3d base,
+	private void lightPath(LaserBeamEntity entity, MatrixStack ms, VertexConsumerProvider vcp, float tickDelta, Vec3d base,
 	                       Vec3d start, Vec3d end, float radius, float charge) {
 		Bend bend = entity.bend();
 		boolean spiral = !entity.isEnhanced() && charge < 0 && entity.clientParticleGate != entity.getPhaseTick();
 		if (spiral) entity.clientParticleGate = entity.getPhaseTick();
-		section(entity, ms, buf, base, start, bend == null ? end : bend.center(), radius, charge, spiral);
+		section(entity, ms, vcp, tickDelta, base, start, bend == null ? end : bend.center(), radius, charge, spiral);
 		if (bend != null) {
-			section(entity, ms, buf, base, bend.center(), bend.end(), radius, charge, spiral);
+			section(entity, ms, vcp, tickDelta, base, bend.center(), bend.end(), radius, charge, spiral);
 			if (bend.straight() != null) {
-				section(entity, ms, buf, base, bend.center(), bend.straight(), radius, charge, false);
+				section(entity, ms, vcp, tickDelta, base, bend.center(), bend.straight(), radius, charge, false);
 			}
 		}
 	}
 
-	private void section(LaserBeamEntity entity, MatrixStack ms, VertexConsumer buf, Vec3d base,
+	private void section(LaserBeamEntity entity, MatrixStack ms, VertexConsumerProvider vcp, float tickDelta, Vec3d base,
 	                     Vec3d start, Vec3d end, float radius, float charge, boolean spiral) {
 		Vec3d delta = end.subtract(start);
 		float length = (float) delta.length();
@@ -309,35 +256,21 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		ms.translate(start.x-base.x, start.y-base.y, start.z-base.z);
 		ms.multiply(RotationAxis.POSITIVE_Y.rotation((float)Math.atan2(delta.x,delta.z)));
 		ms.multiply(RotationAxis.POSITIVE_X.rotation((float)Math.atan2(-delta.y,delta.horizontalLength())));
-		var e = ms.peek();
-		if (charge >= 0) drawChargeLines(buf,e.getPositionMatrix(),e.getNormalMatrix(),charge,length);
-		else {
+		if (charge >= 0) {
+			drawChargeLines(SpellBeam.vertices(vcp), ms, entity.age + tickDelta, charge, length);
+		} else {
 			var mc = MinecraftClient.getInstance();
-			boolean local = entity.bend() != null && mc.player != null && entity.getTrackedOwnerId() == mc.player.getId()
-					&& mc.options.getPerspective() == Perspective.FIRST_PERSON;
-			drawBeam(buf, e.getPositionMatrix(), e.getNormalMatrix(), radius, length, local);
+			boolean localBend = entity.bend() != null && mc.player != null && mc.getCameraEntity() == mc.player
+					&& entity.getTrackedOwnerId() == mc.player.getId() && mc.options.getPerspective() == Perspective.FIRST_PERSON;
+			SpellBeam.laser(SpellBeam.vertices(vcp), ms, radius, length, entity.age + tickDelta, 0x4CDBFF, localBend);
 		}
 		ms.pop();
 		if (spiral) spawnBeamSpiralClient(start, delta.normalize(), radius, entity.getPhaseTick(), length);
 	}
 
-	private void drawBeam(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float radius, float length, boolean local) {
-		int seg = 28;
-		for (int layer = 0; layer < 2; layer++) {
-			float rr = (layer == 0) ? radius : radius * 0.45f;   // 外壳 + 内芯
-			float[] col = local ? (layer == 0 ? LOCAL_SHELL : LOCAL_CORE) : (layer == 0 ? BEAM : BEAM_CORE);
-			for (int i = 0; i < seg; i++) {
-				double a1 = Math.PI * 2 * i / seg, a2 = Math.PI * 2 * (i + 1) / seg;
-				float x1 = (float) (Math.cos(a1) * rr), y1 = (float) (Math.sin(a1) * rr);
-				float x2 = (float) (Math.cos(a2) * rr), y2 = (float) (Math.sin(a2) * rr);
-				SpellArrayMesh.quad(buf, pose, nrm, x1, y1, 0f, x1, y1, length, x2, y2, length, x2, y2, 0f, col);
-			}
-		}
-	}
-
 	@Override
 	public Identifier getTexture(LaserBeamEntity entity) {
-		return TEXTURE;
+		return SpellSprites.CIRCLES;
 	}
 
 	// ===== 螺旋粒子配色（与服务端 WHITE/CYAN dust 常量逐项一致） =====
@@ -347,18 +280,17 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 			new DustParticleEffect(new Vector3f(0.35f, 0.90f, 1.0f), 1.3f);
 
 	/**
-	 * 光柱螺旋粒子客户端自绘：<b>逐行照抄服务端 spawnBeamSpiral</b>（网络包归零）。
+	 * 光柱两侧只保留稀疏螺旋粒子，避免挡住信标内芯的流动纹理。
 	 * 门控：同实体 tick 只发一次（render 每帧调用不超频，频率=服务端每 tick 原频）。
 	 * 触发段与光柱 mesh 完全一致（RELEASE 满半径 / FADE 缩小半径），时机天然对齐。
 	 */
 	private void spawnBeamSpiralClient(Vec3d start, Vec3d aim, double radius, int phaseTick, double beamLen) {
 		ParticleManager pm = MinecraftClient.getInstance().particleManager;
-		// —— 以下逐行照抄服务端 spawnBeamSpiral ——
 		Vec3d right = aim.crossProduct(new Vec3d(0, 1, 0));
 		if (right.lengthSquared() < 1.0e-6) right = new Vec3d(1, 0, 0);
 		right = right.normalize();
 		Vec3d up = right.crossProduct(aim).normalize();
-		int steps = Math.max(1, (int) (beamLen / 0.8));
+		int steps = Math.max(1, (int) (beamLen / 2.4));
 		double baseAng = phaseTick * 0.6;
 		for (int s = 0; s <= steps; s++) {
 			double dd = beamLen * s / steps;
@@ -374,8 +306,8 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 				Vec3d p2 = axis.add(o2);
 				pm.addParticle(SPIRAL_CYAN, p2.x, p2.y, p2.z, 0, 0, 0);
 			}
-			// 芯部发光（原版设计：沿光柱稀疏分布 s%3，非中央堆叠——保留照抄）
-			if (s % 3 == 0) {
+			// 沿轴线点缀少量闪烁粒子。
+			if (s % 5 == 0) {
 				pm.addParticle(ParticleTypes.END_ROD, axis.x, axis.y, axis.z, 0.05, 0.05, 0.05);
 			}
 		}

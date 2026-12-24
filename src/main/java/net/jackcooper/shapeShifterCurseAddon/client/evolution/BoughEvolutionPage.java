@@ -186,7 +186,8 @@ final class BoughEvolutionPage {
             EvolutionInk.plaque(ctx,card.x(),top,card.w(),14);
             text(ctx,label(node),cx,top+3,card.w()-10,.88f,INK,true);
             if (learned) EvolutionInk.check(ctx,cx-icon/2+3,y+4,icon);
-            else if (!selected && !hover && (!route.canChoose(comp, node) || comp.getPoints() < node.cost
+            else if (!selected && !hover && (!route.canChoose(comp, node, EvolutionScreen.creative())
+                    || comp.getPoints() < node.pointCost(EvolutionScreen.creative())
                     || !node.prereqs.stream().allMatch(comp::isUnlocked)))
                 ctx.fill(card.x(), y, card.right(), card.bottom(), 0x52E9D4A9);
             if (selected) {
@@ -244,7 +245,7 @@ final class BoughEvolutionPage {
         EvolutionInk.divider(ctx,366,258,125);
         String left = preview ? tr(KEY+"choice") : n.autoUnlock ? tr(KEY+"start") : tr("evolution.ssc_addon.paper.point_cost");
         String right = preview ? (comp.getEvoLevel() < route.branchChoiceLevel ? tr(KEY+"later",route.branchChoiceLevel) : tr(KEY+"held"))
-                : n.autoUnlock ? tr(KEY+"got") : comp.getPoints()+" / "+n.cost;
+                : n.autoUnlock ? tr(KEY+"got") : comp.getPoints()+" / "+n.pointCost(EvolutionScreen.creative());
         text(ctx,left,367,267,81,.94f,INK,false);
         text(ctx,right,471,267,39,.94f,INK,true);
         button(ctx, CONFIRM,action,canBuy);

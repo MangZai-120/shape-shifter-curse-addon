@@ -26,6 +26,8 @@ public class EvolutionComponent implements AutoSyncedComponent {
     private String routeStartForm = "";
     /** 已选择的 SP 分支 id（空字符串 = 未选择）。 */
     private String branch = "";
+    // Creative choices must survive the old-save branch cleanup without granting a paid milestone.
+    private boolean creativeBranch;
     /** 已投入的原版经验点数；旧存档累计的进度沿用同一单位。 */
     private int exp = 0;
     /** 已解锁的天赋节点 id 集合。 */
@@ -81,7 +83,16 @@ public class EvolutionComponent implements AutoSyncedComponent {
         return branch == null ? "" : branch;
     }
 
+    boolean hasBranchAccess(int level) {
+        return creativeBranch || hasGrantedLevel(level);
+    }
+
     public void setBranch(String branch) {
+        setBranch(branch, false);
+    }
+
+    void setBranch(String branch, boolean creative) {
+        creativeBranch = creative;
         this.branch = branch == null ? "" : branch;
         powersDirty = true;
     }
@@ -215,6 +226,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
     }
 
     void clearLegacyBranches(EvolutionRoute route) {
+        if (creativeBranch) return;
         unlockedNodes.removeAll(route.getBranchNodeIds());
         setBranch("");
     }
@@ -296,7 +308,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
         powersDirty = true;
         this.route = "";
         this.routeStartForm = "";
-        this.branch = "";
+        setBranch("");
         this.exp = 0;
         this.unlockAll = false;
         this.unlockedNodes.clear();
@@ -315,7 +327,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
         this.route = nbt.getString("route");
         this.routeStartForm = FormIdMigration
                 .canonical(nbt.getString("routeStartForm"));
-        this.branch = nbt.getString("branch");
+        setBranch(nbt.getString("branch"), nbt.getBoolean("creativeBranch"));
         setExp(nbt.getInt("exp"));
         this.unlockAll = nbt.getBoolean("unlockAll");
         setPoints(nbt.getInt("points"));
@@ -346,6 +358,7 @@ public class EvolutionComponent implements AutoSyncedComponent {
         nbt.putString("route", getRoute());
         nbt.putString("routeStartForm", routeStartForm);
         nbt.putString("branch", getBranch());
+        nbt.putBoolean("creativeBranch", creativeBranch);
         nbt.putInt("exp", this.exp);
         nbt.putBoolean("unlockAll", this.unlockAll);
         nbt.putInt("points", this.points);

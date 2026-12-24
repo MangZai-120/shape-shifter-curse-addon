@@ -133,14 +133,14 @@ public class EvolutionRoute {
 
     public boolean isUnlocked(EvolutionComponent comp, EvolutionNode node) {
         if (previewOnly(node)) return false;
-        if (isBranchChoice(node)) return comp.hasGrantedLevel(branchChoiceLevel) && node.branch.equals(comp.getBranch());
+        if (isBranchChoice(node)) return comp.hasBranchAccess(branchChoiceLevel) && node.branch.equals(comp.getBranch());
         return comp.isUnlocked(node.id);
     }
 
-    public boolean canChoose(EvolutionComponent comp, EvolutionNode node) {
+    public boolean canChoose(EvolutionComponent comp, EvolutionNode node, boolean creative) {
         if (previewOnly(node)) return false;
-        return !isBranchChoice(node) || comp.getBranch().isEmpty() && comp.hasGrantedLevel(branchChoiceLevel)
-                && comp.getEvoLevel() >= branchChoiceLevel;
+        return !isBranchChoice(node) || comp.getBranch().isEmpty()
+                && (creative || comp.hasGrantedLevel(branchChoiceLevel) && comp.getEvoLevel() >= branchChoiceLevel);
     }
 
     public int nextMilestone(int level) {

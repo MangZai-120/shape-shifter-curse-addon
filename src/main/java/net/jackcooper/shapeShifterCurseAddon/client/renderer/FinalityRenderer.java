@@ -86,7 +86,7 @@ public final class FinalityRenderer {
                 matrices.push();
                 matrices.translate(offset.x, offset.y, offset.z);
                 float time = context.world().getTime() % 4000 + context.tickDelta();
-                ground(matrices, aim.radius(), time, .85f);
+                ground(matrices, aim.radius(), time, 1, .85f);
                 streak(matrices.peek().getPositionMatrix(), offset, new Vec3d(0, -Finality.HEIGHT, 0),
                         Vec3d.ZERO, .035, CYAN, .75f);
                 star(context, .48f, CYAN, .92f);
@@ -100,7 +100,7 @@ public final class FinalityRenderer {
                 matrices.translate(offset.x, offset.y, offset.z);
                 if (age < Finality.COLLAPSE) {
                     float alpha = smooth(age / 7) * smooth((Finality.COLLAPSE - age) / 9);
-                    ground(matrices, field.radius(), age, alpha * .52f);
+                    ground(matrices, field.radius(), age, alpha, alpha * .52f);
                     infall(matrices.peek().getPositionMatrix(), offset, field.radius(), age, alpha);
                 } else burst(context, offset, field.radius(), age - Finality.COLLAPSE);
                 matrices.pop();
@@ -132,10 +132,11 @@ public final class FinalityRenderer {
         return t * t * (3 - 2 * t);
     }
 
-    private static void ground(MatrixStack matrices, double radius, float age, float alpha) {
+    private static void ground(MatrixStack matrices, double radius, float age, float sealAlpha, float alpha) {
         matrices.push();
         matrices.translate(0, .045 - Finality.HEIGHT, 0);
-        CastingCircleRenderer.drawGround(BUFFER, matrices, Math.min(2.5, radius * .33), 0, age * .022, alpha, CYAN);
+        SpellSprites.ground(SpellSprites.begin(), matrices, Math.min(2.5, radius * .33), 0, age * .022, sealAlpha, CYAN);
+        SpellSprites.flush(SpellSprites.CIRCLES);
         var m = matrices.peek().getPositionMatrix();
         CastingCircleRenderer.ring(BUFFER, m, radius, .045, 0, CYAN, alpha);
         CastingCircleRenderer.ring(BUFFER, m, radius - .18, .08, 0, VIOLET, alpha * .72f);

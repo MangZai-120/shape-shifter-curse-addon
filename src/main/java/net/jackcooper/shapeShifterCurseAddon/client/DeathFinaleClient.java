@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.CastingCircleRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.DeathFinaleGeometry;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.SpellSprites;
 import net.jackcooper.shapeShifterCurseAddon.spell.DeathFinaleManager;
 import net.jackcooper.shapeShifterCurseAddon.spell.DeathFinaleRules;
 import net.minecraft.client.MinecraftClient;
@@ -74,7 +75,6 @@ public final class DeathFinaleClient {
         if (VIEWS.isEmpty() || world == null || world != context.world() || context.consumers() == null) return;
         var camera = context.camera().getPos();
         var matrices = context.matrixStack();
-        var vertices = context.consumers().getBuffer(RenderLayer.getDebugQuads());
         for (View v : VIEWS.values()) {
             float age = v.age(context.tickDelta());
             float progress = Math.min(1, age / v.duration);
@@ -83,8 +83,8 @@ public final class DeathFinaleClient {
             Vec3d center = v.displayCenter(context.tickDelta());
             matrices.push();
             matrices.translate(center.x - camera.x, center.y + .035 - camera.y, center.z - camera.z);
-            CastingCircleRenderer.drawPattern(vertices, matrices, 2.8, 0, age * .008, alpha,
-                    DeathFinaleGeometry.STROKES, DeathFinaleGeometry.OCHRE);
+            SpellSprites.hourglass(context.consumers(), matrices, age, alpha);
+            var vertices = context.consumers().getBuffer(RenderLayer.getDebugQuads());
             // True-radius horizontal boundary plus two upright great circles show vertical reach too.
             CastingCircleRenderer.ring(vertices, matrices.peek().getPositionMatrix(), v.radius, .055, 0,
                     DeathFinaleGeometry.OCHRE, alpha * .85f);

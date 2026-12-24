@@ -18,7 +18,9 @@ import java.util.UUID;
 import java.util.Collection;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.OwnedDecoration;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.ArrayAfterglow;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.CastingCircleRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.SpellSprites;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.DomainRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.ExplosionRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.sound.SpellChargeSoundInstance;
@@ -49,7 +51,7 @@ public final class CastingVisualState {
 	/** 施法视觉条目：receivedAt 用客户端世界时间（连续不回退，dimension 无关）。 */
 	private static final Map<UUID, Entry> ACTIVE = new HashMap<>();
 	private static final Map<UUID,Cancellation> CANCELLATIONS=new HashMap<>();
-	public record Cancellation(Vec3d position,int color,long started) {}
+	public record Cancellation(Vec3d position, int color, long started, float opacity, float rotation) {}
 	public record Suppression(Identifier dimension,UUID caster,Vec3d position,int color,UUID explosionSequence) {}
 	public static Collection<Cancellation> cancellations(){return CANCELLATIONS.values();}
 	public static boolean hasVisuals() {
@@ -84,6 +86,7 @@ public final class CastingVisualState {
 	public static void register() {
 		WorldRenderEvents.AFTER_ENTITIES.register(
 				CastingCircleRenderer::render);
+		ArrayAfterglow.register();
 		ClientTickEvents.END_CLIENT_TICK.register(CastingVisualState::tick);
 		ClientPlayNetworking.registerGlobalReceiver(SpellChannelManager.SUPPRESSION,(client,handler,buf,sender)->{
 			Suppression failure=readSuppression(buf);
@@ -91,8 +94,12 @@ public final class CastingVisualState {
 				if(client.world==null||!client.world.getRegistryKey().getValue().equals(failure.dimension()))return;
 				checkWorld(client);long now=client.world.getTime();
 				Entry old=ACTIVE.remove(failure.caster());
-				if(old!=null&&!old.explosion&&!old.deathFinale)
-					CANCELLATIONS.put(failure.caster(),new Cancellation(failure.position(),failure.color(),now));
+				if (old != null && !old.explosion && !old.deathFinale) {
+					var actor = client.world.getPlayerByUuid(failure.caster());
+					float rotation = actor == null ? 0 : actor.age * .02f;
+					CANCELLATIONS.put(failure.caster(), new Cancellation(failure.position(), failure.color(), now,
+							SpellSprites.fade((now - old.receivedAt) / 6f), rotation));
+				}
 				if(failure.explosionSequence()!=null)
 					ExplosionRenderer.interruptForRange(failure.explosionSequence(),client.world,now);
 				SpellChargeSoundInstance.stopFor(failure.caster());
@@ -223,12 +230,15 @@ public final class CastingVisualState {
 		return entry == null ? 0xFFFFFF : entry.rarityColor;
 	}
 
-	public static float circleAlpha(UUID uuid) {
+	public static float circleAlpha(UUID uuid, float tickDelta) {
 		Entry entry = entryOf(uuid);
 		if (entry == null) return 0;
-		if (entry.active) return 1;
 		long now = MinecraftClient.getInstance().world.getTime();
-		return MathHelper.clamp((entry.expiresAt - now) / 6F, 0, 1);
+		float age = now - entry.receivedAt + tickDelta;
+		float remaining = entry.expiresAt - now - tickDelta;
+		// Periodic refreshes extend expiresAt without restarting the entrance. Early stops fade from the current size.
+		if (!entry.active) age = Math.max(1, entry.expiresAt - 6 - entry.receivedAt);
+		return SpellSprites.fade(age / 6) * SpellSprites.fade(remaining / 6);
 	}
 
 	/** 抬手过渡进度 0→1（RAISE_TICKS 内线性，之后恒 1）。 */

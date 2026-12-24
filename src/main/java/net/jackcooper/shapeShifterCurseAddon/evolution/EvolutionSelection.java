@@ -23,7 +23,7 @@ public final class EvolutionSelection {
     }
 
     /** 按依赖排序，移除失去前置、重复、已解锁或超出点数预算的选择。 */
-    public static List<String> resolve(EvolutionRoute route, EvolutionComponent comp, Collection<String> requested) {
+    public static List<String> resolve(EvolutionRoute route, EvolutionComponent comp, Collection<String> requested, boolean creative) {
         if (route == null || comp == null) return List.of();
         Set<String> remaining = new LinkedHashSet<>(requested);
         // A request naming both final forms does not express a player's choice.
@@ -40,11 +40,11 @@ public final class EvolutionSelection {
             for (var iterator = remaining.iterator(); iterator.hasNext();) {
                 String id = iterator.next();
                 EvolutionNode node = route.getNode(id);
-                if (node == null || node.autoUnlock || route.isUnlocked(comp, node) || !route.canChoose(comp, node)) {
+                if (node == null || node.autoUnlock || route.isUnlocked(comp, node) || !route.canChoose(comp, node, creative)) {
                     iterator.remove();
-                } else if (node.cost >= 0 && node.cost <= points
+                } else if (node.cost >= 0 && node.pointCost(creative) <= points
                         && prerequisitesMet(comp, route.purchasePrerequisites(node), accepted)) {
-                    points -= node.cost;
+                    points -= node.pointCost(creative);
                     accepted.add(id);
                     iterator.remove();
                     changed = true;

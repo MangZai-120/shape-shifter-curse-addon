@@ -75,7 +75,7 @@ public final class EvolutionManager {
         }
         if (route.branchChoiceLevel > 0) {
             EvolutionRoute.Branch chosen = route.branches.get(comp.getBranch());
-            return chosen != null && !chosen.previewOnly() && comp.hasGrantedLevel(route.branchChoiceLevel)
+            return chosen != null && !chosen.previewOnly() && comp.hasBranchAccess(route.branchChoiceLevel)
                     && (targetForm == null || chosen.spForm.equals(targetForm));
         }
         List<String> branchNodes = route.getBranchNodeIds();
@@ -209,7 +209,7 @@ public final class EvolutionManager {
 
     /**
      * 请求解锁一个天赋节点：校验节点合法、未解锁、非自动节点、前置满足（AND）、点数足够，
-     * 通过则扣点并解锁。节点取自玩家当前路线（数据驱动）。
+     * 创造模式只免除点数与分支等级要求，不改经验与已发放的里程碑。
      */
     public static boolean tryUnlock(ServerPlayerEntity player, String nodeId) {
         return tryUnlock(player, nodeId, true);
@@ -225,17 +225,19 @@ public final class EvolutionManager {
         }
         EvolutionRoute route = currentRoute(player);
         EvolutionNode node = (route == null) ? null : route.getNode(nodeId);
-        if (node == null || node.cost < 0 || node.autoUnlock || route.isUnlocked(comp, node) || !route.canChoose(comp, node)) {
+        boolean creative = player.isCreative();
+        if (node == null || node.cost < 0 || node.autoUnlock || route.isUnlocked(comp, node)
+                || !route.canChoose(comp, node, creative)) {
             return false;
         }
         if (!EvolutionSelection.prerequisitesMet(comp, route.purchasePrerequisites(node), Set.of())) {
             return false;
         }
-        if (!comp.spendPoints(node.cost)) {
+        if (!comp.spendPoints(node.pointCost(creative))) {
             return false;
         }
         comp.unlock(nodeId);
-        if (route.isBranchChoice(node)) comp.setBranch(node.branch);
+        if (route.isBranchChoice(node)) comp.setBranch(node.branch, creative);
         if (synchronize) sync(player);
         return true;
     }
@@ -430,7 +432,7 @@ public final class EvolutionManager {
         if (comp.isJobChanging()) return 0;
         int unlocked = 0;
         try {
-            for (String id : EvolutionSelection.resolve(currentRoute(player), comp, requested)) {
+            for (String id : EvolutionSelection.resolve(currentRoute(player), comp, requested, player.isCreative())) {
                 if (tryUnlock(player, id, false)) unlocked++;
             }
             return unlocked;

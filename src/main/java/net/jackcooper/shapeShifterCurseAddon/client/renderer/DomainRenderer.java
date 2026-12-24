@@ -42,8 +42,6 @@ public final class DomainRenderer {
 		}
 	}
 	private static final SpellMesh SHELL = new SpellMesh(vertices -> sphere(vertices, new Matrix4f(), 1));
-	private static final SpellMesh GROUND = new SpellMesh(vertices -> CastingCircleRenderer.drawGround(
-			vertices, new MatrixStack(), 1, 0, 0, .9f, MagicCircleGeometry.RED_PRIMARY));
 	private static List<View> fields = List.of();
 	private static ClientWorld world;
 	private static long receivedAt;
@@ -275,6 +273,8 @@ public final class DomainRenderer {
 				matrices.pop();
 				continue;
 			}
+			float alpha = field.active ? SpellSprites.fade((field.durationTicks() - elapsed) / 10)
+					: SpellSprites.fade(elapsed / 12);
 			if (field.active && !shadowPass) {
 				// The opaque shells do not need per-quad distance sorting. Render before the floor pattern.
 				RenderLayer layer = RenderLayer.getDebugQuads();
@@ -283,11 +283,11 @@ public final class DomainRenderer {
 					Matrix4f model = matrices.peek().getPositionMatrix();
 					SHELL.draw(new Matrix4f(model).scale((float) shellRadius));
 					SHELL.draw(new Matrix4f(model).scale((float) outer));
-					float r = (float) field.innerRadius;
-					GROUND.draw(new Matrix4f(model).translate(0, .04f, 0).scale(r, 1 / r, r).rotateY(elapsed * .002f));
 				} finally {
 					layer.endDrawing();
 				}
+				SpellSprites.ground(SpellSprites.circles(context.consumers()), matrices,
+						field.innerRadius, .04, elapsed * .002, alpha, 0xFF5555);
 				matrices.pop();
 				continue;
 			}
@@ -297,17 +297,17 @@ public final class DomainRenderer {
 				sphere(vertices, matrices.peek().getPositionMatrix(), shellRadius);
 				sphere(vertices, matrices.peek().getPositionMatrix(), outer);
 			}
-			float alpha = field.active ? .9f : Math.min(1, elapsed / 12f);
-			CastingCircleRenderer.drawGround(vertices, matrices, field.innerRadius, .04,
-					elapsed * .002, alpha, MagicCircleGeometry.RED_PRIMARY);
+			vertices = SpellSprites.circles(context.consumers());
+			SpellSprites.ground(vertices, matrices, field.innerRadius, .04, elapsed * .002, alpha, 0xFF5555);
 			if (!field.active) {
-				circle(vertices, matrices, 3, field.headHeight, elapsed * 0.013, alpha);
+				float exit = SpellSprites.fade((field.chargeTicks() - elapsed) / 10);
+				circle(vertices, matrices, 3, field.headHeight, elapsed * 0.013, alpha * exit);
 				double second = DomainRules.layerProgress(elapsed, 60);
 				if (second > 0) circle(vertices, matrices, 5 * second,
-						field.headHeight + 3 * second, -elapsed * 0.009, (float) second);
+						field.headHeight + 3 * second, -elapsed * 0.009, (float) second * exit);
 				double third = DomainRules.layerProgress(elapsed, 120);
 				if (third > 0) circle(vertices, matrices, 2 * third,
-						field.headHeight + 3 + 3 * third, elapsed * 0.017, (float) third);
+						field.headHeight + 3 + 3 * third, elapsed * 0.017, (float) third * exit);
 			}
 			matrices.pop();
 		}
@@ -315,34 +315,8 @@ public final class DomainRenderer {
 
 	private static void circle(VertexConsumer vertices, MatrixStack matrices, double radius, double height,
 	                           double rotation, float alpha) {
-		matrices.push();
-		matrices.translate(0, height, 0);
-		matrices.scale((float) radius, 1, (float) radius);
-		Matrix4f matrix = matrices.peek().getPositionMatrix();
-		double width = Math.max(0.009, 0.085 / radius);
-		int crimson = 0xF52246, bright = 0xFF797D;
-		for (double ring : new double[]{1, 0.97, 0.85, 0.80, 0.58, 0.21}) {
-			CastingCircleRenderer.ring(vertices, matrix, ring, width, 0, ring == 0.97 ? bright : crimson, alpha);
-		}
-		CastingCircleRenderer.ring(vertices, matrix, 0.36, width * 0.75, 0, bright, alpha * 0.55f);
-		for (int index = 0; index < 12; index++) {
-			double angle = rotation + index * Math.PI / 6;
-			double next = angle + Math.PI * 5 / 6;
-			CastingCircleRenderer.line(vertices, matrix, Math.cos(angle) * 0.78, Math.sin(angle) * 0.78,
-					Math.cos(next) * 0.78, Math.sin(next) * 0.78, width, crimson, alpha * 0.85f);
-			double radialX = Math.cos(-rotation + index * Math.PI / 6);
-			double radialZ = Math.sin(-rotation + index * Math.PI / 6);
-			for (int stroke = 0; stroke < 3; stroke++) {
-				double distance = 0.865 + stroke * 0.029;
-				CastingCircleRenderer.line(vertices, matrix,
-						radialX * distance - radialZ * 0.022, radialZ * distance + radialX * 0.022,
-						radialX * distance + radialZ * 0.022, radialZ * distance - radialX * 0.022,
-						width * 0.85, bright, alpha);
-			}
-			CastingCircleRenderer.line(vertices, matrix, radialX * 0.86, radialZ * 0.86,
-					radialX * 0.95, radialZ * 0.95, width, crimson, alpha);
-		}
-		matrices.pop();
+		SpellSprites.horizontal(vertices, matrices, SpellSprites.DOMAIN, radius, height, rotation, alpha);
+		SpellSprites.horizontal(vertices, matrices, SpellSprites.TICKS, radius, height, -rotation, alpha);
 	}
 
 	private static void sphere(VertexConsumer vertices, Matrix4f matrix, double radius) {

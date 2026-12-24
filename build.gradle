@@ -216,6 +216,13 @@ sourceSets {
     }
 }
 
+tasks.register('generateSpellEffects', JavaExec) {
+    classpath = sourceSets.assetGenerator.runtimeClasspath
+    mainClass = 'net.jackcooper.shapeShifterCurseAddon.client.SpellEffectAssets'
+    args file('src/main/resources/assets/ssc_addon/textures/effect').absolutePath
+    systemProperty 'java.awt.headless', 'true'
+}
+
 [generateSlottedAssets: '--layout-only', generateRuneGlyphs: '--runes-only'].each { taskName, mode ->
     tasks.register(taskName, JavaExec) {
         classpath = sourceSets.assetGenerator.runtimeClasspath

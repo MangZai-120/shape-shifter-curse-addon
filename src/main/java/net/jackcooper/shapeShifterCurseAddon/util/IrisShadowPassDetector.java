@@ -19,15 +19,16 @@ public final class IrisShadowPassDetector {
 
     /** 首次查询时才解析可选 API。每次调用都读取当前实例和当前渲染阶段。 */
     private static final class Iris {
-        static final MethodHandle SHADOW_PASS = resolve();
+        static final MethodHandle SHADOW_PASS = resolve("isRenderingShadowPass");
+        static final MethodHandle SHADER_PACK = resolve("isShaderPackInUse");
 
-        private static MethodHandle resolve() {
+        private static MethodHandle resolve(String method) {
             try {
                 Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                 var lookup = MethodHandles.publicLookup();
                 MethodHandle instance = lookup.findStatic(api, "getInstance", MethodType.methodType(api));
-                MethodHandle shadow = lookup.findVirtual(api, "isRenderingShadowPass", MethodType.methodType(boolean.class));
-                return MethodHandles.filterReturnValue(instance, shadow);
+                MethodHandle query = lookup.findVirtual(api, method, MethodType.methodType(boolean.class));
+                return MethodHandles.filterReturnValue(instance, query);
             } catch (ReflectiveOperationException | LinkageError | SecurityException unavailable) {
                 return null;
             }
@@ -36,9 +37,17 @@ public final class IrisShadowPassDetector {
 
     /** 是否真正处于 Iris 阴影 pass（Iris 未安装时恒为 false）。 */
     public static boolean isRenderingShadowPass() {
-        if (Iris.SHADOW_PASS == null) return false;
+        return query(Iris.SHADOW_PASS);
+    }
+
+    public static boolean isShaderPackInUse() {
+        return query(Iris.SHADER_PACK);
+    }
+
+    private static boolean query(MethodHandle method) {
+        if (method == null) return false;
         try {
-            return (boolean) Iris.SHADOW_PASS.invokeExact();
+            return (boolean) method.invokeExact();
         } catch (Throwable t) {
             return false;
         }

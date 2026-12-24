@@ -4178,6 +4178,8 @@
   "evolution.ssc_addon.paper.requirements": "Prerequisites",
   "evolution.ssc_addon.paper.no_prerequisites": "No prerequisites",
   "evolution.ssc_addon.paper.auto_level": "Awakens at level %s after all prerequisites",
+  "evolution.ssc_addon.paper.creative_free": "Free",
+  "evolution.ssc_addon.paper.creative_branch": "Creative mode waives the level requirement. Your choice still locks in the final form.",
   "evolution.ssc_addon.paper.branch_choice": "Level %s awards one point. Confirming this choice locks in your final form.",
   "evolution.ssc_addon.paper.need_level": "Level %s required",
   "evolution.ssc_addon.paper.level_shortfall": "Evolution level too low. Current level %s, required level %s.",

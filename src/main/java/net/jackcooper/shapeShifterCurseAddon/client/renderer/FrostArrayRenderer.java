@@ -4,9 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -21,22 +19,12 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 
 /**
- * 寒棘狐「凝棘」蓄力法阵渲染器：在施法者面部前方 0.2 格画青蓝雪花法阵（自发光、随时间自转），
- * 法阵前 0.08 格中央画一根随蓄力等级放大的冰锥（尖朝准星）。仿荧光幼灵法阵渲染方式（本地 +Z=准星）。
+ * 寒棘狐「凝棘」的像素雪花阵位于头顶。法阵垂直于准星，冰锥独立朝向实际发射方向。
  */
 @Environment(EnvType.CLIENT)
 public class FrostArrayRenderer extends EntityRenderer<FrostArrayEntity> {
-
-	private static final Identifier TEXTURE = new Identifier("minecraft", "textures/misc/white.png");
-
-	// 青蓝主基调
-	private static final float[] ICE_CYAN  = {0.45f, 0.85f, 1.00f, 0.85f};
-	private static final float[] ICE_BLUE  = {0.35f, 0.60f, 1.00f, 0.80f};
-	private static final float[] ICE_WHITE = {0.85f, 0.95f, 1.00f, 0.90f};
 
 	private final ItemRenderer itemRenderer;
 	/** 只读渲染栈在注册完成后的渲染器构造期创建，不触发物品的提前静态初始化。 */
@@ -72,8 +60,9 @@ public class FrostArrayRenderer extends EntityRenderer<FrostArrayEntity> {
 
 		float age = entity.age + tickDelta;
 		// 青蓝雪花法阵（发光双面无光照层，任意角度可见）
-		VertexConsumer buf = vcp.getBuffer(RenderLayer.getLightning());
-		drawSnowArray(buf, matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), age);
+		float visibility = SpellSprites.fade(age / 5);
+		SpellSprites.upright(SpellSprites.circles(vcp), matrices, hp, SpellSprites.SNOW, .5f, age * .02f, visibility);
+		ArrayAfterglow.remember(entity, 0, hp, -oyaw, opitch, .5f, age, visibility, tickDelta);
 		matrices.pop(); // 撤掉法阵的 translate+旋转：中央冰锥要在未旋转空间里独立定向（否则朝向被叠加两次）
 
 		// 中央冰锥：姿态与 FrostThornEntityRenderer 完全同公式（所见即所得）。
@@ -100,28 +89,8 @@ public class FrostArrayRenderer extends EntityRenderer<FrostArrayEntity> {
 		super.render(entity, yaw, tickDelta, matrices, vcp, light);
 	}
 
-	/** 青蓝雪花法阵：外圈青 + 内圈蓝 + 6 条带 45° 分叉的雪花主枝（XY 平面，随时间自转）。 */
-	private void drawSnowArray(VertexConsumer buf, Matrix4f pose, Matrix3f nrm, float age) {
-		float r = 0.5f;          // 圈小一点
-		float spin = age * 0.02f;
-		float w = 0.02f;
-		SpellArrayMesh.ring(buf, pose, nrm, r, w * 1.3f, 48, spin, ICE_CYAN);
-		SpellArrayMesh.ring(buf, pose, nrm, r * 0.55f, w, 36, -spin * 1.4f, ICE_BLUE);
-		for (int i = 0; i < 6; i++) {
-			double a = spin + Math.PI * 2 * i / 6;
-			float tx = (float) Math.cos(a) * r * 0.92f, ty = (float) Math.sin(a) * r * 0.92f;
-			SpellArrayMesh.line(buf, pose, nrm, 0f, 0f, tx, ty, w * 0.8f, ICE_WHITE); // 主枝
-			// 分叉点在主枝 55% 处，向两侧各出 45° 小枝（雪花形）
-			float bx = (float) Math.cos(a) * r * 0.55f, by = (float) Math.sin(a) * r * 0.55f;
-			float br = r * 0.26f;
-			double a1 = a + Math.PI / 4, a2 = a - Math.PI / 4;
-			SpellArrayMesh.line(buf, pose, nrm, bx, by, bx + (float) Math.cos(a1) * br, by + (float) Math.sin(a1) * br, w * 0.55f, ICE_WHITE);
-			SpellArrayMesh.line(buf, pose, nrm, bx, by, bx + (float) Math.cos(a2) * br, by + (float) Math.sin(a2) * br, w * 0.55f, ICE_WHITE);
-		}
-	}
-
 	@Override
 	public Identifier getTexture(FrostArrayEntity entity) {
-		return TEXTURE;
+		return SpellSprites.CIRCLES;
 	}
 }

@@ -42,6 +42,11 @@ public class EvolutionNode {
     /** 服务端仅在此节点生效时授予的 Apoli 能力。 */
     public final List<Identifier> grantsPowers;
 
+    /** The purchase packet still quotes the route's declared cost, even for free creative purchases. */
+    public int pointCost(boolean creative) {
+        return creative ? 0 : cost;
+    }
+
     /** 兼容旧的硬编码构造（无 grants_powers）。 */
     public EvolutionNode(String id, String nameKey, String descKey, Item icon, int cost,
                          List<String> prereqs, int col, int row, boolean autoUnlock, String branch) {

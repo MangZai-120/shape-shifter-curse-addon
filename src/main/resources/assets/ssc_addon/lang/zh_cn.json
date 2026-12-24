@@ -4178,6 +4178,8 @@
   "evolution.ssc_addon.paper.requirements": "前置能力",
   "evolution.ssc_addon.paper.no_prerequisites": "没有前置要求",
   "evolution.ssc_addon.paper.auto_level": "全部前置解锁后，于 %s 级自动觉醒",
+  "evolution.ssc_addon.paper.creative_free": "免费解锁",
+  "evolution.ssc_addon.paper.creative_branch": "创造模式不要求进化等级。确认后只能进化为本分支的形态。",
   "evolution.ssc_addon.paper.branch_choice": "进化 %s 级时获得 1 点。确认后只能进化为本分支的形态。",
   "evolution.ssc_addon.paper.need_level": "需要 %s 级",
   "evolution.ssc_addon.paper.level_shortfall": "等级不足，当前进化 %s 级，需要 %s 级。",
