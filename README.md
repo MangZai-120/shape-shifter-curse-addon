@@ -1,3 +1,13 @@
+# SSCA 8.1.0 · Fabric 1.20.1
+
+[Modrinth](https://modrinth.com/mod/shape-shifter-curse-addon/version/HfDO30do) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/shape-shifter-curse-addon/files/10350010) · [历史源码 / Source revision](https://github.com/MangZai-120/shape-shifter-curse-addon/commit/253535bea6895811fb729e9be1df0d9a2acb6f67)
+
+原提交的版本号为 `8.1.0-beta.1`，本分支按发布包补为 `8.1.0`。
+
+本分支依据发布包和 Git 历史整理。项目中有权重新许可的代码采用 [MIT + No Capture (MITNC-1.1)](LICENSE)。原有授权、第三方贡献及故事和美术资产的许可不变，详见[原许可声明](NOTICE-ORIGINAL.txt)。
+
+This archive uses [MITNC-1.1](LICENSE) for project code eligible for relicensing. Earlier grants, third-party contributions, stories and art retain their [original terms](NOTICE-ORIGINAL.txt).
+
 <h1 align="center">幻形者诅咒附属模组<br><sub>Shape Shifter Curse Addon</sub></h1>
 
 <p align="center">SSCA · Minecraft Java 1.20.1 · Fabric</p>
@@ -167,7 +177,7 @@ Thank you to everyone who plays, recommends the mod, tests builds, reports bugs 
 
 ## 许可协议 / License
 
-- **源代码 / Source code** — [AGPL-3.0-or-later](LICENSE)
+- **源代码 / Source code** — [MIT + No Capture (MITNC-1.1)](LICENSE)
 - **故事内容 / Stories** — [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)<br>
   涵盖 `story/`、游戏内书籍和 Codex 叙事文本。可署名转载，禁止商用。请保留原文。允许保持原意的翻译，以及字体和字号调整。<br>
   Covers `story/`, in-game books and Codex narrative text. You may share the original text with attribution for non-commercial purposes. Translations that preserve the original meaning and changes to font or font size are permitted.
