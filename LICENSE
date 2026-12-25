@@ -2,13 +2,13 @@ SSCA 分支协议汇编 / SSCA license reference
 2026-12-25
 
 本文件仅汇集两份独立文本，不构成双重授权。逐分支索引见 README.md。
-开发分支 main、oldmagic 和 v8.0.0-fabric-ssc-1.9.2 的代码仍适用
-AGPL-3.0-or-later。故事、美术和第三方内容遵循各自的许可声明。
+自换证起，main、oldmagic、v8.0.0-fabric-ssc-1.9.2 和后续开发版的项目代码采用
+AGPLNC 1.0 Draft 1。故事、美术和第三方内容遵循各自的许可声明。
 
 This reference does not grant a choice of licenses. See README.md for
-the branch index. The code on main, oldmagic and v8.0.0-fabric-ssc-1.9.2
-remains under AGPL-3.0-or-later. Separate asset and third-party notices
-continue to apply.
+the branch index. From adoption onward, AGPLNC 1.0 Draft 1 covers the project code on
+main, oldmagic and v8.0.0-fabric-ssc-1.9.2 and in future development builds.
+Separate asset and third-party notices continue to apply.
 
 A. MITNC 1.1 | 已采用 / Adopted
 适用于 README.md 列出的 25 个 1.20.1 Fabric 正式版归档中有权重新许可的项目代码。
@@ -138,11 +138,12 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE
 OR OTHER DEALINGS IN THE WORK.
 ----- END MITNC 1.1 -----
 
-B. AGPLNC 1.0 Draft 1 | 待评议 / Proposal
-仅供未来有权采用本草案的开发项目参考。SSCA 尚无分支采用本草案。
-本草案没有为现行 GNU AGPL 添加限制。
-For future development code whose rights holders explicitly adopt this
-draft. No SSCA branch has adopted it. It adds no terms to GNU AGPL code.
+B. AGPLNC 1.0 Draft 1 | 已采用 / Adopted
+适用于 main、oldmagic、v8.0.0-fabric-ssc-1.9.2 自换证起的项目代码及后续开发版。
+换证前的副本及独立授权的第三方内容保留原有许可。
+Applies to project code on the three development branches from adoption
+onward and to future development builds. Earlier grants and independent
+third-party licenses remain in effect.
 https://github.com/MangZai-120/AGPLNC/blob/7d91bf9ee1d05e8ed62d8facc41e35abc9ec3a6f/LICENSE
 
 ----- BEGIN AGPLNC 1.0 Draft 1 -----
