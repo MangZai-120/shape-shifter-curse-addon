@@ -188,6 +188,10 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+tasks.named('sourcesJar') {
+    from('LICENSE')
+}
+
 jar {
     exclude 'net/jackcooper/shapeShifterCurseAddon/spell/pocket/PocketSpaceLayoutTest.class'
     exclude 'net/jackcooper/shapeShifterCurseAddon/spell/SpellBalanceTest.class'
