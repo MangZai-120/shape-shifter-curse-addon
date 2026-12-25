@@ -1,3 +1,13 @@
+# SSCA 6.0.0 · Fabric 1.20.1
+
+[Modrinth](https://modrinth.com/mod/shape-shifter-curse-addon/version/fRbiDPEZ) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/shape-shifter-curse-addon/files/8072935) · [历史源码 / Source revision](https://github.com/MangZai-120/shape-shifter-curse-addon/commit/c0f62c881be7d0909157a689ef6bb77d6192dd10)
+
+原提交的版本号为 `6.0.0-beta.6`，本分支按发布包补为 `6.0.0`。 同时按发布包将 SSC 最低版本补为 1.9.0。
+
+本分支依据发布包和 Git 历史整理。项目中有权重新许可的代码采用 [MIT + No Capture (MITNC-1.1)](LICENSE)。原有授权、第三方贡献及故事和美术资产的许可不变，详见[原许可声明](NOTICE-ORIGINAL.txt)。
+
+This archive uses [MITNC-1.1](LICENSE) for project code eligible for relicensing. Earlier grants, third-party contributions, stories and art retain their [original terms](NOTICE-ORIGINAL.txt).
+
 # 幻形者诅咒附属模组
 
 > **📖 玩法指南 / Gameplay Guide**  
@@ -86,11 +96,11 @@
 
 ## 许可协议 / License
 
-- **代码部分**：采用 [MIT License](LICENSE) 进行许可。
+- **代码部分**：采用 [MIT + No Capture (MITNC-1.1)](LICENSE) 进行许可。
 - **故事内容**（包括 `story/` 目录、游戏内书籍、Codex 叙事文本）：采用 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) 进行许可。
   - 可自由转发，不得商用，不得修改内容。文本须按原样提供，但允许更改字体和字号。
 
-- **Code**: Licensed under [MIT License](LICENSE).
+- **Code**: Licensed under [MIT + No Capture (MITNC-1.1)](LICENSE).
 - **Story Content** (including `story/` directory, in-game books, and Codex narrative text): Licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
   - Free to share, no commercial use, no modifications. Text must be provided as-is, but font and font size changes are permitted.
 
