@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2026 MangZai-120
- * Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+ * SPDX-License-Identifier: LicenseRef-MITNC-1.1
  */
 package net.jackcooper.shapeShifterCurseAddon.util;
 
