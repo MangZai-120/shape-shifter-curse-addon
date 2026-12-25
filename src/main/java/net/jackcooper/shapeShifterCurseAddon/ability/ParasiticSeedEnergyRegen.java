@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 MangZai-120
+ * Copyright (c) 2026 Jack “Pilot” Cooper
  * This file is part of the "shape shifter curse addon" project.
  * SPDX-License-Identifier: LicenseRef-MITNC-1.1
  */

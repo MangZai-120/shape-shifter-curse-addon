@@ -3,9 +3,9 @@
 [Modrinth](https://modrinth.com/mod/shape-shifter-curse-addon/version/KWtJteVj) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/shape-shifter-curse-addon/files/9641080) · [历史源码 / Source revision](https://github.com/MangZai-120/shape-shifter-curse-addon/commit/d8ca6730cbb2fabcb275565cb0a6202a84f71926)
 
 
-本分支依据发布包和 Git 历史整理。项目中有权重新许可的代码采用 [MIT + No Capture (MITNC-1.1)](LICENSE)。原有授权、第三方贡献及故事和美术资产的许可不变，详见[原许可声明](NOTICE-ORIGINAL.txt)。
+本分支依据发布包和 Git 历史整理。8.0.0 正式版后续采用的 [MIT 许可声明](NOTICE-MIT.txt) 随本分支保留。项目中有权重新许可的代码采用 [MIT + No Capture (MITNC-1.1)](LICENSE)。原有授权、第三方贡献及故事和美术资产的许可不变，详见[原许可声明](NOTICE-ORIGINAL.txt)。
 
-This archive uses [MITNC-1.1](LICENSE) for project code eligible for relicensing. Earlier grants, third-party contributions, stories and art retain their [original terms](NOTICE-ORIGINAL.txt).
+This archive preserves the [MIT notice](NOTICE-MIT.txt) from the 8.0.0 release branch and uses [MITNC-1.1](LICENSE) for project code eligible for relicensing. Earlier grants, third-party contributions, stories and art retain their [original terms](NOTICE-ORIGINAL.txt).
 
 # 幻形者诅咒附属模组
 > **📖 玩法指南 / Gameplay Guide**  

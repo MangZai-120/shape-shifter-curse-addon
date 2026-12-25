@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 MangZai-120
+ * Copyright (c) 2026 Jack “Pilot” Cooper
  * SPDX-License-Identifier: LicenseRef-MITNC-1.1
  */
 package net.jackcooper.shapeShifterCurseAddon.util;
