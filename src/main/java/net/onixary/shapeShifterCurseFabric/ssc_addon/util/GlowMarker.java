@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 宋明禹(Song Mingyu)
  * This file is part of the "shape shifter curse addon" project.
- * Licensed under the MIT License.
+ * SPDX-License-Identifier: LicenseRef-MITNC-1.1
  */
 package net.onixary.shapeShifterCurseFabric.ssc_addon.util;
 
