@@ -126,6 +126,7 @@ java {
 }
 
 jar {
+    from("NOTICE-ORIGINAL.txt")
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}"}
     }

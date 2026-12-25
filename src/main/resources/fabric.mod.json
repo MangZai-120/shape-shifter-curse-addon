@@ -11,7 +11,7 @@
     "homepage": "https://example.com/",
     "sources": "https://github.com/onixary/shape-shifter-curse-fabric"
   },
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.1",
   "icon": "assets/ssc-addon/icon.png",
   "environment": "*",
   "entrypoints": {
