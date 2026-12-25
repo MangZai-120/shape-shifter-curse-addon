@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 MangZai-120
  * This file is part of the "shape shifter curse addon" project.
- * SPDX-License-Identifier: LicenseRef-AGPLNC-1.0-draft.1
+ * SPDX-License-Identifier: LicenseRef-AGPLNC-1.0
  */
 package net.jackcooper.shapeShifterCurseAddon.forms;
 

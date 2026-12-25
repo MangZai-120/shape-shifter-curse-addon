@@ -87,7 +87,7 @@ jobs:
           SSC_JAR_PATH: ${{ steps.ssc_jar.outputs.jar_path }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --console=plain build "-Pssc_jar_path=$SSC_JAR_PATH"
+          ./gradlew --console=plain build "-Pssc_jar_path=$SSC_JAR_PATH" "-Pssca_source_revision=$GITHUB_SHA"
 
       - name: 校验资源路径与正式 JAR
         env:
@@ -101,10 +101,13 @@ jobs:
         run: |
           mkdir -p artifacts/ssca artifacts/ssc
           cp "$ADDON_JAR" artifacts/ssca/
+          name=$(basename "$ADDON_JAR" .jar)
+          git archive --format=zip --prefix="$name/" --output="artifacts/ssca/$name-source.zip" "$GITHUB_SHA"
+          git log -1 --format='%H%n%cs%n%s%n%b' "$GITHUB_SHA" > artifacts/ssca/ssca-revision.txt
           cp "$SSC_JAR_PATH" artifacts/ssc/
           cp "$SSC_DIRECTORY/build/libs/ssc-build.json" artifacts/ssc/
           cp "$SSC_DIRECTORY/build/libs/ssc-build.json" artifacts/ssca/ssc-dependency.json
-          sha256sum artifacts/ssca/*.jar artifacts/ssc/*.jar > artifacts/checksums.txt
+          sha256sum artifacts/ssca/*.jar artifacts/ssca/*.zip artifacts/ssc/*.jar > artifacts/checksums.txt
           cp artifacts/checksums.txt artifacts/ssca/
           cp artifacts/checksums.txt artifacts/ssc/
           cat artifacts/checksums.txt >> "$GITHUB_STEP_SUMMARY"

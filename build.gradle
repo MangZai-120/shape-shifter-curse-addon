@@ -164,10 +164,14 @@ dependencies {
 }
 
 processResources {
+    def revision = providers.gradleProperty('ssca_source_revision').getOrElse('')
+    def repository = 'https://github.com/MangZai-120/shape-shifter-curse-addon'
+    def sourceUrl = revision ? "${repository}/archive/${revision}.zip" : repository
     inputs.property "version", project.version
+    inputs.property "sourceUrl", sourceUrl
 
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand version: project.version, sourceUrl: sourceUrl
     }
 }
 
@@ -201,10 +205,11 @@ tasks.named('remapJar') {
 }
 
 tasks.named('sourcesJar') {
-    from('LICENSE')
+    from('LICENSE', 'THIRD-PARTY-NOTICES.md')
 }
 
 jar {
+    from('THIRD-PARTY-NOTICES.md')
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}"}
     }

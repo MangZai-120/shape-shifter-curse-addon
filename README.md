@@ -167,11 +167,17 @@ Thank you to everyone who plays, recommends the mod, tests builds, reports bugs 
 
 ## 许可协议 / License
 
-自本次换证起，项目代码采用 [AGPLNC 1.0 Draft 1](LICENSE)。此前授权及独立许可的第三方内容不受影响。分发时须提供对应源码，修改版网络服务须向远程用户提供运行版本的源码。
+从 `main` 的 `8.2.0-dev.69` 起，SSCA 自有代码采用 [AGPLNC 1.0](LICENSE)。既有授权继续有效。故事、美术、音频和[第三方内容](THIRD-PARTY-NOTICES.md)各自适用原有许可。代码的商用许可不涵盖整包素材。
 
-[AGPLNC 1.0 Draft 1](LICENSE) applies to project code from this revision onward. Earlier grants and separate third-party terms remain in effect. Provide corresponding source when distributing the software and offer it to remote users of modified network deployments.
+Starting with `8.2.0-dev.69` on `main`, [AGPLNC 1.0](LICENSE) covers SSCA's own code. Earlier grants remain in effect. Stories, art, audio and [third-party material](THIRD-PARTY-NOTICES.md) keep their separate terms. Permission to use the code commercially does not extend to all bundled assets.
 
-- **源代码 / Source code** — [AGPLNC 1.0 Draft 1](LICENSE)
+分发时请提供匹配该版本的完整源码。GitHub Actions 的 SSCA 下载包内含 `*-source.zip` 和 SSC 依赖记录。运营修改版网络服务时，须向远程用户免费提供实际运行版本的源码。<br>
+Provide matching source with distributions. The SSCA download from GitHub Actions includes `*-source.zip` and the SSC dependency record. Operators of modified network services must offer remote users free access to the running version's source.
+
+解压源码后进入项目目录，使用 JDK 17 和 `ssc-dependency.json` 记录的 SSC 构建。在 Windows 下运行 `gradlew.bat build "-Pssc_jar_path=<SSC JAR 的绝对路径>"`，其他系统请使用 `sh gradlew`。<br>
+Extract the source archive and enter the project directory. With JDK 17 and the SSC build identified in `ssc-dependency.json`, run `sh gradlew build "-Pssc_jar_path=/absolute/path/to/ssc.jar"`. Use `gradlew.bat` on Windows.
+
+- **源代码 / Source code** — [AGPLNC 1.0](https://github.com/MangZai-120/AGPLNC/blob/v1.0/LICENSE) · `LicenseRef-AGPLNC-1.0`
 - **故事内容 / Stories** — [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)<br>
   涵盖 `story/`、游戏内书籍和 Codex 叙事文本。可署名转载，禁止商用。请保留原文。允许保持原意的翻译，以及字体和字号调整。<br>
   Covers `story/`, in-game books and Codex narrative text. You may share the original text with attribution for non-commercial purposes. Translations that preserve the original meaning and changes to font or font size are permitted.
