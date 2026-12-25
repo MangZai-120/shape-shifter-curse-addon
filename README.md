@@ -50,7 +50,11 @@
 
 ## 许可协议 / License
 
-- **代码部分**：采用 [AGPL-3.0-or-later License](LICENSE) 进行许可。
+本次换证仅适用于本修订中有权重新许可的项目代码。此前按 MIT 发布的副本仍可按原许可使用。第三方贡献保留各自的授权，原 MIT 声明见 [NOTICE-MIT.txt](NOTICE-MIT.txt)。
+
+This change covers project code we may relicense in this revision. Copies previously released under MIT retain their original terms. Third-party contributions retain their respective licenses. See the [original MIT notice](NOTICE-MIT.txt).
+
+- **代码部分**：采用 [MIT + No Capture (MITNC-1.1)](LICENSE) 进行许可。
 - **故事内容**（包括 `story/` 目录、游戏内书籍、Codex 叙事文本）：采用 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) 进行许可。
   - 可自由转发，不得商用，不得修改内容。文本须按原样提供，但允许更改字体和字号。
 - **基于 SSC 制作的模型资产**：所有基于幻形者诅咒（SSC）制作的模型资产采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 进行许可。
@@ -66,7 +70,7 @@
 
   ![模型资产示例 3](images/model_asset_showcase_2.png)
 
-- **Code**: Licensed under [AGPL-3.0-or-later License](LICENSE).
+- **Code**: Licensed under [MIT + No Capture (MITNC-1.1)](LICENSE).
 - **Story Content** (including `story/` directory, in-game books, and Codex narrative text): Licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
   - Free to share, no commercial use, no modifications. Text must be provided as-is, but font and font size changes are permitted.
 - **SSC-Based Model Assets**: All model assets created based on Shape Shifter's Curse (SSC) are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
