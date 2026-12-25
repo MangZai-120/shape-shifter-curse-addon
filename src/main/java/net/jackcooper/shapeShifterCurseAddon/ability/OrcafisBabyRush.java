@@ -1,13 +1,17 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import java.util.List;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.mixin.player.PlayerMovementAccessor;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
+import net.jackcooper.shapeShifterCurseAddon.spell.pocket.PocketSpaceManager;
+import net.jackcooper.shapeShifterCurseAddon.util.Knockback;
 import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -34,6 +38,7 @@ final class OrcafisBabyRush {
     private static final double RAM_SIDE_REACH = .25;
     private static final double RAM_HEIGHT_RADIUS = .46;
     private static final double MAX_STEP = 1.05;
+    private static final int WEB_RECOVERY_TICKS = 4;
     private Vec3d last;
     private Vec3d step = Vec3d.ZERO;
     private Vec3d drive = Vec3d.ZERO, bankContact = Vec3d.ZERO;
@@ -41,6 +46,7 @@ final class OrcafisBabyRush {
     private float course = Float.NaN;
     private int airborne;
     private int still;
+    private int webRecovery;
     private int lastMovePackets;
     private int lastTeleportId;
 
@@ -114,6 +120,25 @@ final class OrcafisBabyRush {
         return (float)Math.toDegrees(Math.atan2(-dx, dz));
     }
 
+    boolean hitCobweb(PlayerEntity player, BlockPos pos, BlockState state) {
+        if (!player.canModifyBlocks()) return false;
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            var world = serverPlayer.getServerWorld();
+            if (!world.canPlayerModifyAt(serverPlayer, pos) || !PocketSpaceManager.canChangeBlock(world, pos)) return false;
+            // The collision walker reuses a mutable position. Listeners may retain it.
+            BlockPos web = pos.toImmutable();
+            if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world, serverPlayer, web, state, null)) {
+                PlayerBlockBreakEvents.CANCELED.invoker().onBlockBreakCanceled(world, serverPlayer, web, state, null);
+                return false;
+            }
+            if (world.getBlockState(web) != state || !world.breakBlock(web, false, serverPlayer)) return false;
+            PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(world, serverPlayer, web, state, null);
+        }
+        // Several cells can touch the calf at once. Break each one, but apply a single speed dip.
+        if (webRecovery == 0) webRecovery = WEB_RECOVERY_TICKS;
+        return true;
+    }
+
     Vec3d steer(PlayerEntity p, Vec3d input, int age, int vertical) {
         Surface surface = surface(p);
         if (surface == Surface.BLOCKED) return input;
@@ -160,6 +185,10 @@ final class OrcafisBabyRush {
         }
         double thrust = surface == Surface.AIR ? .10 : surface == Surface.WATER ? .28 : .53;
         double next = MathHelper.lerp(thrust, v.horizontalLength(), speed);
+        if (webRecovery > 0) {
+            if (webRecovery == WEB_RECOVERY_TICKS) next *= .85;
+            webRecovery--;
+        }
         Vec3d velocity = new Vec3d(forward.x * next, y, forward.z * next);
         drive = velocity;
         bankContact = Vec3d.ZERO;
@@ -304,9 +333,12 @@ final class OrcafisBabyRush {
                         Block.getRawIdFromState(wood.getDefaultState()));
             } else if (target instanceof LivingEntity e) {
                 if (!ramDamage(p, e, speed)) continue;
-                if (horizontal < .04) e.addVelocity(0, MathHelper.clamp(change.y, -.45, .45), 0);
-                else e.takeKnockback(.30 + 1.40 * speed, -dir.x, -dir.z);
-                e.velocityModified = true;
+                if (horizontal < .04) {
+                    Knockback.add(e, 0, MathHelper.clamp(change.y, -.45, .45), 0);
+                } else {
+                    e.takeKnockback(.30 + 1.40 * speed, -dir.x, -dir.z);
+                    e.velocityModified = true;
+                }
                 p.getServerWorld().spawnParticles(ParticleTypes.CRIT, e.getX(), e.getBodyY(.5), e.getZ(), 9, .22, .2, .22, .08);
                 AddonSoundRange.playIncludingSource(p, SoundEvents.ENTITY_GOAT_RAM_IMPACT, .82f, .87f);
                 if (surface == Surface.LAND && !e.isAlive()) OrcafisBabySkills.tryPlayLandRam(p);

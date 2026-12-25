@@ -15,6 +15,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.Knockback;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
@@ -82,7 +83,7 @@ public class GoldenSandstormCounterBurst {
 			// 计算击退方向：从玩家指向目标
 			Vec3d direction = living.getPos().subtract(player.getPos());
 			double dist = direction.length();
-			if (dist > 0.01) {
+			if (dist > 0.01 && !Knockback.immune(living)) {
 				direction = direction.normalize();
 				// 施加击退（水平+轻微上抛）
 				living.setVelocity(living.getVelocity().add(

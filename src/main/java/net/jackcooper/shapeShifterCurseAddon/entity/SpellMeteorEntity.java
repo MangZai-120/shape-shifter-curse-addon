@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
+import net.jackcooper.shapeShifterCurseAddon.util.Knockback;
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
@@ -283,8 +284,7 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
 			// 点燃 3s + 轻微击退（离开爆心方向）
 			SscIgnitedEntityAccessor.setSpellFire(target, runeFireTicks, getOwner());
 			Vec3d knock = new Vec3d(target.getX() - ix, 0.1, target.getZ() - iz).normalize().multiply(0.6);
-			target.addVelocity(knock.x, knock.y, knock.z);
-			target.velocityModified = true;
+			Knockback.add(target, knock.x, knock.y, knock.z);
 		}
 		// 流派命中钩子（2026-09-17）：燎原按本次耗蓝返还（含击杀判定）；固定值类不依赖耗蓝。
 		// 钩子目标优先取被击杀者（击杀返 50% 分支），无击杀取最后受伤目标（燃烧 20% 分支）

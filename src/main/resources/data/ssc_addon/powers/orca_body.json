@@ -12,6 +12,12 @@
       "name": "Orcafis minecraft:generic.max_health",
       "operation": "addition",
       "value": 40
+    },
+    {
+      "attribute": "minecraft:generic.knockback_resistance",
+      "name": "Orcafis minecraft:generic.knockback_resistance",
+      "operation": "addition",
+      "value": 1.0
     }
   ]
 }

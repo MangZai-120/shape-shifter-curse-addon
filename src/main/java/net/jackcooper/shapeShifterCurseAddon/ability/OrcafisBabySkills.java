@@ -99,6 +99,14 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     public static boolean rushing(PlayerEntity p) { return STATE.get(p).rushDuration > 0; }
     public static boolean landRushing(PlayerEntity p) { return rushing(p) && OrcafisBabyRush.isDry(p); }
 
+    public static boolean hitCobweb(PlayerEntity player, BlockPos pos, BlockState web) {
+        OrcafisBabySkills state = STATE.get(player);
+        if (state.rush == null || state.age(state.rushStart) >= state.rushDuration) return false;
+        if (player instanceof ServerPlayerEntity serverPlayer && (state.world != serverPlayer.getWorld()
+                || !canAct(serverPlayer) || !state.canContinueRush(serverPlayer))) return false;
+        return state.rush.hitCobweb(player, pos, web);
+    }
+
     public Vec3d pollWallImpact() {
         return rush == null ? Vec3d.ZERO : rush.pollWallImpact(owner);
     }

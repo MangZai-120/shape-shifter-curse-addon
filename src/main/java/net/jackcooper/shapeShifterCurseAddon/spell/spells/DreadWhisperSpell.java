@@ -8,6 +8,7 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellBacklash;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
+import net.jackcooper.shapeShifterCurseAddon.util.Knockback;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -138,7 +139,7 @@ public class DreadWhisperSpell extends Spell {
                     SpellAnomalyHits.hit(caster,other);
                 if(changed){
                     Vec3d push=new Vec3d(other.getX()-caster.getX(),.1,other.getZ()-caster.getZ()).normalize().multiply(.6);
-                    other.addVelocity(push.x,push.y,push.z);other.velocityModified=true;
+                    Knockback.add(other, push.x, push.y, push.z);
                     FormCastingStyle.onSpellHit(caster,other,
                             FormationElement.CURSE,solo?null:ssc_addon$getRefundCastId(),before);
                 }
@@ -147,8 +148,7 @@ public class DreadWhisperSpell extends Spell {
 			// 击退：远离施法者
 			Vec3d knock = new Vec3d(target.getX() - caster.getX(), 0.1, target.getZ() - caster.getZ())
 					.normalize().multiply(0.6);
-			target.addVelocity(knock.x, knock.y, knock.z);
-			target.velocityModified = true;
+			Knockback.add(target, knock.x, knock.y, knock.z);
 			// 命中演出：暗紫烟雾
 			serverWorld.spawnParticles(ParticleTypes.SMOKE,
 					target.getX(), target.getBodyY(0.6), target.getZ(), 6, 0.2, 0.3, 0.2, 0.01);

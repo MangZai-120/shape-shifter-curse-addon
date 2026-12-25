@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.ability.TideInterception;
 import net.jackcooper.shapeShifterCurseAddon.util.ImpactDamageSource;
+import net.jackcooper.shapeShifterCurseAddon.util.Knockback;
 
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.jackcooper.shapeShifterCurseAddon.spell.spells.TaotieSovereignSpell;
@@ -261,8 +262,7 @@ public final class ExplosionManager {
 			if (fire > 0 && fire > target.getFireTicks()) SscIgnitedEntityAccessor.setSpellFire(target, fire, owner);
 			Vec3d direction = target.getPos().subtract(center).multiply(1, 0, 1).normalize();
 			double strength = knockbackStrength(sequence, distance);
-			target.addVelocity(direction.x * strength, 0.35 + strength * 0.25, direction.z * strength);
-			target.velocityModified = true;
+			Knockback.add(target, direction.x * strength, 0.35 + strength * 0.25, direction.z * strength);
 		}
 		batch.clear(); // 已结算目标出队（subList.clear 原位移除）
 		if (owner != null && lastHit != null) {

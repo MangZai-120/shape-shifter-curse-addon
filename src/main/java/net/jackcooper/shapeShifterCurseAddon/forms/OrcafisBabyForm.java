@@ -19,7 +19,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.ModifyCapeRender;
 @EnvironmentInterface(value = EnvType.CLIENT, itf = ModifyCapeRender.class)
 public final class OrcafisBabyForm extends NormalForm implements ModifyCapeRender {
     public static final Identifier ID = FormIdentifiers.ORCAFIS_BABY;
-    private static final float WIDTH = 1.75f;
+    private static final float WIDTH = 1.5f;
     public static final EntityDimensions STANDING = EntityDimensions.changing(WIDTH, 3f);
     private static final EntityDimensions CROUCHING = EntityDimensions.changing(WIDTH, 1.5f);
     private static final EntityDimensions PRONE = EntityDimensions.changing(WIDTH, .6f);

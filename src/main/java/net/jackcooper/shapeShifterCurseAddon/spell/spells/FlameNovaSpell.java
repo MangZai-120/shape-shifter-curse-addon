@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 
+import net.jackcooper.shapeShifterCurseAddon.util.Knockback;
 import net.jackcooper.shapeShifterCurseAddon.util.SscIgnitedEntityAccessor;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
@@ -99,8 +100,7 @@ public class FlameNovaSpell extends Spell {
 			// 击退：远离施法者（强度 balance 可调）
 			Vec3d knock = new Vec3d(target.getX() - caster.getX(), 0.1, target.getZ() - caster.getZ())
 					.normalize().multiply(knockback());
-			target.addVelocity(knock.x, knock.y, knock.z);
-			target.velocityModified = true;
+			Knockback.add(target, knock.x, knock.y, knock.z);
 		}
 		if (lastHitTarget != null) {
 			FormCastingStyle.onSpellHit(
