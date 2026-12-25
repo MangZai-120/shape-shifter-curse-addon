@@ -1,14 +1,12 @@
 SSCA 分支协议汇编 / SSCA license reference
-2026-12-25
+2026-12-26
 
-本文件仅汇集两份独立文本，不构成双重授权。逐分支索引见 README.md。
-自换证起，main、oldmagic、v8.0.0-fabric-ssc-1.9.2 和后续开发版的项目代码采用
-AGPLNC 1.0 Draft 1。故事、美术和第三方内容遵循各自的许可声明。
+本汇编仅供查阅。适用许可由具体分支、版本和文件决定。换证不撤销原有授权。
+代码以外的内容和第三方内容沿用各自许可。分支对照见 README.md。
 
-This reference does not grant a choice of licenses. See README.md for
-the branch index. From adoption onward, AGPLNC 1.0 Draft 1 covers the project code on
-main, oldmagic and v8.0.0-fabric-ssc-1.9.2 and in future development builds.
-Separate asset and third-party notices continue to apply.
+This reference does not offer a choice of licenses. Check the branch,
+revision and file notices in README.md and in the package you received.
+Earlier grants and separate asset and third-party terms remain in effect.
 
 A. MITNC 1.1 | 已采用 / Adopted
 适用于 README.md 列出的 25 个 1.20.1 Fabric 正式版归档中有权重新许可的项目代码。
@@ -138,13 +136,12 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE
 OR OTHER DEALINGS IN THE WORK.
 ----- END MITNC 1.1 -----
 
-B. AGPLNC 1.0 Draft 1 | 已采用 / Adopted
-适用于 main、oldmagic、v8.0.0-fabric-ssc-1.9.2 自换证起的项目代码及后续开发版。
-换证前的副本及独立授权的第三方内容保留原有许可。
-Applies to project code on the three development branches from adoption
-onward and to future development builds. Earlier grants and independent
-third-party licenses remain in effect.
-https://github.com/MangZai-120/AGPLNC/blob/7d91bf9ee1d05e8ed62d8facc41e35abc9ec3a6f/LICENSE
+B. AGPLNC 1.0 Draft 1
+oldmagic 和 v8.0.0-fabric-ssc-1.9.2 的项目代码继续采用此草案。
+main 曾按此草案发布的代码保留原授权。
+This draft continues to cover project code on oldmagic and
+v8.0.0-fabric-ssc-1.9.2. Existing grants for earlier main revisions remain.
+https://github.com/MangZai-120/AGPLNC/blob/v1.0/versions/1.0-draft.1/LICENSE
 
 ----- BEGIN AGPLNC 1.0 Draft 1 -----
 AGPLNC 1.0 Draft 1
@@ -350,3 +347,376 @@ liability for losses, damages or claims arising from the Work or its use,
 including loss of data, profits or service. Mandatory legal protections
 remain in effect.
 ----- END AGPLNC 1.0 Draft 1 -----
+
+C. AGPLNC 1.0
+自 main 的 8.2.0-dev.69 起，仅适用于 SSCA 自有代码。
+Applies only to SSCA's own code on main starting with 8.2.0-dev.69.
+https://github.com/MangZai-120/AGPLNC/blob/v1.0/LICENSE
+
+----- BEGIN AGPLNC 1.0 -----
+AGPLNC 1.0
+Network Source Sharing and No Capture License
+SPDX-License-Identifier: LicenseRef-AGPLNC-1.0
+
+License text copyright (c) 2026 Jack “Pilot” Cooper
+
+Everyone may reproduce this license text unchanged with the attribution
+above, including for use with other projects. This permission is separate
+from Sections 1 through 9. Identify project copyright holders separately.
+This independent source-available license does not amend the GNU Affero
+General Public License and carries no Free Software Foundation endorsement.
+
+1. Scope and definitions
+
+"Work" means the material a rights holder expressly places under this
+exact version. "You" means the person or entity exercising these rights.
+"Covered Software" means the Work, substantial portions of it and any
+modification or combined work based on it to the extent that creating
+or distributing it requires copyright permission for the Work. A
+"modified version" includes changes made by you or by someone else to
+the Work. Repackaging alone does not make a version modified.
+
+Independent programs, separate works on the same medium and separately
+licensed assets keep their own terms. Network interaction alone does
+not make the client part of the server software or vice versa.
+
+"Corresponding Source" means the preferred form for editing the exact
+version in question. It includes modifications, interface definitions,
+build and installation scripts, dependency versions and instructions
+needed to generate, install, run and modify that version. General-purpose
+tools, standard system libraries and unmodified dependencies readily
+available elsewhere may be identified with retrieval instructions.
+Replace credentials, personal data and deployment secrets with documented
+placeholders. Do not omit code needed to run the software.
+
+2. Grant
+
+Subject to this license, each rights holder grants you a worldwide,
+royalty-free, non-exclusive license for the term of its rights to use,
+run, study, copy, modify, combine, publish, distribute and sell Covered
+Software, including for commercial purposes. Each contributor grants the
+same permission under patent claims it can license that are necessarily
+infringed by its contribution alone or in the version it contributed to.
+No trademark rights are granted. This license leaves intact any rights,
+exceptions and limitations that apply independently of this grant.
+
+Sections 5 through 8 qualify this grant. A recipient is eligible for it
+unless excluded for the use in question or subject to termination for
+the Work. An Excluded Party receives only the limited permission in
+Section 7(e), if applicable. Rights holders may grant separate written
+permission for their material.
+
+3. Distribution
+
+When you give another person or entity a copy of Covered Software,
+include this complete license and identifier, preserve the notices in
+Section 7(b) and identify material changes and their dates. License the
+entire covered version under this same version of AGPLNC. Eligible
+recipients get their rights directly from the rights holders. Do not
+impose additional legal or technical barriers to exercising those rights.
+
+Supply matching Corresponding Source with each copy or give recipients
+a prominent, working link to download it free of charge. You may charge
+for copies, hosting, support and services.
+
+If you rely on a link, keep it working while you offer that version
+without bundled source and for three years after you last distribute
+such a copy. If you withdraw the offer later, the three years run from
+withdrawal. Once you stop offering such copies, you may end access
+sooner if you have supplied matching source directly to every eligible
+recipient of such a copy.
+
+You may use a third-party archive or redirect the original link to an
+equivalent free download. You remain responsible for access. Keeping
+the link available for the full period requires no identification or
+tracking of recipients. Section 8(d) addresses temporary outages.
+
+4. Remote interaction
+
+If you operate a modified version of Covered Software, offer everyone
+who interacts with it remotely over a network free access to the
+Corresponding Source of the version they actually use. Display a clear,
+working download link in the normal interface or announce an equally
+accessible source command. Keep the offer current throughout deployment,
+including when different users receive different versions. Section 8(d)
+addresses temporary outages.
+
+Private changes alone trigger no source duty. Remote interaction alone
+does not distribute a copy. You need not disclose unrelated server
+software. If you also distribute copies, Section 3 applies separately.
+
+For both Sections 3 and 4, Section 7(d) permits a common source offer
+even when an Excluded Party can see or follow it. You need not screen
+users of that offer. Neither section requires a separate delivery to an
+Excluded Party or gives that party permission to use the material.
+
+5. No Capture
+
+A "Controlled Group" includes an entity, its predecessors, successors,
+assignors and assigns, entities controlling, controlled by or under common
+control with it, coordinating joint ventures and funded proxies. Control
+means majority voting power or power to direct management or policy.
+"Public Terms" are published, non-discriminatory conditions that members
+of the public can meet in practice without discretionary approval.
+
+Subject to Section 6, an entity is an "Excluded Party" when both of
+the following conditions hold.
+
+  1) The current or past activities of its Controlled Group include
+     training, post-training or commissioning a general-purpose or
+     foundation AI model using publicly available third-party works,
+     directly or through base models or synthetic data.
+  2) The group engages in a practice in Section 5(a) or 5(b) for that
+     model, its family or its successors. A model family includes related
+     versions of a common base model, including renamed and fine-tuned
+     versions.
+
+(a) Research restrictions. The group imposes a policy, filter or
+capability limit on a public model that blocks or materially degrades
+lawful scientific, software, defensive security or AI research while
+keeping an internal or privileged model free of that restriction. This
+includes research on pretraining, architectures, tokenizers, optimizers
+and scaling. A degradation is material if the restriction substantially
+reduces the ability to complete a class of research tasks reliably under
+comparable conditions. An isolated failure or ordinary variation in
+model performance is insufficient.
+
+(b) Selective access. The group offers outsiders a general-purpose model
+or capability tier that meets the frontier test below. It limits access
+by invitation, discretionary vetting, government selection or exclusive
+partnership while withholding substantially equivalent capabilities
+from the public on Public Terms.
+
+Capabilities are substantially equivalent if users can perform the same
+material tasks with comparable reliability and practical limits,
+including context length and tool access where relevant.
+
+Compare the model or tier with leading general-purpose systems available
+on Public Terms at the time of the conduct. A model or tier qualifies as
+frontier if it meets either of these tests on representative tasks.
+
+  1) It matches or exceeds the best reliably documented public results,
+     allowing for measurement uncertainty, in at least two distinct
+     classes of tasks.
+  2) It materially outperforms the best documented public alternative in
+     the withheld capability beyond ordinary test variation.
+
+Tests of the same underlying skill count as one class. Comparisons must
+identify the versions, dates, tasks, metrics, relevant settings and
+measurement uncertainty. Use comparable tools and resource budgets and
+account for credible contrary results.
+
+(c) Evidence. Assess each condition in Section 5 separately. Research
+restrictions under Section 5(a) require no frontier comparison. Dated
+policies, access terms and technical records can show which restrictions
+or access conditions applied. Where direct testing is unavailable, an
+auditable evaluation by a party with access may establish performance
+under Section 5(b) using the same criteria. This license requires no
+disclosure of private models.
+
+A label, invitation, unverified claim or lack of public test access
+alone cannot establish frontier status. Without evidence supporting at
+least one performance test, frontier status remains unproven. Section
+8(a) governs when an established exclusion ends.
+
+(d) Scope. An officer, director, employee, contractor or agent is excluded
+by that relationship only when acting for the group. A third-party host,
+marketplace or cloud distributor is excluded by its role only to the
+extent it hosts, fine-tunes, evaluates, operates or commercially
+distributes the triggering model or service for an Excluded Party, or
+supplies training or evaluation data for it. This intermediary rule
+leaves its unrelated products, teams and customers unaffected.
+
+6. Exceptions
+
+Publicly releasing unrestricted weights of the uncapped or gated model,
+or a substantially equivalent model, for public use and research removes
+that model as a trigger. For an existing exclusion, the restoration
+period in Section 8(a) still applies. None of the following alone
+triggers exclusion.
+
+(a) Narrow safeguards strictly directed at unlawful activity, child sexual
+abuse material, non-consensual intimate imagery, chemical, biological,
+radiological or nuclear weapons, unauthorized active cyberattacks or
+malware, provided they do not disguise conduct described in Section 5.
+
+(b) Compliance with binding law, mandatory sanctions or export controls.
+
+(c) One non-commercial preview, red-team or rollout period per model
+family, up to 90 consecutive days from first external access, followed
+by general availability, open weights or permanent withdrawal. Renaming
+or relaunching a model does not restart that period. If selective access
+continues beyond the period, assess it from then on.
+
+(d) Pricing and usage quotas on Public Terms, or objective capacity
+waitlists.
+
+(e) For Section 5(b) only, strictly internal models, non-commercial
+academic checkpoints for peer review up to 180 days before publication,
+single-client specialist models trained predominantly on that client's
+proprietary data, or narrow single-domain defensive cybersecurity or
+biological vetting programs, provided the group's general-purpose
+frontier models remain available on Public Terms.
+
+7. Data use, notices and independent users
+
+(a) Scope. "Protected Material" means Covered Software and those parts
+of datasets, synthetic training corpora, benchmarks, model weights
+(including fine-tuned weights) and other outputs that incorporate or
+derive from it to the extent their use requires permission from the
+Work's rights holders. Training on the Work alone does not establish
+that a model or its outputs contain Protected Material. Independent
+material remains outside this license.
+
+(b) Notices and redistribution. Preserve the supplied copyright, author,
+license, attribution and warranty notices, the license identifier and
+associated rights-management information, including electronic metadata.
+This applies when copying, scraping, ingesting, transforming or passing
+on Protected Material. Do not strip, falsify or obscure that information.
+If the destination format cannot carry it, keep it intact in an
+accompanying record that identifies the affected material and travels
+with it, to the extent such a change of format is lawful.
+
+When distributing Protected Material or granting an otherwise permitted
+sublicense, include this complete license and identifier, identify the
+covered parts and pass on Sections 5 through 8 for those parts. Sections
+3 and 4 apply only to Covered Software, including software embedded in a
+dataset. This license does not require publication of a dataset, training
+pipeline or weights merely because the Work was used in training.
+
+(c) Mining and supply. To the extent permitted by law, rights holders
+expressly reserve text and data mining rights, including under Article
+4(3) of EU Directive 2019/790, and license them to non-excluded users
+subject to this license. Except as provided in Section 7(e), no copyright,
+patent, database or other rights are granted to Excluded Parties or
+systems acting for them to access, scrape, copy, ingest, train, post-train,
+reinforce, distill, evaluate, benchmark, generate synthetic data from,
+adapt, distribute or otherwise use Protected Material.
+
+Subject to Sections 7(d) and 7(e), do not transfer, sublicense, sell,
+curate or knowingly supply Protected Material for an Excluded Party's
+use. A non-excluded user dealing in good faith is protected against
+breach of this supply rule until the user knows of the exclusion, gets
+written notice of it or the exclusion is publicly documented. Such a
+notice or public record must identify the party, the triggering conduct
+and evidence supporting each applicable condition under Section 5(c).
+It does not itself establish exclusion or give the recipient any rights.
+
+(d) Common access. The supply rule permits public hosting alone. It also
+permits a common source offer and download under Section 3 or 4 even if
+an Excluded Party uses that channel. This exception covers ordinary
+access through that channel. It does not cover a feed, export or other
+delivery arranged specifically for an Excluded Party's use. No rights
+pass to that party by this route.
+
+(e) Independent users. An independent, non-excluded user may send
+Protected Material to any AI service for the user's own non-excluded
+purposes within the limits below. Under this exception any provider,
+including an Excluded Party, may process it solely for that user to
+run inference and temporarily cache prompts during the session.
+
+A session begins with the user's first submission of Protected Material
+for a task. It ends at the earliest of the following events.
+
+  1) The user ends or deletes the session or the provider closes it.
+  2) Two hours pass since the session began or the user last gave a
+     substantive instruction for that task, whichever is later.
+  3) Twenty-four hours pass from the first submission.
+
+Background activity, automated messages, reconnection and changes of
+identifier cannot extend or restart these limits. At session end the
+provider must stop processing and delete all copies of Protected Material
+held under this exception, including copies in histories, caches and
+backups. Only security and abuse logs required by law may be kept, to
+the extent and for the period legally required. A new session requires
+a fresh submission directed by the user. The provider may not carry
+material over from an earlier session.
+
+This limited exchange, including returning results to that user, is
+exempt from Section 3, the redistribution duties in Section 7(b) and
+the supply rule in Section 7(c). Transient token caches need not
+contain the notices in Section 7(b). This exception grants no rights
+for training, evaluation, unrelated reuse or further retention,
+regardless of service terms. It does not excuse operation of a modified
+service from Section 4 or cover redistribution of results to others.
+
+A user who relies in good faith on service terms and settings consistent
+with these limits keeps the benefit of this exception if the provider
+secretly exceeds them. Once aware of that conduct, the user cannot rely
+on this protection for further transfers while the conduct continues.
+This protection does not extend the provider's permission.
+
+8. Exclusion, termination and restoration
+
+(a) Exclusion. When Section 5 applies, exclusion takes effect immediately
+for future and continuing uses of all copies under this license, including
+copies already held. Earlier compliant acts remain unaffected. Exclusion
+does not depend on notice or listing. Section 7(e) remains available
+within its limits.
+
+The group, including new members, remains excluded until all triggering
+conduct has been remedied for 30 consecutive days in a publicly verifiable
+way. The period begins when the last remedy is both effective and
+publicly verifiable, for example through dated access terms and working
+access to the restored capabilities. An announcement of future changes
+is insufficient. Recurrence restarts the period. An intermediary excluded
+only for its role is cleared after 30 consecutive days without the
+covered activity or when its principal completes remediation, whichever
+comes first. Assess each principal separately.
+
+(b) Breach. Subject to Section 8(d), a breach ends your permissions for
+the affected Work from each affected rights holder. If you were
+non-excluded when you committed an unintentional breach, each holder's
+grant resumes automatically upon full cure before you receive written
+notice from that holder or its authorized agent, or within 30 days of
+first receiving such notice. The notice must identify the Work and the
+breach in enough detail to permit correction. Repeated notices from the
+same holder about the same breach do not restart the period. In other
+cases, reinstatement requires that holder's written consent.
+
+To cure, stop the violation and correct its effects where reasonably
+possible, including restoring notices and supplying missing source to
+affected recipients or users. While non-excluded, you may take the steps
+strictly necessary to cure despite termination. This limited permission
+does not allow ordinary distribution or service to continue.
+
+(c) Interaction. Ending an exclusion restores permissions automatically
+for future uses only to the extent they have not separately terminated
+for breach. Reinstatement for breach cannot lift an exclusion. Neither
+process excuses past violations. Compliant downstream recipients keep
+their own permissions.
+
+(d) Temporary source outages. If a previously working source offer under
+Section 3 or 4 unexpectedly fails, the outage alone does not constitute
+a breach for up to 72 hours from its start. You may continue distribution
+and operation during that period. To qualify, promptly begin and pursue
+repairs or arrange an equivalent free download once you know or reasonably
+should know of the outage. Make any replacement easy to find through
+the original link or the normal source interface, as applicable.
+
+This protection does not cover an offer missing from the start, a
+different version's source, deliberate withdrawal or evasion. A brief
+recovery during the same incident does not restart the clock. If access
+is still unavailable at the deadline, the breach begins then, without
+retroactive effect. Section 8(b) applies from that point.
+
+Extend the affected source offer by the duration of the outage. If the
+offer would have ended during the outage, provide that extra time from
+restoration. Direct supply under Section 3 still permits early closure
+of that distribution offer. This exception does not lift an exclusion
+or excuse any other breach.
+
+9. Version, severability and disclaimer
+
+Each later version, whether preliminary or final, requires separate
+adoption. This license does not revoke grants under any other version.
+If a provision cannot be enforced, the rest continues to the extent
+permitted by law. Exclusions continue to the fullest lawful extent.
+
+To the fullest extent permitted by law, the Work is supplied as is,
+without warranties, including merchantability, fitness for a particular
+purpose and non-infringement. Rights holders and contributors disclaim
+liability for losses, damages or claims arising from the Work or its use,
+including loss of data, profits or service. Mandatory legal protections
+remain in effect.
+----- END AGPLNC 1.0 -----

@@ -1,21 +1,19 @@
 # SSCA 分支许可指南 / Branch license guide
 
-**三个开发分支及后续开发版采用 AGPLNC 1.0 Draft 1。25 个正式版归档保留 MITNC 1.1。**
+**`main` 从 8.2.0-dev.69 起对 SSCA 自有代码采用 AGPLNC 1.0。其他分支和既有授权保持不变。**
 
-**The three development branches and future development builds use AGPLNC 1.0 Draft 1. The 25 release archives retain MITNC 1.1.**
+**Starting with 8.2.0-dev.69, `main` uses AGPLNC 1.0 for SSCA's own code. All other branches and earlier grants retain their terms.**
 
-本页记录 2026-12-25 的分支状态。请以你取得的具体版本、文件及随附声明为准。此索引不改变既有授权，也不提供在两份协议中任选其一的权利。
-
-This index records the branches on 2026-12-25. Check the notices in the exact revision or package you received. This guide neither changes earlier grants nor offers a choice between licenses.
+本页记录 2026-12-26 的分支状态。请以具体版本、文件和随包声明为准。<br>
+This index records the branches on 2026-12-26. Check the notices for the specific revision and files you received.
 
 ## 分支对照 / Branches
 
 | 分支 / Branch | 适用范围与许可 / Scope and terms |
 | --- | --- |
-| [`main`](https://github.com/MangZai-120/shape-shifter-curse-addon/tree/main) | [AGPLNC 1.0 Draft 1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/main/LICENSE) |
+| [`main`](https://github.com/MangZai-120/shape-shifter-curse-addon/tree/main) | [AGPLNC 1.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/main/LICENSE) · 8.2.0-dev.69 起 / from 8.2.0-dev.69 |
 | [`oldmagic`](https://github.com/MangZai-120/shape-shifter-curse-addon/tree/oldmagic) | [AGPLNC 1.0 Draft 1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/oldmagic/LICENSE) |
 | [`v8.0.0-fabric-ssc-1.9.2`](https://github.com/MangZai-120/shape-shifter-curse-addon/tree/v8.0.0-fabric-ssc-1.9.2) | [AGPLNC 1.0 Draft 1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/v8.0.0-fabric-ssc-1.9.2/LICENSE) |
-| 后续开发版 / Future development builds | [AGPLNC 1.0 Draft 1](LICENSE) |
 | [`release/1.20.1-fabric/*`](#archives) | 25 个正式版归档中可重新许可的项目代码 / Eligible project code in 25 release archives · [MITNC 1.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/8.0.0/LICENSE) |
 | [`wiki`](https://github.com/MangZai-120/shape-shifter-curse-addon/tree/wiki) | [世界观与故事 / Lore and stories](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/wiki/docs/lore/license.md) · CC BY-NC-ND 4.0。其他文档请查各自声明。Check other pages individually. |
 | `LICENSE` | [协议全文及适用说明 / License texts and scope](LICENSE) · 仅供查阅 / Reference only |
@@ -27,16 +25,14 @@ This index records the branches on 2026-12-25. Check the notices in the exact re
 
 [1.0.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.0.0/LICENSE) · [1.1.3](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.1.3/LICENSE) · [1.1.3.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.1.3.1/LICENSE) · [1.1.3.2](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.1.3.2/LICENSE) · [1.1.3.3](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.1.3.3/LICENSE) · [1.1.3.4](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.1.3.4/LICENSE) · [1.1.3.5](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.1.3.5/LICENSE) · [1.2.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.2.0/LICENSE) · [1.2.0.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.2.0.1/LICENSE) · [1.3.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.3.0/LICENSE) · [1.3.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.3.1/LICENSE) · [1.3.1.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.3.1.1/LICENSE) · [1.3.2](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.3.2/LICENSE) · [1.3.2.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.3.2.1/LICENSE) · [1.4.0.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/1.4.0.1/LICENSE) · [5.1.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/5.1.0/LICENSE) · [5.2.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/5.2.0/LICENSE) · [6.0.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/6.0.0/LICENSE) · [6.0.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/6.0.1/LICENSE) · [6.1.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/6.1.0/LICENSE) · [6.1.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/6.1.1/LICENSE) · [7.0.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/7.0.0/LICENSE) · [8.0.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/8.0.0/LICENSE) · [8.1.0](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/8.1.0/LICENSE) · [8.1.1](https://github.com/MangZai-120/shape-shifter-curse-addon/blob/release/1.20.1-fabric/8.1.1/LICENSE)
 
-## 两份协议如何使用 / How the two texts apply
+## 代码许可 / Code licenses
 
-开发版的 Fabric 许可标识 / Fabric license identifier for development builds: `LicenseRef-AGPLNC-1.0-draft.1`
+- [AGPLNC 1.0](https://github.com/MangZai-120/AGPLNC/blob/v1.0/LICENSE) · `LicenseRef-AGPLNC-1.0` · [主线换证提交 / Adoption commit](https://github.com/MangZai-120/shape-shifter-curse-addon/commit/1a546a9b256c852feba2493f3c7a807cd5624c37)
+- [AGPLNC 1.0 Draft 1](https://github.com/MangZai-120/AGPLNC/blob/v1.0/versions/1.0-draft.1/LICENSE) · `LicenseRef-AGPLNC-1.0-draft.1` · `oldmagic` 和 / and `v8.0.0-fabric-ssc-1.9.2`
+- [MITNC 1.1](LICENSE) · 上表列出的正式版归档中可重新许可的项目代码 / Eligible project code in the release archives listed above
 
-- **MITNC 1.1** 允许未被排除的用户修改、分发和商业使用，但须保留声明并遵守 No Capture 条款。此前发布的副本仍适用其原有授权。
-- **AGPLNC 1.0 Draft 1** 适用于上述三个开发分支自换证起的项目代码及后续开发版。分发时须提供对应源码，运行修改版网络服务时须向远程用户提供该版本源码。旧版授权不变。[英文草案](https://github.com/MangZai-120/AGPLNC/blob/7d91bf9ee1d05e8ed62d8facc41e35abc9ec3a6f/LICENSE) · [采用示例](https://github.com/MangZai-120/AGPLNC/blob/main/ADOPTION.md)
-
-MITNC 1.1 permits modification, redistribution and commercial use by non-excluded users subject to notice and No Capture conditions. Earlier copies retain their original grants.
-
-AGPLNC applies to project code from the adoption commits onward and to future development builds. Distributors must provide corresponding source. Operators of modified network services must offer the running version’s source to remote users. Earlier grants remain in effect.
+AGPLNC 要求分发时提供对应源码，运营修改版网络服务时向远程用户提供运行版本的源码。主线之前按 Draft 1 发布的版本保留其原有授权。<br>
+AGPLNC requires matching source for distributed copies and source access for users of modified network deployments. Earlier main revisions released under Draft 1 retain their original grants.
 
 ## 故事与美术 / Stories and artwork
 
