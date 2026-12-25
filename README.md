@@ -1,3 +1,12 @@
+# SSCA 5.2.0 · Fabric 1.20.1
+
+[Modrinth](https://modrinth.com/mod/shape-shifter-curse-addon/version/uqkAv92F) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/shape-shifter-curse-addon/files/7710015) · [历史源码 / Source revision](https://github.com/MangZai-120/shape-shifter-curse-addon/commit/8a95e7b0664b9437749d0faba059edb2ad7afa5f)
+
+
+本分支依据发布包和 Git 历史整理。项目中有权重新许可的代码采用 [MIT + No Capture (MITNC-1.1)](LICENSE)。原有授权、第三方贡献及故事和美术资产的许可不变，详见[原许可声明](NOTICE-ORIGINAL.txt)。
+
+This archive uses [MITNC-1.1](LICENSE) for project code eligible for relicensing. Earlier grants, third-party contributions, stories and art retain their [original terms](NOTICE-ORIGINAL.txt).
+
 # 幻形者诅咒附属模组
 
 > **📖 玩法指南 / Gameplay Guide**  
