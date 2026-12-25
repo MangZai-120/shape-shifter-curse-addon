@@ -23,16 +23,15 @@ public abstract class FormEyeHeightMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void ssca$eyeProfileReady(CallbackInfo ci) { ssca$eyeProfileReady = true; }
 
-    // Change only the base standing pose, before Pehkui applies external modifiers.
+    // Select the base collision box before Pehkui applies external modifiers.
     @ModifyExpressionValue(method = "getDimensions", at = @At(value = "INVOKE",
             target = "Ljava/util/Map;getOrDefault(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
-    private Object ssca$raisedNeck(Object dimensions, EntityPose pose) {
+    private Object ssca$orcafisDimensions(Object dimensions, EntityPose pose) {
         if (!ssca$eyeProfileReady) return dimensions;
         PlayerEntity player = (PlayerEntity)(Object)this;
         if (OrcafisIncubation.active(player)) return OrcafisIncubation.KEY.get(player).dimensions();
-        if (pose != EntityPose.STANDING) return dimensions;
         return OrcafisBabyForm.is(player) && !player.hasStatusEffect(SscAddon.MIST_FORM)
-                ? OrcafisBabyForm.STANDING : dimensions;
+                ? OrcafisBabyForm.dimensions(pose, (EntityDimensions) dimensions) : dimensions;
     }
 
     @ModifyReturnValue(method = "getActiveEyeHeight", at = @At("RETURN"))

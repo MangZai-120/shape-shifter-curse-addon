@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "top": "ssc_addon:block/orcafis_bed/quilt_1",
+    "underside": "ssc_addon:block/orcafis_bed/underside",
+    "particle": "#top",
+    "frame": "ssc_addon:block/orcafis_bed/frame"
+  },
+  "elements": [
+    {
+      "from": [0, 3, 0],
+      "to": [16, 9, 16],
+      "faces": {
+        "up": { "texture": "#top", "uv": [0, 0, 16, 16] },
+        "down": { "texture": "#underside", "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#frame", "uv": [0, 0, 16, 6] }
+      }
+    },
+    {
+      "from": [0, 9, 3],
+      "to": [16, 11, 13],
+      "faces": {
+        "up": { "texture": "#top", "uv": [0, 3, 16, 13] },
+        "north": { "texture": "#frame", "uv": [0, 6, 16, 8] },
+        "south": { "texture": "#frame", "uv": [0, 6, 16, 8] }
+      }
+    }
+  ]
+}

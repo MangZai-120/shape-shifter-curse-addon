@@ -38,6 +38,7 @@ public final class AccessoryFormEffects {
                 case "wind_spirit_stamina_necklace" -> OCELOT_SP.equals(form);
                 case "mistbound_bell", "frosttrail_ring" -> MISTVEIL.equals(form);
                 case "first_rain_amber", "rootguard_ring" -> CROWNWOOD.equals(form);
+                case "tidebreath_pendant", "wavechaser_ring" -> ORCAFIS_BABY.equals(form);
                 case "venom_gland" -> SPIDER_SALTICIDAE.equals(form);
                 default -> true;
             };

@@ -130,6 +130,7 @@ public final class RegAddonBlocks {
 
     public static final SoulLanternLightBlock SOUL_LANTERN_LIGHT = new SoulLanternLightBlock();
 	public static final Block ORCAFIS_BAIT = new OrcafisBaitBlock();
+	public static final OrcafisBedBlock ORCAFIS_BED = new OrcafisBedBlock();
 	public static final Block ORCAFIS_HEAD = new OrcafisHeadBlock();
 	public static final Block ORCAFIS_WALL_HEAD = new OrcafisHeadBlock.Wall();
 	public static final FormFigurineBlock FORM_FIGURINE = new FormFigurineBlock();
@@ -164,6 +165,10 @@ public final class RegAddonBlocks {
 			});
 		}
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_bait"), ORCAFIS_BAIT);
+		Identifier bedId = new Identifier(NAMESPACE, "orcafis_bed");
+		Registry.register(Registries.BLOCK, bedId, ORCAFIS_BED);
+		Registry.register(Registries.ITEM, bedId, new BlockItem(ORCAFIS_BED, new Item.Settings().maxCount(1)));
+		ORCAFIS_BED.registerSleepEvents();
 		// 两种摆法共用 RegAddonItems 中原有的蛇鲸龙头物品。
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_head"), ORCAFIS_HEAD);
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_wall_head"), ORCAFIS_WALL_HEAD);
@@ -174,6 +179,7 @@ public final class RegAddonBlocks {
 				RegistryKey.of(RegistryKeys.ITEM_GROUP, new Identifier("ssc_addon", "group")))
 				.register(entries -> {
 					entries.add(FAMILIAR_NEST);
+					entries.add(ORCAFIS_BED);
 					entries.add(ENERGY_EXTRACTOR);
 					entries.add(ENERGY_STORAGE_TANK);
 					entries.add(ENERGY_BOTTLER);				entries.add(ENERGY_CONVERTER);					entries.add(POTION_STORAGE_BOX);

@@ -10,7 +10,9 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
@@ -34,9 +36,24 @@ abstract class OrcafisBabyViewMixin {
     }
 
     @Inject(method = "setupTransforms(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;FFF)V",
-            at = @At("HEAD"))
-    private void ssca$alignCarriedPlayer(AbstractClientPlayerEntity player, MatrixStack matrices, float age,
+            at = @At("HEAD"), cancellable = true)
+    private void ssca$alignPlayer(AbstractClientPlayerEntity player, MatrixStack matrices, float age,
                                          float bodyYaw, float delta, CallbackInfo ci) {
+        if (player.isSleeping() && OrcafisBabyForm.is(player)) {
+            Direction facing = player.getSleepingDirection();
+            if (facing != null) {
+                // Before SSC returns the calf to STANDING, vanilla offsets the sleeper by its eye height.
+                if (player.isInPose(EntityPose.SLEEPING)) {
+                    float shift = player.getEyeHeight(EntityPose.STANDING) - .1f;
+                    matrices.translate(facing.getOffsetX() * shift, 0, facing.getOffsetZ() * shift);
+                }
+                // The bed anchors sleeping entities at 11/16. The quilt sits at 9/16.
+                matrices.translate(0, -.125f, 0);
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180 - facing.asRotation()));
+                ci.cancel();
+                return;
+            }
+        }
         if (player.getVehicle() instanceof PlayerEntity mount && OrcafisBabyForm.is(mount)) {
             OrcafisBabyAnimation.alignRider(player, mount, matrices, delta);
             return;

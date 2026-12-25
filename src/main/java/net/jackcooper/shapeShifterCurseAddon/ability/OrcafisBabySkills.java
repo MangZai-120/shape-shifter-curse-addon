@@ -17,12 +17,15 @@ import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.jackcooper.shapeShifterCurseAddon.item.OrcafisScaleArmorItem;
+import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
+import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -250,6 +253,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
             world = player.getServerWorld();
             rushId = SkillCooldowns.currentCastId(player, RUSH);
             rushDuration = EvolutionTalents.isActive(player, "orca_tide") ? 200 : 140;
+            if (TrinketUtils.isWearing(player, RegAddonItems.WAVECHASER_RING)) rushDuration += 40;
             rushStart = world.getTime();
             rush = new OrcafisBabyRush(player);
             SkillCooldowns.released(player, RUSH, rushId);
@@ -325,6 +329,10 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     @Override public void serverTick() {
         tickHitboxes();
+        if (owner.getFirstPassenger() instanceof ServerPlayerEntity rider && rider.isSubmergedIn(FluidTags.WATER)
+                && TrinketUtils.isWearing(owner, RegAddonItems.TIDEBREATH_PENDANT)) {
+            OrcafisScaleArmorItem.refreshWaterBreathing(rider);
+        }
         if (attack == 0 && !jet && rush == null) return;
         if (!(owner instanceof ServerPlayerEntity p)) return;
         if (world != p.getWorld() || !canAct(p)) { stop(p); return; }

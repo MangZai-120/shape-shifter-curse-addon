@@ -61,7 +61,10 @@ public final class OrcafisScaleArmorItem extends ArmorItem {
             else speed.removeModifier(SWIM_SPEED);
         }
 
-        if (!equipped) return;
+        if (equipped) refreshWaterBreathing(player);
+    }
+
+    public static void refreshWaterBreathing(ServerPlayerEntity player) {
         StatusEffectInstance breathing = player.getStatusEffect(StatusEffects.WATER_BREATHING);
         if (breathing == null || (breathing.getAmplifier() == 0 && breathing.isDurationBelow(2))) {
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING, 20, 0, true, false, true));

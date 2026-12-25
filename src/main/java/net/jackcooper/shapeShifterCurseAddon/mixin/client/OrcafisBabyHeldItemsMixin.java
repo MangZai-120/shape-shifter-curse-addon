@@ -34,12 +34,12 @@ abstract class OrcafisBabyHeldItemsMixin {
     @Inject(method = "renderItemInMouth", at = @At("HEAD"), cancellable = true)
     private void ssca$orcaJaw(MatrixStack matrices, VertexConsumerProvider buffers, int light, LivingEntity entity,
                               ItemStack stack, float yaw, float pitch, CallbackInfo ci) {
-        if (!(entity instanceof PlayerEntity player) || !OrcafisBabyForm.is(player)
-                || FeralRenderUtils.isFeralMouthItemBlackListed(stack)) return;
-        if (OrcafisBabyAnimation.placement(player, Hand.MAIN_HAND) != null) {
+        if (!(entity instanceof PlayerEntity player) || !OrcafisBabyForm.is(player)) return;
+        if (player.isSleeping() || OrcafisBabyAnimation.placement(player, Hand.MAIN_HAND) != null) {
             ci.cancel();
             return;
         }
+        if (FeralRenderUtils.isFeralMouthItemBlackListed(stack)) return;
         float delta = MinecraftClient.getInstance().getTickDelta();
         Matrix4f head = OrcafisBabyAnimation.attachment(player, delta, "Head");
         Matrix4f jaw = OrcafisBabyAnimation.attachment(player, delta, "mouth");
@@ -72,6 +72,10 @@ abstract class OrcafisBabyHeldItemsMixin {
     private void ssca$orcaFlank(MatrixStack matrices, VertexConsumerProvider buffers, int light, LivingEntity entity,
                                 ItemStack stack, boolean main, CallbackInfo ci) {
         if (!(entity instanceof PlayerEntity player) || !OrcafisBabyForm.is(player)) return;
+        if (player.isSleeping()) {
+            ci.cancel();
+            return;
+        }
         Matrix4f back = OrcafisBabyAnimation.attachment(player, MinecraftClient.getInstance().getTickDelta(), "upbody");
         if (back == null) return;
         // 贴在背鳍两侧，给骑乘者留出中央位置。双持盾时两侧分开。

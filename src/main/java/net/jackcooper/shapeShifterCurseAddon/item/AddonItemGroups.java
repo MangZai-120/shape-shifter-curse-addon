@@ -84,6 +84,8 @@ public final class AddonItemGroups {
 		entries.add(RegAddonItems.FROSTTRAIL_RING);
 		entries.add(RegAddonItems.FIRST_RAIN_AMBER);
 		entries.add(RegAddonItems.ROOTGUARD_RING);
+		entries.add(RegAddonItems.TIDEBREATH_PENDANT);
+		entries.add(RegAddonItems.WAVECHASER_RING);
 		entries.add(RegAddonItems.BLOOD_GARNET);
 		entries.add(RegAddonItems.BLOODLUST_RING);
 		entries.add(RegAddonItems.HUMUS_RING);

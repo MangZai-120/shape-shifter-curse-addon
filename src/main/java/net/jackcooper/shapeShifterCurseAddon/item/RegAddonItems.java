@@ -151,10 +151,12 @@ public final class RegAddonItems {
 	public static final Item FROST_SPINE_COLLAR = new FrostSpineCollarItem(new Item.Settings().maxCount(1).fireproof());
 	// 毒液腺体（跳蛛专属头部饰品：中毒 +1 级但时长 70%）
 	public static final Item VENOM_GLAND = new VenomGlandItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item MISTBOUND_BELL = new DeerAccessoryItem(Formatting.AQUA);
-	public static final Item FROSTTRAIL_RING = new DeerAccessoryItem(Formatting.AQUA);
-	public static final Item FIRST_RAIN_AMBER = new DeerAccessoryItem(Formatting.GOLD);
-	public static final Item ROOTGUARD_RING = new DeerAccessoryItem(Formatting.GREEN);
+	public static final Item MISTBOUND_BELL = new FormAccessoryItem(Formatting.AQUA);
+	public static final Item FROSTTRAIL_RING = new FormAccessoryItem(Formatting.AQUA);
+	public static final Item FIRST_RAIN_AMBER = new FormAccessoryItem(Formatting.GOLD);
+	public static final Item ROOTGUARD_RING = new FormAccessoryItem(Formatting.GREEN);
+	public static final Item TIDEBREATH_PENDANT = new FormAccessoryItem(Formatting.AQUA);
+	public static final Item WAVECHASER_RING = new FormAccessoryItem(Formatting.AQUA);
 	public static final Item ANUBIS_CRYSTAL = new AnubisCrystalItem(new Item.Settings().maxCount(1).fireproof());
 	public static final Item ANKH_STONE = new AnkhStoneItem(new Item.Settings().maxCount(1).fireproof());
 	// 契灵专属：绑定脚环（feet/aglet 槽，与守御脚环互斥）
@@ -260,6 +262,8 @@ public final class RegAddonItems {
 		registerItem("frosttrail_ring", FROSTTRAIL_RING);
 		registerItem("first_rain_amber", FIRST_RAIN_AMBER);
 		registerItem("rootguard_ring", ROOTGUARD_RING);
+		registerItem("tidebreath_pendant", TIDEBREATH_PENDANT);
+		registerItem("wavechaser_ring", WAVECHASER_RING);
 		registerItem("allay_heal_wand", ALLAY_HEAL_WAND);
 		registerItem("allay_jukebox", ALLAY_JUKEBOX);
 		registerItem("friend_marker", FRIEND_MARKER);

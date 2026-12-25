@@ -2,15 +2,20 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.player;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.Optional;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabyCombat;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
+import net.jackcooper.shapeShifterCurseAddon.block.OrcafisBedBlock;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.minecraft.block.BedBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +28,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class OrcafisBabyPlayerMixin extends LivingEntity {
     protected OrcafisBabyPlayerMixin(EntityType<? extends LivingEntity> type, World world) {
         super(type, world);
+    }
+
+    // Fabric's wake-up event only runs when leaving sleep. Death uses a separate vanilla bed check.
+    @Inject(method = "findRespawnPosition", at = @At("HEAD"), cancellable = true)
+    private static void ssca$orcafisBedSpawn(ServerWorld world, BlockPos pos, float angle, boolean forced, boolean alive,
+                                            CallbackInfoReturnable<Optional<Vec3d>> cir) {
+        if (world.getBlockState(pos).getBlock() instanceof OrcafisBedBlock && BedBlock.isBedWorking(world)) {
+            cir.setReturnValue(OrcafisBedBlock.wakeUpPosition(world, pos));
+        }
     }
 
     @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)

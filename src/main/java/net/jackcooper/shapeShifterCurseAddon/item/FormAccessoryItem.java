@@ -10,11 +10,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Deer skills read effective accessories at the action that benefits from them. */
-final class DeerAccessoryItem extends AccessoryItem {
+/** Form abilities read effective accessories when applying their bonuses. */
+final class FormAccessoryItem extends AccessoryItem {
     private final Formatting accent;
 
-    DeerAccessoryItem(Formatting accent) {
+    FormAccessoryItem(Formatting accent) {
         super(new Settings().maxCount(1).fireproof());
         this.accent = accent;
     }

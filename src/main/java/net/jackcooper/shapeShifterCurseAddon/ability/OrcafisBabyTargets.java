@@ -17,8 +17,11 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.jetbrains.annotations.Nullable;
 
-/** The body keeps its vanilla movement box. All additional hits still target the same player. */
+/** The moving body parts supplement the player's collision box for hit detection only. */
 public final class OrcafisBabyTargets {
+    // Keep the original 5.4-block search radius at normal scale regardless of body width.
+    private static final double SEARCH_WIDTH_FACTOR = 5.4 / OrcafisBabyForm.STANDING.width;
+
     private final OrcafisBabyHitboxes rig = new OrcafisBabyHitboxes();
     private Box[] parts;
     private int sampledAge;
@@ -78,7 +81,7 @@ public final class OrcafisBabyTargets {
             PlayerEntity target = players.get(i);
             if (target == source || target == shooter) continue;
             // Include tips beyond the normal broad phase. Avoid a second world entity query.
-            double reach = Math.max(target.getWidth() * 9, target.getHeight() * 2);
+            double reach = Math.max(target.getWidth() * SEARCH_WIDTH_FACTOR, target.getHeight() * 2);
             if (search.squaredMagnitude(target.getPos()) > reach * reach) continue;
             if (!active(target) || source.isConnectedThroughVehicle(target)
                     || shooter != null && shooter.isConnectedThroughVehicle(target)) continue;

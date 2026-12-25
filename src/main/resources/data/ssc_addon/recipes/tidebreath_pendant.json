@@ -1,0 +1,28 @@
+{
+  "type": "shape-shifter-curse:altar_shaped",
+  "time": 100,
+  "fuel_cost": 40,
+  "pattern": [
+    "T T",
+    "SMS",
+    " N "
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:string"
+    },
+    "S": {
+      "item": "ssc_addon:orcafis_scale"
+    },
+    "M": {
+      "item": "shape-shifter-curse:moondust_crystal_shard"
+    },
+    "N": {
+      "item": "minecraft:nautilus_shell"
+    }
+  },
+  "result": {
+    "item": "ssc_addon:tidebreath_pendant",
+    "count": 1
+  }
+}

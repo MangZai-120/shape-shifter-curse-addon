@@ -111,6 +111,11 @@ final class OrcafisBabyMotion {
     }
 
     private String movement(PlayerEntity player) {
+        // SSC keeps feral players in STANDING while their sleeping position is set.
+        if (player.isSleeping()) {
+            airborne = landing = movingTakeoff = false;
+            return "sleep";
+        }
         int age = player.age;
         double dy = player.getY() - player.prevY;
         boolean water = player.isTouchingWater() || player.isSubmergedInWater();
@@ -121,7 +126,7 @@ final class OrcafisBabyMotion {
                 || player.squaredDistanceTo(player.prevX, player.getY(), player.prevZ) > .0004;
         // 旁观者先收到落地标志，角色的插值位置可能还在下降。
         boolean settling = airborne && !player.isMainPlayer() && dy < -.025;
-        boolean air = (!player.isOnGround() || settling) && !player.hasVehicle() && !player.isSleeping()
+        boolean air = (!player.isOnGround() || settling) && !player.hasVehicle()
                 && !water && !wall && !flying && !surfing;
         if (age - sampledAge > 3 || age < sampledAge) {
             airborne = false;
@@ -160,7 +165,8 @@ final class OrcafisBabyMotion {
         // 同刻的世界、背包和特效采样可能给出不同的部分刻，不能逐层倒带。
         if (sampledAge == player.age && now <= lastSample || clip != null && FrozenAnimationDrivers.paused(player)) return;
         if (player.age != sampledAge) gait = movement(player);
-        int attack = OrcafisBabySkills.attack(player);
+        boolean sleeping = gait.equals("sleep");
+        int attack = sleeping ? 0 : OrcafisBabySkills.attack(player);
         int elapsed = attack == 0 ? 0 : OrcafisBabySkills.attackTicks(player);
         String action = switch (attack) {
             case OrcafisBabySkills.BITE -> "attack";
@@ -177,7 +183,11 @@ final class OrcafisBabyMotion {
             previous = pose;
             pose = before;
             blendTicks = interrupted ? 0 : next.loop ? 3 : 1.5f;
-            if (!interrupted && !striking && movingTakeoff && gait.equals("jump_start")) blendTicks = 4;
+            if (!interrupted && !striking) {
+                if (sleeping) blendTicks = 18;
+                else if (clip == library.clips().get("sleep")) blendTicks = 12;
+                else if (movingTakeoff && gait.equals("jump_start")) blendTicks = 4;
+            }
             // 咬合、转尾始终从收到动作时计时，骨骼混合不额外延迟命中相位。
             clipStart = now - delta;
             blendStart = striking ? clipStart - elapsed : now;
@@ -207,12 +217,19 @@ final class OrcafisBabyMotion {
                 BoughAnimation.blendBone(previous, pose, pose, i, weight);
             }
         }
+        boolean jet = OrcafisBabySkills.jetting(player);
+        blockWork(player, now, striking || jet);
+        lastSample = now;
+        revision++;
+        if (sleeping) {
+            // Let the folded foreflipper support the jaw independently of camera or held-item input.
+            yaw = pitch = jaw = crouch = 0;
+            return;
+        }
         float alpha = interrupted ? 1 : Math.min(1f, (float) dt * .6f);
         // 姿态由实际可用高度决定；松开潜行键后，低矮通道内仍须保持低头。
         boolean low = player.getPose() == EntityPose.CROUCHING || crawling(player);
         crouch = MathHelper.stepTowards(crouch, low ? 1 : 0, interrupted ? 1 : (float) dt / 5);
-        boolean jet = OrcafisBabySkills.jetting(player);
-        blockWork(player, now, striking || jet);
         // Keep the same neck posture through the last block, even after the stack is consumed.
         boolean placing = placement != null && placement.mouth;
         float open = OrcafisBabyHitboxes.jawOpening(player, (float) now, jet);
@@ -227,8 +244,6 @@ final class OrcafisBabyMotion {
         yaw = MathHelper.lerp(alpha, yaw, MathHelper.clamp(MathHelper.wrapDegrees(eye - body), -limit, limit) * weight);
         float look = player.isSwimming() || player.isFallFlying() ? 0 : player.getPitch(delta);
         pitch = MathHelper.lerp(alpha, pitch, MathHelper.clamp(look, jet ? -64f : -24f, jet ? 55f : 32f) * weight);
-        lastSample = now;
-        revision++;
     }
 
     boolean hasLowClip() {

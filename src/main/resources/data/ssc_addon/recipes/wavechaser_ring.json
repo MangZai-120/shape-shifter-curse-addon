@@ -1,0 +1,28 @@
+{
+  "type": "shape-shifter-curse:altar_shaped",
+  "time": 100,
+  "fuel_cost": 40,
+  "pattern": [
+    " C ",
+    "GMG",
+    " S "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:prismarine_crystals"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "shape-shifter-curse:moondust_crystal_shard"
+    },
+    "S": {
+      "item": "ssc_addon:orcafis_scale"
+    }
+  },
+  "result": {
+    "item": "ssc_addon:wavechaser_ring",
+    "count": 1
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["BBB"],
+  "key": {
+    "B": { "tag": "minecraft:beds" }
+  },
+  "result": { "item": "ssc_addon:orcafis_bed" }
+}
