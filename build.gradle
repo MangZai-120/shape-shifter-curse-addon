@@ -473,6 +473,10 @@ tasks.named('remapJar') {
     }
 }
 
+tasks.named('sourcesJar') {
+    from('LICENSE')
+}
+
 jar {
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}"}
