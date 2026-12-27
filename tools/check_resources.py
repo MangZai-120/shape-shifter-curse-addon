@@ -136,6 +136,12 @@ identifiers=dict(re.findall(r'Identifier\s+(\w+)\s*=\s*new Identifier\("ssc_addo
 form_source=(java/'forms/SscAddonForms.java').read_text(encoding='utf-8')
 registered=set(re.findall(r'new\s+(?:\w+\.)*\w+\(\s*FormIdentifiers\.(\w+)\s*\)', form_source))
 assert registered, 'No form constructors found in SscAddonForms.java'
+# BoughForm.register() uses one class-level ID for both postures.
+for form_class in re.findall(r'^\s*(\w+Form)\.register\s*\(\s*\)\s*;', form_source, re.MULTILINE):
+    class_source = (java / 'forms' / f'{form_class}.java').read_text(encoding='utf-8')
+    form_id = re.search(r'\bIdentifier\s+ID\s*=\s*FormIdentifiers\.(\w+)\s*;', class_source)
+    assert form_id, f'Missing form ID in {form_class}.java'
+    registered.add(form_id.group(1))
 # DeerForms registers its SSC-dependent forms through a shared constructor.
 if re.search(r'\bDeerForms\.register\s*\(', form_source):
     deer_source=(java/'forms/DeerForms.java').read_text(encoding='utf-8')
@@ -156,11 +162,8 @@ form_set=re.search(r'\bFORMS\s*=\s*Set\.of\((.*?)\)\s*;', catalog, re.DOTALL)
 assert form_set, 'Missing FORMS set in FormTutorialCatalog.java'
 tutorial_forms=set(re.findall(r'FormIdentifiers\.(\w+)', form_set.group(1)))
 playable = registered - {'SHEEP_FORM'}
-missing_tutorials = playable - tutorial_forms
 assert tutorial_forms <= playable, ('Unexpected tutorial forms', sorted(tutorial_forms - playable))
-assert missing_tutorials <= {'UPGRADE_SNOW_FOX'}, ('Missing form tutorials', sorted(missing_tutorials))
-if missing_tutorials:
-    print('Tutorial pending: UPGRADE_SNOW_FOX (evolved snow fox).')
+assert playable <= tutorial_forms, ('Missing form tutorials', sorted(playable - tutorial_forms))
 lessons_data=json.loads((project/'src/main/resources/assets/ssc_addon/tutorial/form_lessons.json').read_text(encoding='utf-8'))
 assert lessons_data['schema_version']==1
 assert set(lessons_data['forms'])=={'ssc_addon:'+identifiers[constant] for constant in tutorial_forms}
