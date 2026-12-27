@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.util.Identifier;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
@@ -111,6 +112,7 @@ public final class BrainFruitInteraction {
             player.heal(6);
             player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.ABSORPTION, 60 * 20, 0)));
             fruit.fed(now + MEAL_COOLDOWN);
+            if (FormPerks.has(player, FormPerks.NOURISH)) fruit.heal(6);
             return;
         }
         player.sendMessage(Text.translatable("brain_fruit.ssc_addon.fuel"), true);

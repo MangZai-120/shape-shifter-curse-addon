@@ -6,6 +6,7 @@ import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisEggRenderer;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisNest;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
@@ -16,7 +17,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
+import net.onixary.shapeShifterCurseFabric.custom_ui.FormUpgradeScreen;
 import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
+import net.onixary.shapeShifterCurseFabric.util.ClientUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -84,6 +87,12 @@ abstract class OrcafisBabyViewMixin {
     @Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V",
             at = @At("TAIL"))
     private void ssca$firstPersonShoulders(AbstractClientPlayerEntity player, MatrixStack matrices, float delta, CallbackInfo ci) {
+        // Fit the whole calf inside the attuner's fixed 100 x 130 preview, including worn armor.
+        if (ClientUtils.isOpenInventoryScreen && MinecraftClient.getInstance().currentScreen instanceof FormUpgradeScreen
+                && OrcafisBabyForm.is(player)) {
+            matrices.scale(.52f, .52f, .52f);
+            return;
+        }
         if (LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player) && OrcafisBabyForm.is(player)) {
             // SSC rotates the feature pass 180 degrees about X after this hook.
             matrices.translate(0, 0, 1.49f);

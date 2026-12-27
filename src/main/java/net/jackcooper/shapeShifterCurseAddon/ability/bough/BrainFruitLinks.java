@@ -28,6 +28,7 @@ final class BrainFruitLinks extends PersistentState {
         boolean carried;
         boolean destroyed;
         boolean awaitingReplant;
+        boolean guardWhenAway;
         long emergeAt;
         long fruitLoadDeadline;
         int previousMode = -1;
@@ -51,6 +52,7 @@ final class BrainFruitLinks extends PersistentState {
             carried = nbt.getBoolean("Carried");
             destroyed = nbt.getBoolean("Destroyed");
             awaitingReplant = nbt.getBoolean("AwaitingReplant");
+            guardWhenAway = nbt.getBoolean("GuardWhenAway");
             emergeAt = nbt.getLong("EmergeAt");
             previousMode = nbt.contains("PreviousMode") ? nbt.getInt("PreviousMode") : -1;
             belongings = nbt.getList("Belongings", NbtElement.COMPOUND_TYPE);
@@ -69,6 +71,7 @@ final class BrainFruitLinks extends PersistentState {
             nbt.putBoolean("Carried", carried);
             nbt.putBoolean("Destroyed", destroyed);
             nbt.putBoolean("AwaitingReplant", awaitingReplant);
+            if (guardWhenAway) nbt.putBoolean("GuardWhenAway", true);
             nbt.putLong("EmergeAt", emergeAt);
             nbt.putInt("PreviousMode", previousMode);
             nbt.put("Belongings", belongings);

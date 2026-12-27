@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.forms;
 
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
@@ -29,6 +30,7 @@ public final class SscAddonForms {
 	private SscAddonForms() {}
 
 	public static void register() {
+        FormPerks.register();
         var sikaDeer = RegPlayerForms.getPlayerForm(FormIdentifiers.SIKA_DEER);
         if (sikaDeer != null) DeerForms.register(sikaDeer);
         BoughForm.register();

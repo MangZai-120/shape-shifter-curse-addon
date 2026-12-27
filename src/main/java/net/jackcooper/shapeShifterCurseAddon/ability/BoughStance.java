@@ -106,7 +106,7 @@ public final class BoughStance {
         RegistryKey<World> attackWorld;
         Entity impactTarget;
         float impactDamage;
-        boolean impactLanded;
+        boolean impactLanded, hitEnemy;
         boolean refreshedThrust;
         ItemStack sword;
         boolean accessoryBlade;
@@ -353,6 +353,13 @@ public final class BoughStance {
         if (state != null && state.impactTarget == target) state.impactLanded = true;
     }
 
+    static boolean recordFirstEnemyHit(ServerPlayerEntity player) {
+        CombatState state = state(player);
+        if (state.hitEnemy) return false;
+        state.hitEnemy = true;
+        return true;
+    }
+
     /** Only during the vanilla attack invoked at a belt blade's contact frame. */
     public static ItemStack contactAccessory(PlayerEntity player) {
         CombatState state = states.get(player);
@@ -421,6 +428,7 @@ public final class BoughStance {
         state.sword = weapon.isEmpty() ? null : weapon;
         state.swordCharge = player.getAttackCooldownProgress(0.5f);
         state.swordSwept = false;
+        state.hitEnemy = false;
         int attack = hammer ? HAMMER_SLAM : 3;
         if (player.getAttackCooldownProgress(0) < 1f) {
             attack = hammer ? (state.secondSlash ? HAMMER_RIGHT : HAMMER_LEFT) : (state.secondSlash ? 2 : 1);
@@ -654,6 +662,7 @@ public final class BoughStance {
     private static void cutProjectile(ServerPlayerEntity player, ProjectileEntity projectile, Vec3d center, Vec3d contact,
                                       Vec3d velocity, double contactTime, int direction) {
         projectile.setPosition(center);
+        BoughAttunement.parried(player, projectile, (long) contactTime);
         projectile.discard();
         PacketByteBuf out = PacketByteBufs.create();
         out.writeVarInt(player.getId());

@@ -1,28 +1,32 @@
 package net.jackcooper.shapeShifterCurseAddon.forms;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
+import io.github.apace100.apoli.power.ConditionedAttributePower;
+import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.api.EnvironmentInterface;
-import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.util.math.Vec3d;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.ModifyCapeRender;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughAttunement;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
-import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
+import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.ModifyCapeRender;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
-import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 
 /** SSC asks for body type without a player argument. Both posture profiles share the one registered form ID. */
 @EnvironmentInterface(value = EnvType.CLIENT, itf = ModifyCapeRender.class)
@@ -39,6 +43,7 @@ public final class BoughForm extends NormalForm implements ModifyCapeRender {
 
     private BoughForm(boolean prone) {
         super(ID);
+        perkTree(FormPerks.BOUGH);
         formFlag(FormUtils.NoInstinct, FormUtils.NoCursedMoonEffect, FormUtils.FinalForm, FormUtils.InhibitorImmune);
         bodyType(prone ? PlayerFormBodyType.FERAL : PlayerFormBodyType.NORMAL);
         applyScaleFunc(prone ? NORMAL_SCALE_FUNC_BUILDER.apply(1f, 0.6f) : RESET_SCALE_FUNC);
@@ -110,6 +115,7 @@ public final class BoughForm extends NormalForm implements ModifyCapeRender {
         next.afterApplyLayer(player);
         component.sync();
         BoughStance.stanceChanged(player, next == PRONE);
+        if (manual && next == STANDING) BoughAttunement.rise(player);
     }
 
     @Override public void afterApplyLayer(PlayerEntity player) {
@@ -119,7 +125,13 @@ public final class BoughForm extends NormalForm implements ModifyCapeRender {
         changed |= setPower(powers, PRONE_SPEED, this == PRONE);
         changed |= setPower(powers, PRONE_WEAPONS, this == PRONE);
         changed |= setPower(powers, BEAST_TAG, this == PRONE);
-        if (changed) PowerHolderComponent.sync(player);
+        if (!changed) return;
+        // Switch the conditional modifier in the same tick as the underlying gait.
+        if (PowerTypeRegistry.contains(FormPerks.LIGHT_BRANCH)) {
+            PowerType<?> type = PowerTypeRegistry.get(FormPerks.LIGHT_BRANCH);
+            if (powers.getPower(type) instanceof ConditionedAttributePower branch) branch.tick();
+        }
+        PowerHolderComponent.sync(player);
     }
 
     private static boolean setPower(PowerHolderComponent powers, Identifier id, boolean enabled) {

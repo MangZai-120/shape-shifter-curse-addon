@@ -19,7 +19,10 @@ final class TeleportLanding {
                 || DomainManager.blocksTeleport(traveler, world, feet)
                 || !world.getChunkManager().isChunkLoaded(ChunkSectionPos.getSectionCoord(feet.x),
                         ChunkSectionPos.getSectionCoord(feet.z))) return false;
-        Box box = traveler.getBoundingBox().offset(feet.subtract(traveler.getPos()));
+        return dry(world, traveler, traveler.getBoundingBox().offset(feet.subtract(traveler.getPos())), requireFloor);
+    }
+
+    static boolean dry(ServerWorld world, LivingEntity traveler, Box box, boolean requireFloor) {
         if (box.minY < world.getBottomY() || box.maxY > world.getTopY() || !world.getWorldBorder().contains(box)
                 || !world.isSpaceEmpty(traveler, box) || world.containsFluid(box)) return false;
         Box support = new Box(box.minX, box.minY - 0.0625, box.minZ, box.maxX, box.minY, box.maxZ);

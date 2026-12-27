@@ -10,11 +10,12 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.item.OrcafisScaleArmorItem;
@@ -22,6 +23,7 @@ import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
 import net.jackcooper.shapeShifterCurseAddon.power.FailAwareActiveSelfPower;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillBlocker;
@@ -29,6 +31,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
@@ -50,17 +53,23 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /** Sync motion transitions and the resolved position of each jet pulse, including to new trackers. */
 public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTickingComponent, ClientTickingComponent {
     public static final ComponentKey<OrcafisBabySkills> STATE = ComponentRegistry.getOrCreate(
             new Identifier("ssc_addon", "orca_motion"), OrcafisBabySkills.class);
-    private static final String RUSH = "ssc_addon:orca_rush";
+    public static final Identifier RUSH_ID = new Identifier("ssc_addon", "orca_rush");
+    private static final String RUSH = RUSH_ID.toString();
+    public static final Identifier BRAKE = new Identifier("ssc_addon", "orca_brake");
     public static final Identifier PLACE = new Identifier("ssc_addon", "orca_place");
     public static final Identifier IMPACT = new Identifier("ssc_addon", "orca_impact");
     public static final SoundEvent LAND_RAM = SoundEvent.of(new Identifier("ssc_addon", "orcafis_baby.land_ram"));
     private static final int LAND_RAM_TICKS = 159; // 7.92 seconds, including the fade-out.
     public static final int BITE = 1, SPIN = 2;
+    private static final int WINDUP = 1, HOLDING = 2;
     private final PlayerEntity owner;
     private ServerWorld world;
     private long rushId = -1, attackStart, rushStart, jetStart;
@@ -71,6 +80,11 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     private long jetSprayEnd;
     private LivingEntity prey;
     private OrcafisBabyRush rush;
+    private long brakeTick = -1;
+    private OrcafisGrip grip;
+    private int clientGrip;
+    private int heldId;
+    private UUID heldUuid;
     private OrcafisBabyCombat.Sweep sweep;
     private OrcafisBabyTargets targets;
 
@@ -101,6 +115,13 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     public static boolean rushing(PlayerEntity p) { return STATE.get(p).rushDuration > 0; }
     public static boolean landRushing(PlayerEntity p) { return rushing(p) && OrcafisBabyRush.isDry(p); }
+
+    public long rushStart() { return rushStart; }
+
+    // The local player predicts travel. Scale each side's own velocity to preserve its vertical component.
+    public void anchor(long start) {
+        if (rushDuration > 0 && rushStart == start) owner.setVelocity(owner.getVelocity().multiply(.2, 1, .2));
+    }
 
     public static boolean hitCobweb(PlayerEntity player, BlockPos pos, BlockState web) {
         OrcafisBabySkills state = STATE.get(player);
@@ -154,7 +175,27 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     public static int attack(PlayerEntity p) { return STATE.get(p).attack; }
     public static int attackTicks(PlayerEntity p) {
         OrcafisBabySkills state = STATE.get(p);
-        return state.attack == 0 ? 0 : state.age(state.attackStart);
+        if (state.attack == 0) return 0;
+        int elapsed = state.age(state.attackStart);
+        return state.carrying() ? 7 : elapsed;
+    }
+    private boolean gripping() {
+        return clientGrip == WINDUP || grip != null && grip.pending() || carrying();
+    }
+
+    private boolean carrying() {
+        return clientGrip == HOLDING || grip != null && grip.carrying();
+    }
+
+    public static boolean holdingPrey(PlayerEntity p) {
+        return STATE.get(p).carrying();
+    }
+
+    /** The client can attach only a mob it actually tracks, including after numeric ID reuse. */
+    public @Nullable MobEntity heldMob() {
+        if (heldUuid == null) return null;
+        var entity = owner.getWorld().getEntityById(heldId);
+        return entity instanceof MobEntity mob && heldUuid.equals(mob.getUuid()) ? mob : null;
     }
     public static boolean climbing(PlayerEntity p) {
         return !p.isTouchingWater() && !rushing(p) && EvolutionTalents.isActive(p, "orca_climb") && p.isClimbing();
@@ -202,6 +243,18 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     public static void register() {
         Registry.register(Registries.SOUND_EVENT, LAND_RAM.getId(), LAND_RAM);
+        // A walking player doesn't send a vanilla input packet. This one-shot modifier precedes
+        // Apoli's ordinary activation and can never end a rush or grant a benefit on its own.
+        ServerPlayNetworking.registerGlobalReceiver(BRAKE, (server, player, handler, buf, response) -> {
+            if (buf.readableBytes() != Long.BYTES) return;
+            long start = buf.readLong();
+            server.execute(() -> {
+                OrcafisBabySkills state = STATE.get(player);
+                if (state.rush != null && state.rushStart == start && state.world == player.getWorld()) {
+                    state.brakeTick = state.world.getTime();
+                }
+            });
+        });
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (hand != Hand.MAIN_HAND || !(entity instanceof PlayerEntity mount) || !OrcafisBabyForm.is(mount)
                     || !player.getMainHandStack().isEmpty() || player.isSneaking() || !mount.isSneaking()
@@ -222,20 +275,24 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
             if (p instanceof ServerPlayerEntity player) STATE.get(player).bite(player, living);
             return ActionResult.FAIL;
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> STATE.get(handler.player).stop(handler.player));
+        PlayerSessionCleanup.register((handler, server) -> clear(handler.player));
         ServerLivingEntityEvents.AFTER_DEATH.register((actor, source) -> {
-            if (actor instanceof ServerPlayerEntity player) STATE.get(player).stop(player);
+            if (actor instanceof ServerPlayerEntity player) clear(player);
         });
         SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
             if (previous instanceof OrcafisBabyForm && !(current instanceof OrcafisBabyForm)
                     && player instanceof ServerPlayerEntity serverPlayer) {
-                STATE.get(player).stop(serverPlayer);
+                clear(serverPlayer);
                 if (serverPlayer.getFirstPassenger() instanceof PlayerEntity) {
                     serverPlayer.removeAllPassengers();
                     serverPlayer.networkHandler.sendPacket(new EntityPassengersSetS2CPacket(serverPlayer));
                 }
             }
         });
+    }
+
+    public static void clear(ServerPlayerEntity player) {
+        STATE.get(player).stop(player);
     }
 
     private static boolean canAct(ServerPlayerEntity player) {
@@ -253,7 +310,23 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     private boolean start(ServerPlayerEntity player, String skill) {
         if (skill.equals("orca_rush")) {
-            if (rush != null) { endRush(player); return true; }
+            if (rush != null) {
+                boolean normal = world == player.getWorld() && validRush(player);
+                if (normal && age(rushStart) < rushDuration && brakeTick >= 0 && age(brakeTick) <= 1
+                        && OrcafisBabyRush.inWater(player)) {
+                    OrcafisEscort.dock(player);
+                    if (FormPerks.has(player, FormPerks.ANCHOR)) {
+                        anchor(rushStart);
+                        if (ServerPlayNetworking.canSend(player, BRAKE)) {
+                            PacketByteBuf packet = PacketByteBufs.create();
+                            packet.writeLong(rushStart);
+                            ServerPlayNetworking.send(player, BRAKE, packet);
+                        }
+                    }
+                }
+                endRush(player, normal);
+                return true;
+            }
             if (GrudgeVines.bound(player) || player.isFallFlying() || player.getAbilities().flying) return false;
             if (!OrcafisBabyRush.canStart(player)) {
                 player.sendMessage(Text.translatable("message.ssc_addon.orca.no_surface"), true);
@@ -268,6 +341,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
             rush = new OrcafisBabyRush(player);
             SkillCooldowns.released(player, RUSH, rushId);
             SkillBarSync.countdown(player, RUSH, rushDuration);
+            if (OrcafisBabyRush.inWater(player)) OrcafisEscort.start(player);
             OrcafisBabyRush.launchSound(player);
         } else {
             if (attack != 0 || jet || !EvolutionTalents.isActive(player, skill)) return false;
@@ -296,16 +370,28 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         attack = BITE;
         attackStart = world.getTime();
         prey = target;
+        if (rush != null && grip == null && canContinueRush(p)) grip = OrcafisGrip.prepare(p, target);
         p.swingHand(Hand.MAIN_HAND, true);
         p.resetLastAttackedTicks();
         STATE.sync(p);
     }
 
-    private void endRush(ServerPlayerEntity p) {
+    private void endRush(ServerPlayerEntity p, boolean normal) {
         if (rush == null) return;
+        boolean pursuit = normal && grip != null && grip.earned() && FormPerks.has(p, FormPerks.PURSUIT);
+        if (grip != null) grip.release();
+        grip = null;
+        brakeTick = -1;
         rush = null;
         rushDuration = 0;
         if (SkillCooldowns.currentCastId(p, RUSH) == rushId) {
+            if (pursuit) {
+                int cooldown = SkillCooldowns.cooldown(p, RUSH);
+                if (cooldown > 0) {
+                    SkillCooldowns.retune(p, RUSH, rushId, Math.max(0, cooldown - 20));
+                    p.sendMessage(Text.translatable("message.ssc_addon.orca.pursuit_used"), true);
+                }
+            }
             SkillCooldowns.ended(p, RUSH, rushId);
             SkillBarSync.clear(p, RUSH);
         }
@@ -314,7 +400,11 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
 
     private boolean canContinueRush(ServerPlayerEntity player) {
-        return age(rushStart) < rushDuration && SkillCooldowns.isCasting(player, RUSH)
+        return age(rushStart) < rushDuration && validRush(player);
+    }
+
+    private boolean validRush(ServerPlayerEntity player) {
+        return SkillCooldowns.currentCastId(player, RUSH) == rushId && (grip == null || !rush.teleported(player))
                 && !GrudgeVines.bound(player) && !player.getAbilities().flying && !player.isFallFlying();
     }
 
@@ -323,7 +413,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (state.rush == null || state.world != other.getWorld() || !canAct(other)
                 || !state.canContinueRush(other) || !incoming.rebound(player, other, state.rush)) return false;
         // The caller ends its own rush when advance returns false. Stop the other side in the same tick.
-        state.endRush(other);
+        state.endRush(other, false);
         return true;
     }
 
@@ -335,8 +425,24 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         jetEndpoint = null;
         sweep = null;
         world = null;
-        if (rush != null) endRush(p);
+        if (rush != null) endRush(p, false);
         else STATE.sync(p);
+    }
+
+    private void advanceRush(ServerPlayerEntity p) {
+        if (!validRush(p)) {
+            endRush(p, false);
+        } else if (age(rushStart) >= rushDuration) {
+            endRush(p, true);
+        } else if (!rush.advance(p, grip == null ? null : grip.target)) {
+            endRush(p, false);
+        } else if (grip != null && grip.carrying()) {
+            grip.carry(p, rush.step());
+            if (!grip.carrying()) STATE.sync(p);
+        } else if (grip != null && grip.pending() && (age(attackStart) > 7 || !OrcafisBabyRush.inWater(p))) {
+            grip = null;
+            STATE.sync(p);
+        }
     }
 
     @Override public void serverTick() {
@@ -348,7 +454,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (attack == 0 && !jet && rush == null) return;
         if (!(owner instanceof ServerPlayerEntity p)) return;
         if (world != p.getWorld() || !canAct(p)) { stop(p); return; }
-        if (rush != null && (!canContinueRush(p) || !rush.advance(p))) endRush(p);
+        if (rush != null) advanceRush(p);
         if (jet) {
             int time = age(jetStart);
             if (time == 1 || time == 12 || time == 23) {
@@ -361,9 +467,16 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         }
         if (attack != 0) {
             int time = age(attackStart);
-            if (attack == BITE && time == 7) OrcafisBabyCombat.bite(p, prey);
+            if (attack == BITE && time == 7) {
+                boolean hit = OrcafisBabyCombat.bite(p, prey);
+                if (grip != null && grip.pending()) {
+                    if (!hit || !canAct(p) || !canContinueRush(p) || !grip.catchPrey(p)) grip = null;
+                    // A local attack clock can run ahead of the server. Only a confirmed hit holds the jaw pose.
+                    STATE.sync(p);
+                }
+            }
             if (attack == SPIN && time >= 8 && time <= 15) sweep.strike(p, time);
-            if (time >= (attack == BITE ? 14 : 24)) {
+            if (time >= (attack == BITE ? 14 : 24) && !gripping()) {
                 attack = 0;
                 prey = null;
                 sweep = null;
@@ -382,7 +495,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         int vertical = (jumping ? 1 : 0) - (player.isSneaking() ? 1 : 0);
         if (state.rushDuration > 0 && elapsed < state.rushDuration) {
             if (state.rush == null) state.rush = new OrcafisBabyRush(player);
-            return state.rush.steer(player, input, elapsed, vertical);
+            return state.rush.steer(player, input, elapsed, vertical, state.gripping() && state.age(state.attackStart) < 7);
         }
         if (player.isTouchingWater()) OrcafisBabyRush.swim(player, vertical);
         return input;
@@ -401,6 +514,16 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (jet) buf.writeLong(jetStart);
         buf.writeByte(attack);
         if (attack != 0) buf.writeLong(attackStart);
+        if (attack == BITE && gripping()) {
+            buf.writeByte(carrying() ? HOLDING : WINDUP);
+            if (grip != null && grip.carrying() && !owner.isInvisibleTo(viewer)
+                    && !grip.target.isInvisibleTo(viewer) && !DomainManager.blocksTargeting(viewer, owner)
+                    && !DomainManager.blocksTargeting(viewer, grip.target)
+                    && PlayerLookup.tracking(grip.target).contains(viewer)) {
+                buf.writeInt(grip.target.getId());
+                buf.writeUuid(grip.target.getUuid());
+            }
+        }
         if (jet && jetSprayPoint() != null) {
             buf.writeByte((int) (jetSprayEnd - owner.getWorld().getTime() + 1));
             buf.writeDouble(jetEndpoint.x);
@@ -417,6 +540,13 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (jet) jetStart = buf.readLong();
         attack = buf.readUnsignedByte();
         if (attack != 0) attackStart = buf.readLong();
+        // Older bite updates ended at attackStart. The optional phase never overlaps jet data.
+        clientGrip = attack == BITE && !jet && buf.isReadable() ? buf.readUnsignedByte() : 0;
+        heldUuid = null;
+        if (clientGrip == HOLDING && buf.readableBytes() >= Integer.BYTES + 2 * Long.BYTES) {
+            heldId = buf.readInt();
+            heldUuid = buf.readUuid();
+        }
         if (jet) {
             jetEndpoint = null;
             if (buf.isReadable()) {

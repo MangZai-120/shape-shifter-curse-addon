@@ -261,6 +261,7 @@ final class OrcafisBabyMotion {
         // jump_start 末帧与 jump_land 首帧相同，空中保持到触地。独立的完整跳跃
         // 自带第二次蓄力和回弹，只在直接走下悬崖时借用其中的下落姿势。
         double ticks = striking ? elapsed + delta : now - clipStart;
+        if (striking && OrcafisBabySkills.holdingPrey(player)) ticks = 7;
         if (!striking) {
             ticks = switch (gait) {
                 case "swim_ice_surface" -> OrcafisBabySkills.landTicks(player, delta);

@@ -150,14 +150,18 @@ public final class BoughWoodFood {
         hunger.setFoodLevel(level);
         store.ssca$setWoodRemainder(level == 20 ? 0 : Math.max(0, sum - whole));
         hunger.setSaturationLevel(Math.min(level, hunger.getSaturationLevel() + (float)(food * 1.2)));
-        if (stack.isIn(ItemTags.LOGS)) {
-            float gain = Math.min(7, MAX_WOOD_HEARTS - store.ssca$woodHearts());
-            player.setAbsorptionAmount(player.getAbsorptionAmount() + gain);
-            store.ssca$setWoodHearts(store.ssca$woodHearts() + gain);
-        }
+        if (stack.isIn(ItemTags.LOGS)) restoreWoodHearts(player, 7);
         Criteria.CONSUME_ITEM.trigger(player, stack);
         player.incrementStat(Stats.USED.getOrCreateStat(stack.getItem()));
         player.emitGameEvent(GameEvent.EAT);
         if (!player.getAbilities().creativeMode) stack.decrement(1);
+    }
+
+    static void restoreWoodHearts(ServerPlayerEntity player, float amount) {
+        BoughFoodAccess store = (BoughFoodAccess)player;
+        float gain = Math.min(amount, MAX_WOOD_HEARTS - store.ssca$woodHearts());
+        if (gain <= 0) return;
+        player.setAbsorptionAmount(player.getAbsorptionAmount() + gain);
+        store.ssca$setWoodHearts(store.ssca$woodHearts() + gain);
     }
 }

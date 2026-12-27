@@ -1,12 +1,20 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import io.github.apace100.apoli.power.Power;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.ParticlesMode;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleEffect;
@@ -17,11 +25,40 @@ import virtuoel.pehkui.util.ScaleUtils;
 
 /** The wake and spray follow the rendered rig once per game tick. */
 public final class OrcafisBabyEffects {
+    private static final Map<MobEntity, PlayerEntity> CARRIED = new IdentityHashMap<>();
+
     private OrcafisBabyEffects() {}
+
+    /** Sample the modifier alongside the actual power, including remapped skill slots. */
+    public static void brake(List<Power> powers) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        var player = client.player;
+        if (player == null || !client.options.backKey.isPressed() || client.options.forwardKey.isPressed()
+                || !OrcafisBabySkills.rushing(player)) return;
+        for (Power power : powers) {
+            if (!OrcafisBabySkills.RUSH_ID.equals(power.getType().getIdentifier())) continue;
+            if ((FormPerks.has(player, FormPerks.ANCHOR) || FormPerks.has(player, FormPerks.SLOW_FALL))
+                    && ClientPlayNetworking.canSend(OrcafisBabySkills.BRAKE)) {
+                var buf = PacketByteBufs.create();
+                buf.writeLong(OrcafisBabySkills.STATE.get(player).rushStart());
+                ClientPlayNetworking.send(OrcafisBabySkills.BRAKE, buf);
+            }
+            return;
+        }
+    }
 
     public static void register() {
         OrcafisImpact.register();
+        ClientPlayNetworking.registerGlobalReceiver(OrcafisBabySkills.BRAKE, (client, handler, buf, response) -> {
+            if (buf.readableBytes() != Long.BYTES) return;
+            long start = buf.readLong();
+            client.execute(() -> {
+                if (client.player != null && client.getNetworkHandler() == handler)
+                    OrcafisBabySkills.STATE.get(client.player).anchor(start);
+            });
+        });
         AbilityVisualLifecycle.onDisconnect((handler, client) -> {
+            CARRIED.clear();
             OrcafisImpact.clear();
             OrcafisSlideSound.clear();
             OrcafisGroundTrail.clear();
@@ -29,6 +66,7 @@ public final class OrcafisBabyEffects {
         WorldRenderEvents.AFTER_ENTITIES.register(OrcafisGroundTrail::render);
         WorldRenderEvents.LAST.register(OrcafisGroundTrail::renderSurface);
         ClientTickEvents.END_WORLD_TICK.register(world -> {
+            if (!CARRIED.isEmpty()) CARRIED.clear();
             OrcafisGroundTrail.tick(world);
             var viewer = MinecraftClient.getInstance().getCameraEntity();
             if (viewer == null || viewer.getWorld() != world) {
@@ -42,6 +80,8 @@ public final class OrcafisBabyEffects {
                 var motion = OrcafisBabySkills.STATE.get(p);
                 if (!motion.hasEffects()
                         || !p.isAlive() || !OrcafisBabyForm.is(p)) continue;
+                MobEntity held = motion.heldMob();
+                if (held != null) CARRIED.put(held, p);
                 if (p == viewer && p.isMainPlayer()) {
                     Vec3d contact = motion.pollWallImpact();
                     if (contact != Vec3d.ZERO) OrcafisImpact.wall(contact);
@@ -61,6 +101,18 @@ public final class OrcafisBabyEffects {
             }
             OrcafisSlideSound.finishTick();
         });
+    }
+
+    /** Correct the display lag of a separately interpolated mob without changing its physical location. */
+    public static Vec3d mouthOffset(MobEntity prey, float delta, Vec3d original) {
+        if (CARRIED.isEmpty()) return original;
+        PlayerEntity carrier = CARRIED.get(prey);
+        if (carrier == null || carrier.isRemoved() || !prey.isAlive() || prey.hasVehicle()
+                || OrcafisBabySkills.STATE.get(carrier).heldMob() != prey) return original;
+        Vec3d bite = OrcafisBabyAnimation.mouth(carrier, delta);
+        Vec3d body = prey.getLerpedPos(delta).add(0, prey.getHeight() * .75, 0);
+        if (bite.squaredDistanceTo(body) > 16) return original;
+        return original.add(bite.subtract(body));
     }
 
     private static void jet(ClientWorld world, PlayerEntity p, Vec3d end, boolean near) {

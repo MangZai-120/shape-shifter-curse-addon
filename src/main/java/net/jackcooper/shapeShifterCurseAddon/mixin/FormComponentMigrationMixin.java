@@ -2,11 +2,13 @@ package net.jackcooper.shapeShifterCurseAddon.mixin;
 
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
+import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
@@ -28,7 +30,13 @@ public abstract class FormComponentMigrationMixin {
 
     @Inject(method = "readFromNbt", at = @At("RETURN"))
     private void ssca$readBoughPosture(NbtCompound tag, CallbackInfo ci) {
-        if (tag.getBoolean(BoughForm.PRONE_TAG)) BoughForm.restoreProne((PlayerFormComponent)(Object)this);
+        var component = (PlayerFormComponent)(Object)this;
+        if (tag.getBoolean(BoughForm.PRONE_TAG)) BoughForm.restoreProne(component);
+        // Older saves recorded an empty tree even when already in one of these forms.
+        if ((component.nowForm instanceof BoughForm || component.nowForm instanceof OrcafisBabyForm)
+                && RegPerks.EMPTY_PERK_TREE.equals(component.nowPerkTree)) {
+            component.nowPerkTree = component.nowForm.getPerkTreeID();
+        }
         ssca$updateBoughDefender();
     }
 

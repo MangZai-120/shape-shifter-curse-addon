@@ -507,6 +507,17 @@ public final class BrainFruitEntity extends MobEntity implements GeoEntity {
         for (ItemStack stack : storage.clearToList()) dropStack(stack);
     }
 
+    @Override public boolean damage(DamageSource source, float amount) {
+        float health = getHealth();
+        float absorption = getAbsorptionAmount();
+        boolean hit = super.damage(source, amount);
+        if (hit && !getWorld().isClient && owner() != null && !packing && !shrinking() && !isMigrating()
+                && dataTracker.get(PHASE) != EMPTY && (getHealth() < health || getAbsorptionAmount() < absorption)) {
+            BrainFruitLife.hurt(this, health);
+        }
+        return hit;
+    }
+
     @Override public void onDeath(DamageSource source) {
         if (!getWorld().isClient && !isRemoved()) {
             scatterStorage();

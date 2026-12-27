@@ -1,0 +1,16 @@
+{
+  "type": "apoli:conditioned_attribute",
+  "hidden": true,
+  "tick_rate": 1,
+  "update_health": false,
+  "modifier": {
+    "attribute": "minecraft:generic.movement_speed",
+    "operation": "multiply_total",
+    "value": 0.125,
+    "name": "Bough light branch"
+  },
+  "condition": {
+    "type": "apoli:power_active",
+    "power": "ssc_addon:bough_upright_speed"
+  }
+}

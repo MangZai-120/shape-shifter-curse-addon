@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.api.EnvironmentInterface;
 import net.jackcooper.shapeShifterCurseAddon.client.OrcafisBabyAnimation;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.EntityDimensions;
@@ -35,6 +36,7 @@ public final class OrcafisBabyForm extends NormalForm implements ModifyCapeRende
 
     public OrcafisBabyForm(Identifier id) {
         super(id);
+        perkTree(FormPerks.ORCAFIS_BABY);
         formFlag(FormUtils.NoInstinct, FormUtils.NoCursedMoonEffect, FormUtils.SpecialForm, FormUtils.InhibitorImmune);
         bodyType(PlayerFormBodyType.FERAL);
         applyScaleFunc(RESET_SCALE_FUNC);

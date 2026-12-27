@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.mixin.player.PlayerMovementAccessor;
@@ -39,6 +40,10 @@ final class OrcafisBabyRush {
     private static final double RAM_HEIGHT_RADIUS = .46;
     private static final double MAX_STEP = 1.05;
     private static final int WEB_RECOVERY_TICKS = 4;
+    private final boolean foldFin, current;
+    private Vec3d steeringPosition, brakeEntry;
+    private double recoverySpeed;
+    private int currentUntil;
     private Vec3d last;
     private Vec3d step = Vec3d.ZERO;
     private Vec3d drive = Vec3d.ZERO, bankContact = Vec3d.ZERO;
@@ -52,6 +57,8 @@ final class OrcafisBabyRush {
 
     OrcafisBabyRush(PlayerEntity p) {
         last = p.getPos();
+        foldFin = FormPerks.has(p, FormPerks.FOLD_FIN);
+        current = FormPerks.has(p, FormPerks.CURRENT);
         if (p instanceof ServerPlayerEntity player) {
             PlayerMovementAccessor movement = (PlayerMovementAccessor)player.networkHandler;
             lastMovePackets = movement.ssca$getMovePacketsCount();
@@ -70,6 +77,10 @@ final class OrcafisBabyRush {
     static boolean isDry(PlayerEntity p) {
         Surface terrain = terrain(p);
         return terrain == Surface.LAND || terrain == Surface.AIR;
+    }
+
+    static boolean inWater(PlayerEntity p) {
+        return terrain(p) == Surface.WATER;
     }
 
     private static Surface surface(PlayerEntity p) {
@@ -139,8 +150,37 @@ final class OrcafisBabyRush {
         return true;
     }
 
-    Vec3d steer(PlayerEntity p, Vec3d input, int age, int vertical) {
+    // Use the movement vanilla actually allowed, including the last step before the key was released.
+    // Only the two headings count. Turning the camera or weaving left and right earns no extra angle.
+    private void brakeTurn(PlayerEntity p, boolean water, boolean braking, int age) {
+        Vec3d previous = steeringPosition;
+        steeringPosition = water ? p.getPos() : null;
+        if (!water || previous == null || p.horizontalCollision) {
+            brakeEntry = null;
+            currentUntil = 0;
+            return;
+        }
+        if (!braking && brakeEntry == null) return;
+        Vec3d moved = p.getPos().subtract(previous);
+        if (moved.lengthSquared() > 4 || moved.horizontalLengthSquared() < .0016) {
+            brakeEntry = null;
+        } else if (braking) {
+            if (brakeEntry == null) brakeEntry = moved.multiply(1, 0, 1);
+        } else {
+            double entrySpeed = brakeEntry.horizontalLength();
+            if (brakeEntry.dotProduct(moved) <= 1e-6 * entrySpeed * moved.horizontalLength()) {
+                recoverySpeed = entrySpeed;
+                currentUntil = age + 10;
+            }
+            brakeEntry = null;
+        }
+        if (braking) currentUntil = 0;
+    }
+
+    Vec3d steer(PlayerEntity p, Vec3d input, int age, int vertical, boolean closingJaws) {
         Surface surface = surface(p);
+        boolean water = surface == Surface.WATER;
+        if (current) brakeTurn(p, water, input.z < 0, age);
         if (surface == Surface.BLOCKED) return input;
         Vec3d v = p.getVelocity();
         double speed = surface == Surface.WATER ? .81 : surface == Surface.LAVA ? .71 : .59;
@@ -151,7 +191,8 @@ final class OrcafisBabyRush {
         float yaw = p.getYaw() - (float)input.x * 25;
         // A collision can zero one or both velocity components. It must not reset the turn limit.
         if (!Float.isNaN(course)) {
-            float limit = surface == Surface.AIR ? 3 : MathHelper.lerp(ramp, 16, input.z < 0 ? 12 : 6);
+            int brakeLimit = water && foldFin ? 18 : 12;
+            float limit = surface == Surface.AIR ? 3 : MathHelper.lerp(ramp, 16, input.z < 0 ? brakeLimit : 6);
             yaw = course + MathHelper.clamp(MathHelper.wrapDegrees(yaw - course), -limit, limit);
         }
         course = MathHelper.wrapDegrees(yaw);
@@ -185,6 +226,10 @@ final class OrcafisBabyRush {
         }
         double thrust = surface == Surface.AIR ? .10 : surface == Surface.WATER ? .28 : .53;
         double next = MathHelper.lerp(thrust, v.horizontalLength(), speed);
+        // Stronger thrust against water drag must not raise cruising speed or cap the ordinary launch ramp.
+        if (water && age < currentUntil && next < recoverySpeed && v.horizontalLength() < speed)
+            next = Math.min(recoverySpeed, MathHelper.lerp(.56, v.horizontalLength(), speed));
+        if (water && closingJaws) next = Math.min(next, speed * .20);
         if (webRecovery > 0) {
             if (webRecovery == WEB_RECOVERY_TICKS) next *= .85;
             webRecovery--;
@@ -246,7 +291,13 @@ final class OrcafisBabyRush {
         return new Vec3d(hitX, 0, hitZ);
     }
 
-    boolean advance(ServerPlayerEntity p) {
+    Vec3d step() { return step; }
+
+    boolean teleported(ServerPlayerEntity p) {
+        return ((PlayerMovementAccessor)p.networkHandler).ssca$getRequestedTeleportId() != lastTeleportId;
+    }
+
+    boolean advance(ServerPlayerEntity p, LivingEntity reserved) {
         Surface surface = surface(p);
         if (surface == Surface.BLOCKED) return false;
         if (surface != Surface.AIR) airborne = 0;
@@ -315,7 +366,8 @@ final class OrcafisBabyRush {
         }
         Entity impact = null;
         for (Entity target : p.getServerWorld().getOtherEntities(p, path,
-                t -> t instanceof ServerPlayerEntity other && OrcafisBabySkills.rushing(other) || canHit(p, t, ram))) {
+                t -> t != reserved && (t instanceof ServerPlayerEntity other && OrcafisBabySkills.rushing(other)
+                        || canHit(p, t, ram)))) {
             Box box = target.getBoundingBox().expand(RAM_RADIUS, radiusY, RAM_RADIUS);
             if (!touches(box, start, end) && !touches(box, start.add(side), end.add(side))
                     && !touches(box, start.subtract(side), end.subtract(side))

@@ -12,6 +12,7 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.world.World;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughAttunement;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
 import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
@@ -29,7 +30,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.Unique;
@@ -140,22 +140,25 @@ abstract class BoughMeleeMixin {
         return BoughStance.contactAccessory(player) == null;
     }
 
-    @ModifyArg(method = "attack", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"), index = 1)
-    private float ssca$physicalDamage(float original, @Share("tailDamage") LocalFloatRef damage, @Share("tailEnchant") LocalFloatRef enchant) {
-        if (damage.get() <= 0) return ssca$weaponHit(original);
-        PlayerEntity player = (PlayerEntity)(Object)this;
-        if (player.getMainHandStack().getItem() instanceof BoughTailWeaponItem blade) {
-            return damage.get() + blade.bonusDamage + enchant.get();
-        }
-        return player.getMainHandStack().isEmpty() ? damage.get() : original + damage.get();
-    }
-
-    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+    @WrapOperation(method = "attack", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
-    private boolean ssca$confirmContact(boolean landed, Entity target, @Share("tailDamage") LocalFloatRef damage) {
-        if (landed && damage.get() > 0 && (Object)this instanceof ServerPlayerEntity player)
-            BoughStance.confirmImpact(player, target);
+    private boolean ssca$physicalDamage(Entity target, DamageSource source, float original, Operation<Boolean> hit,
+                                         @Share("tailDamage") LocalFloatRef damage, @Share("tailEnchant") LocalFloatRef enchant) {
+        PlayerEntity player = (PlayerEntity)(Object)this;
+        boolean tail = damage.get() > 0;
+        float amount;
+        if (!tail) {
+            amount = ssca$weaponHit(original);
+        } else if (player.getMainHandStack().getItem() instanceof BoughTailWeaponItem blade) {
+            amount = damage.get() + blade.bonusDamage + enchant.get();
+        } else {
+            amount = player.getMainHandStack().isEmpty() ? damage.get() : original + damage.get();
+        }
+        var impact = amount > 0 ? BoughAttunement.melee(player, target, source, tail) : null;
+        if (impact != null) amount += impact.bonus();
+        boolean landed = hit.call(target, source, amount);
+        if (landed && tail && player instanceof ServerPlayerEntity server) BoughStance.confirmImpact(server, target);
+        if (landed && impact != null) impact.confirm(target);
         return landed;
     }
 

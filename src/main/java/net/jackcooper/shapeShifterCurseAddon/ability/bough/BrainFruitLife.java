@@ -13,7 +13,12 @@ import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughAttunement;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
@@ -21,6 +26,8 @@ import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.nbt.NbtCompound;
@@ -43,6 +50,9 @@ public final class BrainFruitLife {
     private static final int RECOVER_ITEMS_TICKS = 3 * 60 * 20;
     private static final int LEGACY_RECOVER_ITEMS_TICKS = 5 * 60 * 20;
     private static final int FRUIT_LOAD_GRACE_TICKS = 5 * 20;
+    private static final String ALERT = FormPerks.SHARED_ROOTS.toString();
+    private static final String GUARD = FormPerks.BUD_GUARD.toString();
+    private static final String[] DIRECTIONS = {"north", "ne", "east", "se", "south", "sw", "west", "nw"};
 
     private BrainFruitLife() {}
 
@@ -98,7 +108,19 @@ public final class BrainFruitLife {
             }
             BrainFruitProjection.tick(server);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BrainFruitProjection.end(handler.player));
+        PlayerSessionCleanup.register((handler, server) -> {
+            var owner = handler.player;
+            BrainFruitProjection.end(owner);
+            // A loaded fruit can still be attacked after its owner logs out.
+            var state = links(owner);
+            var link = state.find(owner.getUuid());
+            if (link == null) return;
+            boolean guard = FormPerks.has(owner, FormPerks.BUD_GUARD);
+            if (link.guardWhenAway != guard) {
+                link.guardWhenAway = guard;
+                state.markDirty();
+            }
+        });
         BrainFruitTargetGoal.register();
         BrainFruitInteraction.register();
     }
@@ -201,6 +223,46 @@ public final class BrainFruitLife {
     public static boolean isCurrent(BrainFruitEntity fruit) {
         BrainFruitLinks.Link link = BrainFruitLinks.get(fruit.getServer()).find(fruit.owner());
         return link != null && !link.carried && !link.destroyed && link.fruit.equals(fruit.getUuid());
+    }
+
+    public static void hurt(BrainFruitEntity fruit, float healthBefore) {
+        var server = fruit.getServer();
+        UUID id = fruit.owner();
+        var link = BrainFruitLinks.get(server).find(id);
+        if (link == null || link.carried || !link.fruit.equals(fruit.getUuid())) return;
+        var owner = server.getPlayerManager().getPlayer(id);
+        if (owner != null && FormPerks.has(owner, FormPerks.SHARED_ROOTS)
+                && SkillCooldowns.remaining(owner, ALERT) == 0) {
+            alert(owner, fruit);
+            SkillCooldowns.force(owner, ALERT, 10 * 20);
+        }
+        float half = fruit.getMaxHealth() / 2;
+        if (link.destroyed || !fruit.isAlive() || healthBefore <= half || fruit.getHealth() > half) return;
+        if (!(owner == null ? link.guardWhenAway : FormPerks.has(owner, FormPerks.BUD_GUARD))) return;
+        // Key the cooldown by the owner, not the fruit entity that replanting replaces.
+        var manager = SkillCastManager.get(server.getOverworld());
+        long now = server.getOverworld().getTime();
+        var cooldown = manager.cooldown(id, GUARD);
+        if (cooldown != null && cooldown.isActive(now)) return;
+        var shield = new StatusEffectInstance(StatusEffects.ABSORPTION, 10 * 20, 1);
+        if (fruit.addStatusEffect(BoughEffectLayers.fromAbility(shield))) {
+            manager.force(id, GUARD, 60 * 20, now);
+        }
+    }
+
+    private static void alert(ServerPlayerEntity owner, BrainFruitEntity fruit) {
+        int hp = (int)Math.ceil(fruit.getHealth());
+        int max = (int)Math.ceil(fruit.getMaxHealth());
+        if (owner.getWorld() != fruit.getWorld()) {
+            var dimension = fruit.getWorld().getRegistryKey().getValue();
+            owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.alert_remote", dimension.toString(), hp, max), true);
+            return;
+        }
+        double dx = fruit.getX() - owner.getX(), dz = fruit.getZ() - owner.getZ();
+        int octant = (int)Math.round(Math.atan2(dx, -dz) * 4 / Math.PI) & 7;
+        String bearing = dx * dx + dz * dz < 1 ? "here" : DIRECTIONS[octant];
+        owner.sendMessage(Text.translatable("brain_fruit.ssc_addon.alert",
+                Text.translatable("brain_fruit.ssc_addon." + bearing), Math.round(owner.distanceTo(fruit)), hp, max), true);
     }
 
     public static void positionChanged(BrainFruitEntity fruit) {
@@ -346,6 +408,7 @@ public final class BrainFruitLife {
         BrainFruitProjection.end(player);
         BrainFruitEntity fruit = loaded(player, link);
         if (fruit != null && !fruit.stopForRegrowth()) return true;
+        BoughAttunement.clear(player);
         if (link.emergeAt == 0) {
             player.closeHandledScreen();
             if (!player.getWorld().getGameRules().getBoolean(GameRules.KEEP_INVENTORY)) stashInventory(player, link);
