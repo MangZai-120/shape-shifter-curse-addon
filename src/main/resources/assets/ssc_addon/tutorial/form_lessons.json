@@ -2087,83 +2087,83 @@
       "focus": "TARGET",
       "icon": "ssc_addon:textures/gui/evolution/icons/orca_ram.png"
     },
-      "sika_deer_base": {
-        "kind": "TRAIT",
-        "diagram": "RESOURCE",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_base.png",
-        "focus": "SELF",
-        "node": "sika_deer_base"
-      },
-      "sika_deer_courage": {
-        "kind": "TRAIT",
-        "diagram": "RESOURCE",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer.png",
-        "focus": "SELF"
-      },
-      "sika_deer_sprint": {
-        "kind": "PASSIVE",
-        "diagram": "DASH",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_sprint.png",
-        "focus": "SELF",
-        "node": "sika_deer_sprint"
-      },
-      "sika_deer_night": {
-        "kind": "PASSIVE",
-        "diagram": "STEALTH",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_night.png",
-        "focus": "SELF",
-        "node": "sika_deer_night"
-      },
-      "sika_deer_scan": {
-        "kind": "ACTIVE",
-        "diagram": "AREA",
-        "icon": "ssc_addon:textures/gui/skill_icons/sika_deer_scan.png",
-        "focus": "SELF",
-        "node": "sika_deer_scan",
-        "power": "shape-shifter-curse:form_sika_deer_3_depth_scan"
-      },
-      "sika_deer_hooves": {
-        "kind": "PASSIVE",
-        "diagram": "DASH",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_hooves.png",
-        "focus": "SELF",
-        "node": "sika_deer_hooves"
-      },
-      "sika_deer_leap": {
-        "kind": "PASSIVE",
-        "diagram": "DASH",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_leap.png",
-        "focus": "SELF",
-        "node": "sika_deer_leap"
-      },
-      "sika_deer_vitality": {
-        "kind": "PASSIVE",
-        "diagram": "HEAL",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_vitality.png",
-        "focus": "SELF",
-        "node": "sika_deer_vitality"
-      },
-      "sika_deer_guard": {
-        "kind": "ACTIVE",
-        "diagram": "SHIELD",
-        "icon": "ssc_addon:textures/gui/skill_icons/sika_deer_guard.png",
-        "focus": "SELF",
-        "node": "sika_deer_guard",
-        "power": "shape-shifter-curse:form_sika_deer_3_antler_block"
-      },
-      "sika_deer_kick": {
-        "kind": "PASSIVE",
-        "diagram": "MELEE",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_kick.png",
-        "focus": "SELF",
-        "node": "sika_deer_kick"
-      },
-      "sika_deer_final": {
-        "kind": "TRAIT",
-        "diagram": "EVOLUTION",
-        "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer.png",
-        "focus": "SELF"
-      },
+    "sika_deer_base": {
+      "kind": "TRAIT",
+      "diagram": "RESOURCE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_base.png",
+      "focus": "SELF",
+      "node": "sika_deer_base"
+    },
+    "sika_deer_courage": {
+      "kind": "TRAIT",
+      "diagram": "RESOURCE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer.png",
+      "focus": "SELF"
+    },
+    "sika_deer_sprint": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_sprint.png",
+      "focus": "SELF",
+      "node": "sika_deer_sprint"
+    },
+    "sika_deer_night": {
+      "kind": "PASSIVE",
+      "diagram": "STEALTH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_night.png",
+      "focus": "SELF",
+      "node": "sika_deer_night"
+    },
+    "sika_deer_scan": {
+      "kind": "ACTIVE",
+      "diagram": "AREA",
+      "icon": "ssc_addon:textures/gui/skill_icons/sika_deer_scan.png",
+      "focus": "SELF",
+      "node": "sika_deer_scan",
+      "power": "shape-shifter-curse:form_sika_deer_3_depth_scan"
+    },
+    "sika_deer_hooves": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_hooves.png",
+      "focus": "SELF",
+      "node": "sika_deer_hooves"
+    },
+    "sika_deer_leap": {
+      "kind": "PASSIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_leap.png",
+      "focus": "SELF",
+      "node": "sika_deer_leap"
+    },
+    "sika_deer_vitality": {
+      "kind": "PASSIVE",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_vitality.png",
+      "focus": "SELF",
+      "node": "sika_deer_vitality"
+    },
+    "sika_deer_guard": {
+      "kind": "ACTIVE",
+      "diagram": "SHIELD",
+      "icon": "ssc_addon:textures/gui/skill_icons/sika_deer_guard.png",
+      "focus": "SELF",
+      "node": "sika_deer_guard",
+      "power": "shape-shifter-curse:form_sika_deer_3_antler_block"
+    },
+    "sika_deer_kick": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer_kick.png",
+      "focus": "SELF",
+      "node": "sika_deer_kick"
+    },
+    "sika_deer_final": {
+      "kind": "TRAIT",
+      "diagram": "EVOLUTION",
+      "icon": "ssc_addon:textures/gui/evolution/icons/sika_deer.png",
+      "focus": "SELF"
+    },
     "mist_alert": {
       "kind": "TRAIT",
       "diagram": "RESOURCE",
@@ -2223,6 +2223,149 @@
       "diagram": "EVOLUTION",
       "icon": "ssc_addon:textures/gui/evolution/icons/orcafis_baby.png",
       "focus": "SELF"
+    },
+    "bough_food": {
+      "kind": "TRAIT",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough.png",
+      "focus": "SELF"
+    },
+    "bough_stance": {
+      "kind": "ACTIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough.png",
+      "focus": "TARGET"
+    },
+    "bough_fruit": {
+      "kind": "TRAIT",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_soul.png",
+      "focus": "SELF"
+    },
+    "bough_growth": {
+      "kind": "TRAIT",
+      "diagram": "EVOLUTION",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough.png",
+      "focus": "SELF"
+    },
+    "bough_root": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_root.png",
+      "focus": "SELF",
+      "node": "bough_root"
+    },
+    "bough_pounce": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_pounce.png",
+      "focus": "SELF",
+      "node": "bough_pounce"
+    },
+    "bough_bind": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_bind.png",
+      "focus": "SELF",
+      "node": "bough_bind"
+    },
+    "bough_rise": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_rise.png",
+      "focus": "SELF",
+      "node": "bough_rise"
+    },
+    "bough_parry": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_parry.png",
+      "focus": "SELF",
+      "node": "bough_parry"
+    },
+    "bough_gift": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_gift.png",
+      "focus": "SELF",
+      "node": "bough_gift"
+    },
+    "bough_venom": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_venom.png",
+      "focus": "SELF",
+      "node": "bough_venom"
+    },
+    "bough_soul": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/bough_soul.png",
+      "focus": "SELF",
+      "node": "bough_soul"
+    },
+    "snow_fox_base": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/snow_fox_base.png",
+      "focus": "SELF",
+      "node": "snow_fox_base"
+    },
+    "running_jumps": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/running_jumps.png",
+      "focus": "SELF",
+      "node": "running_jumps"
+    },
+    "air_control": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/air_control.png",
+      "focus": "SELF",
+      "node": "air_control"
+    },
+    "snowball_throw": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/snowball_throw.png",
+      "focus": "SELF",
+      "node": "snowball_throw"
+    },
+    "ground_rebound": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/ground_rebound.png",
+      "focus": "SELF",
+      "node": "ground_rebound"
+    },
+    "falling_strike": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/falling_strike.png",
+      "focus": "SELF",
+      "node": "falling_strike"
+    },
+    "snowball_freeze": {
+      "kind": "PASSIVE",
+      "diagram": "MELEE",
+      "icon": "ssc_addon:textures/gui/evolution/icons/snowball_freeze.png",
+      "focus": "SELF",
+      "node": "snowball_freeze"
+    },
+    "super_dive": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/super_dive.png",
+      "focus": "SELF",
+      "node": "super_dive"
+    },
+    "rolling_charge": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/evolution/icons/rolling_charge.png",
+      "focus": "SELF",
+      "node": "rolling_charge"
     }
   },
   "forms": {
@@ -2631,22 +2774,22 @@
       "evolution_branches",
       "spider_final"
     ],
-      "ssc_addon:sika_deer_upgrade": [
-        "evolution_exp",
-        "evolution",
-        "sika_deer_base",
-        "sika_deer_courage",
-        "sika_deer_sprint",
-        "sika_deer_hooves",
-        "sika_deer_night",
-        "sika_deer_scan",
-        "sika_deer_vitality",
-        "sika_deer_guard",
-        "sika_deer_leap",
-        "sika_deer_kick",
-        "evolution_branches",
-        "sika_deer_final"
-      ],
+    "ssc_addon:sika_deer_upgrade": [
+      "evolution_exp",
+      "evolution",
+      "sika_deer_base",
+      "sika_deer_courage",
+      "sika_deer_sprint",
+      "sika_deer_hooves",
+      "sika_deer_night",
+      "sika_deer_scan",
+      "sika_deer_vitality",
+      "sika_deer_guard",
+      "sika_deer_leap",
+      "sika_deer_kick",
+      "evolution_branches",
+      "sika_deer_final"
+    ],
     "ssc_addon:sika_deer_mistveil": [
       "mist_alert",
       "mist_leap",
@@ -2675,6 +2818,34 @@
       "orca_jet",
       "orca_tide",
       "orca_crush"
+    ],
+    "ssc_addon:bough": [
+      "bough_food",
+      "bough_stance",
+      "bough_fruit",
+      "bough_growth",
+      "bough_root",
+      "bough_pounce",
+      "bough_bind",
+      "bough_rise",
+      "bough_parry",
+      "bough_gift",
+      "bough_venom",
+      "bough_soul"
+    ],
+    "ssc_addon:snow_fox_upgrade": [
+      "evolution_exp",
+      "evolution",
+      "snow_fox_base",
+      "running_jumps",
+      "air_control",
+      "snowball_throw",
+      "ground_rebound",
+      "falling_strike",
+      "snowball_freeze",
+      "super_dive",
+      "rolling_charge",
+      "evolution_branches"
     ]
   }
 }

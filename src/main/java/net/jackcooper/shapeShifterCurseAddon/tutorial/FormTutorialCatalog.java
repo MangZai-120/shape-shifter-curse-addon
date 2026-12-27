@@ -16,6 +16,8 @@ public final class FormTutorialCatalog {
             FormIdentifiers.UPGRADE_FAMILIAR_FOX,
             FormIdentifiers.FAMILIAR_FOX_MANCIANIMA,
             FormIdentifiers.FAMILIAR_FOX_RED,
+            FormIdentifiers.BOUGH,
+            FormIdentifiers.UPGRADE_SNOW_FOX,
             FormIdentifiers.SNOW_FOX_SP,
             FormIdentifiers.SNOW_FOX_FROSTSPINE,
             FormIdentifiers.ALLAY_SP,

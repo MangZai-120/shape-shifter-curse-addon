@@ -41,6 +41,16 @@ public final class FormTutorialWeb {
             Map.entry(new Identifier("ssc_addon", "anubis_wolf_golden_sandstorm"), "golden-sandstorm"),
             Map.entry(new Identifier("ssc_addon", "axolotl_upgrade"), "upgrade-axolotl"),
             Map.entry(new Identifier("ssc_addon", "familiar_fox_upgrade"), "upgrade-familiar"),
+            Map.entry(new Identifier("ssc_addon", "bough"), "bough"),
+            Map.entry(new Identifier("ssc_addon", "snow_fox_upgrade"), "upgrade-snow-fox"),
+            Map.entry(new Identifier("ssc_addon", "bat_upgrade"), "upgrade-bat"),
+            Map.entry(new Identifier("ssc_addon", "ocelot_upgrade"), "upgrade-ocelot"),
+            Map.entry(new Identifier("ssc_addon", "anubis_wolf_upgrade"), "upgrade-anubis-wolf"),
+            Map.entry(new Identifier("ssc_addon", "spider_upgrade"), "upgrade-spider"),
+            Map.entry(new Identifier("ssc_addon", "sika_deer_upgrade"), "upgrade-sika-deer"),
+            Map.entry(new Identifier("ssc_addon", "sika_deer_mistveil"), "mistveil"),
+            Map.entry(new Identifier("ssc_addon", "sika_deer_crownwood"), "crownwood"),
+            Map.entry(new Identifier("ssc_addon", "orcafis_baby"), "orcafis-baby"),
             Map.entry(new Identifier("ssc_addon", "bat_desmodus"), "desmodus"),
             Map.entry(new Identifier("ssc_addon", "bat_parasitic_fruit"), "parasitic-fruit"),
             Map.entry(new Identifier("ssc_addon", "spider_moon_weaver"), "moon-weaver"),
@@ -88,9 +98,13 @@ public final class FormTutorialWeb {
                         state.addProperty("cooldown", holder.cooldownSpec().cooldown() / 20.0);
                 }
             }
+            for (String key : new String[]{"primary", "secondary"}) {
+                String bound = FormTutorialKeys.lessonKey(client, form, lesson.id(), key).getString();
+                if (!bound.equals(FormTutorialKeys.key(client, form, key).getString())) state.addProperty(key, bound);
+            }
             if (!state.entrySet().isEmpty()) states.add(lesson.id(), state);
         }
-        url.append("&autoplay=1&v=20261108-native-web-r2&state=")
+        url.append("&autoplay=1&v=20261227-4k&state=")
                 .append(URLEncoder.encode(states.toString(), StandardCharsets.UTF_8));
         return URI.create(url.toString());
     }
