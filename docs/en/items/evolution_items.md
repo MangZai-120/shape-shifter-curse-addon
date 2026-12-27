@@ -1,119 +1,61 @@
-# Evolution Items
+# Evolution items and route changes
 
-Evolution items are key tools for SP form evolution. Different forms require different evolution items to trigger their evolution.
+**Find your current family, then choose the column containing your destination.** The Moon Essence Cross requires a Cursed Moon night. The Evolution Stone works at any time. To switch starting routes, see the [Psionic Orb](#psionic-orb).
 
----
+## Which item should I use?
+
+On SSC’s path, reach the permanent stage first if the form has stages. For [SSCA routes](../sp_forms/overview.md) with final branches, complete the main path, choose a branch at evolution level 50 and then use its matching item. Hold use for about 1.6 seconds with either item.
+
+| Family | ![](../../assets/reference/item/sp_upgrade_thing.png){ width="30" } [Moon Essence Cross](https://www.mcmod.cn/item/920752.html) | ![](../../assets/reference/item/evolution_stone.png){ width="30" } [Evolution Stone](https://www.mcmod.cn/item/921027.html) |
+| --- | --- | --- |
+| Familiar Fox | Spirit Realm Lord | Mancianima |
+| Snow Fox | Frostspine | Frost Spirit |
+| Axolotl | Abyssal Overlord | Fluorescent |
+| Wild Cat | Nightmare | Moonlight Phantom |
+| Allay | Fallen Spirit | Crystal Sound |
+| Jackal | Netherjudge | Golden Sandstorm |
+| Bat | Desmodus | Parasitic Fruit Bat |
+| Ocelot | Wind Spirit | Nova |
+| Spider | Moon Weaver | Salticidae |
+| Sika Deer | Mistveil Deer | Crownwood Deer |
+
+8.1.1 offers Evolved Familiar, Evolved Axolotl, Evolved Snow Fox and Bough. 8.2.0-dev.39 adds [Evolved Bat](../sp_forms/upgrade_bat.md), [Ocelot](../sp_forms/upgrade_ocelot.md), [Jackal](../sp_forms/upgrade_anubis_wolf.md), [Spider](../sp_forms/upgrade_spider.md) and [Orcafis Calf](../sp_forms/orcafis_baby.md). Permanent deer gained direct evolution in .40. The [Evolved Sika Deer](../sp_forms/upgrade_sika_deer.md) tree arrived in .45. Bough and the calf have their own progression.
 
 ## Moon Essence Cross
 
-**Moon Essence Cross**
+Wait for a **Cursed Moon night**. An ordinary night can still cost you the item. Check these outcomes in survival.
 
-| Property | Value |
-|----------|-------|
-| Item command | `/give @p ssc_addon:sp_upgrade_thing 1` |
-| Max stack | 1 per stack |
-| Category | Evolution Item |
+| Situation | What happens |
+| --- | --- |
+| Your route needs a branch and it is missing or incompatible | The branch check stops the attempt before consuming the item. |
+| Timing and target are correct | Transformation begins and uses one cross. |
+| Timing is correct but your form has no valid destination | You risk 10 erosion damage and 20 s of Slowness II, Weakness II and Mining Fatigue II. |
+| You repeat the attempt in a final form reached by the cross | An explosion and severe damage can result. Keep this away from your base. |
 
-### Description
-
-> "A golden cross condensed from moonlight and curse. When the purple moonlight shrouds the land, only Shape Shifters who have broken free from flesh-and-blood bondage can touch its true power at the moment of lunar conjunction — either transforming into a form beyond mortal flesh, or having the surging frenzy within the Moon Essence tear their soul apart, exploding into a brilliant and lethal stardust rain. This is neither a key nor a blade: it is a twin contract sealed with the moonlight — half a radiance of sublimation, half a frozen rupture of annihilation. Remember — only the moonlight reigns supreme."
-
-### Crafting Recipe
-
-Craft at the **Shape Shifter Altar** (100 ticks).
-
-| Material | Quantity |
-|----------|----------|
-| Gold Ingot | 4 |
-| Emerald | 1 |
-| Redstone Dust | 1 |
-| Shaping Core | 1 |
-| Moondust Pure Crystal | 1 |
-| Netherite Ingot | 1 |
-
-!!! note "Layout"
-    Put Gold Ingots in the corners and the Shaping Core in the center. Fill the four remaining slots with one each of the other ingredients in any order.
-
-### Usage Conditions & Effects
-
-Hold right-click for approximately 1.6 seconds. These are the normal Survival outcomes. See the [forms overview](../sp_forms/overview.md) for the available paths.
-
-| Condition Combination | Effect |
-|-----------------------|--------|
-| Cursed Moon night and a form eligible for evolution | Starts the corresponding transformation and consumes the cross |
-| Cursed Moon night and a form subject to the repeat-use penalty | Creates a block-breaking explosion. Outside Peaceful, the user also takes 100,000 base damage |
-| Cursed Moon night and an unsupported form | Consumes the cross. Deals 10 base erosion damage and applies Slowness II, Weakness II, and Mining Fatigue II for 20 seconds |
-| Other times | Consumes the cross without starting a normal evolution |
-
-Upgrade Familiar, Upgrade Axolotl and Evolved Snow Fox keep the Cross if no branch or the wrong branch is selected. Aling can use the cross to [return to Fluorescent](../sp_forms/sp_fluorescent.md#aling) at no item cost.
-
-### Applicable Forms
-
-- SP Familiar Fox (Spirit Realm Lord)
-- SP Axolotl (Abyssal Overlord)
-- SP Fallen Allay (Spirit of the Fallen)
-- SP Anubis Wolf (Netherjudge)
-- Desmodus (Bloodthirster)
-- Wind Spirit, Frostspine, Moon Weaver, and Nightmare
-
----
+Certain story variants have a separate return action. Eligible story Red and [Aling](../sp_forms/sp_fluorescent.md#aling) can revert to their previous special form without consuming the cross.
 
 ## Evolution Stone
 
-**Evolution Stone**
-
-| Property | Value |
-|----------|-------|
-| Item command | `/give @p ssc_addon:evolution_stone 1` |
-| Max stack | 1 per stack |
-| Category | Evolution Item |
-
-### Description
-
-> "A gemstone seemingly dredged up from the deepest dream, its shape resembling an eternal cat's eye gazing into the abyss. In the quiet of night, you can glimpse the magnificent universe within: sculk-blue veins spread like the nerves of fate, the crimson embers of the hunt slowly pulse at its core, the firefly glow of night vision and the void nebula of the final curtain weave and circle within — and all light is ultimately gently swallowed by the boundless bedrock of shadow, settling into a quiet pitch-black."
-
-> "When five hardship-tempered shadow shards merge in ritual, they are no longer ordinary creations. It has a pulse and breath, like a sleeping heart, whispering ancient songs of stealth, hunting, endurance, vision, and the void into your palm. It is the ultimate crystallization of nocturnal power, waiting only for a resonant host to complete that fated awakening."
-
-### Crafting Recipe
-
-Use the **Shape Shifter Altar**. This recipe is shapeless and takes 100 ticks.
-
-| Material | Quantity |
-|----------|----------|
-| Amethyst Shard | 2 |
-| Echo Shard | 2 |
-| Diamond | 2 |
-| Shaping Core | 1 |
-| Moondust Pure Crystal | 1 |
-| Netherite Ingot | 1 |
-
-### Usage
-
-Hold right-click to use. Used for evolutions **not requiring the Cursed Moon**.
-
-- For a **non-target form** use: failure prompt, nothing happens
-- For an **eligible form**: starts transformation and consumes one stone in Survival. Upgrade Familiar, Upgrade Axolotl and Evolved Snow Fox must first select the matching branch at level 50. A mismatch leaves the stone intact.
-
-### Applicable Forms
-
-- Wild Cat (SP) (Moonlight Phantom)
-- SP Snow Fox (Frost Spirit)
-- SP Allay (Crystal Sound)
-- Golden Sandstorm (SP)
-- Mancianima (Forbidden Weapon)
-- Parasitic Fruit Bat (Moving Orchard)
-- Fluorescent Axolotl, Nova, and Salticidae
-
-## Finding evolution items
-
-Shipwreck supply and treasure chests, Ancient City chests, Bastion Remnants and End City treasure chests (including ships) share one roll. A [Cross](https://www.mcmod.cn/item/920752.html) and a [Stone](https://www.mcmod.cn/item/921027.html) each have a 1.5% chance. The two results are mutually exclusive. [Form Memory Shards](../sp_forms/skills.md) roll separately.
+There is no time or moon requirement. A successful transformation consumes a stone in survival. If it does not respond, check your base form. The item is retained. Neither evolution item can switch a locked branch for you.
 
 ## Psionic Orb
 
-Craft at the **Shape Shifter Altar** with four Amethyst Shards in the corners, four Moondust Pure Crystals on the edges and an Ender Pearl in the center. Hold use to select another of the [four starting forms](../sp_forms/overview.md). You need at least three points earned, including spent points. Switching costs one orb and rolls the old path back three regular milestones. The new path awards points for the retained level. [MCMod](https://www.mcmod.cn/item/987028.html)
+![](../../assets/reference/item/psionic_orb.png){ width="30" } [Psionic Orb](https://www.mcmod.cn/item/987028.html) lets you **switch between eligible starting routes**. Hold use, select another available route and confirm. Survival consumes one orb.
 
-## Instinct Anchor and Release
+- You need at least three points earned in total. Two spent and one unspent count.
+- Count back three ordinary milestones on the old route. Keep the highest remaining milestone level, then recalculate points for the new route. For example, reaching 5, 10, 15 and 20 leaves level 5 after transfer.
+- A final form cannot switch as a starting form. To move into Orcafis Calf, you may use an [Orcafis Egg](../entities/orcafis.md#egg) in water for 3 s in place of the orb. The transfer requirements still apply.
 
-- The [Instinct Anchor](https://www.mcmod.cn/item/1040540.html) is consumed on successful use. It fixes your current form and instinct value through respawn and relogging. It applies to forms with variable instinct that SSC has left unlocked.
-- Use the [release item](https://www.mcmod.cn/item/1040541.html) to remove the anchor's lock. Native SSC locks remain under SSC's control.
-- Applying or releasing the lock is unavailable during the Overworld's Cursed Moon or while transforming.
+## Crafting, loot and extra moves
+
+Make the three items at the [Shifter altar](recipes.md#altar) for 40 fuel and 5 s each. For an orb, center an ender pearl with amethyst shards at the corners and moondust crystal shards at the edge centers.
+
+Shipwreck supply and treasure chests, regular ancient city chests, four bastion chest types and end city or end ship treasure chests make one roll. The cross and stone each have a 1.5% chance and cannot both win that roll. Regular ancient city and end city treasure chests also roll independently for one Form Memory Shard at 50%.
+
+![](../../assets/reference/item/evolution_memory_stone.png){ width="30" } [Evolution Memory Stone](https://www.mcmod.cn/item/1065808.html) and ![](../../assets/reference/item/moonmarrow_memory_ring.png){ width="30" } [Moonmarrow Memory Ring](https://www.mcmod.cn/item/1065809.html) teach [additional actions](../sp_forms/skills.md) to evolved forms. Combine the matching evolution item with four shards or with an Orcafis Heart and Spine.
+
+## Locking and releasing instinct
+
+![](../../assets/reference/item/instinct_anchor.png){ width="30" } [Form Anchor](https://www.mcmod.cn/item/1040540.html) locks form and instinct across login and respawn. It requires variable instinct and no native SSC lock.
+
+![](../../assets/reference/item/instinct_release.png){ width="30" } [Unbinding Seal](https://www.mcmod.cn/item/1040541.html) clears the anchor’s lock only. Both items are consumed on success. Wait until any transformation or Overworld Cursed Moon ends before applying or releasing an anchor.

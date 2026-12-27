@@ -1,1 +1,351 @@
-window.SSCA_TUTORIAL = {"form":"my_addon:axolotl_abyssal_overlord","lessons":[{"id":"vortex","kind":"ACTIVE","view":"observer","media":"2k/vortex","text":{"zh_cn":{"title":"涡流冲击","trigger":"按 {primary} 开始蓄力，再按一次提前释放；满 4 秒自动释放。","effect":"将周围敌人吸向自己，释放时造成范围伤害与击退。蓄力越久，消耗与伤害越高。","note":"默认每 0.5 秒消耗 8 点湿润度，累计最多 60 点；满蓄力造成 16 点伤害，释放后冷却 15 秒。免疫牵引的目标仍可受伤。"},"en_us":{"title":"Vortex Impact","trigger":"Press {primary} to charge. Press again to release early; a full charge releases after 4 seconds.","effect":"Pull nearby enemies toward you, then release an area blast. A longer charge costs more moisture and deals more damage.","note":"Default full charge costs up to 60 moisture and deals 16 damage. The 15-second cooldown begins on release. Movement-immune targets can still take damage."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"vortex_protection","kind":"PASSIVE","view":"self","media":"2k/vortex_protection","text":{"zh_cn":{"title":"涡流期间的防护","trigger":"开始涡流蓄力，比较同样基础伤害下的生命变化。","effect":"蓄力期间受到的伤害降低 50%，同时自身移动速度降低。","note":"被涡流吸附的敌方非玩家生物暂时无法对你造成攻击伤害；这项保护不等于对所有来源完全免疫。"},"en_us":{"title":"Vortex Protection","trigger":"Start charging and compare your health after the same base damage.","effect":"Take 50% less damage while charging, at the cost of slower movement.","note":"Enemy non-player creatures caught by the pull cannot damage you with their attacks. Other damage sources are not fully negated."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"play_dead","kind":"ACTIVE","view":"self","media":"2k/play_dead","text":{"zh_cn":{"title":"假死","trigger":"不潜行时按 {secondary}。","effect":"倒地假死 6 秒，清除怪物仇恨、持续恢复生命，并减少 60% 受到的伤害。","note":"假死期间无法正常移动、攻击、挖掘或使用物品。再次按副技能可提前起身；提前结束也会停止后续恢复。"},"en_us":{"title":"Play Dead","trigger":"Press {secondary} without sneaking.","effect":"Feign death for 6 seconds, clear mob aggro, recover health, and take 60% less damage.","note":"Movement, attacking, mining and item use are restricted. Press secondary again to stand early, ending the remaining healing."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"water_burst","kind":"ACTIVE","view":"self","media":"2k/water_burst","text":{"zh_cn":{"title":"强化水流爆破","trigger":"站在地面，按住 {sneak}，再按 {secondary}。","effect":"在近身范围引发水流爆破，并让自己向后跃开。","note":"默认消耗 20 点湿润度，冷却 3 秒。副技能是否潜行决定使用爆破还是假死。"},"en_us":{"title":"Enhanced Water Burst","trigger":"Stand on the ground, hold {sneak}, then press {secondary}.","effect":"Trigger a close-range water blast and spring backward.","note":"Costs 20 moisture by default, with a 3-second cooldown. Sneaking changes secondary from Play Dead to this burst."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"spear_craft","kind":"ACTIVE","view":"self","media":"2k/spear_craft","text":{"zh_cn":{"title":"水矛制作与使用","trigger":"主手留空，副手放箭，按 {use} 制作；持矛长按 {use}，松开投出。","effect":"用 1 支箭与 15 点湿润度制作水矛；投掷命中造成伤害并施加缓慢 II。","note":"制作冷却 3.5 秒，背包已有水矛时不能再做。投出的水矛命中或落地后消失，不能捡回。"},"en_us":{"title":"Craft and Throw a Water Spear","trigger":"Leave your main hand empty and hold an arrow offhand. Press {use} to craft; hold and release {use} to throw.","effect":"Spend one arrow and 15 moisture to craft a spear. A thrown hit deals damage and inflicts Slowness II.","note":"Crafting has a 3.5-second cooldown. You cannot craft while carrying another spear. A thrown spear disappears on impact and cannot be retrieved."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"rain_wetness","kind":"PASSIVE","view":"self","media":"2k/rain_wetness","text":{"zh_cn":{"title":"雨润","trigger":"站在能直接淋到雨的露天位置。","effect":"即使在陆地上，也会在雨中恢复湿润度。","note":"屋顶遮挡会阻止这项恢复。观察湿润度条，确认雨水正在补充资源。"},"en_us":{"title":"Rain Hydration","trigger":"Stand outdoors where rain reaches you.","effect":"Recover moisture in rain, even while on land.","note":"A roof blocks this recovery. Watch your moisture meter to confirm the refill."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"natural_regen","kind":"PASSIVE","view":"self","media":"2k/natural_regen","text":{"zh_cn":{"title":"快速代谢","trigger":"受伤后保持安全，观察生命变化。","effect":"每2秒额外固定恢复0.75点生命。","note":"这项恢复不依赖普通自然回血；低血量演示中可以直接看见生命逐渐增加。"},"en_us":{"title":"Rapid Metabolism","trigger":"After taking damage, stay safe and watch your health.","effect":"Recover an extra 0.75 health every 2 seconds.","note":"This recovery is independent of ordinary natural regeneration. The low-health demonstration makes each increase visible."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"fire_extinguish","kind":"PASSIVE","view":"observer","media":"2k/fire_extinguish","text":{"zh_cn":{"title":"湿润灭火","trigger":"身上着火时，保持至少 10 点湿润度。","effect":"自动消耗 10 点湿润度，将自己身上的火焰熄灭。","note":"先离开火焰方块，避免刚熄灭又被点燃；湿润不足时无法自动灭火。"},"en_us":{"title":"Moisture Extinguish","trigger":"Catch fire while retaining at least 10 moisture.","effect":"Automatically spend 10 moisture to extinguish yourself.","note":"Leave the fire block first to avoid reigniting. Insufficient moisture prevents automatic extinguishing."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"water_healing","kind":"PASSIVE","view":"self","media":"2k/water_healing","text":{"zh_cn":{"title":"湿润催化治疗：自疗对比","trigger":"深渊霸主与人形玩家各自施放同等级的月华治愈，恢复自己的生命。","effect":"湿润充足时，深渊霸主额外支付10点湿润度，使本次法术自疗量提高50%。","note":"左、右两边分别显示双方自己的第一人称血量。只比较法术生效瞬间的回血；深渊霸主另有持续回血被动。湿润不足时按普通治疗结算。"},"en_us":{"title":"Moisture-Catalyzed Self-Healing","trigger":"The Abyssal Overlord and the human each cast the same level of Lunar Mend to heal themselves.","effect":"With sufficient moisture, the Abyssal Overlord pays 10 extra moisture for 50% more healing from this spell.","note":"Each panel shows that player's own first-person health. Compare the instant spell healing; the Abyssal Overlord also has separate passive regeneration. Insufficient moisture gives normal healing."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"tidal_cost","kind":"PASSIVE","view":"self","media":"2k/tidal_cost","text":{"zh_cn":{"title":"潮汐施法","trigger":"在水下或雨中，使用装备的法术书施法。","effect":"书内法术的崩解消耗降低 15%；演示用相同等级的火球术对比陆地与雨中。","note":"冰系法术还享有冷却亲和。离开水下与雨中后，潮汐减耗不再生效。"},"en_us":{"title":"Tidal Casting","trigger":"Cast from your equipped spellbook while submerged or in rain.","effect":"Reduce book-spell disintegration cost by 15%. The demonstration compares the same Fire Bolt on dry land and in rain.","note":"Ice spells also benefit from cooldown affinity. The tidal cost discount ends outside water or rain."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}}],"media_version":"20261109-self-healing-regen-r2"};
+window.SSCA_TUTORIAL = {
+  "form": "ssc_addon:axolotl_abyssal_overlord",
+  "article": "sp_forms/sp_axolotl",
+  "title": {
+    "zh_cn": "深渊霸主",
+    "en_us": "Abyssal Overlord"
+  },
+  "lessons": [
+    {
+      "id": "vortex",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "vortex.png",
+      "text": {
+        "zh_cn": {
+          "title": "涡流冲击",
+          "trigger": "按 {primary} 开始蓄力，再按一次提前释放，最长蓄力 4 秒后自动释放。",
+          "effect": "蓄力时牵引附近的敌人，释放时在身边造成范围伤害并击退。满蓄力基础伤害为 16 点。",
+          "note": "默认每半秒消耗 8 点湿润度，累计最多 60 点。释放后冷却 15 秒。免疫牵引的目标仍可能受伤。"
+        },
+        "en_us": {
+          "title": "Vortex impact",
+          "trigger": "Press {primary} to charge. Press again to release early or hold the charge for the full 4 s to release automatically.",
+          "effect": "Pull nearby enemies toward you while charging. Release to damage and knock back enemies around you. A full charge deals 16 base damage.",
+          "note": "Spend 8 moisture every 0.5 s by default, up to 60 total. Cooldown starts on release and lasts 15 s. Targets immune to the pull may still take damage."
+        }
+      },
+      "media": "4k/vortex",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "vortex_protection",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "vortex_protection.png",
+      "text": {
+        "zh_cn": {
+          "title": "涡流期间的防护",
+          "trigger": "开始为涡流冲击蓄力时自动生效。",
+          "effect": "蓄力期间受到的伤害降低 50%，同时自身移动速度降低。",
+          "note": "被涡流吸附的敌方非玩家生物暂时无法对你造成攻击伤害。这项保护不等于对所有来源完全免疫。"
+        },
+        "en_us": {
+          "title": "Vortex Protection",
+          "trigger": "Protection starts when you begin charging Vortex Impact.",
+          "effect": "Take 50% less damage while charging, at the cost of slower movement.",
+          "note": "Enemy non-player creatures caught by the pull cannot damage you with their attacks. Other damage sources are not fully negated."
+        }
+      },
+      "media": "4k/vortex",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "play_dead",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "play_dead.png",
+      "text": {
+        "zh_cn": {
+          "title": "假死",
+          "trigger": "不潜行时按 {secondary}。再按一次提前结束。",
+          "effect": "最多假死 6 秒，摆脱附近怪物的仇恨，受到的伤害降低 60%。不戴活性珊瑚项链时，每半秒恢复 2.5 点生命。",
+          "note": "使用其他技能前要先结束假死。假死会打断涡流并触发其完整冷却。完整假死的冷却从启动起算 31 秒，提前结束后剩余 25 秒。"
+        },
+        "en_us": {
+          "title": "Play dead",
+          "trigger": "Press {secondary} without sneaking; press again to end.",
+          "effect": "Play dead for up to 6 s, clear nearby mob aggression and take 60% less damage. Without an Active Coral Necklace, recover 2.5 health every 0.5 s.",
+          "note": "End Playing Dead before using other skills. It interrupts Vortex and triggers its full cooldown. A full use has a 31 s cooldown from activation. Ending early leaves 25 s."
+        }
+      },
+      "media": "4k/play_dead",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "tide_guard",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "tide_guard.png",
+      "text": {
+        "zh_cn": {
+          "title": "护潮",
+          "trigger": "用月髓忆环学习，脱战装备。点按 {primary} 举盾或收盾。盾面宽3格、高2格，跟随准星转动，最长持续5秒。",
+          "effect": "拦截穿过正面的敌方近战和飞行物。爆心或范围技能落点到受击者之间穿过盾面时减伤80%，同一波只扣费一次。侧后方、盾内及没有明确方向的攻击可绕过水盾。",
+          "note": "举盾期间不能普攻或使用物品。成功发动其他技能会先收盾。举盾会打断涡流并使其进入完整冷却。水流魔力效率使维持费用降至每秒3点，每次拦截5点。低于一次拦截费用时收盾。"
+        },
+        "en_us": {
+          "title": "Tide Guard",
+          "trigger": "Learn with a Moonmarrow Memory Ring. Equip out of combat. Tap {primary} to raise or lower a 3 by 2 block shield that follows your aim for up to 5s.",
+          "effect": "Stops enemy strikes and projectiles crossing the front. Area effects lose 80% damage when the line from their origin crosses the shield. A single blast costs one block. Attacks from behind, inside or without a clear origin bypass it.",
+          "note": "Raising the shield cancels Vortex Impact with its full cooldown. Attacks and item use are locked until you lower it or activate another skill. Water Magic Efficiency lowers costs to 3 per second and 5 per block. The shield drops below one block of moisture."
+        }
+      },
+      "media": "4k/tide_guard",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "ebb_tide",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "ebb_tide.png",
+      "text": {
+        "zh_cn": {
+          "title": "退潮",
+          "trigger": "用月髓忆环学习，脱战装备。点按 {secondary} 从当前位置掀起环形浪潮。可在陆地和水下施放。",
+          "effect": "浪头高3格，1秒扩至半径6格，每个敌人只命中一次。造成6点伤害、缓慢Ⅱ 2秒，并向外推约4格。击退抗性会削弱推力，凋灵和末影龙不会被推动。",
+          "note": "浪潮不穿墙，跳过白名单友方，不放置水方块。消耗45点湿润度，水流魔力效率降至27点。浪散后冷却10秒。"
+        },
+        "en_us": {
+          "title": "Ebb Tide",
+          "trigger": "Learn with a Moonmarrow Memory Ring. Equip out of combat. Tap {secondary} to send a wave out from your position on land or underwater.",
+          "effect": "A 3-block-high wave expands to a 6-block radius in 1s. Each foe takes 6 damage and Slowness II for 2s once. Knockback resistance reduces the 4-block push. Withers and the Ender Dragon cannot be pushed.",
+          "note": "The wave respects walls and allies and places no water. Costs 45 moisture, or 27 with Water Magic Efficiency. The 10s cooldown starts when the wave ends."
+        }
+      },
+      "media": "4k/ebb_tide",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "water_burst",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "water_burst.png",
+      "text": {
+        "zh_cn": {
+          "title": "水爆跳跃",
+          "trigger": "站在地面，按住 {sneak} 再按 {secondary}。",
+          "effect": "用水爆把自己弹起，快速改变高度和位置。普通水爆默认消耗 20 点湿润度，冷却 3 秒。",
+          "note": "站在地面时，潜行加副技能键始终触发水爆或喷泉腰带，任何配装均可使用。"
+        },
+        "en_us": {
+          "title": "Water burst",
+          "trigger": "On the ground, hold {sneak} and press {secondary}.",
+          "effect": "Launch yourself upward with a water burst. A normal burst costs 20 moisture and has a 3 s cooldown by default.",
+          "note": "Sneak on the ground and press the secondary key for Water Burst or the Fountain Belt with any loadout."
+        }
+      },
+      "media": "4k/water_burst",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "spear_craft",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "spear_craft.png",
+      "text": {
+        "zh_cn": {
+          "title": "凝聚水矛",
+          "trigger": "主手留空、副手持箭，对空按 {use}。对着箱子、村民等可交互目标时会优先交互。",
+          "effect": "消耗 1 支普通箭和 15 点湿润度制作一根水矛。水矛消失后等 3.5 秒才能再制作。",
+          "note": "背包里已有水矛或正举起护潮水盾时无法制作。制作完成后再使用水矛攻击。"
+        },
+        "en_us": {
+          "title": "Create a water spear",
+          "trigger": "Leave your main hand empty, hold arrows in your offhand and press {use} while aiming into the air. Aiming at a chest or villager lets you interact with it first.",
+          "effect": "Spend one ordinary arrow and 15 moisture to craft a spear. Wait 3.5 s after losing it before making another.",
+          "note": "You cannot craft another while carrying a spear or holding up the water shield. Use the completed spear to attack."
+        }
+      },
+      "media": "4k/spear_craft",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "rain_wetness",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "rain_wetness.png",
+      "text": {
+        "zh_cn": {
+          "title": "雨润",
+          "trigger": "站在能直接淋到雨的露天位置。",
+          "effect": "即使在陆地上，也会在雨中恢复湿润度。",
+          "note": "屋顶遮挡会阻止这项恢复。观察湿润度条，确认雨水正在补充资源。"
+        },
+        "en_us": {
+          "title": "Rain Hydration",
+          "trigger": "Stand outdoors where rain reaches you.",
+          "effect": "Recover moisture in rain, even while on land.",
+          "note": "A roof blocks this recovery. Watch your moisture meter to confirm the refill."
+        }
+      },
+      "media": "shared/p-abyss_rain",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "natural_regen",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "natural_regen.png",
+      "text": {
+        "zh_cn": {
+          "title": "快速代谢",
+          "trigger": "生命值低于上限时自动恢复。",
+          "effect": "每2秒额外固定恢复0.75点生命。",
+          "note": "这项额外恢复不依赖饱食度提供的自然回血，最多回到生命上限。"
+        },
+        "en_us": {
+          "title": "Rapid Metabolism",
+          "trigger": "This passive works while you are below maximum health.",
+          "effect": "Recover an extra 0.75 health every 2 seconds.",
+          "note": "This extra healing works independently of hunger-based regeneration and stops at maximum health."
+        }
+      },
+      "media": "shared/p-abyss_regen",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "fire_extinguish",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "fire_extinguish.png",
+      "text": {
+        "zh_cn": {
+          "title": "湿润灭火",
+          "trigger": "身上着火时，保持至少 10 点湿润度。",
+          "effect": "自动消耗 10 点湿润度，将自己身上的火焰熄灭。",
+          "note": "先离开火焰方块，避免刚熄灭又被点燃。湿润不足时无法自动灭火。"
+        },
+        "en_us": {
+          "title": "Moisture Extinguish",
+          "trigger": "Catch fire while retaining at least 10 moisture.",
+          "effect": "Automatically spend 10 moisture to extinguish yourself.",
+          "note": "Leave the fire block first to avoid reigniting. Insufficient moisture prevents automatic extinguishing."
+        }
+      },
+      "media": "shared/p-wet_flame",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "water_healing",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "water_healing.png",
+      "text": {
+        "zh_cn": {
+          "title": "湿润催化治疗",
+          "trigger": "施放月华治愈，恢复自己的生命。",
+          "effect": "额外消耗10点湿润度，使本次法术治疗量提高50%。",
+          "note": "湿润度不足时按普通治疗结算。法术的即时治疗与形态持续恢复分别计算。"
+        },
+        "en_us": {
+          "title": "Moisture-catalyzed healing",
+          "trigger": "Cast Lunar Mend to restore your own health.",
+          "effect": "Spend 10 extra moisture to increase this spell's healing by 50%.",
+          "note": "Without enough moisture, the ordinary heal applies. The spell’s immediate healing and the form’s passive regeneration are separate."
+        }
+      },
+      "media": "shared/p-healing_book",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "tidal_cost",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "tidal_cost.png",
+      "text": {
+        "zh_cn": {
+          "title": "潮汐施法",
+          "trigger": "在水中或雨中使用装备的法术书。",
+          "effect": "接触水或淋雨时，书内法术费用乘以 0.85。寒霜系的形态亲和还会把冷却乘以 0.95。",
+          "note": "离开水雨后不再享有潮汐减耗。仍需遵守正常施法规则。"
+        },
+        "en_us": {
+          "title": "Tidal casting",
+          "trigger": "Use an equipped spellbook in water or rain.",
+          "effect": "In water or rain, spellbook costs are multiplied by 0.85. Frost affinity also multiplies frost cooldowns by 0.95.",
+          "note": "The water discount ends when dry. Normal casting rules still apply."
+        }
+      },
+      "media": "shared/p-tidal_book",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    }
+  ]
+};

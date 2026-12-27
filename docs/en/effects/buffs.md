@@ -1,80 +1,105 @@
-# Buffs
+# Buffs, preparation and instant effects
 
-This mod adds several buff status effects.
+Open your inventory to check an ongoing charge. **An effect can appear in the inventory without a HUD icon.** Instant effects resolve on impact or use. The icons come from 8.2.0-dev.91. Use the IDs to distinguish potions with identical names.
 
----
+[Debuffs and control](debuffs.md) · [Energy and potions](../items/energy.md) · [Disintegration](../spells/collapse.md)
 
-## Playing Dead
+## Survival, healing and shields
 
-**Playing Dead** (`effect.ssc_addon.playing_dead`)
+<span id="play-dead"></span>
 
-The signature survival skill of SP Axolotl.
+### Playing Dead
 
-- **Type**: Defensive / Recovery
-- **Source**: SP Axolotl active skill
-- **Effects**:
-    - Clears mob aggro within 64 blocks
-    - Comes with **Blindness**
-    - **60% damage reduction**
-    - [Direct healing every half second, modified by the necklace](../sp_forms/sp_axolotl.md)
+![](../../assets/reference/mob_effect/playing_dead.png){ width="36" } [Inventory only](https://www.mcmod.cn/item/922797.html) · `ssc_addon:playing_dead`
 
----
+The [Abyssal Overlord](../sp_forms/sp_axolotl.md) lies still with restricted controls. Recover 2.5 health every 0.5 s. With an Active Coral Necklace, six seconds restore up to about 10 health and build absorption toward 40 points, including existing absorption.
 
-## True Invisibility
+### Purified
 
-[Moonlight Phantom](../sp_forms/sp_wild_cat.md) hides its model and armor for five seconds by default and moves 25% faster. Held items and particles remain visible. After five ticks of grace, attacking, mining and starting item use can break stealth.
+![](../../assets/reference/mob_effect/purified.png){ width="36" } [Inventory only](https://www.mcmod.cn/item/925146.html) · `ssc_addon:purified`
 
-## Invisibility Prep
+Crystal Sound’s group cleanse briefly marks the target and can interrupt abilities. Lunar Mend instead spends cleanse charges on harmful effects.
 
-[Preparation](https://www.mcmod.cn/item/922799.html) lasts one second at half speed. Purification can interrupt the windup or remove invisibility.
+### Mist Form
 
-## Blue Fire Ring
+![](../../assets/reference/mob_effect/mist_form.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/987032.html) · `ssc_addon:mist_form`
 
-[Blue Fire Ring](https://www.mcmod.cn/item/922800.html) marks an active ring. The skills of [Spirit Realm Lord](../sp_forms/sp_familiar_fox.md) and [Red](../sp_forms/sp_familiar_fox_red.md) handle damage, mana drain and kill bonuses.
+Desmodus turns to mist for about 4.5 s, preventing attacks and item use. Void damage remains dangerous and cleansing can end the form early.
 
-## Weakness Spotting
+### Condensed Burst Charge
 
-Press the invisibility skill again to break stealth and gain [Weakness Spotting](https://www.mcmod.cn/item/922801.html) and Speed II for five seconds. The effect adds 25% movement speed independently. Its guaranteed critical hits apply to ordinary non-sprinting melee attacks and exclude spells.
+![](../../assets/reference/mob_effect/mist_charging.png){ width="36" } [Inventory only](https://www.mcmod.cn/item/1038989.html) · `ssc_addon:mist_charging`
 
-## Purification
+After 1 s in mist, activate the ability again to charge. About 1 s later the burst deals 12 base damage and knocks enemies back within 4 blocks. The marker clears on completion or cancellation.
 
-**Purification**
+### Regeneration
 
-A buff that removes negative status effects.
+![](../../assets/reference/mob_effect/bat_regen.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/1038985.html) · `ssc_addon:bat_regen`
 
-- **Type**: Cleanse
-- **Source**: Specific skills or items
-- **Effects**: Removes some negative status effects from the target
+A friendly fruit from a Parasitic Fruit Bat heals 2 or 4 points once, depending on combat and health. The three-second marker alone grants no further healing.
 
----
+### Absorption
 
-## Mist Form
+![](../../assets/reference/mob_effect/bat_absorption.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/1038987.html) · `ssc_addon:bat_absorption`
 
-**Mist Form** (`effect.ssc_addon.mist_form`)
+In combat, fruit grants tier I absorption at 50–80% health or tier II below 50%. Each tier gives 2 points for 15 s. Humus Ring multiplies duration by 0.7. Only the unused portion from this source expires.
 
-The signature escape state of Desmodus (Vampire Bat).
+### Frost Armor
 
-- **Type**: Damage Immunity / Mobility
-- **Source**: Desmodus active skill
-- **Effects**:
-    - Dissolve into a cloud of mist, your model fading away
-    - **Immune to all damage** except the **void**
-    - After 1 second in mist, press again to charge a Burst (8 damage and knockback within 4 blocks)
-- **Duration**: About 4.5 seconds
+![](../../assets/reference/mob_effect/frost_armor.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/1038988.html) · `ssc_addon:frost_armor`
 
----
+Frost Armor grants absorption for 20 s. Base amounts from level 1 through 5 are 8, 12, 16, 20 and 24 points.
 
-## Regeneration
+## Stealth and attack setup
 
-A friendly fruit immediately heals 2 or 4 health depending on combat and health. The [Regeneration marker](https://www.mcmod.cn/item/1038985.html) lasts three seconds. The icon alone does not grant periodic healing.
+<span id="invisibility-preparation"></span>
 
-## Absorption
+### Invisibility Prep
 
-During combat, friendly fruit can grant [Absorption](https://www.mcmod.cn/item/1038987.html) I at 50–80% health or II below 50%, worth two absorption points per level. It lasts 15 seconds by default. Humus Ring multiplies duration by 0.7. Expiration removes only the unused absorption from this source.
+![](../../assets/reference/mob_effect/pre_invisibility.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/922799.html) · `ssc_addon:pre_invisibility`
 
-## Other Buffs
+[Moonlight Phantom](../sp_forms/sp_wild_cat.md) takes 1 s to enter invisibility at half movement speed. Death or a cleanse cancels preparation.
 
-- [Frost Armor](https://www.mcmod.cn/item/1038988.html) provides 8, 12, 16, 20, or 24 points of absorption by spell tier for 20 seconds by default.
-- [Energy Overflow](https://www.mcmod.cn/item/1038991.html) delivers the immediate energy restoration of splash and lingering universal energy potions. The amount depends on potion strength and the current form's resources.
+### True Invisibility
 
-[Condensation Burst charge](https://www.mcmod.cn/item/1038989.html) is a hidden Mist Form marker. It has no separate icon and clears when charging completes or is cancelled.
+![](../../assets/reference/mob_effect/true_invisibility.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/922798.html) · `ssc_addon:true_invisibility`
+
+The main stealth ability lasts 5 s and raises speed by 25%. Your body and armor disappear, but held items and particles can give you away. Attacking, mining or using an item can break stealth after the first 5 ticks.
+
+### Weakness Spotting
+
+![](../../assets/reference/mob_effect/guaranteed_crit.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/922801.html) · `ssc_addon:guaranteed_crit`
+
+End stealth with the ability key to gain this effect and Speed II for 5 s. It adds 25% movement speed and affects ordinary non-sprinting melee critical hits. Spells do not gain the guaranteed critical.
+
+### Blue Fire Ring
+
+![](../../assets/reference/mob_effect/blue_fire_ring.png){ width="36" } [HUD and inventory](https://www.mcmod.cn/item/922800.html) · `ssc_addon:blue_fire_ring`
+
+This marks an active ring on the [Spirit Realm Lord](../sp_forms/sp_familiar_fox.md) or [Red](../sp_forms/sp_familiar_fox_red.md). Their abilities handle drain, damage and kill rewards.
+
+## Instant potion effects
+
+### Energy Overflow
+
+![](../../assets/reference/mob_effect/universal_energy.png){ width="36" } [Instant](https://www.mcmod.cn/item/1038991.html) · `ssc_addon:universal_energy`
+
+Splash and lingering Universal Energy Potions use this effect. Recovery depends on hit strength and the target’s available resources.
+
+### Collapse Relief · splash { #relief-bottle }
+
+![](../../assets/reference/mob_effect/moon_dust_relief.png){ width="36" } Instant · `ssc_addon:moon_dust_relief`
+
+A direct hit from the support potion removes up to 35 current disintegration. Distance reduces the dose. Your safety threshold stays the same.
+
+### Collapse Relief · tube { #relief-tube }
+
+![](../../assets/reference/mob_effect/moon_dust_tube_relief.png){ width="36" } Instant · `ssc_addon:moon_dust_tube_relief`
+
+One tube removes 20 disintegration, a third of the full 60-point bottle. This effect shares its name with the support potion but has a distinct icon and ID.
+
+## Hunting Together { #orca-hunting }
+
+![](../../assets/reference/orca_hunting.png){ width="28" } **Since 8.2.0-dev.90.** After earning the fifth evolution point, an [Orcafis Calf](../sp_forms/orcafis_baby.md#family-guide) can [rush with Mom or a father who has taken over her duties](../entities/orcafis_nest.md#hunting). Swim speed increases **15% for 10 minutes**. Against non-player targets touching water, an empty-handed bite deals 6 base damage instead of 4, or 9 instead of 7 with Serrated Teeth. Changing out of calf form clears the effect.
+
+`ssc_addon:orca_hunting`

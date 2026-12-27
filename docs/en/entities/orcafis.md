@@ -1,36 +1,70 @@
-# Orcafis and scale armor
+# Orcafis, nesting encounters and scale armor
 
-[Orcafis](https://www.mcmod.cn/item/1059338.html) is an amphibious boss with 300 health, 12 armor and 6 toughness. Its bite deals 25 base damage. Watch for tail sweeps, boulders and slams on land. In water it can charge, shoot jets, raise waves and pull you into a bite.
+[Find a nest, escape or hatch](orcafis_nest.md) · [Family guide](orcafis_nest.md#family)
 
-## If the bait keeps floating
+**Version note**　The [father and food basket](orcafis_nest.md#basket) arrived in dev.90. See [recognizing parents and fixed whitelist entries](orcafis_nest.md#parents) for the dev.91 changes. Fathers drop their own head and no egg.
 
-1. Combine two raw fish, kelp and an ink sac in any arrangement. Place [Orcafis Bait](https://www.mcmod.cn/item/1065774.html) on still water at sea level. Wait one second within 128 blocks in the same dimension.
-2. Try an ocean biome. At the coast, a continuous stretch of water must reach an ocean biome 16 blocks away in at least one direction.
-3. The bait attracts the nearest idle Orcafis within 128 blocks. If any are in range but busy, a new one cannot spawn.
-4. Otherwise, leave a **15 × 15 area at least eight blocks deep** out of sight. Have nearby players face away from deep water too. Right-click empty-handed to retry or break and recover the bait.
+- **Hunting the boss for gear?** Take bait to deep coastal water. Ordinary Orcafis drawn by bait do not swallow players.
+- **Looking for the Orcafis Calf route?** Collect an egg from a player kill on a regular adult or mother or find a nesting adult. Eggs and nests are present in 8.2.0-dev.39 and the dev.91 build covered here.
+- **Already a calf?** See [skills](../sp_forms/orcafis_baby.md), [accessories](../items/trinkets.md) and the [oversized bed](#bed).
 
-A roar signals success. In Survival the player who placed or retried the bait becomes the target. Creative players can use an [Orcafis Spawn Egg](https://www.mcmod.cn/item/1065799.html).
+## Bringing an Orcafis to shore
 
-## Drops
+[Orcafis](https://www.mcmod.cn/item/1059338.html) adults and nesting mothers have 300 health. Fathers have 345. All three have 12 armor and 6 toughness. Its bite is dangerous at close range. On land, watch for tail sweeps, boulders and slams. Underwater, watch for charges, jets, waves and a pull toward its jaws. Choose a retreat route before deploying bait.
 
-| Drop | Count | Use |
-| --- | ---: | --- |
-| [Heart](https://www.mcmod.cn/item/1065800.html) and [Spine](https://www.mcmod.cn/item/1065801.html) | 1 each | Combine with a Stone or Cross to craft a [memory item](../sp_forms/skills.md). The inventory grid is enough. |
-| [Head](https://www.mcmod.cn/item/1065775.html) | 1 | Mount on a block or wall. Redstone animates the jaw every half second. |
-| [Orcafis Meat](https://www.mcmod.cn/item/1065802.html) | 3–6 | Restores 6 hunger and 3 saturation by default. A furnace, smoker or campfire produces [Cooked Orcafis Meat](https://www.mcmod.cn/item/1065803.html) worth 12 of each. |
-| [Scale](https://www.mcmod.cn/item/1065804.html) | 1–3 | Upgrade netherite armor at a smithing table or repair scale armor on an anvil. |
+![](../../assets/reference/item/orcafis_bait.png){ width="30" } [Orcafis Bait](https://www.mcmod.cn/item/1065774.html) takes two raw fish, one kelp and an ink sac in any arrangement. Use it on still water at sea level. Remain in the same dimension and within 128 blocks of the bait. Wait a second for a roar. In survival the player placing or retrying the bait becomes the target.
+
+| If the bait floats idly | What to check |
+| --- | --- |
+| Shallow coast | Try an ocean biome or a continuous water surface that reaches ocean 16 blocks away. |
+| Adults already nearby | The lure prefers the nearest idle ordinary adult within 128 blocks. It leaves nesting mothers and fathers alone. If all are busy, wait until combat ends. |
+| No existing adult | A new one needs continuous water at least 15 × 15 and 8 blocks deep, outside players’ view. Have everyone face away from deep water, use the bait empty-handed to retry or move the bait. |
+
+## Orcafis Egg { #egg }
+
+![](../../assets/reference/item/orcafis_egg.png){ width="30" } Orcafis Egg transforms the user. A regular adult or mother drops one if a player gets credit for the kill. Fathers never drop eggs. It occupies its own slot and Looting does not add more. The creative [Orcafis Spawn Egg](https://www.mcmod.cn/item/1065799.html) spawns a creature.
+
+1. Enter water without a mount or passengers. Hold use for 3 seconds. Leaving the water or releasing early interrupts the attempt and keeps the egg.
+2. Before enabling the curse, you can begin directly as a calf. From another SSCA starting form, you need at least three evolution points earned in total, including spent points.
+3. For a transfer the egg replaces the [Psionic Orb](../items/evolution_items.md#psionic-orb). Step back three ordinary milestones on the old route, then recalculate points for the retained level. Existing calves and final forms cannot use the egg this way.
+
+## Encountering a nesting adult
+
+Search for nesting mothers at coastal wrecks or in underground caves. All three adult roles share the ID `ssc_addon:orcafis`. **Only a nesting mother can swallow a player.** Under default rules, a human within 24 blocks of the nest center can be left at 1 health and swallowed. She returns to her nest to lay the egg when it is safe.
+
+| Goal | Timing |
+| --- | --- |
+| Rescue a teammate | Defeat the mother before she lays the egg to free the swallowed player. |
+| Hatch as a calf | Remain within 24 blocks of the mother as an egg. Hatching normally takes about 60 s. Roll to open ground if space is tight. |
+| Keep your original form | Roll while the mother snores. Stop when she wakes to avoid being retrieved. Beyond 24 blocks from her, fall damage cracks the shell. You can also wait until growth reaches zero and you have spent at least 8 consecutive seconds outside. |
+
+## Sleeping as a calf { #bed }
+
+![](../../assets/reference/item/orcafis_bed.png){ width="30" } Orcafis Bed is craftable in dev.84 and dev.91. Line up three beds of any colors. The placement point is the center of the foot. Leave one block to either side and two rows ahead. All nine positions must allow placement. Only a calf can sleep in it.
+
+Use any section to rest. Check for another occupant and leave enough room to wake up. Breaking one section removes the entire bed. Pocket Space forbids sleep. Using a bed in dimensions such as the Nether and the End risks an explosion.
+
+## Drops and uses
+
+| Drop | Count | Uses |
+| --- | --- | --- |
+| ![](../../assets/reference/item/orcafis_heart.png){ width="30" } [Orcafis Heart](https://www.mcmod.cn/item/1065800.html) + ![](../../assets/reference/item/orcafis_spine.png){ width="30" } [Orcafis Spine](https://www.mcmod.cn/item/1065801.html) | 1 each | Combine with the stone or cross for [skill memories](../sp_forms/skills.md). |
+| ![](../../assets/reference/item/orcafis_head.png){ width="30" } [Mother Orcafis Head](https://www.mcmod.cn/item/1065775.html) | 1 | Regular adults and mothers drop this variant. Old heads keep the same ID. Mount it upright or on a wall. Redstone moves the jaw every half second. |
+| Father Orcafis Head | 1 | Only fathers drop this larger, darker variant. It also reacts to redstone. Neither head displays the markings that calves see on their mother. |
+| ![](../../assets/reference/item/orcafis_meat.png){ width="30" } [Orcafis Meat](https://www.mcmod.cn/item/1065802.html) | 3–6 | Raw meat gives 6 hunger and 3 saturation. Use a furnace, smoker or campfire for ![](../../assets/reference/item/cooked_orcafis_meat.png){ width="30" } [Cooked Orcafis Meat](https://www.mcmod.cn/item/1065803.html), with 12 of each. |
+| ![](../../assets/reference/item/orcafis_scale.png){ width="30" } [Orcafis Scale](https://www.mcmod.cn/item/1065804.html) | 1–3 | Smithing, anvil repairs and calf accessories. |
 
 ## Orcafis Scale Armor { #armor }
 
-![Orcafis Scale Armor from three angles](../../assets/gameplay/orcafis.png)
+![Scale armor from the front, side and back](../../assets/gameplay/orcafis.png)
 
-Buried treasure has a 50% chance of one [upgrade template](https://www.mcmod.cn/item/1065805.html). Insert a template, the matching netherite armor piece and one scale in that order. Names and enchantments carry over. Each upgrade consumes its template and scale. You need four templates for a set and there is no default duplication recipe.
+![](../../assets/reference/item/orcafis_scale_upgrade_smithing_template.png){ width="30" } [Orcafis Scale Upgrade Smithing Template](https://www.mcmod.cn/item/1065805.html) has a 50% chance in buried treasure. Smith the template, matching netherite armor piece and one scale. Enchantments and custom names carry over. A full set takes four templates, with no default duplication recipe.
 
-| [Piece](https://www.mcmod.cn/item/1066029.html) | Armor | Durability | Repair per scale |
-| --- | ---: | ---: | ---: |
-| Helmet | 3 | 500 | 125 |
-| Chestplate | 8 | 750 | 187 |
-| Leggings | 6 | 680 | 170 |
-| Boots | 3 | 600 | 150 |
+| [Set](https://www.mcmod.cn/item/1066029.html) | Armor | Durability | Repair per scale |
+| --- | --- | --- | --- |
+| ![](../../assets/reference/item/orcafis_scale_helmet.png){ width="30" } [Orcafis Scale Helmet](https://www.mcmod.cn/item/1066025.html) | 3 | 500 | 125 |
+| ![](../../assets/reference/item/orcafis_scale_chestplate.png){ width="30" } [Orcafis Scale Chestplate](https://www.mcmod.cn/item/1066026.html) | 8 | 750 | 187 |
+| ![](../../assets/reference/item/orcafis_scale_leggings.png){ width="30" } [Orcafis Scale Leggings](https://www.mcmod.cn/item/1066027.html) | 6 | 680 | 170 |
+| ![](../../assets/reference/item/orcafis_scale_boots.png){ width="30" } [Orcafis Scale Boots](https://www.mcmod.cn/item/1066028.html) | 3 | 600 | 150 |
 
-All four pieces provide 20 armor and 12 toughness, refresh Water Breathing I, restore land mining speed underwater and increase underwater swimming speed by 20%. Removing any piece ends the speed bonuses and stops refreshing Water Breathing.
+The full set gives 20 armor and 12 toughness. It refreshes Water Breathing, restores land mining speed underwater and adds 20% speed while swimming submerged. Removing a piece ends both speed bonuses and stops refreshing Water Breathing.

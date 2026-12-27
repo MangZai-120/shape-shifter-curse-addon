@@ -1,0 +1,229 @@
+/* Scoped controls and paper. Coordinates inside the book are in GUI pixels. */
+.ssca-reader, .ssca-bookshelf {
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--ink, #252525);
+}
+.ssca-reader *, .ssca-bookshelf * { box-sizing: border-box; }
+.ssca-reader [hidden], .ssca-bookshelf [hidden] { display: none !important; }
+.ssca-reader-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  font-family: var(--pixel, inherit);
+  margin: 0 auto;
+}
+.ssca-reader-actions, .ssca-page-track, .ssca-book-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ssca-reader-actions .mc-button, .ssca-page-track .mc-button, .ssca-reader select,
+.ssca-reader .ssca-done {
+  flex-shrink: 0;
+  min-height: 38px;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  padding: 5px 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  margin: 0;
+}
+.ssca-reader button:disabled { cursor: default; opacity: .65; }
+.ssca-volume-select, .ssca-page-track label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.ssca-reader select {
+  flex: 1;
+  color: #fff;
+  background-color: #373737;
+  border: 2px solid #171717;
+  box-shadow: inset 2px 2px #111, inset -2px -2px #777;
+  padding-left: 10px;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  width: 0;
+}
+.ssca-reader select:disabled { cursor: default; opacity: 1; }
+.ssca-reader input[type="range"] {
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  min-width: 40px;
+  accent-color: #355929;
+  cursor: pointer;
+}
+.ssca-book-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 8px 14px;
+  background-color: #30343a;
+  background-image: radial-gradient(ellipse at center, #515861, #292e34 82%);
+  border: 2px solid;
+  border-color: #333 #fff #fff #333;
+}
+.ssca-paper {
+  position: relative;
+  width: min(100%, 462px);
+  aspect-ratio: 154 / 184;
+  flex: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+.ssca-paper canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  image-rendering: pixelated;
+}
+.ssca-paper [data-ui="body"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre-line;
+}
+.ssca-reader .ssca-paper .ssca-hit {
+  position: absolute;
+  top: 82%;
+  width: 24%;
+  height: 14%;
+  border: none;
+  box-shadow: none;
+  outline-offset: -4px;
+  padding: 0;
+  background: transparent;
+  margin: 0;
+  min-width: 0;
+  cursor: pointer;
+}
+.ssca-paper [data-ui="back"] { left: 13%; }
+.ssca-paper [data-ui="next"] { right: 15.5%; }
+.ssca-paper .ssca-hit:focus-visible { outline: 2px dashed #54381c; }
+.ssca-reader .ssca-done {
+  width: min(100%, 600px);
+  min-height: 44px;
+  font-size: 20px;
+  align-self: center;
+}
+.ssca-book-meta {
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 1.5;
+  flex-wrap: wrap;
+}
+.ssca-transcript { margin: 18px 0; border-top: 2px solid #8a8a8a; }
+.ssca-transcript summary {
+  padding: 10px 0;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+.ssca-transcript h2 { overflow-wrap: anywhere; }
+.ssca-original {
+  font-size: 17px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.ssca-reader-ui:is(:fullscreen, .ssca-wide) {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+           max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #c6c6c6;
+  justify-content: safe center;
+}
+.ssca-reader-ui:is(:fullscreen, .ssca-wide) .ssca-paper {
+  width: min(100%, clamp(230px, calc((100dvh - 225px) * .83696), 770px));
+}
+.ssca-reader-ui:is(:fullscreen, .ssca-wide) .ssca-book-view { flex: 1; }
+.ssca-bookshelf { margin: 0 0 20px; }
+.ssca-bookshelf h2 { margin: 18px 0 10px; }
+.ssca-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 4px;
+  padding: 6px;
+  background-color: #4e4e4e;
+  border: 3px solid;
+  border-color: #262626 #eee #eee #262626;
+}
+.ssca-bookshelf .ssca-volume {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: 11px;
+  row-gap: 4px;
+  min-height: 92px;
+  color: #242424;
+  background: #c6c6c6;
+  border: 2px solid;
+  border-color: #fff #555 #555 #fff;
+  padding: 10px 12px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  font-family: var(--pixel, inherit);
+}
+.ssca-bookshelf .ssca-volume::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / 4;
+  width: 38px;
+  height: 38px;
+  background: url("written_book.png") no-repeat center / contain;
+  image-rendering: pixelated;
+}
+.ssca-bookshelf .ssca-volume:hover, .ssca-bookshelf .ssca-volume:focus-visible {
+  background: #dce2ff;
+  border-color: #fff #8a98bd #8a98bd #fff;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px #7883ad;
+}
+.ssca-volume strong { grid-column: 2; line-height: 1.35; font-size: 18px; }
+.ssca-volume span, .ssca-volume small { grid-column: 2; font-size: 14px; color: #343434; }
+.ssca-volume small { color: #244717; }
+@container (max-width: 510px) {
+  .ssca-reader-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ssca-volume-select { grid-column: 1 / -1; }
+  .ssca-reader-actions .mc-button, .ssca-reader select, .ssca-page-track .mc-button {
+    font-size: 14px;
+    padding: 4px 8px;
+  }
+  .ssca-page-track { gap: 6px; }
+  .ssca-page-track label { flex-direction: column; gap: 0; font-size: 14px; }
+  .ssca-page-track input[type="range"] { width: 100%; flex-basis: 28px; }
+  .ssca-book-view { padding: 6px 3px 10px; gap: 6px; }
+  .ssca-book-meta [data-ui="keys"] { display: none; }
+  .ssca-reader .ssca-done { min-height: 38px; font-size: 16px; }
+  .ssca-bookshelf .ssca-volume { padding: 8px; min-height: 82px; }
+  .ssca-reader-ui:is(:fullscreen, .ssca-wide) .ssca-paper {
+    width: min(100%, max(225px, calc((100dvh - 285px) * .83696)));
+  }
+}
+@media print {
+  .ssca-reader-ui { display: none !important; }
+  .ssca-transcript > * { display: block; }
+}

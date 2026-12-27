@@ -1,124 +1,53 @@
-# Nightmare — Dream Hunter
+# Nightmare · Feral Cat SP
 
-Nightmare is the Moon Essence Cross SP branch of the special wild cat form (the stage before Moonlight Phantom), stacking a full **dream-hunting system** on the feline stalker base: put targets to sleep, terrorize them with compressed vision and heartbeat dread, punish them for turning around, and convert executions into sustain — a classic high-risk high-reward assassin.
+![](../../assets/forms/nightmare_fear.png){ width="30" height="30" } **Prime a single target for the opening hit**
 
-!!! warning "Irreversible"
-    Unlike vanilla SSC SP forms, all SP forms in this addon **cannot** be reverted with inhibitors.
+Focus 10 cumulative damage on one enemy. When the pink outline appears, use Fear and reserve the doubled hit for a heavy attack. A teammate on your whitelist can spend it first.
 
-***
+[Gameplay guide](../../tutorials/nightmare/index.html?lang=en_us) · [All forms](overview.md) · [Moonlight Phantom](sp_wild_cat.md) · [MCMod](https://www.mcmod.cn/item/984313.html)
 
-[Watch the bilingual gameplay tutorial](../../tutorials/nightmare/index.html?lang=en_us)
+食梦魔 · `ssc_addon:wild_cat_nightmare`
 
-## Dreaming
+Default primary **Fear**, secondary **Spook**. Swap their order in the book. No extra moves are available through memory items for this form.
 
-Deal ten cumulative damage to the same target.
+## How to unlock { #unlock }
 
-The target enters a fixed ten-second dream. You see a pink outline; a player target sees a pink screen veil.
+As the SSC special Feral Cat form (`shape-shifter-curse:feral_cat_sp`), hold Use with the [Moon Essence Cross](../items/evolution_items.md) for 1.6 seconds on a cursed moon night.
 
-Further hits do not refresh the timer and instead trigger Dream Devour. Each nightmare owns its own dream ledger. Dreaming does not immobilize every action.
+**Put the cross away after evolving.** Using it at the wrong time with the correct branch consumes it. Using it again as Nightmare on a cursed moon night causes a lethal explosion.
 
-## Dream Debuff Guard
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
 
-Dream an enemy, then let that enemy apply a harmful effect to you.
+## In practice { #play }
 
-An enemy dreaming under your ownership cannot apply source-attributed harmful statuses or supported highlights to you.
+Dreams belong to the player who applied them. Check for your own pink outline before using Spook. Players can leave the apparition alone for 3 seconds to avoid the hit. Mobs take the hit directly.
 
-The protected direction is dreamer to nightmare. Your debuffs on the prey still work; awake enemies are not blocked. The same real player applies Slowness in both comparisons.
+From world time 13000 to 23000 speed is multiplied by 1.2 and damage rises by 1. The old daylight Slowness penalty is gone. Raw meat gains 100% to both food and saturation modifiers. A portion worth 3 hunger and 1.8 saturation can give 6 and 7.2.
 
-## Fear
+## Controls and timing
 
-With targets dreaming under your ownership, press the primary key.
+| Move guide | Trigger and result |
+| --- | --- |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Fear](../../tutorials/nightmare/index.html?lang=en_us#fear) | With targets dreaming under your ownership, press the primary key. Apply fifteen seconds of Fear, twenty-percent Slowness, a sixteen-block pink fog and heartbeat. Dream duration stays locked back to twenty seconds. The nightmare is hidden beyond sixteen blocks. Inside, it alternates two seconds hidden and 0.6 seconds visible. Attacking reveals it for 1.5 seconds. Fear ends with forced waking and twenty seconds of dream immunity without damage accumulation. Normal cooldown is twenty seconds. No targets means no cooldown. |
+| ![](../../assets/forms/nightmare_spook.png){ width="24" height="24" } [Spook](../../tutorials/nightmare/index.html?lang=en_us#spook) | With targets dreaming under your ownership, press the secondary key. Only you and the affected player can see their ghost creeper. Only the target hears the fuse. It disappears harmlessly after three seconds. If the target hits it, a ghost cat attacks them for 12 magic damage. A mob takes twelve magic damage directly and its dream resets to twenty seconds. Cooldown is eight seconds. No targets means no cooldown. Separate recordings show ignoring, attacking and the mob result. No Nightmare Ring is equipped. |
 
-Apply fifteen seconds of Fear, twenty-percent Slowness, a sixteen-block pink fog and heartbeat. Dream duration stays locked back to twenty seconds.
+## Resources, passives and spells
 
-The nightmare is hidden beyond sixteen blocks; inside, it alternates two seconds hidden and 0.6 seconds visible. Attacking reveals it for 1.5 seconds. Fear ends with forced waking and twenty seconds of dream immunity without damage accumulation. Normal cooldown is twenty seconds; no targets means no cooldown.
+| Guide | Trigger and result |
+| --- | --- |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Dreaming](../../tutorials/nightmare/index.html?lang=en_us#dream) | Deal ten cumulative damage to the same target. The target enters a fixed ten-second dream. You see a pink outline. A player target sees a pink screen veil. Further hits do not refresh the timer and instead trigger Dream Devour. Each nightmare owns its own dream ledger. Dreaming does not immobilize every action. |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Dream Debuff Guard](../../tutorials/nightmare/index.html?lang=en_us#dream_guard) | Dream an enemy, then let that enemy apply a harmful effect to you. An enemy dreaming under your ownership cannot apply source-attributed harmful statuses or supported highlights to you. The protected direction is dreamer to nightmare. Your debuffs on the prey still work. Awake enemies are not blocked. |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Fear First Hit and Aggro](../../tutorials/nightmare/index.html?lang=en_us#fear_hit) | Apply Fear to a dreaming target, then attack repeatedly. The first hit from a nightmare or its whitelisted ally deals double damage during this Fear. Later hits resolve normally. The doubling is consumed once per Fear. Feared mobs cannot maintain aggro on the casting nightmare. |
+| ![](../../assets/forms/nightmare_spook.png){ width="24" height="24" } [Dream Devour](../../tutorials/nightmare/index.html?lang=en_us#dream_devour) | While injured, hit an already dreaming target, then kill it. Damage to an already dreaming target heals fifteen percent of the damage passed to the settlement hook. Killing that target heals four additional health. The hit that first creates the dream does not heal in advance. |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Dream Spellcasting](../../tutorials/nightmare/index.html?lang=en_us#dream_casting) | If the target is still dreaming under your ownership on impact, spell damage is multiplied by 1.35. Harmful duration is multiplied by 1.35 and rounded up to ticks. Amplifier is unchanged. Ordinary melee, Spook, potions and beneficial effects do not gain this bonus. Another nightmare's dream does not qualify. |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Void Affinity](../../tutorials/nightmare/index.html?lang=en_us#nightmare_void) | Nightmare has a separate 1.15 multiplier to Void damage. A qualifying book-cast hit refunds fifty percent of that cast cost, reducing paid collapse in the current system. Refunds share a one-second player gate and a per-cast budget. Awake targets isolate Void affinity here. |
+| ![](../../assets/forms/nightmare_fear.png){ width="24" height="24" } [Cursed Moon Resonance](../../tutorials/nightmare/index.html?lang=en_us#cursed_moon_dream) | Accumulate damage and cast Fear during ordinary time and an actual Cursed Moon night. Dream threshold falls from ten to six, and Fear cooldown falls from twenty to fourteen seconds. A daytime iron-sword hit of six is below the ordinary threshold. The Cursed Moon night also has the night damage bonus, allowing one hit to cross six. Ordinary night is not treated as a Cursed Moon. |
+| ![](../../assets/forms/nightmare_spook.png){ width="24" height="24" } [Phantom Affinity](../../tutorials/nightmare/index.html?lang=en_us#phantom_friend) | A phantom refuses to target the nightmare, including retaliation target selection after the nightmare attacks. This is specific phantom targeting protection. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Night hunter](../../tutorials/nightmare/index.html?lang=en_us#night_hunter) | At night speed is multiplied by 1.2 and attacks gain 1 damage. There is no daytime Slowness penalty. |
+| ![](../../assets/forms/wind_claws.png){ width="24" height="24" } [Wild diet](../../tutorials/nightmare/index.html?lang=en_us#raw_diet) | Raw meat doubles the food and saturation modifiers. Hunger still affects movement and jumping. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Enhanced Night Vision](../../tutorials/nightmare/index.html?lang=en_us#cat_vision) | Night vision rises from upstream Cat Vision strength 0.4 to automatically enabled full strength 1.0. Use identical graphics settings and no Night Vision potion. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Maximum Health Change](../../tutorials/nightmare/index.html?lang=en_us#cat_health) | With a 20-health human baseline, this branch has 16 and the SSC Feral Cat SP form has 18. |
 
-## Fear First Hit and Aggro
+## Equipment and restrictions
 
-Apply Fear to a dreaming target, then attack repeatedly.
-
-The first hit from a nightmare or its whitelisted ally deals double damage during this Fear. Later hits resolve normally.
-
-The doubling is consumed once per Fear. The recording also shows targeting suppression: feared mobs cannot maintain aggro on the casting nightmare. Compare equal iron-sword hits on the same unarmoured target.
-
-## Spook
-
-With targets dreaming under your ownership, press the secondary key.
-
-A player sees and hears a private ghost creeper behind them. Ignoring it for three seconds causes no damage. A melee hit summons a [Ghostly Wild Cat](../entities/overview.md) that deals twelve magic damage.
-
-A mob takes twelve magic damage directly and its dream resets to twenty seconds. Cooldown is eight seconds; no targets means no cooldown. Separate recordings show ignoring, attacking and the mob result. No Nightmare Ring is equipped.
-
-## Dream Devour
-
-While injured, hit an already dreaming target, then kill it.
-
-Damage to an already dreaming target heals fifteen percent of the damage passed to the settlement hook. Killing that target heals four additional health.
-
-The hit that first creates the dream does not heal in advance. The recording separates a normal hit from a later kill, with natural regeneration disabled.
-
-## Dream Spellcasting
-
-Cast equal-level spells on awake targets and targets dreaming under your ownership.
-
-If the target is still dreaming under your ownership on impact, spell damage is multiplied by 1.35. Harmful duration is multiplied by 1.35 and rounded up to ticks; amplifier is unchanged.
-
-Fire Bolt and Curse Mark compare damage and harmful duration separately. Ordinary melee, Spook, potions and beneficial effects do not gain this bonus. Another nightmare's dream does not qualify.
-
-## Void Affinity
-
-Cast equal-level Void Devour as a human and as a nightmare against matching targets.
-
-Nightmare has a separate 1.15 multiplier to Void damage. A qualifying book-cast hit refunds fifty percent of that cast cost, reducing paid collapse in the current system.
-
-Refunds share a one-second player gate and a per-cast budget. Awake targets isolate Void affinity here; the preceding lesson compares the additional thirty-five percent dream bonus.
-
-## Cursed Moon Resonance
-
-Accumulate damage and cast Fear during ordinary time and an actual Cursed Moon night.
-
-Dream threshold falls from ten to six, and Fear cooldown falls from twenty to fourteen seconds.
-
-A daytime iron-sword hit of six is below the ordinary threshold. The Cursed Moon night also has the night damage bonus, allowing one hit to cross six. The recording shows actual server thresholds and cooldowns; ordinary night is not treated as a Cursed Moon.
-
-## Phantom Affinity
-
-Compare phantom targeting against a human and a nightmare, including after being hit.
-
-A phantom refuses to target the nightmare, including retaliation target selection after the nightmare attacks.
-
-This is specific phantom targeting protection. The observer footage shows both forms and the real aggro target.
-
-## Night Hunter
-
-Walk and attack matching targets by day and at night.
-
-At night, movement speed is multiplied by 1.2 and damage gains one point. The old daytime slowness penalty no longer applies.
-
-Night covers game time 13000 through 23000, with roughly one-second update granularity. Keep hunger conditions equal and distinguish inherited movement bonuses from the night multiplier. This uses attributes rather than repeatedly refreshed Speed effects.
-
-## Feral Diet
-
-Eat one raw beef from matching hunger and saturation starting values.
-
-Raw-meat food and saturation modifiers are each increased by one hundred percent.
-
-Both modifiers enter the calculation: the human gains 3 hunger and 1.8 saturation, while Nightmare gains 6 hunger and 7.2 saturation. This does not double every food. Inherited movement and jumps retain their hunger requirements.
-
-## Enhanced Night Vision
-
-Enter a matching enclosed dark room as the upstream Feral Cat SP and Nightmare.
-
-Night vision rises from upstream Cat Vision strength 0.4 to automatically enabled full strength 1.0.
-
-Use identical graphics settings and no Night Vision potion. Climbing, fall immunity and inherited baseline movement and jumps are not demonstrated again.
-
-## Maximum Health Change
-
-Observe actual maximum health as a human, upstream Feral Cat SP and Nightmare.
-
-This form subtracts four maximum health. With the ordinary twenty-health base, Nightmare has sixteen and upstream Feral Cat SP eighteen.
-
-Show the additional cost introduced by the addon. Inherited leg and foot armour restrictions remain text-only; Lifesaving Tail accessory effects are skipped.
-
-[MCMod · Nightmare](https://www.mcmod.cn/item/984313.html)
+Cannot wear leggings or boots. [Equipment guide](../items/trinkets.md) · Lifesaving Cat Tail, Nightmare Ring.

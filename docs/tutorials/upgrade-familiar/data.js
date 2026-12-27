@@ -1,1 +1,355 @@
-window.SSCA_TUTORIAL = {"form":"my_addon:familiar_fox_upgrade","lessons":[{"id":"evolution_exp","kind":"TRAIT","node":"","view":"self","media":"2k/fox__evolution_exp","text":{"zh_cn":{"title":"经验与进化点","trigger":"8.1 起，在书内「进化加点」页输入原版经验点数，点「+」或「最多」。","effect":"每投入 2 点换 1 点进化经验，零头保留。美西螈在 5、10、15、20、30、40 级各得 1 点，使魔还在 45 级得 1 点。","note":"录像展示旧版自动积累。现版需手动投入，50 级另得 1 点用于选分支。"},"en_us":{"title":"Experience and evolution points","trigger":"Since 8.1, enter vanilla XP on the evolution page and press + or Max.","effect":"Two invested XP give one evolution XP. Odd points carry over. Axolotl gains points at 5, 10, 15, 20, 30 and 40. Familiar also gets one at 45.","note":"The video shows the former automatic system. Invest XP manually and use the extra point at 50 for your branch."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"evolution","kind":"TRAIT","node":"","view":"self","media":"2k/fox__evolution","text":{"zh_cn":{"title":"进化加点与能力路线","trigger":"幻形者之书 → 进化加点；选中节点后点击确认加点。","effect":"Mana系统 → 火花、火箭、Buff免疫；火花＋火箭 → 炼药，Buff免疫 → 灵视；炼药＋灵视 → 火环。主干各花1点。","note":"先后顺序受全部前置约束。解锁火环后，主技能会由火花替换为火环。"},"en_us":{"title":"Talent points and ability paths","trigger":"Open the evolution page in the Shape Shifter Book. Select a node and confirm it.","effect":"Mana System leads to Spark, Rocket and Buff Immunity. Spark plus Rocket unlock Alchemy; Buff Immunity unlocks Spirit Vision. Alchemy plus Spirit Vision unlock Fire Ring. Each costs one point.","note":"Every prerequisite must be met. Fire Ring replaces Spark as the primary skill when unlocked."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"upgrade_mana","kind":"PASSIVE","node":"mana_system","view":"self","media":"2k/fox__upgrade_mana","text":{"zh_cn":{"title":"魔力系统与成长","trigger":"在进化加点页解锁Mana系统。","effect":"未叠加其它装备或加成时，开启后的魔力上限为33；点满本路线主干后为103。魔力会自然恢复，后续节点也会提升恢复能力。","note":"原生Mana供形态技能使用；身体崩解度是另一种资源。录像先只开Mana系统，再观察实际恢复。"},"en_us":{"title":"Mana System and growth","trigger":"Unlock Mana System in the evolution tree.","effect":"Without other equipment or bonuses, initial Mana capacity is 33 and reaches 103 with all main talents unlocked. Mana regenerates naturally; later talents also improve recovery.","note":"Native Mana powers form abilities and is separate from body disintegration. The recording starts with only Mana System unlocked and shows real regeneration."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"spark","kind":"ACTIVE","node":"spark","view":"paired","media":"2k/fox__spark","text":{"zh_cn":{"title":"火花与火环前的主技能","trigger":"只解锁火花，尚未解锁火环时按 {primary}。","effect":"单次消耗11点原生Mana，释放近身火花，点燃5秒；默认对玩家基础伤害4，对敌方NPC为12，冷却2秒。","note":"白名单保护生效。火环解锁后替换火花；录像保留火花阶段，避免全解锁跳过它。"},"en_us":{"title":"Spark before Fire Ring","trigger":"Unlock Spark while Fire Ring remains locked, then press {primary}.","effect":"Spend eleven native Mana for a close-range attack and five seconds of burning. Base damage is four against players or twelve against hostile NPCs; cooldown is two seconds.","note":"Whitelisted targets are protected. The recording retains the Spark stage instead of bypassing it with all talents unlocked."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"fire_rocket","kind":"ACTIVE","node":"rocket","view":"paired","media":"2k/fox__fire_rocket","text":{"zh_cn":{"title":"火焰弹","trigger":"解锁火箭节点后，主手持木棍按 {use}。","effect":"消耗木棍与魔力，朝准星发射火焰弹。","note":"先准备材料和魔力；它沿用物品使用操作，不是独立副技能。"},"en_us":{"title":"Fire projectile","trigger":"Unlock Fire rocket; hold a stick and press {use}.","effect":"Spend the stick and mana to launch a fire projectile.","note":"Prepare materials and mana. This uses the item key, not a secondary skill."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"familiar_absorb","kind":"ACTIVE","node":"","view":"paired","media":"2k/fox__familiar_absorb","text":{"zh_cn":{"title":"魔力汲取与节点成长","trigger":"潜行并右键生物目标。","effect":"普通生物或人形目标基础恢复7.5点Mana、6点饱食度，并受到8点魔法伤害。每解锁火花、火箭、Buff免疫、炼药中的一个，额外恢复2.5点Mana；四项全开为17.5点。","note":"录像只解锁Mana系统，展示基础汲取。敌对标记和灾厄法术类目标的收益与惩罚不同，不能按普通目标计算。"},"en_us":{"title":"Mana Absorption and talent scaling","trigger":"Sneak and interact with a living target.","effect":"Ordinary creatures or human-form targets restore 7.5 base Mana and six food points, taking eight magic damage. Each unlocked Spark, Rocket, Buff Immunity or Alchemy talent adds 2.5 Mana, reaching 17.5 with all four.","note":"The recording unlocks only Mana System and shows base absorption. Tagged enemy and illager or sorcery targets have different rewards and penalties."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"upgrade_immunity","kind":"PASSIVE","node":"buff_immunity","view":"self","media":"2k/fox__upgrade_immunity","text":{"zh_cn":{"title":"状态免疫","trigger":"解锁状态免疫节点后生效。","effect":"抵抗相应状态，获得与魔力相关的火焰防护。","note":"部分防护仍需要魔力；不要把有条件的防护当成永久无敌。"},"en_us":{"title":"Effect immunity","trigger":"Unlock the immunity node.","effect":"Resist applicable effects and gain mana-related fire protection.","note":"Some protection still needs mana; it is not unconditional invulnerability."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"alchemy","kind":"PASSIVE","node":"alchemy","view":"self","media":"2k/fox__alchemy","text":{"zh_cn":{"title":"炼药节点与实际制作","trigger":"先解锁火花、火箭，再解锁炼药；在背包里用水瓶点击闪烁西瓜。","effect":"消耗一份闪烁西瓜、一瓶药水和5点原生Mana，产出3瓶治疗II喷溅药水。","note":"其它炼制分别使用发酵蛛眼和蜘蛛眼；节点或魔力不足时无法使用此能力。"},"en_us":{"title":"Alchemy and real crafting","trigger":"Unlock Spark and Rocket, then Alchemy. In the inventory, use a water bottle on a glistering melon slice.","effect":"Spend one melon slice, one potion bottle and five native Mana to make three splash potions of Healing II.","note":"The other recipes use fermented spider eye and spider eye. The talent and sufficient Mana are required."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"spirit_vision","kind":"PASSIVE","node":"spirit_vision","view":"self","media":"2k/fox__spirit_vision","text":{"zh_cn":{"title":"灵视","trigger":"解锁灵视节点后自动生效。","effect":"附近生物显现轮廓，方便发现和追踪。","note":"轮廓帮助观察，不代表可以穿墙攻击。"},"en_us":{"title":"Spirit vision","trigger":"Unlock Spirit vision.","effect":"Nearby creatures gain visible outlines for tracking.","note":"An outline helps observation; it does not let attacks pass through walls."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"upgrade_ring","kind":"ACTIVE","node":"fire_ring","view":"paired","media":"2k/fox__upgrade_ring","text":{"zh_cn":{"title":"进化火环","trigger":"解锁火环节点后，按 {primary}。","effect":"每次消耗11点原生Mana，释放一次火环，对非白名单目标造成伤害并点燃；默认冷却2秒。","note":"火环解锁后取代火花。它是单次释放；非玩家敌方目标承受更高的基础伤害。"},"en_us":{"title":"Evolved Fire Ring","trigger":"Unlock Fire Ring, then press {primary}.","effect":"Spend eleven native Mana to release one fire ring that damages and ignites unprotected targets. Its default cooldown is two seconds.","note":"Fire Ring replaces Spark. Each press releases one attack; hostile non-player targets receive higher base damage."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"familiar_affinity","kind":"PASSIVE","node":"","view":"self","media":"2k/fox__familiar_affinity","text":{"zh_cn":{"title":"使魔施法亲和","trigger":"用人形态和进化使魔施放同等级的同一个书内法术。","effect":"各系书内法术的基础费用乘以0.85，最终崩解增长随之减少。录像用同等级火球术对照。","note":"原生Mana与身体崩解度是两种资源。本页对照的是崩解消耗，形态技能的Mana费用另行结算。"},"en_us":{"title":"Familiar spell affinity","trigger":"Cast the same book spell at the same level as a human and as Evolved Familiar.","effect":"Base costs for spells from every family are multiplied by 0.85, reducing the resulting disintegration increase. The recording compares the same Fire Bolt level.","note":"Native Mana and body disintegration are separate resources. This lesson compares disintegration costs; form skills have their own Mana costs."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"},{"id":"evolution_branches","kind":"TRAIT","node":"","view":"self","media":"2k/fox__evolution_branches","text":{"zh_cn":{"title":"最终分支与50级门槛","trigger":"进化50级，并解锁全部主干直到火环。","effect":"8.1 起，用最后 1 点选定灵界之主或契灵。确认后另一条分支锁定。","note":"录像展示旧版双分支自动开放。现版选定分支后，前者在诅咒之月夜晚用月髓十字环，后者用进化石。"},"en_us":{"title":"Final branches and level 50","trigger":"Reach evolution level 50 and complete every main node through Fire Ring.","effect":"Since 8.1, spend the last point to choose Spirit Realm Lord or Mancianima. This locks the other branch.","note":"The video shows the former dual unlock. For the first choice use a Cross on a Cursed Moon night. For the second use a Stone."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"},"media_version":"20261110-evolution-r1"}],"media_version":"20261110-evolution-r1"};
+window.SSCA_TUTORIAL = {
+  "form": "ssc_addon:familiar_fox_upgrade",
+  "article": "sp_forms/upgrade_familiar_fox",
+  "title": {
+    "zh_cn": "进化使魔",
+    "en_us": "Upgrade Familiar"
+  },
+  "lessons": [
+    {
+      "id": "spark",
+      "kind": "ACTIVE",
+      "node": "spark",
+      "icon": "spark.png",
+      "text": {
+        "zh_cn": {
+          "title": "火花",
+          "trigger": "解锁火花节点后，按 {primary}。",
+          "effect": "消耗 11 点形态魔力，在面前释放火花并点燃目标。基础伤害 4 点，对敌方非玩家生物为 12 点，冷却 2 秒。",
+          "note": "后续解锁火环后，火环会取代这个主技能。"
+        },
+        "en_us": {
+          "title": "Spark",
+          "trigger": "Unlock Spark, then press {primary}.",
+          "effect": "Spend 11 form mana to ignite targets in front of you. Base damage is 4, or 12 against hostile non-players. Cooldown is 2 s.",
+          "note": "Unlocking Fire ring later replaces this primary skill."
+        }
+      },
+      "media": "4k/spark",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "evolution_exp",
+      "kind": "TRAIT",
+      "node": "",
+      "icon": "evolution_exp.png",
+      "text": {
+        "zh_cn": {
+          "title": "经验与进化点",
+          "trigger": "在幻形者之书的进化加点页输入原版经验点数，按「+」投入，或选「最多」。8.1 起需要手动投入经验。",
+          "effect": "每 2 点原版经验换 1 点进化经验，零头保留。美西螈在 5、10、15、20、30、40 级各得 1 点，使魔还在 45 级得 1 点。",
+          "note": "这两条路线都在 50 级再获得 1 点，用来选择一个终阶。点满主干后要手动确认选择，另一条分支随即锁定。"
+        },
+        "en_us": {
+          "title": "Experience and evolution points",
+          "trigger": "Open evolution talents in the Shifter book. Enter vanilla XP and press +, or choose Max. From 8.1 onward, invest XP manually.",
+          "effect": "Every 2 vanilla XP gives 1 evolution XP. Odd points carry over. Axolotl earns one point at levels 5, 10, 15, 20, 30 and 40. Familiar also earns one at 45.",
+          "note": "Both routes grant one more point at level 50 for a final branch. Complete the main path and confirm one choice to lock out the other."
+        }
+      },
+      "media": "shared/invest",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "evolution",
+      "kind": "TRAIT",
+      "node": "",
+      "icon": "evolution.png",
+      "text": {
+        "zh_cn": {
+          "title": "通过加点成长",
+          "trigger": "打开幻形者之书中的 SSCA 加点页。",
+          "effect": "先点魔力系统。火花和火箭解锁炼药，Buff 免疫解锁灵视。学会炼药和灵视后才能点火环。每个可购买的主干节点花 1 点。",
+          "note": "未解锁的技能不会响应。点击节点即可查看前置能力。"
+        },
+        "en_us": {
+          "title": "Grow through evolution",
+          "trigger": "Open the SSCA evolution page in your codex.",
+          "effect": "Start with the mana system. Spark and Rocket unlock Alchemy. Buff Immunity unlocks Spirit Vision. Learn both Alchemy and Spirit Vision before Fire Ring. Each purchased main-path node costs one point.",
+          "note": "Locked skills do not respond. Select a node to see its prerequisites."
+        }
+      },
+      "media": "shared/evolve-familiar_fox",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "upgrade_mana",
+      "kind": "PASSIVE",
+      "node": "mana_system",
+      "icon": "upgrade_mana.png",
+      "text": {
+        "zh_cn": {
+          "title": "解锁 Mana 系统",
+          "trigger": "先在加点页选择「解锁 Mana 系统」。",
+          "effect": "解锁后开启形态魔力条、汲取与自然恢复。默认初始上限 33，点满主干后为 103，装备与其他加成另算。",
+          "note": "这条魔力供形态能力使用，与身体崩解度是两种资源。"
+        },
+        "en_us": {
+          "title": "Unlock Mana System",
+          "trigger": "Choose Unlock Mana System in the evolution tree.",
+          "effect": "Unlock form mana, siphoning and natural regeneration. The default cap starts at 33 and reaches 103 with the full main path, before equipment and other bonuses.",
+          "note": "Native mana powers form abilities. It is separate from casting collapse."
+        }
+      },
+      "media": "shared/p-mana_recovery",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "fire_rocket",
+      "kind": "ACTIVE",
+      "node": "rocket",
+      "icon": "fire_rocket.png",
+      "text": {
+        "zh_cn": {
+          "title": "火箭",
+          "trigger": "解锁火箭节点后，主手持木棍按 {use}。",
+          "effect": "消耗木棍与魔力，朝准星发射火焰弹。",
+          "note": "先准备材料和魔力。它沿用物品使用操作，不是独立副技能。"
+        },
+        "en_us": {
+          "title": "Rocket",
+          "trigger": "Unlock Fire rocket; hold a stick and press {use}.",
+          "effect": "Spend the stick and mana to launch a fire projectile.",
+          "note": "Prepare materials and mana. This uses the item key, not a secondary skill."
+        }
+      },
+      "media": "4k/fire_rocket",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "familiar_absorb",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "familiar_absorb.png",
+      "text": {
+        "zh_cn": {
+          "title": "魔力汲取",
+          "trigger": "按住 {sneak}，对生物按 {use}。",
+          "effect": "从普通生物汲取时可获得饱食度和魔力。初始回 7.5 点魔力，相关节点每项再提高 2.5 点，点满后为 17.5 点。",
+          "note": "汲取会伤害目标，两次汲取之间需等待 3 秒。部分敌对目标只提供少量魔力并带来减益。"
+        },
+        "en_us": {
+          "title": "Mana Absorption",
+          "trigger": "Hold {sneak} and press {use} on a creature.",
+          "effect": "Siphon hunger and mana from ordinary creatures. Start at 7.5 mana and add 2.5 per relevant talent, reaching 17.5 with all four.",
+          "note": "Siphoning damages the target and has a 3 s cooldown. Certain hostile targets return less mana and inflict debuffs."
+        }
+      },
+      "media": "4k/familiar_absorb",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "upgrade_immunity",
+      "kind": "PASSIVE",
+      "node": "buff_immunity",
+      "icon": "upgrade_immunity.png",
+      "text": {
+        "zh_cn": {
+          "title": "Buff 免疫",
+          "trigger": "解锁「Buff 免疫」节点后生效。",
+          "effect": "抵抗相应状态，获得与魔力相关的火焰防护。",
+          "note": "部分防护仍需要魔力。不要把有条件的防护当成永久无敌。"
+        },
+        "en_us": {
+          "title": "Buff Immunity",
+          "trigger": "Unlock the Buff Immunity node in the evolution tree.",
+          "effect": "Resist applicable effects and gain mana-related fire protection.",
+          "note": "Some protection still needs mana; it is not unconditional invulnerability."
+        }
+      },
+      "media": "shared/p-weakness",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "alchemy",
+      "kind": "PASSIVE",
+      "node": "alchemy",
+      "icon": "alchemy.png",
+      "text": {
+        "zh_cn": {
+          "title": "炼药能力",
+          "trigger": "学会火花和火箭后解锁「炼药能力」，再准备药水与材料。",
+          "effect": "把水瓶和闪烁的西瓜片放在光标与背包格中交互，消耗各 1 个和 5 点形态魔力，制成 3 瓶喷溅型治疗 II 药水。",
+          "note": "炼制伤害药水用发酵蛛眼，炼制中毒药水用蜘蛛眼。先确认炼药节点已解锁，且有足够魔力。"
+        },
+        "en_us": {
+          "title": "Alchemy",
+          "trigger": "Learn Spark and Rocket, then unlock Alchemy and gather the potion and ingredients.",
+          "effect": "Click a glistering melon slice with a water bottle on the inventory cursor. Spend one of each plus 5 form mana to make three splash potions of Healing II.",
+          "note": "Use a fermented spider eye for Harming or a spider eye for Poison. Unlock Alchemy and check your mana before crafting."
+        }
+      },
+      "media": "shared/world-alchemy",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true,
+      "observation": {
+        "zh_cn": "解锁炼药后，拿起水瓶右键材料。闪烁的西瓜片、发酵蛛眼、蜘蛛眼分别制出治疗、伤害、剧毒喷溅药水各 3 瓶。",
+        "en_us": "With Alchemy, use a water bottle on each ingredient. Glistering melon, fermented spider eye and spider eye each gave 3 splash potions, 9 total."
+      }
+    },
+    {
+      "id": "spirit_vision",
+      "kind": "PASSIVE",
+      "node": "spirit_vision",
+      "icon": "spirit_vision.png",
+      "text": {
+        "zh_cn": {
+          "title": "灵视能力",
+          "trigger": "学会 Buff 免疫后，解锁「灵视能力」。",
+          "effect": "附近生物显现轮廓，方便发现和追踪。",
+          "note": "轮廓帮助观察，不代表可以穿墙攻击。"
+        },
+        "en_us": {
+          "title": "Spirit Vision",
+          "trigger": "Unlock Spirit Vision after learning Buff Immunity.",
+          "effect": "Nearby creatures gain visible outlines for tracking.",
+          "note": "An outline helps observation; it does not let attacks pass through walls."
+        }
+      },
+      "media": "shared/p-fox_sight",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "upgrade_ring",
+      "kind": "ACTIVE",
+      "node": "fire_ring",
+      "icon": "upgrade_ring.png",
+      "text": {
+        "zh_cn": {
+          "title": "火环",
+          "trigger": "解锁火环节点后，按 {primary}。",
+          "effect": "花费 11 点形态魔力，瞬间攻击 4 格内未受保护的目标并将其点燃。基础伤害 8 点，对敌方非玩家生物为 24 点，冷却 2 秒。",
+          "note": "火环解锁后取代火花。它是单次释放。非玩家敌方目标承受更高的基础伤害。"
+        },
+        "en_us": {
+          "title": "Fire Ring",
+          "trigger": "Unlock Fire Ring, then press {primary}.",
+          "effect": "Spend 11 form mana to hit and ignite unprotected targets within 4 blocks. Base damage is 8, or 24 against hostile non-players. Cooldown is 2 s.",
+          "note": "Fire Ring replaces Spark. Each press releases one attack; hostile non-player targets receive higher base damage."
+        }
+      },
+      "media": "4k/upgrade_ring",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "familiar_affinity",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "familiar_affinity.png",
+      "text": {
+        "zh_cn": {
+          "title": "使魔施法亲和",
+          "trigger": "装备魔法书并施放其中的法术。",
+          "effect": "各系书内法术的基础费用乘以 0.85。最终崩解增长还会受到法阵、熟练度和形态能力影响。",
+          "note": "形态亲和调整书内法术费用。最终结算还取决于其它加成及法术条件。"
+        },
+        "en_us": {
+          "title": "Familiar Spell Affinity",
+          "trigger": "Equip a spellbook and cast from it.",
+          "effect": "All schools use a 0.85 base cost multiplier when cast from a book. Formations, proficiency and form abilities also modify the final strain.",
+          "note": "Form affinity modifies book spell costs; final costs also depend on other bonuses and spell conditions."
+        }
+      },
+      "media": "shared/p-book_mana",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "evolution_branches",
+      "kind": "TRAIT",
+      "node": "",
+      "icon": "evolution_branches.png",
+      "text": {
+        "zh_cn": {
+          "title": "最终进化分支",
+          "trigger": "达到进化50级，并解锁本路线全部主干能力。",
+          "effect": "50级获得最后1点。点完主干后，用它确认一个最终形态，另一条分支随即锁定。",
+          "note": "选择灵界之主后，在诅咒之月夜晚用月髓十字环。选择契灵后使用进化石，不受月相限制。"
+        },
+        "en_us": {
+          "title": "Final evolution branches",
+          "trigger": "Reach evolution level 50 and unlock all main-route abilities.",
+          "effect": "Level 50 grants the last point. Finish the main talents and spend that point on one final form. This locks the other branch.",
+          "note": "For Spirit Realm Lord, use the Moon Essence Cross on a Cursed Moon night. For Mancianima, use an Evolution Stone at any time."
+        }
+      },
+      "media": "shared/evolve-familiar_fox",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    }
+  ]
+};

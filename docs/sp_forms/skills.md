@@ -1,122 +1,177 @@
-# 形态技能与换招
+# 形态技能、换招与记忆道具
 
-**先变身，再学招，最后装到技能栏。** 8.1.1 有 16 个形态可用记忆道具学习共 30 个新招式。进化用品决定形态，记忆道具只教招式。
+[实机换招演示](../tutorials/progression/index.html#skills) · 学习引魂灯并装入副槽
 
-1. 在下表找到自己的形态。进化石路线用[进化忆石](https://www.mcmod.cn/item/1065808.html)，月髓十字环路线用[月髓忆环](https://www.mcmod.cn/item/1065809.html)。
-2. 手持道具右键，在「领悟形态技能」选择未学招式并确认。生存模式每招消耗一枚，创造模式免费。
-3. 选主技能栏或副技能栏，再点已学招式。以后从书中「形态技能」更换，不再消耗材料。死亡后保留学会的招式和当前搭配。
+要学新招，先变成对应形态。16 个形态共用 14 组学习记录，共有 **30 个额外招式**。8.1.1、8.2.0-dev.39 和当前开发版均包含这些招式。下列数值按 dev.91 默认配置。
 
-![寒霜之灵分开选择近战和远程招式](../assets/gameplay/skills.png)
+1. 查下表，找出自己的记忆道具。手持使用，打开「领悟形态技能」，选未学招式，点「确认学习」。生存模式每招消耗一枚，创造模式免费。
+2. 选主技能槽或副技能槽，再选已学招式。以后可从幻形者之书的「形态技能」再次换招，不用重复学习。死亡重生保留学习记录和配装。
+3. 到控制设置确认绑定。默认可以使用 SSC 主动技能 1、2 或技能栏。启用了独立形态键时先看该形态的绑定。按键会随实际槽位改变。
 
-**换不了招时**，先脱战并等当前招式结束。护主狐火要先用尽。寒棘狐的凝棘固定在副槽。寒霜之灵的近战、远程分别配招，战斗中也无法学习新招。灵界之主与红共享一套记录，荧光幼灵与阿澪共享另一套。月光魅影、水晶之音、堕落之灵和食梦魔目前没有记忆道具招式。
+## 先查形态与道具 { #find }
 
-## 制作记忆道具
+| 当前形态 | 记忆道具 | 可学招式 |
+| --- | --- | --- |
+| [寒霜之灵](sp_snow_fox.md) | [进化忆石](#snow-fox) | 霜衣、寒息、回雪、衔霜 |
+| [金沙岚](sp_golden_sandstorm.md) | [进化忆石](#golden-sandstorm) | 陷沙、沙行 |
+| [契灵](sp_familiar_fox_mancianima.md) | [进化忆石](#familiar-fox-mancianima) | 移行换位、落日 |
+| [寄生果蝠](sp_bat_parasitic_fruit.md) | [进化忆石](#bat-parasitic-fruit) | 灵果炮台、缠怨藤 |
+| [荧光幼灵](sp_fluorescent.md) / [阿澪](sp_aling.md) | [进化忆石](#fluorescent) | 折光珠、跳光 |
+| [朔望](sp_ocelot_nova.md) | [进化忆石](#ocelot-nova) | 借命、同命 |
+| [跳蛛](sp_salticidae.md) | [进化忆石](#salticidae) | 踏跃、毒牙连掷 |
+| [灵界之主](sp_familiar_fox.md) / [红](sp_familiar_fox_red.md) | [月髓忆环](#familiar-fox) | 引魂灯、护主狐火 |
+| [深渊霸主](sp_axolotl.md) | [月髓忆环](#axolotl) | 护潮、退潮 |
+| [冥裁者](sp_anubis_wolf.md) | [月髓忆环](#anubis-wolf) | 魂落、冥断 |
+| [吸血蝙蝠](sp_bat_desmodus.md) | [月髓忆环](#bat-desmodus) | 猎坠、血蚀弹 |
+| [风灵](sp_ocelot_wind_spirit.md) | [月髓忆环](#ocelot-wind-spirit) | 龙卷风、风墙 |
+| [月织蛛](sp_moon_weaver.md) | [月髓忆环](#moon-weaver) | 牵月丝、月幕 |
+| [寒棘狐](sp_frostspine.md) | [月髓忆环](#frostspine) | 猎印、悬棘 |
 
-先准备对应的[进化石或月髓十字环](../items/evolution_items.md)。两种做法都能用工作台，第二种也能用背包的 2 × 2 合成栏。
+红与灵界之主共享一组，阿澪与荧光幼灵共享一组。水晶之音、堕落之灵、月光魅影、食梦魔可以调整初始招式的主副顺序。它们目前没有额外记忆招式。进化加点、信标天赋也各用自己的解锁方式。
 
-- 将进化物品放正中，四边各放 1 片[忆形残片](https://www.mcmod.cn/item/1065807.html)，四角留空。远古城市普通宝箱、末地城和末地船宝藏箱各有 50% 概率生成 1 片。
-- 也可用进化物品、[蛇鲸龙心和脊柱](../entities/orcafis.md)各 1 个无序合成。
+## 为什么换不了招 { #locks }
 
-## 进化忆石
+- 造成或受到伤害后，默认要等 10 秒。最后伤到你的生物若仍活着且在 10 格内，走远后再试。假死、凝棘或持续施法等进行中也会锁住配装。
+- 护主狐火还有剩余时先用尽，再把它卸下。寒棘狐的凝棘固定在副槽，长按主槽仍可凝聚冰锥。
+- 寒霜之灵分别保存近战和远程配装。切换模式后看清对应的两个槽位。该形态在交战或技能锁定期间也不能学习新招。
+
+## 合成记忆道具 { #craft }
+
+先备好对应的[进化石或月髓十字环](../items/evolution_items.md)。进化石做[进化忆石](https://www.mcmod.cn/item/1065808.html)，十字环做[月髓忆环](https://www.mcmod.cn/item/1065809.html)。
+
+- 在工作台正中放进化物品，上下左右各放 1 片[忆形残片](https://www.mcmod.cn/item/1065807.html)，四角留空。远古城市普通宝箱和末地城、末地船的宝藏箱各有 50% 概率出现一片。
+- 或者把进化物品、[蛇鲸龙心与蛇鲸龙脊柱](../entities/orcafis.md)各一件无序合成。背包的 2 × 2 合成栏也能完成。
+
+## 进化忆石 { #stone }
 
 ### 寒霜之灵 { #snow-fox }
 
-[形态详解](sp_snow_fox.md)
+[寒霜之灵](sp_snow_fox.md) · [实机操作](../tutorials/frost-spirit/index.html)
 
-- **近战 · 霜衣**　消耗25霜寒，获得8点冰甲，每秒融化1点。再按震碎冰甲，对3格内的敌人造成等同余量的魔法伤害。结束后冷却12秒。
-- **近战 · 寒息**　按住向前4格喷吐，最多2秒，每半秒消耗5霜寒。命中施加2秒霜降，连续喷中1秒造成6点魔法伤害并转为3秒霜凝。冷却6秒。
-- **远程 · 回雪**　消耗20霜寒，冰刃飞出16格或碰墙悬停。再按、悬停满4秒或切至近战时召回。去回各造成4点物理伤害，双中附加3秒霜凝。冷却8秒。
-- **远程 · 衔霜**　收回16格内目标身上自己的霜降或霜凝，分别恢复20或30霜寒。优先收霜降。没有时先施加4秒霜降，1秒后可收回。冷却12秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/snow_mantle.png){ width="24" height="24" } 近战 · 霜衣 | 花 25 霜寒获得 8 点冰甲，每秒融化 1 点。再次按键震碎冰甲，对 3 格内的敌人造成相当于余量的魔法伤害。结束后冷却 12 秒。 |
+| ![](../assets/forms/snow_breath.png){ width="24" height="24" } 近战 · 寒息 | 按住朝前喷吐，最远 4 格，最长 2 秒。每半秒耗 5 霜寒。命中附加 2 秒霜降，连续命中 1 秒造成 6 点魔法伤害并转为 3 秒霜凝。冷却 6 秒。 |
+| ![](../assets/forms/snow_recall.png){ width="24" height="24" } 远程 · 回雪 | 花 20 霜寒掷出冰刃，飞到 16 格或撞墙后悬停。再按、等 4 秒或切近战可召回。去回各 4 点物理伤害，两次都中附加 3 秒霜凝。冷却 8 秒。 |
+| ![](../assets/forms/snow_siphon.png){ width="24" height="24" } 远程 · 衔霜 | 收回 16 格内目标身上由你施加的霜降或霜凝，分别补 20 或 30 霜寒，优先霜降。若都没有，先施加 4 秒霜降，1 秒后可回收。冷却 12 秒。 |
 
 ### 金沙岚 { #golden-sandstorm }
 
-[形态详解](sp_golden_sandstorm.md)
+[金沙岚](sp_golden_sandstorm.md) · [实机操作](../tutorials/golden-sandstorm/index.html)
 
-- **陷沙**　随身5格沙圈持续8秒。减速30%，陷住1.5秒。每层烙印提前0.5秒陷住。结束后冷却14秒。
-- **沙行**　化沙5秒，穿敌6～12点。再按现身，向上穿刺2格。半径1格，物理伤害6点。现身后冷却12秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/quicksand.png){ width="24" height="24" } [陷沙](../tutorials/golden-sandstorm/index.html#quicksand) | 随身展开半径 5 格的沙圈，持续 8 秒。目标减速 30% 并被困 1.5 秒，每层烙印让定身提前半秒。沙圈结束后冷却 14 秒。 |
+| ![](../assets/forms/sand_stride.png){ width="24" height="24" } [沙行](../tutorials/golden-sandstorm/index.html#sand_stride) | 化沙 5 秒，穿过敌人时造成 6 至 12 点伤害。再按现身，向上穿刺 2 格，对半径 1 格内的敌人造成 6 点物理伤害。现身后冷却 12 秒。 |
 
 ### 契灵 { #familiar-fox-mancianima }
 
-[形态详解](sp_familiar_fox_mancianima.md)
+[契灵](sp_familiar_fox_mancianima.md) · [实机操作](../tutorials/mancianima/index.html)
 
-- **移行换位**　与16格内的目标瞬间交换位置，双方朝向不变。可选友方和玩家，落点不安全时取消。消耗10魔力，冷却5秒。
-- **落日**　使32格内一名玩家失明或让怪物失去仇恨，最多10秒。你从背后120°内命中时，额外造成200%法术伤害。消耗20魔力，冷却20秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/mancianima_swap.png){ width="24" height="24" } 移行换位 | 花 10 魔力与 16 格内的目标互换位置，双方各自的朝向保留。玩家和友方也可选，落点危险会取消。冷却 5 秒。 |
+| ![](../assets/forms/mancianima_sunset.png){ width="24" height="24" } 落日 | 花 20 魔力让 32 格内的玩家失明或怪物失去仇恨，最长 10 秒。从目标背后 120° 范围命中时追加 200% 法术伤害。冷却 20 秒。 |
 
 ### 寄生果蝠 { #bat-parasitic-fruit }
 
-[形态详解](sp_bat_parasitic_fruit.md)
+[寄生果蝠](sp_bat_parasitic_fruit.md) · [实机操作](../tutorials/parasitic-fruit/index.html)
 
-- **灵果炮台**　按住选型，左键种植。5秒长成，存续30秒。最多三株，消耗2种子。冷却3秒。
-- **缠怨藤**　抛出藤种，捆住5秒。藤蔓累计受伤2点解开。最多埋两处，消耗2种子。冷却8秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/fruit_turret.png){ width="24" height="24" } [灵果炮台](../tutorials/parasitic-fruit/index.html#fruit_turret) | 按住选型，左键花 2 颗种子栽种。5 秒后长成，存续 30 秒，最多 3 株，新种的替换最早一株。冷却 3 秒。 |
+| ![](../assets/forms/grudge_vine.png){ width="24" height="24" } [缠怨藤](../tutorials/parasitic-fruit/index.html#grudge_vine) | 投出藤种缠住敌人 5 秒，藤蔓累计受 2 点伤害松开。可预埋 2 处，各留 30 秒。每次花 2 点种子量，冷却 8 秒。 |
 
 ### 荧光幼灵 / 阿澪 { #fluorescent }
 
-[形态详解](sp_fluorescent.md) · [阿澪](sp_fluorescent.md#aling)
+[荧光幼灵](sp_fluorescent.md) / [阿澪](sp_aling.md) · [实机操作](../tutorials/fluorescent/index.html)
 
-- **折光珠**　按住预览，松开放珠。再按定向，第三次按下发射。基础伤害16点，射程24格。保留20秒，发射后冷却8秒。
-- **跳光**　按住预览弹道，松开发射。穿敌32格，撞墙反弹一次。伤害10点，反弹再中半伤。阿澪多反弹一次，冷却3秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/prism_pearl.png){ width="24" height="24" } [折光珠](../tutorials/fluorescent/index.html#prism_pearl) | 按住预览，松开放珠，再按定向，第三次按键发射。独立发射基础伤害 16，射程 24 格。珠子保留 20 秒，发射后冷却 8 秒，超时冷却 4 秒。 |
+| ![](../assets/forms/ricochet_light.png){ width="24" height="24" } [跳光](../tutorials/fluorescent/index.html#ricochet_light) | 按住预览，松手射出可穿透的光束，射程总计 32 格。每发 10 点基础伤害，撞墙反弹一次，反弹后再次击中同一目标伤害减半。阿澪可多反弹一次。冷却 3 秒。 |
 
 ### 朔望 { #ocelot-nova }
 
-[形态详解](sp_ocelot_nova.md)
+[朔望](sp_ocelot_nova.md) · [实机操作](../tutorials/nova/index.html)
 
-- **借命**　保护另一名玩家30秒。超过32格解除。救人扣1命，冷却20秒。未触发冷却5秒。
-- **同命**　放置半径6格的救命圈。保护自己和白名单玩家8秒。每人限救一次，扣你1命。结束后冷却24秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/nova_lend_life.png){ width="24" height="24" } [借命](../tutorials/nova/index.html#nova_lend_life) | 保护 24 格内可见的另一名玩家 30 秒，距离超过 32 格时解除。救人消耗自己 1 命，冷却 20 秒。未触发时冷却 5 秒。 |
+| ![](../assets/forms/nova_shared_life.png){ width="24" height="24" } [同命](../tutorials/nova/index.html#nova_shared_life) | 在 16 格内地面展开半径 6 格的月光圈，持续 8 秒。只保护自己和明确列入白名单的玩家，每人一次，每次消耗你 1 命。结束后冷却 24 秒。 |
 
 ### 跳蛛 { #salticidae }
 
-[形态详解](sp_salticidae.md)
+[跳蛛](sp_salticidae.md) · [实机操作](../tutorials/salticidae/index.html)
 
-- **踏跃**　跃起6格，踩头再跳。自然踩头造成6点伤害。再按下砸，踩头12点。砸地2格内12点。外圈至4格8点。结束后冷却10秒。
-- **毒牙连掷**　扇形连掷5枚毒牙。平投约8格，每发5点。命中附中毒Ⅰ 5秒。遵循原版受击免疫。末发掷出后冷却8秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/stomp_leap.png){ width="24" height="24" } [踏跃](../tutorials/salticidae/index.html#stomp_leap) | 跃起 6 格。自然踩头造成 6 点伤害并再次弹起，再按下砸则踩头造成 12 点。下砸落地时 2 格内造成 12 点，外至 4 格造成 8 点。结束后冷却 10 秒。 |
+| ![](../assets/forms/fang_volley.png){ width="24" height="24" } [毒牙连掷](../tutorials/salticidae/index.html#fang_volley) | 扇形连续掷出 5 枚毒牙，平投约 8 格。每枚造成 5 点物理伤害，命中后附加中毒 I 5 秒。同一目标保留原版受击免疫。末发掷出后冷却 8 秒。 |
 
-## 月髓忆环
+## 月髓忆环 { #cross }
 
 ### 灵界之主 / 红 { #familiar-fox }
 
-[形态详解](sp_familiar_fox.md) · [红](sp_familiar_fox_red.md)
+[灵界之主](sp_familiar_fox.md) / [红](sp_familiar_fox_red.md) · [实机操作](../tutorials/spirit-realm-lord/index.html)
 
-- **引魂灯**　引诱12格内的战斗生物攻击灯体，持续15秒。净化可驱散。消耗12魔力，灯灭后冷却12秒。
-- **护主狐火**　召出三枚狐火。再次点按或按住，对准星 30° 内的敌人发射追踪狐火，每发 4 点法伤。18 魔力，耗尽后冷却 8 秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/soul_lantern.png){ width="24" height="24" } [引魂灯](../tutorials/spirit-realm-lord/index.html#soul_lantern) | 找一块 16 格内的地面，花 12 魔力放灯。它能吸引 12 格内的战斗生物，持续 15 秒，可被净化。灯灭后冷却 12 秒。 |
+| ![](../assets/forms/guardian_foxfire.png){ width="24" height="24" } [护主狐火](../tutorials/spirit-realm-lord/index.html#guardian_foxfire) | 花 18 魔力召出三枚狐火。对准 30° 内的目标，点按逐发射击或按住连射，每发追踪并造成 4 点法术伤害。耗尽后冷却 8 秒。 |
 
 ### 深渊霸主 { #axolotl }
 
-[形态详解](sp_axolotl.md)
+[深渊霸主](sp_axolotl.md) · [实机操作](../tutorials/abyssal-overlord/index.html)
 
-- **护潮**　举盾最多5秒。每秒消耗5点湿润度，每挡一次另扣8点。正面直击全挡，范围伤害减免80%。收盾后冷却8秒。
-- **退潮**　消耗45点湿润度。向四周掀浪，造成6点伤害，击退约4格并附加2秒缓慢Ⅱ。浪散后冷却10秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/tide_guard.png){ width="24" height="24" } [护潮](../tutorials/abyssal-overlord/index.html#tide_guard) | 举盾最长 5 秒，每秒花 5 点湿润度，每挡一次再花 8 点。挡住穿过正面的直击，隔盾范围伤害减少 80%。收盾后冷却 8 秒。 |
+| ![](../assets/forms/ebb_tide.png){ width="24" height="24" } [退潮](../tutorials/abyssal-overlord/index.html#ebb_tide) | 花 45 点湿润度掀起环形波浪，造成 6 点伤害，击退约 4 格并施加 2 秒缓慢 II。浪散后冷却 10 秒。 |
 
 ### 冥裁者 { #anubis-wolf }
 
-[形态详解](sp_anubis_wolf.md)
+[冥裁者](sp_anubis_wolf.md) · [实机操作](../tutorials/netherjudge/index.html)
 
-- **魂落**　按住瞄准，松开压制5秒。禁止新技能和法术。减速20%，冷却18秒。满魂扩大范围并易伤30%。
-- **冥断**　锁定后0.8秒闪现收割。含黄心8点，非玩家15点。满魂14／20点，封图腾。冷却10秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/soul_fall.png){ width="24" height="24" } [魂落](../tutorials/netherjudge/index.html#soul_fall) | 按住瞄准地面，松手压制 5 秒。目标减速 20%，无法新开技能或法术，已开始的施放可完成。满魂时扩大范围并增加 30% 易伤。冷却 18 秒。 |
+| ![](../assets/forms/nether_sever.png){ width="24" height="24" } [冥断](../tutorials/netherjudge/index.html#nether_sever) | 锁定后 0.8 秒闪现。生命和吸收总和不超过 8 点的玩家、15 点的其他生物可选。满魂时门槛升到 14 和 20，并封住本次图腾免死。冷却 10 秒。 |
 
 ### 吸血蝙蝠 { #bat-desmodus }
 
-[形态详解](sp_bat_desmodus.md)
+[吸血蝙蝠](sp_bat_desmodus.md) · [实机操作](../tutorials/desmodus/index.html)
 
-- **猎坠**　直冲8格，附身3秒。每秒扫出血刃，伤害4点。每命中一人加5血渴。再按脱离，结束冷却10秒。
-- **血蚀弹**　蓄力1.25秒，消耗50血渴。抛出血球，爆炸半径4格。伤害14点，遮挡视野2.5秒。投出后冷却12秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/bat_dive.png){ width="24" height="24" } [猎坠](../tutorials/desmodus/index.html#bat_dive) | 突进 8 格，附身 3 秒。每秒扫出一道 4 点伤害的血刃，每命中一个目标补 5 血渴。再按可脱离，脱离或扑空后冷却 10 秒。 |
+| ![](../assets/forms/blood_orb.png){ width="24" height="24" } [血蚀弹](../tutorials/desmodus/index.html#blood_orb) | 花 50 血渴，蓄力 1.25 秒抛出血球。爆炸半径 4 格，伤害 14 点，遮蔽视野 2.5 秒。强控打断会退费，投出后冷却 12 秒。 |
 
 ### 风灵 { #ocelot-wind-spirit }
 
-[形态详解](sp_ocelot_wind_spirit.md)
+[风灵](sp_ocelot_wind_spirit.md) · [实机操作](../tutorials/wind-spirit/index.html)
 
-- **龙卷风**　贴地卷走敌人，3秒前进12格。每个目标只受伤一次，玩家4点，其他生物6点。再按消散，结束后冷却8秒。
-- **风墙**　瞄准地面施放，持续6秒。圈内自己加速20%，敌人减速20%。反弹撞上墙面的敌方飞行物。结束后冷却12秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/wind_tornado.png){ width="24" height="24" } [龙卷风](../tutorials/wind-spirit/index.html#wind_tornado) | 贴地卷走敌人，3 秒前进 12 格。每名目标只受一次伤害，玩家 4 点，其他生物 6 点。再按可提前消散，结束后冷却 8 秒。 |
+| ![](../assets/forms/wind_wall.png){ width="24" height="24" } [风墙](../tutorials/wind-spirit/index.html#wind_wall) | 瞄准 16 格内地面，展开半径 5 格的环墙 6 秒。圈内自己加速 20%，敌人减速 20%。敌方攻击性飞行物撞到墙面会被反弹。结束后冷却 12 秒。 |
 
 ### 月织蛛 { #moon-weaver }
 
-[形态详解](sp_moon_weaver.md)
+[月织蛛](sp_moon_weaver.md) · [实机操作](../tutorials/moon-weaver/index.html)
 
-- **牵月丝**　按住技能键，左键选两端。碰线受4点伤害，向第一端拉最多8格。每根12法力，保留30秒。两次充能，各恢复8秒。
-- **月幕**　按住选点，点按激活或收起。接触减速60%，离开后持续5秒。每处20法力，预埋30秒。两次充能，各恢复8秒。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/moon_snare.png){ width="24" height="24" } [牵月丝](../tutorials/moon-weaver/index.html#moon_snare) | 按住技能键，左键依次选两端。碰线造成 4 点伤害，向第一端拉最多 8 格。每根花 12 法力，保留 30 秒。两次充能各需 8 秒恢复。 |
+| ![](../assets/forms/moon_curtain.png){ width="24" height="24" } [月幕](../tutorials/moon-weaver/index.html#moon_curtain) | 按住选点，点按激活或收起。展开 8 秒，接触减速 60%，离开后再持续 5 秒。每处花 20 法力，可预埋 30 秒。两次充能各需 8 秒恢复。 |
 
 ### 寒棘狐 { #frostspine }
 
-[形态详解](sp_frostspine.md)
+[寒棘狐](sp_frostspine.md) · [实机操作](../tutorials/frostspine/index.html)
 
-- **猎印**　标记32格内的敌人6秒。手动射出的冰刺、凝棘和悬棘会追向猎物，碰墙碎裂。冷却12秒。
-- **悬棘**　悬起一根冰锥，最远6格。再按发射，基础伤害10点。有余锥冷却1秒，否则6秒。10秒未射自动回收。
+| 招式 | 用法与消耗 |
+| --- | --- |
+| ![](../assets/forms/frost_hunt_mark.png){ width="24" height="24" } [猎印](../tutorials/frostspine/index.html#frost_hunt_mark) | 给 32 格内的敌人留下 6 秒猎印。手动发射的冰刺、凝棘与悬棘会追向猎物，碰墙仍会碎。标记成功后冷却 12 秒。 |
+| ![](../assets/forms/suspended_thorn.png){ width="24" height="24" } [悬棘](../tutorials/frostspine/index.html#suspended_thorn) | 把最旧的一根冰锥悬在 6 格内，再按发射，基础伤害 10。仍有余锥时冷却 1 秒，否则 6 秒。最长等待 10 秒，未射出的冰锥可保留余寿回收。 |
+
+[返回形态总览](overview.md)

@@ -1,0 +1,2 @@
+SSCA screenshots by the SSCA project. Recorded using SSCA 8.2.0-dev.69 and SSC 1.10.4 on Minecraft 1.20.1 with Complementary Reimagined + Euphoria Patches. Item icons are SSCA textures. Their original project terms apply.
+SSCA Field Notes is a renamed subset of GNU Unifont 15.0.06, under the SIL Open Font License 1.1. See Unifont-OFL.txt and NOTICE.txt.

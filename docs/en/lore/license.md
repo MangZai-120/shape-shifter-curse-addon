@@ -1,5 +1,7 @@
 # Story Content License
 
+[Back to the bookshelf](index.md) · [Background and reading order](background.md)
+
 ---
 
 All story and narrative content under the "Lore & Stories" section of this Wiki, including but not limited to:

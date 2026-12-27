@@ -1,82 +1,33 @@
-# Background Lore
+# Background and reading order
 
-## Worldview Overview
+Begin with [Moonlight Curse](moonlight_curse.md). The villagers once trusted the shifters to stand guard at night. Why do they now fear those familiar silhouettes? This special text comes first on the shelf. The 38 collectible books have their own numbers.
 
-In the world of the Shape Shifter Curse, the moon is not just another star in the night sky — it is the source of power that rewrites life itself.
+## What changes under the moon? { #the-nature-of-the-curse }
 
-Whenever a sleeping titan awakens from its eternal slumber, purple moonlight floods the land, seeping into the veins of all things, slowly rewriting humans into **Shape Shifters** — half-human, half-beast beings.
+The first changes are physical. Ears sharpen, scales appear and fingers give way to claws. The cost becomes harder to ignore when the village guards begin to forget their own names.
 
----
+Follow the familiar’s story through the eyes of those who experienced the curse and the researchers who studied it.
 
-## The Nature of the Curse
+| Read | What to look for |
+| --- | --- |
+| [Moon Scar](story_collection.md) · 1–9 | Start with Liam’s bite. Read the eight chapters and the epilogue in order. |
+| [Poems of the Moon Essence Cross](moon_ring_poems.md) · 10–12 | Compare the song, the warning and the poem about the relic. |
+| [FF-E-013](familiar_research.md#book-13) · 13 | Compare a shifter’s experience with the Illager Research Department’s report. |
+| [MR-A-007](familiar_research.md#book-38) · 38 | Follow the test of the Moon Essence Cross to the decision to seal it away. |
+| [Mancianima research](mancianima_research.md) · 17 | Read the stabilization procedure for a different familiar path. |
 
-> "The nature of the curse is not destruction, but evolution…"
+## Beyond the village
 
-The Shape Shifter Curse is not a simple disaster. It is a deep rewriting of life:
+- **Jungle and silk** · [Ghost of the Jungle](jungle_ghost.md) and [Spinning the Moon](spinning_the_moon.md).
+- **War and trade** · Read the [war chronicle](millennium_war.md) and [The Vanishing Camel Bells](vanishing_camel_bells.md), then follow [Solaist East Road](soreth_east_road.md).
+- **Water and memory** · [The Azure Harbor chronicle](azure_harbor.md) spans seven volumes. [The Spring of Immortality](spring_of_immortality.md) currently includes its first three chapters.
 
-- Humans under moonlight gradually grow beast ears, scales, and claws
-- Their senses are vastly heightened, able to hear whispers carried on the wind
-- But as the change deepens, the memories and consciousness belonging to "human" slowly fade
-- They may ultimately lose themselves entirely, becoming nothing but beasts of instinct
+## Story unlocks
 
----
+This section contains spoilers. Return to the [bookshelf](index.md) to discover the stories first.
 
-## Factions
+**Red** · Collect books 1–9 and 13. Book 38 shares a shelf with book 13 but does not count in its place. Sleep uninterrupted for 5 seconds on a cursed moon night as [Spirit Realm Lord](../sp_forms/sp_familiar_fox.md). See [timed and story transformations](../sp_forms/sp_familiar_fox_red.md#unlock).
 
-### Shape Shifters
+**Aling** · Collect books 27–33 and obtain the corresponding advancement. Sleep uninterrupted for 5 seconds on a cursed moon night as a [Fluorescent Axolotl](../sp_forms/sp_fluorescent.md). See [becoming Aling and returning](../sp_forms/sp_aling.md#unlock).
 
-Humans rewritten by moonlight. They wield power beyond ordinary mortals, and were once the guardians of villages. But the deepening of the curse leaves them at constant risk of losing control.
-
-### Marauders
-
-A faction that has learned to wield the power of the curse. They "brew the curse into a more intoxicating honey", using familiars as tools of war, controlling Shape Shifters through catalysts and collars.
-
-### Familiars
-
-Shape Shifters completely controlled by the Marauders. Magical creations whose souls have been twisted and now answer only to their masters. They have lost all self-awareness, becoming pure tools of combat.
-
----
-
-## Key Concepts
-
-### Cursed Moon
-
-A special lunar phase casting a purple-red radiance across the sky. Under the Cursed Moon, the mutation of Shape Shifters accelerates to terrifying levels, and it is a required condition for using the Moon Essence Cross to evolve.
-
-### Moon Essence Cross
-
-An ancient relic that can break the shackles of form under the Cursed Moon. But its energy source is the user's **life essence** — "the walker's life is its kindling" is not a metaphor, but a statement of fact.
-
-### Permanent Form
-
-The state in which a Shape Shifter has completely finished their transformation and can no longer return to human form. Only Shape Shifters in a Permanent Form can use the Moon Essence Cross to evolve.
-
----
-
-### Power of the Moon Scar
-
-The legend of the Spirit Realm Lord did not end with "Red's" sacrifice. When a later Shape Shifter seeks out and reads every scattered page recounting the Spirit Realm Lord and the Moon Essence Cross, a memory that is not their own awakens within them — this power is called the **Power of the Moon Scar**.
-
-It is said that a Familiar Fox who has ascended to the Spirit Realm Lord (SP Familiar Fox), once they have gathered all related records, will one night under a Cursed Moon be wholly consumed by that memory in their sleep, permanently transforming into the legendary crimson form, "Red." Only the faint glow of the Moon Essence Cross can call the self back from the chaos.
-
----
-
-## Beasts Under the Curse
-
-The moon's rewriting was never aimed only at humans, foxes, and wolves. When the power of the Moon Essence Cross or the Evolution Stone soaks into a night-flying bat, it too transforms into something utterly different:
-
-- **Desmodus (Vampire Bat)**: Under the Moon Essence Cross, it becomes a blood-craving vampire, driven by Blood Thirst, hunting by night and fearing sunlight and iron.
-- **Parasitic Fruit Bat**: Under the Evolution Stone, it mutates into a sower, planting spiritfruit seeds into allies and enemies alike, managing the battlefield between buffs and debuffs.
-
----
-
-## Further Reading
-
-- [Moonlight Curse](moonlight_curse.md) — Worldview prose
-- [Story Collection: Moon Trace · Spirit Realm Lord](story_collection.md) — Full long-form story
-- [The Jungle Ghost](jungle_ghost.md) — Short story
-- [Familiar Research Notes](familiar_research.md) — Experimental archives
-- [Moon Essence Cross Poems](moon_ring_poems.md) — Poetry collection
-- [The Vanishing Camel Bells](vanishing_camel_bells.md) — Short story (Golden Sandstorm · Netherwolves)
-- [Mancianima Research](mancianima_research.md) — Experimental archives (Mancianima)
-- [Soreth East Road](soreth_east_road.md) — Long-form story
+Reading the Wiki has no effect on your save. You can check [book IDs in game](../commands/commands.md) or look up [other evolution paths](../sp_forms/overview.md).

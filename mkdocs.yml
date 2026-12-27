@@ -1,191 +1,169 @@
-site_name: SSCA Wiki - 幻形者诅咒扩展包百科
+site_name: SSCA Wiki
 site_url: https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/
-site_description: 幻形者诅咒扩展包 (Shape Shifter's Curse Addon) 的双语玩法指南
+site_description: 幻形者诅咒扩展包的中英文玩法指南、实机技能教程与游戏故事书架
 site_author: 芒仔120
-
 repo_url: https://github.com/MangZai-120/shape-shifter-curse-addon
-repo_name: shape-shifter-curse-addon
-
+edit_uri: edit/wiki/docs/
 theme:
-  name: readthedocs
-  locale: zh_CN
-
-extra_css:
-  - assets/css/language-switcher.css
-
-extra_javascript:
-  - assets/js/language-switcher.js
-
-nav:
-- 实机技能教程:
-  - 法术研究台（入门到五阶）: tutorials/spell-research/index.html
-  - 进化使魔（技能与加点）: tutorials/upgrade-familiar/index.html
-  - 进化美西螈（技能与加点）: tutorials/upgrade-axolotl/index.html
-  - 灵界之主（图文与视频）: tutorials/spirit-realm-lord/index.html
-  - 深渊霸主（图文与视频）: tutorials/abyssal-overlord/index.html
-  - 荧光幼灵（图文与视频）: tutorials/fluorescent/index.html
-  - 阿澪（图文与视频）: tutorials/aling/index.html
-  - 红（图文与视频）: tutorials/red/index.html
-  - 契灵（图文与视频）: tutorials/mancianima/index.html
-  - 寒霜之灵（图文与视频）: tutorials/frost-spirit/index.html
-  - 寒棘狐（图文与视频）: tutorials/frostspine/index.html
-  - 水晶之音（图文与视频）: tutorials/crystal-sound/index.html
-  - 堕落之灵（图文与视频）: tutorials/fallen-spirit/index.html
-  - 月光魅影（图文与视频）: tutorials/moonlight-phantom/index.html
-  - 食梦魔（图文与视频）: tutorials/nightmare/index.html
-  - 风灵（图文与视频）: tutorials/wind-spirit/index.html
-  - 朔望（图文与视频）: tutorials/nova/index.html
-  - 冥裁者（图文与视频）: tutorials/netherjudge/index.html
-  - 金沙岚（图文与视频）: tutorials/golden-sandstorm/index.html
-  - 吸血蝙蝠（图文与视频）: tutorials/desmodus/index.html
-  - 寄生果蝠（图文与视频）: tutorials/parasitic-fruit/index.html
-  - 月织蛛（图文与视频）: tutorials/moon-weaver/index.html
-  - 跳蛛（图文与视频）: tutorials/salticidae/index.html
-- 首页: index.md
-- 新手上路:
-  - 安装指南: getting_started/installation.md
-- 法术与研究:
-  - 法术入门与符文研究: spells/guide.md
-  - 法术一览: spells/catalog.md
-  - 崩解度机制: spells/collapse.md
-  - 法术异常与元素反应: spells/anomalies.md
-- SP形态:
-  - 形态概述: sp_forms/overview.md
-  - 形态技能与换招: sp_forms/skills.md
-  - 树妖（脑果与尾击）: sp_forms/bough.md
-  - 进化雪狐: sp_forms/upgrade_snow_fox.md
-  - SP使魔（灵界之主）: sp_forms/sp_familiar_fox.md
-  - 红（一个传说罢了）: sp_forms/sp_familiar_fox_red.md
-  - 契灵（禁忌兵器）: sp_forms/sp_familiar_fox_mancianima.md
-  - 进化使魔（独立进化线）: sp_forms/upgrade_familiar_fox.md
-  - SP美西螈（深渊霸主）: sp_forms/sp_axolotl.md
-  - 进化美西螈（独立进化线）: sp_forms/upgrade_axolotl.md
-  - SP野猫（月光魅影）: sp_forms/sp_wild_cat.md
-  - 食梦魔（梦境猎手）: sp_forms/sp_nightmare.md
-  - SP雪狐（寒霜之灵）: sp_forms/sp_snow_fox.md
-  - 寒棘狐（冰棘开屏）: sp_forms/sp_frostspine.md
-  - SP悦灵（水晶之音）: sp_forms/sp_allay.md
-  - SP堕落悦灵（堕落之灵）: sp_forms/sp_fallen_allay.md
-  - SP阿努比斯（冥裁者）: sp_forms/sp_anubis_wolf.md
-  - 金沙岚 (尘卷风): sp_forms/sp_golden_sandstorm.md
-  - 风灵（风之猎手）: sp_forms/sp_ocelot_wind_spirit.md
-  - 朔望（猫有九命）: sp_forms/sp_ocelot_nova.md
-  - 吸血蝙蝠（嗜血者）: sp_forms/sp_bat_desmodus.md
-  - 寄生果蝠（移动果园）: sp_forms/sp_bat_parasitic_fruit.md
-  - 月织蛛（月下织网者）: sp_forms/sp_moon_weaver.md
-  - 跳蛛（墙壁与天空的猎手）: sp_forms/sp_salticidae.md
-  - 荧光幼灵（深海荧光）: sp_forms/sp_fluorescent.md
-- 物品:
-  - 进化用品: items/evolution_items.md
-  - 材料与素材: items/materials.md
-  - 道具: items/tools.md
-  - 饰品: items/trinkets.md
-- 效果:
-  - 增益效果: effects/buffs.md
-  - 减益效果: effects/debuffs.md
-- 生物:
-  - 生物与召唤物: entities/overview.md
-  - 使魔驯服与复生: entities/familiar.md
-  - 蛇鲸龙与龙鳞装备: entities/orcafis.md
-- 指令: commands/commands.md
-- 开发者文档:
-  - 进化加点 · 数据驱动加形态: dev/evolution_data_driven.md
-- 世界观与故事:
-  - 📜 故事内容许可声明: lore/license.md
-  - 背景设定: lore/background.md
-  - 月光的诅咒: lore/moonlight_curse.md
-  - 故事集 · 月痕：灵界之主: lore/story_collection.md
-  - 丛林的幽灵: lore/jungle_ghost.md
-  - 使魔研究记录: lore/familiar_research.md
-  - 月髓环诗篇: lore/moon_ring_poems.md
-  - 千年纪 · 人魔大战: lore/millennium_war.md
-  - 消失的驼铃: lore/vanishing_camel_bells.md
-  - 纺月: lore/spinning_the_moon.md
-  - 契灵研究记录: lore/mancianima_research.md
-  - 索雷斯东路: lore/soreth_east_road.md
-  - 蔚蓝港编年史之荧光幼灵: lore/azure_harbor.md
-  - 不死泉: lore/spring_of_immortality.md
-- 版本更新日志: update_log/update_log.md
-- 🌐 English:
-  - Home: en/index.md
-  - Getting Started:
-    - Installation Guide: en/getting_started/installation.md
-  - Spells and Research:
-    - Spellcasting and Rune Research: en/spells/guide.md
-    - Spell Catalog: en/spells/catalog.md
-    - Disintegration: en/spells/collapse.md
-    - Spell Anomalies and Elemental Reactions: en/spells/anomalies.md
-  - SP Forms:
-    - Forms Overview: en/sp_forms/overview.md
-    - Form Skills and Loadouts: en/sp_forms/skills.md
-    - Bough and Brain Fruit: en/sp_forms/bough.md
-    - Evolved Snow Fox: en/sp_forms/upgrade_snow_fox.md
-    - SP Familiar Fox (Spirit Realm Lord): en/sp_forms/sp_familiar_fox.md
-    - Familiar Fox - Red (A Mere Legend): en/sp_forms/sp_familiar_fox_red.md
-    - Mancianima (Forbidden Weapon): en/sp_forms/sp_familiar_fox_mancianima.md
-    - Upgrade Familiar (Standalone Evolution Line): en/sp_forms/upgrade_familiar_fox.md
-    - SP Axolotl (Abyssal Overlord): en/sp_forms/sp_axolotl.md
-    - Upgrade Axolotl (Standalone Evolution Line): en/sp_forms/upgrade_axolotl.md
-    - Wild Cat (SP) (Moonlight Phantom): en/sp_forms/sp_wild_cat.md
-    - Nightmare (Dream Hunter): en/sp_forms/sp_nightmare.md
-    - SP Snow Fox (Frost Spirit): en/sp_forms/sp_snow_fox.md
-    - Frostspine (Ice Spine): en/sp_forms/sp_frostspine.md
-    - SP Allay (Crystal Sound): en/sp_forms/sp_allay.md
-    - SP Fallen Allay (Spirit of the Fallen): en/sp_forms/sp_fallen_allay.md
-    - SP Anubis Wolf (Netherjudge): en/sp_forms/sp_anubis_wolf.md
-    - Golden Sandstorm (SP): en/sp_forms/sp_golden_sandstorm.md
-    - Wind Spirit (Wind Hunter): en/sp_forms/sp_ocelot_wind_spirit.md
-    - Nova (Nine Lives): en/sp_forms/sp_ocelot_nova.md
-    - Desmodus (Bloodthirster): en/sp_forms/sp_bat_desmodus.md
-    - Parasitic Fruit Bat (Moving Orchard): en/sp_forms/sp_bat_parasitic_fruit.md
-    - Moon Weaver: en/sp_forms/sp_moon_weaver.md
-    - Salticidae (Jumping Spider): en/sp_forms/sp_salticidae.md
-    - Fluorescent (Deep Sea Glow): en/sp_forms/sp_fluorescent.md
-  - Items:
-    - Evolution Items: en/items/evolution_items.md
-    - Materials: en/items/materials.md
-    - Tools: en/items/tools.md
-    - Trinkets: en/items/trinkets.md
-  - Effects:
-    - Buffs: en/effects/buffs.md
-    - Debuffs: en/effects/debuffs.md
-  - Creatures:
-    - Creatures and Summons: en/entities/overview.md
-    - Taming and Reviving a Familiar: en/entities/familiar.md
-    - Orcafis and Scale Armor: en/entities/orcafis.md
-  - Commands: en/commands/commands.md
-  - Developer:
-    - "Evolution Talents · Data-Driven Form Trees": en/dev/evolution_data_driven.md
-  - Lore:
-    - 📜 Story Content License: en/lore/license.md
-    - Background: en/lore/background.md
-    - Moonlight Curse: en/lore/moonlight_curse.md
-    - "Story Collection · Moon Trace: Spirit Realm Lord": en/lore/story_collection.md
-    - Jungle Ghost: en/lore/jungle_ghost.md
-    - Familiar Research Notes: en/lore/familiar_research.md
-    - Moon Essence Cross Poems: en/lore/moon_ring_poems.md
-    - Millennium · Human-Demon War: en/lore/millennium_war.md
-    - The Vanishing Camel Bells: en/lore/vanishing_camel_bells.md
-    - Spinning the Moon: en/lore/spinning_the_moon.md
-    - Mancianima Research: en/lore/mancianima_research.md
-    - Soreth East Road: en/lore/soreth_east_road.md
-    - Chronicle of Azure Harbor: en/lore/azure_harbor.md
-    - The Spring of Immortality: en/lore/spring_of_immortality.md
-  - Update Log: en/update_log/update_log.md
-plugins:
-  - search
-
+  name: null
+  custom_dir: theme
+  static_templates:
+    - 404.html
+plugins: []
+hooks:
+  - tools/search.py
 markdown_extensions:
   - toc:
-      permalink: true
+      permalink: false
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
           case: lower
   - admonition
   - tables
   - attr_list
-
+  - md_in_html
 extra:
-  social:
-    - icon: fontawesome/brands/github
-      link: https://github.com/MangZai-120/shape-shifter-curse-addon
+  icons:
+  - ssca
+  - evolution_stone
+  - blue_fire_amulet
+  - mistbound_bell
+  - moon_crystal_grimoire
+  - diamond_tail_blade
+  - frost_amulet
+  - orcafis_egg
+  - moonmarrow_memory_ring
+  - analyzed_spell_diagram
+nav:
+- 中文:
+  - 首页: index.md
+  - 安装与开局: getting_started/installation.md
+  - 实机教程: videos/index.md
+  - 形态与技能:
+    - 进化路线与变身: sp_forms/overview.md
+    - 形态技能与换招: sp_forms/skills.md
+    - 进化使魔: sp_forms/upgrade_familiar_fox.md
+    - 进化美西螈: sp_forms/upgrade_axolotl.md
+    - 进化雪狐: sp_forms/upgrade_snow_fox.md
+    - 树妖: sp_forms/bough.md
+    - 进化豹猫: sp_forms/upgrade_ocelot.md
+    - 进化胡狼: sp_forms/upgrade_anubis_wolf.md
+    - 进化蝙蝠: sp_forms/upgrade_bat.md
+    - 进化蜘蛛: sp_forms/upgrade_spider.md
+    - 进化梅花鹿: sp_forms/upgrade_sika_deer.md
+    - 幼年蛇鲸龙: sp_forms/orcafis_baby.md
+    - 深渊霸主: sp_forms/sp_axolotl.md
+    - 荧光幼灵: sp_forms/sp_fluorescent.md
+    - 阿澪: sp_forms/sp_aling.md
+    - 灵界之主: sp_forms/sp_familiar_fox.md
+    - 红: sp_forms/sp_familiar_fox_red.md
+    - 契灵: sp_forms/sp_familiar_fox_mancianima.md
+    - 寒霜之灵: sp_forms/sp_snow_fox.md
+    - 寒棘狐: sp_forms/sp_frostspine.md
+    - 水晶之音: sp_forms/sp_allay.md
+    - 堕落之灵: sp_forms/sp_fallen_allay.md
+    - 月光魅影: sp_forms/sp_wild_cat.md
+    - 食梦魔: sp_forms/sp_nightmare.md
+    - 风灵: sp_forms/sp_ocelot_wind_spirit.md
+    - 朔望: sp_forms/sp_ocelot_nova.md
+    - 冥裁者: sp_forms/sp_anubis_wolf.md
+    - 金沙岚: sp_forms/sp_golden_sandstorm.md
+    - 吸血蝙蝠: sp_forms/sp_bat_desmodus.md
+    - 寄生果蝠: sp_forms/sp_bat_parasitic_fruit.md
+    - 月织蛛: sp_forms/sp_moon_weaver.md
+    - 跳蛛: sp_forms/sp_salticidae.md
+    - 雾踪鹿: sp_forms/sp_mistveil.md
+    - 森冠鹿: sp_forms/sp_crownwood.md
+  - 法术与研究:
+    - 施法与研究: spells/guide.md
+    - 法术图鉴: spells/catalog.md
+    - 等级与冷却: spells/levels.md
+    - 崩解度: spells/collapse.md
+    - 异常与元素反应: spells/anomalies.md
+    - 口袋空间: spells/pocket_space.md
+  - 物品与合成:
+    - 配方与加工: items/recipes.md
+    - 进化用品: items/evolution_items.md
+    - 道具: items/tools.md
+    - 材料: items/materials.md
+    - 饰品: items/trinkets.md
+    - 能量与药剂: items/energy.md
+  - 状态效果:
+    - 增益与辅助: effects/buffs.md
+    - 减益与限制: effects/debuffs.md
+  - 生物与伙伴:
+    - 生物与召唤物: entities/overview.md
+    - 使魔驯服与复生: entities/familiar.md
+    - 蛇鲸龙与龙鳞装备: entities/orcafis.md
+    - 巢穴与家庭: entities/orcafis_nest.md
+  - 故事书架: lore/index.md
+  - 指令与版本:
+    - 指令手册: commands/commands.md
+    - 自定义进化路线: dev/evolution_data_driven.md
+    - 版本与改动: update_log/update_log.md
+- English:
+  - Home: en/index.md
+  - Get started: en/getting_started/installation.md
+  - Video tutorials: en/videos/index.md
+  - Forms & skills:
+    - Evolution paths: en/sp_forms/overview.md
+    - Skills and loadouts: en/sp_forms/skills.md
+    - Upgrade Familiar: en/sp_forms/upgrade_familiar_fox.md
+    - Upgrade Axolotl: en/sp_forms/upgrade_axolotl.md
+    - Evolved Snow Fox: en/sp_forms/upgrade_snow_fox.md
+    - Bough: en/sp_forms/bough.md
+    - Evolved Ocelot: en/sp_forms/upgrade_ocelot.md
+    - Evolved Jackal: en/sp_forms/upgrade_anubis_wolf.md
+    - Evolved Bat: en/sp_forms/upgrade_bat.md
+    - Evolved Spider: en/sp_forms/upgrade_spider.md
+    - Evolved Sika Deer: en/sp_forms/upgrade_sika_deer.md
+    - Orcafis Calf: en/sp_forms/orcafis_baby.md
+    - Abyssal Overlord: en/sp_forms/sp_axolotl.md
+    - Fluorescent Axolotl: en/sp_forms/sp_fluorescent.md
+    - Aling: en/sp_forms/sp_aling.md
+    - Spirit Realm Lord: en/sp_forms/sp_familiar_fox.md
+    - Red: en/sp_forms/sp_familiar_fox_red.md
+    - Mancianima: en/sp_forms/sp_familiar_fox_mancianima.md
+    - Frost Spirit: en/sp_forms/sp_snow_fox.md
+    - Frostspine: en/sp_forms/sp_frostspine.md
+    - Crystal Sound: en/sp_forms/sp_allay.md
+    - Spirit of the Fallen: en/sp_forms/sp_fallen_allay.md
+    - Moonlight Phantom: en/sp_forms/sp_wild_cat.md
+    - Nightmare: en/sp_forms/sp_nightmare.md
+    - Wind Spirit: en/sp_forms/sp_ocelot_wind_spirit.md
+    - Nova: en/sp_forms/sp_ocelot_nova.md
+    - Netherjudge: en/sp_forms/sp_anubis_wolf.md
+    - Golden Sandstorm: en/sp_forms/sp_golden_sandstorm.md
+    - Desmodus: en/sp_forms/sp_bat_desmodus.md
+    - Parasitic Fruit Bat: en/sp_forms/sp_bat_parasitic_fruit.md
+    - Moon Weaver: en/sp_forms/sp_moon_weaver.md
+    - Salticidae: en/sp_forms/sp_salticidae.md
+    - Mistveil Deer: en/sp_forms/sp_mistveil.md
+    - Crownwood Deer: en/sp_forms/sp_crownwood.md
+  - Magic:
+    - Casting and research: en/spells/guide.md
+    - Spell catalog: en/spells/catalog.md
+    - Spell levels: en/spells/levels.md
+    - Disintegration: en/spells/collapse.md
+    - Anomalies & reactions: en/spells/anomalies.md
+    - Pocket Space: en/spells/pocket_space.md
+  - Items & recipes:
+    - Recipes & processing: en/items/recipes.md
+    - Evolution items: en/items/evolution_items.md
+    - Tools: en/items/tools.md
+    - Materials: en/items/materials.md
+    - Trinkets: en/items/trinkets.md
+    - Energy & potions: en/items/energy.md
+  - Status effects:
+    - Beneficial effects: en/effects/buffs.md
+    - Harmful effects: en/effects/debuffs.md
+  - Creatures:
+    - Creatures & summons: en/entities/overview.md
+    - Taming a familiar: en/entities/familiar.md
+    - Orcafis & scale armor: en/entities/orcafis.md
+    - Nests & families: en/entities/orcafis_nest.md
+  - Story bookshelf: en/lore/index.md
+  - Reference:
+    - Commands: en/commands/commands.md
+    - Custom evolution paths: en/dev/evolution_data_driven.md
+    - Versions & changes: en/update_log/update_log.md

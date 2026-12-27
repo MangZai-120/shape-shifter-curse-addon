@@ -1,0 +1,18 @@
+SSCA Wiki · Story Bookshelf
+
+The written book icon (written_book.png), the book screen and its page
+arrows (book.png), three page-turn sounds (flip1.ogg through flip3.ogg)
+and the bitmap glyphs for the default Minecraft font were read from an
+installed Minecraft Java Edition 1.20.1 client and its assets index 5.
+Minecraft assets belong to Mojang. This is an unofficial fan project.
+It is not approved by or associated with Mojang or Microsoft.
+
+The non-bitmap fallback characters in glyphs.js are the SSCA Book Pixel
+subset of GNU Unifont 15.0.06, taken from the Minecraft Unihex provider.
+Copyright GNU Unifont contributors. The font is used under the SIL Open
+Font License, version 1.1. See Unifont-OFL.txt.
+https://unifoundry.com/unifont/index.html
+
+Story text © 2026 MangZai-120. The separate story license is available
+at lore/license/ and en/lore/license/ in the Wiki. Font and game asset
+terms are separate from story and software terms.

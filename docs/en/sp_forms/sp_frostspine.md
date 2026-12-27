@@ -1,87 +1,60 @@
-# Frostspine — Ice Spine
+# Frostspine · Snow Fox SP
 
-**Learnable moves** · Use the [Moonmarrow Memory Ring](skills.md#frostspine) to learn Hunt Mark, Suspended Thorn. Equip them in the book out of combat. You can also select this branch at level 50 on the [evolution tree](upgrade_snow_fox.md).
+![](../../assets/forms/frost_spikes.png){ width="30" height="30" } **Your spikes are ammunition and armor**
 
-Frostspine is the Moon Essence Cross SP branch of the snow fox stage III, a sibling of the Evolution Stone SP Snow Fox. Its core loop is **condensing orbiting ice spikes and rapid-firing them**: fan them out for defense, snipe for chip damage, or charge a Frostspine spike for one heavy blow — an offensive-defensive ice turret form.
+Five orbiting spikes prevent a fifth of incoming melee damage. Keep some in reserve when pressured and charge a full volley from safety. Check the line of fire first. Even a forged spike shatters on a wall.
 
-!!! warning "Irreversible"
-    Unlike vanilla SSC SP forms, all SP forms in this addon **cannot** be reverted with inhibitors.
+[Gameplay guide](../../tutorials/frostspine/index.html?lang=en_us) · [All forms](overview.md) · [Frost Spirit](sp_snow_fox.md) · [MCMod](https://www.mcmod.cn/item/984314.html)
 
-***
+寒棘狐 · `ssc_addon:snow_fox_frostspine`
 
-## Form Profile
+Default primary **Ice Spike**, secondary **Thorn Forge**. Use the [Moonmarrow Memory Ring](skills.md#frostspine) to learn Hunt Mark and Suspended Thorn. Equip moves in the book out of combat. Controls below assume the default layout.
 
-| Item | Description |
+## How to unlock { #unlock }
+
+As the SSC permanent Snow Fox form (`shape-shifter-curse:snow_fox_3`), hold Use with the [Moon Essence Cross](../items/evolution_items.md) for 1.6 seconds on a cursed moon night. Starting from [Evolved Snow Fox](upgrade_snow_fox.md), finish every core node and select Frostspine at evolution level 50 before using the item under the same conditions.
+
+**Put the cross away after evolving.** Using it at the wrong time with the correct branch consumes it. Using it again as Frostspine on a cursed moon night causes a lethal explosion.
+
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+
+## In practice { #play }
+
+Grow one spike every 1.2 seconds. Each lasts 60 seconds, and charging at capacity replaces the oldest. Forging cuts movement to a tenth and stops new spikes from forming. A fully forged impact can freeze a radius of up to 4 blocks.
+
+The collar restores a spike immediately on an ordinary hit. It reduces base shot damage from 8 to 6.4 and lengthens the growth interval from 1.2 to 2.1 seconds. Forged hits keep their damage. Look for the collar in igloo and dungeon chests.
+
+## Controls and timing
+
+| Move guide | Trigger and result |
 | --- | --- |
-| Classification | Snow fox stage III · Moon Essence Cross branch |
-| Combat role | Ice turret / Anti-melee / Charged heavy shot |
-| Note | Sibling branch of [SP Snow Fox (Frost Spirit)](sp_snow_fox.md) (Evolution Stone route) |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Growing Ice Thorns](../../tutorials/frostspine/index.html?lang=en_us#thorn_grow) | Hold the primary slot key for over 0.25s with any loadout. Release to stop. Grow one orbiting thorn every 1.2 seconds, up to 5. Continued growth replaces the oldest thorn. Each lasts 60 seconds and fans out behind the body. The displayed 0.2-second cooldown belongs to firing. Growth still takes 1.2 seconds per thorn. No Perks or Frostspine Collar are used. |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Firing and Freezing Liquids](../../tutorials/frostspine/index.html?lang=en_us#thorn_fire) | Equip Ice Spike and tap its slot key with orbiting thorns ready. Fire the oldest thorn first, with a 0.2-second interval. Normal thorns deal 8 base damage at an initial speed of 16 blocks per second. They fall after 16 blocks and expire at 128 blocks or 5 seconds. Shattering freezes water, turns source lava into obsidian and flowing lava into cobblestone within 1.5 blocks. |
+| ![](../../assets/forms/frost_forge.png){ width="24" height="24" } [Frost Forge](../../tutorials/frostspine/index.html?lang=en_us#frost_forge) | Frost Forge always occupies the secondary slot. Prepare thorns, hold secondary, then release. Consume one thorn per second, up to level 5. Base damage is 8 × (1 + consumed count), reaching 48. Each level adds 50% flight speed. |
 
-***
+## Resources, passives and spells
 
-## Evolution Requirements
-
-| Condition | Requirement |
+| Guide | Trigger and result |
 | --- | --- |
-| Base form | Snow fox stage III (final form) |
-| Evolution item | Moon Essence Cross |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Thorn Armor](../../tutorials/frostspine/index.html?lang=en_us#thorn_armor) | Each thorn reduces melee damage by 4%, up to 20%. A 5-point melee hit loses 5 health without thorns and 4 with five. Firing, consuming or shattering thorns lowers protection with their remaining count. This reduction applies to melee damage. |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Retaliation and Thorn Burst](../../tutorials/frostspine/index.html?lang=en_us#thorn_retaliation) | Take three melee hits from the same enemy, at least 0.5 seconds apart. The first two apply Slowness I. Three layers trigger a burst for 2 base retaliation damage and 1 second of Frost Freeze, then reset. Layers expire after 2.5 seconds without renewal. Whitelist protection applies, and non-player damage bonuses can increase actual retaliation damage. |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Thorn Catalysis](../../tutorials/frostspine/index.html?lang=en_us#thorn_catalysis) | Start an ice spell with orbiting thorns. Each thorn spends 18 seconds of remaining life and reduces this spell’s disintegration growth by 5%, up to 25% with five. A nearly expired thorn still gives its full discount, then shatters and freezes liquids. Payment occurs on formal cast start and is not refunded by interruption. |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Cold Metabolism](../../tutorials/frostspine/index.html?lang=en_us#cold_healing) | Restore 1 health every 3 seconds when biome temperature is below 0.2 or while standing on powder snow. This regeneration pauses during the primary skill’s firing cooldown. |
+| ![](../../assets/forms/snow_dash.png){ width="24" height="24" } [Snow Stride](../../tutorials/frostspine/index.html?lang=en_us#snow_stride) | Movement speed increases by 15% on ice, snow or powder snow. Snow blocks avoid ice coasting as a confounding factor. |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Damage to Non-player Creatures](../../tutorials/frostspine/index.html?lang=en_us#frostspine_npc_damage) | Damage to hostile non-player creatures is multiplied by 1.5 by default. Whitelist rules remain active. Normal attacks isolate this multiplier. |
+| ![](../../assets/forms/frost_spikes.png){ width="24" height="24" } [Ice Damage Affinity](../../tutorials/frostspine/index.html?lang=en_us#frostspine_affinity) | Ice spell damage is multiplied by 1.15, separately from the 1.5 non-player damage multiplier. Spell level and targets match. |
 
-***
+## Learnable moves
 
-## Active Skills
-
-### Ice Spikes (Primary Skill Key)
-
-* Hold to condense orbiting spikes: one per **24 ticks (1.2s)**, up to **5**, arranged in a **150° fan** on your back (up → left → right → upper-left → upper-right). Condensation pauses while charging Frostspine.
-* Tap to fire the oldest spike along the crosshair at **16 blocks/s**: straight within 16 blocks, then drops; max flight 128 blocks; **8 damage** on hit; self-destructs after 5s without a hit.
-* Built-in fire cooldown of only **4 ticks (0.2s)** — rapid fire is possible.
-* Impact points **freeze the surroundings**: water → ice, lava source → obsidian, flowing lava → cobblestone (1.5-block radius for normal spikes; up to 4 for charged).
-* Each spike lasts up to **1200 ticks (60s)**; condensing past 5 replaces the oldest; spikes can be cleansed by the SP Allay's Purification.
-
-### Frostspine (Secondary Skill Key)
-
-* Requires orbiting spikes. Hold to charge (movement reduced to 10%); every **20 ticks (1s)** consumes one spike into the overhead circle (head-top first, then soonest-to-expire); each consumed spike raises the charge level (**cap 5**).
-* Release to fire one charged spike: damage = **8 × (1 + consumed)**, up to **48**; flight speed +50% per level (base 16 blocks/s); no drop, no range destroy — flies straight for 200 ticks (10s); freeze radius scales to 4 blocks.
-* Releasing without consuming any spike cancels without firing (spikes retained).
-
-***
-
-## Passive Talents
-
-### Frost Thorn Guard
-
-* **Spine armor**: each orbiting spike reduces melee damage taken by 4% (20% at full 5); firing spikes weakens the defense.
-* **Thorns**: melee attackers gain 1 stack of frost thorn (Slowness I, 2.5s); 3 stacks trigger a **thorn burst** — attacker frozen 1s + 2 retaliation damage, stacks reset (2.5s idle also resets).
-
-### Ice Strider
-
-+15% movement speed on ice, snow, and powder snow.
-
-### Frost Metabolism
-
-In cold biomes (temperature < 0.2) or on powder snow: restore 1 HP per 60 ticks (3s); paused while skills are on cooldown.
-
-### Inherited Snow Fox Passives
-
-Triple leap, snow-walking (no sinking in powder snow), cold resistance, fox affinity, bottled-snowfall tools, etc.
-
-***
-
-## Exclusive Trinket: Frost Spine Collar
-
-* Ice Spike hits instantly refund **1 free** orbiting spike (follows condensation rules: empty slot first, replace oldest at full).
-* Cost: normal spike (primary tap-fire) damage reduced to **80%** (8 → 6.4); condensation interval ×1.75 (1.2s → 2.1s). Charged Frostspine spikes are unaffected.
-* Found in igloo loot chests at 15%, dungeon chests at 10%.
-
-***
-
-## Weaknesses
-
-| Limitation | Description |
+| Move | Trigger and result |
 | --- | --- |
-| Fire vulnerability | Burns longer and takes amplified fire damage — extinguish with water bottles |
-| Armor restriction | No leggings or boots |
-| Sluggish | Slower mining and water movement |
-| Biome sensitivity | Warm biomes (desert/plains) reduce max health |
+| ![](../../assets/forms/frost_hunt_mark.png){ width="24" height="24" } [Hunt Mark](../../tutorials/frostspine/index.html?lang=en_us#frost_hunt_mark) | Equip out of combat and tap while aiming at an enemy within 32 blocks. For 6s, your Ice Spike, Frost Forge and Suspended Thorn shots track the target for up to 3s each. A successful mark starts a 12s cooldown. Marking costs no thorns. Fire manually. Sharp turns can evade a shot and walls stop it. Shots already in flight keep tracking after the mark expires. |
+| ![](../../assets/forms/suspended_thorn.png){ width="24" height="24" } [Suspended Thorn](../../tutorials/frostspine/index.html?lang=en_us#suspended_thorn) | Hold primary to form thorns. Tap to place one up to 6 blocks ahead, stopping before walls. Tap again to shoot from the anchor toward your marked prey or crosshair. Deals 10 base damage (15 against mobs by default) with no drop for 40 blocks. Walls block the shot. Cooldown 1s with orbiting thorns, 6s without. Restoring a thorn shortens the cooldown. Uses the oldest thorn. The bar beside Suspended Thorn counts down the shorter of 10s or the remaining thorn lifetime. Detached thorns grant no armor or spell discount. Unfired thorns return without refreshing their lifetime, or fade if full or expired. Cooldown 1s. |
 
-[MCMod · Frostspine](https://www.mcmod.cn/item/984314.html)
+## Equipment and restrictions
+
+Cannot wear leggings or boots. [Equipment guide](../items/trinkets.md) · Bottled Snowfall, Frost Spine Collar.
+
+## Beacon perk { #perks }
+
+**Frost Dive** While airborne, press active skill key 3 to spend 2 hunger and dive vertically, extinguishing fire and gaining Frost Claw (temporary Frost Walker) for 10s. You take no fall damage while diving. Landing after descending more than 4 blocks deals 6 base damage and applies Slowness III for 5s to enemies within 4 blocks. Cooldown. 8s.

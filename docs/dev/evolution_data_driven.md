@@ -1,132 +1,104 @@
-# 进化加点 · 数据驱动加形态
+# 用数据包调整进化路线
 
-> 本页面向**开发者 / 整合包作者**，讲解 SSCA「永久形态进化加点系统」的数据驱动框架：如何用 JSON 设计一个形态的整套进化加点，以及加一个全新形态进化时你需要做哪些事。
+本文面向 Minecraft 1.20.1 Fabric、SSCA 8.2.0-dev.91 的整合包作者和开发者。要了解怎样加点，请先看[玩家路线表](../sp_forms/overview.md)。
 
-## 一、它能做什么
+## 第一次改动只移动一个节点
 
-进化加点的「**进化树**」已完全数据化：一个形态的**节点布局、解锁消耗、前置关系、分支、图标、发点等级、最终分支选择等级**全部写在一个 JSON 文件里，框架自动完成：
+1. 从与游戏匹配的 SSCA 包取出 `data/ssc_addon/ssca_evolution/routes/bat.json`，在测试数据包中保留相同路径和完整文件。用同一资源路径覆盖现有路线。另一个命名空间下的同名文件会产生重复路线 ID。
+2. 找到 `bat_takeoff`。先只把 `row` 改成当前列未占用的位置。不要改已有节点 ID、消耗或前置。保存为 UTF-8，放入测试存档并启用数据包。
+3. 执行原版 `/reload`，检查服务端日志。重新打开幻形者之书，在进化蝙蝠页确认节点位置与连线，再用第二个客户端检查。`/ssc_addon reload` 处理的是模组配置。
+4. 在生存模式下投入经验并解锁，检查对应能力。存档重进后核对已解锁节点。若只想恢复原布局，撤下覆盖包后再次重载。
 
-- 加载（datapack reload 扫描）
-- 单机 / 多人同步
-- 经验等级发放升级点
-- 节点解锁 / 前置校验 / 扣点
-- 进化树界面渲染
-- 形态识别（变成起点形态自动进入路线）
-- 继续进化门控（满级选定分支后只能用匹配的进化物品）
+以下是原文件中的单个节点，复制时仍须保留外围的 `nodes` 数组和路线其他字段。
 
-!!! note "文件位置"
-    route 文件放在 `src/main/resources/data/<命名空间>/ssca_evolution/routes/<route_id>.json`。
-    **文件名 = route id**。下划线 `_` 开头的文件会被跳过（可放占位 / 注释样例）。
-    可参考随附的模板 `routes/example.json`。
+    {
+      "id": "bat_takeoff",
+      "icon": "minecraft:rabbit_foot",
+      "col": 1,
+      "row": 0,
+      "prereqs": [
+        "bat_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "shape-shifter-curse:form_bat_3_jump_high",
+        "shape-shifter-curse:form_bat_3_jump_boost"
+      ]
+    }
 
-## 二、模块化边界（务必先看）
+前置 `bat_base` 已解锁后，这个节点花费 1 点，授予 SSC 的两项跳跃能力。若只是移动它，玩家旧进度仍以 `bat_takeoff` 识别。
 
-| 层 | 是否纯 JSON | 说明 |
-|---|---|---|
-| 进化树定义（节点 / 消耗 / 前置 / 分支 / 发点等级） | ✅ 纯 JSON | 写 route JSON 即可 |
-| 服务端逻辑（发点 / 解锁 / 形态识别 / 进化门控） | ✅ 已泛化 | 框架按 route 数据处理，无需改 Java |
-| 能力门控（解锁后能力才生效） | ✅ 数据 | power JSON 挂 `ssc_addon:has_talent` 条件 |
-| 多人同步 | ✅ 自动 | 框架 S2C 同步 route 定义到客户端 |
-| **形态本体**（外观 / 模型 / 能力 power 注册） | ❌ 需 Java + 资源 | 与普通新增形态一样，**不属于进化框架** |
-| 客户端入口 | 按路线选择 | 树妖使用专属页面，其余内置路线共用进化树界面 |
+## 内置实例
 
-!!! warning "结论"
-    进化树配置与形态注册分开。新增形态还需注册本体、提供能力及模型资源，并检查道具进化映射。
+**10 条启用路线**中，8 条可以选择终阶，树妖有两个预览节点，幼年蛇鲸龙没有终阶分支。`example.json` 是关闭的示例，不能照搬其中的旧自动分支逻辑来实现手动二选一。
 
-## 三、route JSON 字段
+| 路线与文件名 | 起点形态 | 节点数 | 普通里程碑 | 终阶 |
+| --- | --- | --- | --- | --- |
+| 进化胡狼 · `anubis_wolf` | `ssc_addon:anubis_wolf_upgrade` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 50 级二选一 |
+| 进化美西螈 · `axolotl` | `ssc_addon:axolotl_upgrade` | 9 | 5, 10, 15, 20, 30, 40 | 50 级二选一 |
+| 进化蝙蝠 · `bat` | `ssc_addon:bat_upgrade` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 50 级二选一 |
+| 树妖 · `bough` | `ssc_addon:bough` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 预览 |
+| 进化使魔 · `familiar_fox` | `ssc_addon:familiar_fox_upgrade` | 10 | 5, 10, 15, 20, 30, 40, 45 | 50 级二选一 |
+| 进化豹猫 · `ocelot` | `ssc_addon:ocelot_upgrade` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 50 级二选一 |
+| 幼年蛇鲸龙 · `orcafis_baby` | `ssc_addon:orcafis_baby` | 10 | 5, 10, 15, 20, 25, 30, 35, 40, 50 | 无分支 |
+| 进化梅花鹿 · `sika_deer` | `ssc_addon:sika_deer_upgrade` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 50 级二选一 |
+| 进化雪狐 · `snow_fox` | `ssc_addon:snow_fox_upgrade` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 50 级二选一 |
+| 进化蜘蛛 · `spider` | `ssc_addon:spider_upgrade` | 11 | 5, 10, 15, 20, 25, 30, 40, 45 | 50 级二选一 |
 
-```jsonc
-{
-  "enabled": true,                                  // 是否开放（false 则入口不显示）
-  "display_name": "evolution.ssc_addon.familiar_fox.name",    // 路线名 lang key（可省略，自动生成）
-  "start_form": "ssc_addon:familiar_fox_upgrade",    // 进入该路线对应的形态 id
-  "base_node": "familiar_fox_base",                 // 初始自动解锁节点（可省略=首个 auto_unlock 主线节点）
-  "level_milestones": [5, 10, 15, 20, 30, 40, 45],  // 到达这些经验等级各发 1 点
-  "branch_choice_level": 50,                       // 到达该等级获得最终选择点
-  "nodes": [ /* 见下 */ ],
-  "branches": { /* 见下 */ }
-}
-```
+## 路线和节点字段
 
-### 节点 `nodes[]`
+服务端的 `EvolutionRegistry` 扫描 `data/<namespace>/ssca_evolution/routes/*.json`。路线 ID 取文件名去掉后缀的部分，以下划线开头的文件会跳过。加载时仍解析关闭的路线。不同文件不能共用路线 ID 或同一个规范化后的起点形态。
 
-| 字段 | 必填 | 默认 | 说明 |
-|---|---|---|---|
-| `id` | ✅ | — | 节点唯一 id（= 能力门控 `has_talent` 用的 talent id） |
-| `icon` | | `minecraft:barrier` | 图标物品 id（零美术，用原版 / mod 物品） |
-| `cost` | | `1` | 解锁消耗点数 |
-| `prereqs` | | `[]` | 前置节点 id（**全部**解锁才满足，AND） |
-| `col` / `row` | | `0` | 进化树布局列 / 行 |
-| `auto_unlock` | | `false` | true = 满足前置即自动解锁、不消耗点数（如初始节点） |
-| `branch` | | `""` | 分支标记（`""`=主线；非空=该分支专属节点） |
-| `name` / `desc` | | 自动 | lang key，省略则自动用 `evolution.ssc_addon.<route>.node.<id>.name/.desc` |
-| `grants_powers` | | `[]` | 该节点关联的 power id（元数据，便于查阅；门控仍靠 power 自身的 has_talent） |
+| 字段 | 规则与常见错误 |
+| --- | --- |
+| `enabled`、`display_name` | 默认启用。显示名使用翻译键。选择页还要求 `start_form` 指向已注册形态。 |
+| `start_form`、`base_node` | 前者为完整形态 ID。后者为本路线内的起始节点，须免费、自动解锁、无前置、无分支。未写时从自动主干节点寻找。 |
+| `level_milestones` | 1～50 内严格递增的整数。省略或为空时使用 5、10、15、20、30、40、45。两点原版经验计入一点进化经验。 |
+| `nodes` | 每条路线 1～256 个节点。`id` 非空、长度不超过 256，路线内唯一。`prereqs` 指向本路线节点，不允许循环。 |
+| `cost`、`auto_unlock` | 默认花费 1 点。费用为非负整数，自动节点必须显式写 `"cost": 0`。 |
+| `col`、`row`、`icon` | 坐标为 −1024～1024 的整数，默认 0。图标是物品 ID。坐标合法仍可能互相遮挡。 |
+| `name`、`desc` | 默认键为 `evolution.ssc_addon.<route>.node.<id>.name` 和对应的 `.desc`。新内容同时补中文与英文。 |
+| `require_full_path` | 购买时检查全部前置链，梅花鹿路线采用这一项。 |
+| `require_full_branch_path` | 仅终阶选择检查完整前置链。进化蝙蝠、豹猫、胡狼、蜘蛛可作参考。 |
 
-### 分支 `branches{}`
+### 手动选择终阶
 
-8.1.1 内置路线用 `branch_choice_level`，必须高于最后一个普通里程碑且不超过 50。每条分支对应一个手动购买、`cost: 1` 的节点，节点的 `branch` 对应分支键。确认后锁定其余分支。`auto_branch_level` 用于自动分支逻辑。只展示的分支用 `"preview_only": true`，省略 `sp_form`，可参考 `bough.json`。
+- `branch_choice_level` 必须晚于最后一个普通里程碑且不超过 50。分支等级由系统追加为发点等级。不要再把 50 同时写入普通里程碑。
+- 在 `branches` 下至少配置两个分支。每个分支对应一个手动、花费 1 点、`branch` 与分支键相符的节点，不能重复。
+- 每个分支填写一个有效的 `sp_form` 或 `preview_only: true`，两者互斥。`requires_nodes` 内的 ID 必须存在。预览节点不能购买。旧的 `auto_branch_level` 用于另一套自动逻辑。
+- 下例摘自梅花鹿的 `branches`。玩家要点亮相应节点，再按[进化道具规则](../items/evolution_items.md)完成变形。
 
-```jsonc
-"branches": {
-  "spirit_lord": { "sp_form": "ssc_addon:familiar_fox_spirit_realm_lord",         "requires_nodes": ["fire_ring"] },
-  "mancianima":  { "sp_form": "ssc_addon:familiar_fox_mancianima", "requires_nodes": ["fire_ring"] }
-}
-```
+    {
+      "moon_ring": {
+        "sp_form": "ssc_addon:sika_deer_mistveil",
+        "requires_nodes": [
+          "sika_deer_kick"
+        ]
+      },
+      "evolution_stone": {
+        "sp_form": "ssc_addon:sika_deer_crownwood",
+        "requires_nodes": [
+          "sika_deer_kick"
+        ]
+      }
+    }
 
-| 字段 | 说明 |
-|---|---|
-| `sp_form` | 该分支融合到的 SP 形态 id |
-| `requires_nodes` | 解锁该分支的前置节点 |
-| `display_name` | 分支名 lang key（可省略，自动生成） |
+## 能力什么时候生效
 
-## 四、加一个全新形态进化：完整步骤
+`grants_powers` 可引用现有 Apoli 能力。`EvolutionTalents` 按实际解锁状态核对来源，缺少能力时检查日志中的 `Missing power`、路线和节点。也可以在已挂载的能力中添加天赋条件，例如树妖缠身使用的条件片段。
 
-### A. 进化树（纯 JSON）
+    {
+      "type": "ssc_addon:has_talent",
+      "talent_id": "bough_bind"
+    }
 
-1. 新建 `routes/<你的形态>.json`，按上面字段写好节点树与分支。
-2. 给每个「可解锁能力」对应的 power JSON 挂门控条件：
-   ```jsonc
-   "condition": { "type": "ssc_addon:has_talent", "talent_id": "你的节点 id" }
-   ```
-3. 补 lang 键（节点 `name`/`desc`、路线 `display_name`），中英文件都加。
+### 加一条新路线时还要处理什么
 
-!!! danger "能力门控铁律（踩坑总结）"
-    `has_talent` 顶层 `condition` 只适合「变身时即确定」的能力。
-    **「解锁后才生效」的被动能力**（`apoli:action_on_entity_use` 吸附类、`mana_type_power` 等）**绝不能用顶层 condition** —— 否则变身时未解锁→power 未激活→事件 handler 不注册→以后解锁也永久失效。
-    应改用 **inner / bientity 的 `actor_condition`**（power 始终激活，触发时才查解锁），或始终注册 + 客户端渲染 mixin 门控。
+1. 在形态注册和资源层提供新形态、模型、动作、翻译及能力。只写路线文件不会创建这些内容。
+2. 选用稳定的路线 ID 和节点 ID。选择页由 `EvolutionFormSelectionScreen` 读取客户端路线，将已注册且启用的起点加入目录。自定义插画和树布局另核对 `EvolutionArtwork` 与 `EvolutionTreePlan`。
+3. 实际进化还要核对 `SpUpgradeItem` 与 `EvolutionStoneItem` 的形态映射。分支写对了，如果道具找不到目标，使用时仍无法进化。
+4. 服务端重新加载后，核对客户端能收到路线。使用新玩家、已投入经验的旧玩家和第二位观察者，分别检查起点选择、前置不足、正常扣点、分支互斥、转职、死亡与重连。不要只用创造全解锁测试费用。
 
-### B. 形态本体（需 Java + 资源，与普通新增 SP 形态一致）
+### 排查顺序
 
-这部分**不属于进化框架**，参考现有 SP 形态做法：
-
-- `SscAddonForms.register()` 代码注册形态 + `FormIdentifiers` 常量
-- 形态分组通过 `RegPlayerForms.registerPlayerFormGroup` 注册，参考 `SscAddonForms` 中进化使魔的注册流程。
-- `assets/<ns>/ssc_form_model/...`（模型 / 贴图）
-- `data/<ns>/origins/form_<id>.json`（power 列表）
-- `data/origins/origin_layers/origin.json` 加该 origin id
-- lang `origin.<ns>.form_<id>.name/.description`
-
-### C. 客户端入口 / UI（当前仍需手改，见下节）
-
-## 五、当前仍需手改的 Java 触点
-
-进化加点的客户端入口已全部泛化（按当前 route 动态判断），**加新形态进化无需再改这些**：
-
-| 触点 | 文件 | 状态 |
-|---|---|---|
-| 进化加点按钮显示条件 | `client/evolution/EvolutionBookHook` | ✅ 已泛化（任意 enabled route 的起点形态都显示） |
-| 开局选形态 | `client/evolution/SscaFormSelectScreen` | ✅ 已泛化（自动列出所有 enabled route 的起点形态） |
-| 进化树渲染 | `client/evolution/EvolutionScreen` | ✅ 已泛化（按玩家当前 route 渲染） |
-
-仅以下**形态特定的 HUD / 叙述**仍按试点形态硬编码，新形态如有这类需求需另配：
-
-| 触点 | 文件 | 说明 |
-|---|---|---|
-| cd / mana 条门控 | `SkillCooldownBarRenderer` / mana 条 mixin | 形态自带的冷却条 / 法力条的解锁前隐藏（形态特定 HUD） |
-| 书内叙述 | `SscAddonCodexStatusMixin` | 进化使魔书内 appearance 段的加点叙述（形态特定文案） |
-
-## 六、测试与同步
-
-- **单机**：`/reload`（或重进世界）即重新加载 routes。
-- **多人**：客户端进服后框架自动经 S2C 同步 route 定义；服务端改了 route 需让客户端重连或重新触发同步。
-- 管理指令：`/ssc_addon evolution unlock_all|reset [玩家]`。
+先查服务端第一条路由报错，再看客户端目录，最后排查能力本身。重复文件名、无效起点、未知前置和费用错误会让配置加载失败。修改存档正在使用的 ID 前先设计迁移并备份，在副本里验证存储与重载。管理操作见[进化指令](../commands/commands.md)。

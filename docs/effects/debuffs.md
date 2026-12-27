@@ -1,124 +1,257 @@
-# 减益效果
+# 减益、控制与异常
 
-本模组添加了多种减益/伤害状态效果。
+先看还能否移动，再看状态来源。**霜落只减速，霜冻还影响攻速和承伤，冰封则来自寒霜异常。** 部分标记只出现在背包侧栏。同一种控制由不同技能施加时，右上角的显示方式可能不同。本页图标与 8.2.0-dev.91 主线一致。
 
----
+[增益与瞬时效果](buffs.md) · [全部元素反应](../spells/anomalies.md) · [崩解度惩罚](../spells/collapse.md)
 
-## 狐火灼烧
+## 限制移动与操作
 
-[狐火灼烧](https://www.mcmod.cn/item/922802.html)每 20 游戏刻尝试造成 1 点伤害。能追溯到施法者的灼烧击杀可以参与[击杀赋能](../sp_forms/sp_familiar_fox.md)。
+### 定身
 
-## 震慑
+![](../assets/reference/mob_effect/rooted.png){ width="36" } [背包显示，右上角取决于来源](https://www.mcmod.cn/item/1038984.html) · `ssc_addon:rooted`
 
-月光魅影在隐身中发动震慑冲刺，**1 秒后**以当时位置为中心检查半径 5 格内的目标，空中也能触发。[震慑](https://www.mcmod.cn/item/922803.html)默认对玩家持续 5 秒，对符合条件的非玩家生物持续 10 秒。期间限制移动、攻击、交互与技能，重力和击退仍然生效。
+森冠鹿「盘根」可限制目标移动和跳跃。[荧光幼灵](../sp_forms/sp_fluorescent.md)在法阵激光期间也会给自己加定身，转向另由技能限制。
 
-## 沙盲
+### 树根缠身
 
-**Sand Blindness**
+![](../assets/reference/mob_effect/bough_binding_roots.png){ width="36" } 背包侧栏 · `ssc_addon:bough_binding_roots`
 
-金沙岚的技能减益。
+直立树妖学会缠身后，伤害命中且目标脚底到碰撞面不足 3 格时，减速 35%，持续 5 秒。脚下空出整整 3 格即可避开这次判定。
 
-- **效果类型**：感官减益 / 减速
-- **来源**：金沙岚的技能
-- **效果**：同步原版失明，移速降低 **20%**；如果目标为非玩家生物，则其警戒范围缩短至 **5 格**
-- **视觉**：持续期间目标头部会冒出沙尘粒子提示
+### 陷沙定身
 
----
+![](../assets/reference/mob_effect/sand_bound.png){ width="36" } 背包侧栏 · `ssc_addon:sand_bound`
 
-## 霜凝
+金沙岚陷沙区先减速 30%。无烙印时累计停留 40 刻后禁移禁跳 1.5 秒，每层烙印让等待缩短 10 刻。离开超过 20 刻重算，每片区域对同一目标只定身一次。
 
-状态栏译名为「霜冻」。[MC 百科](https://www.mcmod.cn/item/922804.html)
+### 缠怨藤
 
-**Frost Freeze**
+![](../assets/reference/mob_effect/grudge_vine.png){ width="36" } 背包侧栏 · `ssc_addon:grudge_vine`
 
-SP 雪狐最强力的控场减益。
+寄生果蝠的藤蔓抓住 3 格内无遮挡目标，迫使下坐骑并停止使用物品，最长 5 秒。生物的有效攻击累计 2 点伤害可打断束缚，火焰、饥饿与摔落等不计。
 
-- **效果类型**：减速 / 增伤
-- **来源**：SP 雪狐的冰霜技能
+### 震慑
 
-| 效果 | 数值 |
-|------|------|
-| 极度迟缓 | 移动速度降低 **35%** |
-| 攻击减速 | 攻击速度降低 **40%** |
-| 易伤 | 近战、箭、三叉戟、投掷、魔法、音爆和通用伤害增加 **35%**，不含跌落、溺水或燃烧 |
+![](../assets/reference/mob_effect/stun.png){ width="36" } [背包显示，右上角取决于来源](https://www.mcmod.cn/item/922803.html) · `ssc_addon:stun`
 
----
+震慑冲刺在 1 秒后检查周围 5 格，默认限制玩家 5 秒、符合条件的非玩家生物 10 秒。移动、攻击、交互和技能受限，重力和击退仍生效。跳杀和变形也会短暂使用这一标记。
 
-## 霜降
+### 蜘网缠身
 
-状态栏译名为「霜落」。[MC 百科](https://www.mcmod.cn/item/922805.html)
+![](../assets/reference/mob_effect/spider_web_bound.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/987035.html) · `ssc_addon:spider_web_bound`
 
-**Frost Fall**
+月织蛛的蛛网膜与蛛网弹可使目标减速 50%，持续 5 秒并刷新短暂的挖掘疲劳 I 和虚弱 I。先离开网面，牛奶无法解除蛛网本身的限制。
 
-SP 雪狐的持续减速效果。
+### 月幕迟滞
 
-- **效果类型**：减速
-- **来源**：寒霜之灵的法术冰球、寒息等
+![](../assets/reference/mob_effect/moon_curtain.png){ width="36" } 右上角与背包 · `ssc_addon:moon_curtain`
 
-| 效果 | 数值 |
-|------|------|
-| 减速 | 移动速度降低 **30%** |
-| 视觉 | 雪花粒子拖尾 |
+敌人接触月织蛛展开的丝幕会减速 60%，持续 5 秒，继续接触会刷新。月辉系的月幕法术保护友方，作用相反。
 
----
+### 潮汐减速
 
-## 失聪
+![](../assets/reference/mob_effect/tidal_slow.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/987034.html) · `ssc_addon:tidal_slow`
 
-**Deafen**
+潮汐球捕获目标后可施加 1.5 秒减速。基础降低 15%，每级再降 10 个百分点，海晶荧光坠强化的爆破可到 35%。
 
-吸血蝙蝠声破超波对玩家目标的特殊控制。
+### 变羊
 
-- **效果类型**：感官剥夺
-- **来源**：吸血蝙蝠的声破超波（命中玩家目标）
-- **效果**：暂时听不到任何声音（客户端静音）
-- **持续时间**：3 秒
-- **备注**：非玩家目标命中后改为获得 3 秒失明
+![](../assets/reference/mob_effect/sheep_form.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038990.html) · `ssc_addon:sheep_form`
 
----
+羊了个羊造成的临时形态，期间无法攻击或正常放置、破坏方块。首领及最大生命超过 50 点的生物免疫。
 
-## 中毒
+## 感觉、灼烧与侵蚀
 
-寄生果蝠的[独立中毒](https://www.mcmod.cn/item/1038986.html)每次尝试造成 1 点魔法伤害。I～V 级分别间隔 25、12、6、3、1 游戏刻。目标生命值不高于 1 点时停止扣血。
+### 血蚀
 
-## 感染
+![](../assets/reference/mob_effect/blood_splash.png){ width="36" } 背包侧栏 · `ssc_addon:blood_splash`
 
-[感染孢子弹](../sp_forms/sp_bat_parasitic_fruit.md)命中后，在 4 格内对符合条件的敌人施加 10 秒感染，并附带中毒。玩家默认中毒 I，非玩家生物默认中毒 II。感染抑制饱食回血，输出降低 15%。每半秒检查 1.5 格内的易感目标，传递剩余时间。只清除中毒不会解除感染，走进毒雾本身也不会复制爆炸感染。
+血蚀弹在爆心 4 格内有效击伤无遮挡的敌方玩家后，幸存者看到 2.5 秒血迹。普通生物通常改受失明。完全抵消的命中不会触发。
 
-## 蜘网缠身
+### 失聪
 
-**Spider Web Bound**
+![](../assets/reference/mob_effect/deafen.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/987033.html) · `ssc_addon:deafen`
 
-月织蛛蛛网体系施加的强控制减益状态。
+吸血蝙蝠的声波暂时压低玩家听觉，默认 3 秒。非玩家目标改受失明。
 
-- **效果类型**：强控 / 减速
-- **来源**：非白名单生物踩过月织蛛铺设的蛛网膜，或被蛛网弹爆炸波及时施加，持续 **5 秒**（踩过刷新）
-- **效果**：
-    - 移动速度 **-50%**
-    - 周期性刷新 **2 秒**的**挖掘疲劳 I** 与**虚弱 I**，它们可在蛛网缠身消失后短暂保留
-    - 持续期间脚下不断冒出蛛网碎屑粒子
-- **特性**：喝牛奶**无法解除**；不在任何形态的增益免疫列表内（使魔等免疫也挡不住）
-- **备注**：月织蛛的部分技能（月毒侵蚀、茧化判定）以「蜘网缠身/裹茧」状态为触发条件
+### 狐火灼烧
 
----
+![](../assets/reference/mob_effect/fox_fire_burn.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/922802.html) · `ssc_addon:fox_fire_burn`
 
-## 潮汐减速
+狐火或苍蓝火环点燃目标后，每 20 刻尝试造成 1 点伤害。可追溯施法者的击杀会参与[击杀赋能](../sp_forms/sp_familiar_fox.md)。
 
-**Tidal Slow**
+### 沙盲
 
-荧光幼灵 / 阿澪形态「潮汐波动」技能的减速减益状态。
+![](../assets/reference/mob_effect/sand_blind.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/942558.html) · `ssc_addon:sand_blind`
 
-- **效果类型**：减速
-- **来源**：荧光幼灵 / 阿澪的潮汐波动
-- **效果**：移动速度 **-15%**（代码级减速，非药水缓慢），每级额外 **-10%**。被潮汐球吸附的敌人施加 **1.5 秒**，重复命中刷新时长；佩戴海晶荧光坠后的疾冲爆破使用更强等级（最高 **-35%**）
+金沙岚的凋零金沙施加失明和 20% 减速。受影响的生物警戒范围缩至 5 格。
 
-## 法术与形态附加状态
+### 侵蚀烙印 I
 
-| 状态 | 作用 |
-| --- | --- |
-| [侵蚀烙印 I](https://www.mcmod.cn/item/942559.html) / [II](https://www.mcmod.cn/item/942560.html) / [III](https://www.mcmod.cn/item/942561.html) | 指示金沙岚在目标上叠到的烙印层数。[引爆规则](../sp_forms/sp_golden_sandstorm.md) |
-| [霜碎](https://www.mcmod.cn/item/1017632.html) | 冰霜新星附加的破甲。默认使护甲值减半，多次命中刷新效果。 |
-| [诅咒标记](https://www.mcmod.cn/item/1017633.html) | 目标承伤增加、输出减少，幅度与持续时间随法术等级变化。 |
-| [变羊](https://www.mcmod.cn/item/1038990.html) | 「羊了个羊」命中符合条件的目标时触发，暂时换成羊外观并限制攻击和方块操作。 |
-| [定身](https://www.mcmod.cn/item/1038984.html) | 法阵激光在施放者身上刷新的隐藏标记。限制移动和跳跃，转向限制由激光技能另行控制。 |
+![](../assets/reference/mob_effect/erosion_brand_marker_1.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/942559.html) · `ssc_addon:erosion_brand_marker_1`
 
-[冰封、冰裂缓速、月蚀、衰咒等](../spells/anomalies.md)由元素异常及反应产生。魔力失调、散解崩除与身体崩解是旧版保留的注册项。8.1.1 的移速和扣血按[当前崩解度档位](../spells/collapse.md)单独结算。
+[金沙岚](../sp_forms/sp_golden_sandstorm.md)叠加的第一层标记。陷沙定身等待时间降至 30 刻。
+
+### 侵蚀烙印 II
+
+![](../assets/reference/mob_effect/erosion_brand_marker_2.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/942560.html) · `ssc_addon:erosion_brand_marker_2`
+
+第二层替换第一层图标，陷沙等待时间降至 20 刻。
+
+### 侵蚀烙印 III
+
+![](../assets/reference/mob_effect/erosion_brand_marker_3.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/942561.html) · `ssc_addon:erosion_brand_marker_3`
+
+第三层只显示一枚 III 级图标，陷沙等待时间降至 10 刻。
+
+### 中毒
+
+![](../assets/reference/mob_effect/bat_poison.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038986.html) · `ssc_addon:bat_poison`
+
+寄生果蝠专属中毒每次尝试造成 1 点魔法伤害，I～V 级间隔 25、12、6、3、1 刻，生命不高于 1 点时停止。感染另行计时。
+
+#### 感染
+
+[寄生果蝠](../sp_forms/sp_bat_parasitic_fruit.md)的孢子弹命中后，4 格内符合条件的敌人可感染 10 秒，饱食回血受抑，输出降低 15%。每半秒检查附近 1.5 格内的易感目标，传播剩余时间。单独清除中毒无法解除感染。
+
+## 寒霜与咒术
+
+<span id="霜降"></span>
+
+### 霜落
+
+![](../assets/reference/mob_effect/frost_fall.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/922805.html) · `ssc_addon:frost_fall`
+
+寒霜之灵的霜落只降低 30% 移速。旧称「霜降」。
+
+<span id="霜凝"></span>
+
+### 霜冻
+
+![](../assets/reference/mob_effect/frost_freeze.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/922804.html) · `ssc_addon:frost_freeze`
+
+旧称「霜凝」。移速降低 35%，攻击速度降低 40%，近战、箭、三叉戟、投掷、魔法、间接魔法、音爆与通用伤害提高 35%。摔落、溺水和燃烧不计。
+
+### 冰封
+
+![](../assets/reference/mob_effect/frozen.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038982.html) · `ssc_addon:frozen`
+
+寒霜异常满条触发 5 秒冰封。有效受击可提前破冰，留下冰裂缓速。
+
+### 冰裂缓速
+
+![](../assets/reference/mob_effect/frozen_recovery.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038983.html) · `ssc_addon:frozen_recovery`
+
+提前破冰后的 3 秒内减速 25%。与束界、烈霜同时存在时取最强减速。
+
+### 霜碎
+
+![](../assets/reference/mob_effect/frost_shatter.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1017632.html) · `ssc_addon:frost_shatter`
+
+冰霜新星削减目标一半护甲，重复命中刷新时间。与霜冻的增伤分开判断。
+
+### 画地为牢
+
+![](../assets/reference/mob_effect/curse_circle.png){ width="36" } 右上角与背包 · `ssc_addon:curse_circle`
+
+咒圈半径 3 格，0.5 秒预警内离开可解咒。生效后水平越界即受一次伤害，击退或瞬移也算。留在原地、原地跳跃或被净化可避免触发。
+
+### 诅咒标记
+
+![](../assets/reference/mob_effect/curse_mark.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1017633.html) · `ssc_addon:curse_mark`
+
+被标记者受到更多伤害，造成的伤害降低。等级改变幅度与时长，可用月华治愈尝试净化。
+
+## 元素异常与反应标记
+
+### 月蚀
+
+![](../assets/reference/mob_effect/anomaly_lunar_eclipse.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038995.html) · `ssc_addon:anomaly_lunar_eclipse`
+
+治疗量降低，I 级减少 50%，II 级及以上减少 75%。
+
+### 衰咒
+
+![](../assets/reference/mob_effect/anomaly_curse_weakness.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038996.html) · `ssc_addon:anomaly_curse_weakness`
+
+造成的伤害降低，I～III 级分别减少 20%、30%、35%。
+
+### 灵印
+
+![](../assets/reference/mob_effect/anomaly_summon_mark.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038997.html) · `ssc_addon:anomaly_summon_mark`
+
+受到的召唤伤害提高，基础 I 级增加 25%，默认持续 8 秒。
+
+### 虚蚀
+
+![](../assets/reference/mob_effect/anomaly_void_erosion.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038998.html) · `ssc_addon:anomaly_void_erosion`
+
+承受更多法术伤害，基础 I 级提高 15%，默认持续 6 秒。
+
+### 束界
+
+![](../assets/reference/mob_effect/anomaly_space_bind.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1038999.html) · `ssc_addon:anomaly_space_bind`
+
+移速降低 30%，限制空间跳跃、空间归途与口袋空间传送。
+
+### 烈霜
+
+![](../assets/reference/mob_effect/anomaly_frost_slow.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039000.html) · `ssc_addon:anomaly_frost_slow`
+
+烈焰与寒霜反应后，幸存的目标减速 50%，持续 5 秒。
+
+### 冰锁
+
+![](../assets/reference/mob_effect/anomaly_no_sprint.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039001.html) · `ssc_addon:anomaly_no_sprint`
+
+寒霜与空间联动时，5 秒内无法疾跑。
+
+### 炎灵
+
+![](../assets/reference/mob_effect/anomaly_flame_spirit.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039002.html) · `ssc_addon:anomaly_flame_spirit`
+
+6 秒内最多 3 次有效召唤命中各附加 2 点火焰反应伤害。
+
+### 霜猎
+
+![](../assets/reference/mob_effect/anomaly_frost_hunt.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039003.html) · `ssc_addon:anomaly_frost_hunt`
+
+6 秒内下一次有效召唤命中附加 6 点魔法反应伤害。
+
+### 灵月
+
+![](../assets/reference/mob_effect/anomaly_spirit_moon.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039004.html) · `ssc_addon:anomaly_spirit_moon`
+
+6 秒内召唤命中可为召唤者每次恢复最多 1 点生命，合计最多 4 点实际治疗。
+
+### 厄灵
+
+![](../assets/reference/mob_effect/anomaly_summon_weakness.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039005.html) · `ssc_addon:anomaly_summon_weakness`
+
+6 秒内对召唤物造成的伤害降低 50%。
+
+### 炎域
+
+![](../assets/reference/mob_effect/anomaly_fire_zone.png){ width="36" } [右上角与背包](https://www.mcmod.cn/item/1039006.html) · `ssc_addon:anomaly_fire_zone`
+
+烈焰与空间生成半径 3 格的伤害区域，持续 5 秒。尽快离开地面标记。
+
+## 旧存档保留项
+
+### 魔力失调
+
+![](../assets/reference/mob_effect/disorder.png){ width="36" } [仅保留注册](https://www.mcmod.cn/item/1038992.html) · `ssc_addon:disorder`
+
+旧版崩解标记。现行系统直接根据当前崩解度与安全阈值判定惩罚。
+
+### 散解崩除
+
+![](../assets/reference/mob_effect/disintegration.png){ width="36" } [仅保留注册](https://www.mcmod.cn/item/1038993.html) · `ssc_addon:disintegration`
+
+兼容旧数据保留。当前角色即使出现反胃或减速，也不会因此获得此标记。
+
+### 身体崩解
+
+![](../assets/reference/mob_effect/breakdown.png){ width="36" } [仅保留注册](https://www.mcmod.cn/item/1038994.html) · `ssc_addon:breakdown`
+
+旧版高负荷标记。当前的持续扣血由崩解度档位控制。

@@ -1,134 +1,48 @@
-﻿# Wild Cat (SP) — Moonlight Phantom
+# Moonlight Phantom · Feral Cat SP
 
-[Watch the bilingual Moonlight Phantom gameplay tutorial](../../tutorials/moonlight-phantom/index.html?lang=en_us)
+![](../../assets/forms/invisibility.png){ width="30" height="30" } **Choose how to leave stealth**
 
-**Wild Cat SP / Moonlight Phantom**
+Break stealth manually for guaranteed melee criticals. Dash to disrupt a group, positioning yourself where the shock should land one second later. For a long cast, wait until true invisibility begins before starting the spell.
 
-> "Moonlight has no footsteps.\
-> When you vanish from your enemy's sight, the real threat isn't the invisibility itself — it's that they don't know where you'll reappear."
+[Gameplay guide](../../tutorials/moonlight-phantom/index.html?lang=en_us) · [All forms](overview.md) · [Nightmare](sp_nightmare.md) · [MCMod](https://www.mcmod.cn/item/921026.html)
 
-Wild Cat (SP) is an assassin form centered on **True Invisibility, reveal burst, and short-range dash control**. It doesn't fight head-on — it uses invisibility to dodge aggro, slips behind targets, creates brief stuns, then closes the kill with a guaranteed-crit window.
+月光魅影 · `ssc_addon:wild_cat_moonlight_phantom`
 
----
+Default primary **True Invisibility**, secondary **Dread Dash**. Swap their order in the book. No extra moves are available through memory items for this form.
 
-## Form Profile
+## How to unlock { #unlock }
 
-| Item | Description |
+As the SSC special Feral Cat form (`shape-shifter-curse:feral_cat_sp`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time.
+
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+
+## In practice { #play }
+
+You are still vulnerable during preparation. Manual cancellation has its own critical and speed window. Keep ink sacs available for a short escape and leave the main hand ready to use them.
+
+Night runs from world time 13000 to 23000. Speed gains a 1.2 multiplier and damage rises by 1, with up to a second for the change to register. Both raw-meat food and saturation modifiers double. A cut worth 3 hunger and 1.8 saturation can give 6 and 7.2.
+
+## Controls and timing
+
+| Move guide | Trigger and result |
 | --- | --- |
-| Registry name | `ssc_addon:wild_cat_moonlight_phantom` |
-| Classification | SP evolution of the Wild Cat / Ocelot line |
-| Affinity | Moonlight / Jungle |
-| Combat role | Stealth assassin / Reveal burst / Disengage control |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [True Invisibility](../../tutorials/moonlight-phantom/index.html?lang=en_us#invisibility) | Press the primary key. Invisibility starts after one second of preparation. Preparation multiplies movement speed by 0.5, followed by five seconds of true invisibility. The twelve-second cooldown begins when invisibility ends. True invisibility prevents mobs from continuing to target you. Attacking, swinging, using items or mining breaks it. No cloak is equipped. |
+| ![](../../assets/forms/weakness_spot.png){ width="24" height="24" } [Manual Reveal and Critical Hits](../../tutorials/moonlight-phantom/index.html?lang=en_us#weakness_spot) | While primary-skill invisibility is active, press the primary key again. Reveal yourself and gain five seconds of guaranteed critical hits and Speed II. |
+| ![](../../assets/forms/intimidating_dash.png){ width="24" height="24" } [Stunning Dash](../../tutorials/moonlight-phantom/index.html?lang=en_us#invisible_dash) | Enter true invisibility, then press the secondary key. Reveal and dash forward with brief Slowness III. One second later, stun eligible targets within five blocks of your current position. Players are stunned for five seconds. Hostile NPCs for ten seconds by default. Primary and dash share the twelve-second cooldown window. Cats owning these powers and protected targets are skipped. |
+| ![](../../assets/forms/ink_blind.png){ width="24" height="24" } [Ink Blindness](../../tutorials/moonlight-phantom/index.html?lang=en_us#ink) | Hold an ink sac in your main hand and press Use. Consume one ink sac, blind eligible creatures within 4.5 blocks for three seconds and gain one second of brief true invisibility. Cooldown is four seconds.  Ink invisibility does not qualify for primary-skill spell cover. Whitelist protection remains. |
 
----
+## Resources, passives and spells
 
-## Evolution Requirements
-
-| Condition | Requirement |
+| Guide | Trigger and result |
 | --- | --- |
-| Base form | Vanilla Wild Cat SP / Ocelot branch (`shape-shifter-curse:feral_cat_sp`) |
-| Item | Evolution Stone |
-| Time | No Cursed Moon requirement |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Hidden Spell Preparation](../../tutorials/moonlight-phantom/index.html?lang=en_us#spell_cover) | Begin a spell while primary-skill true invisibility is active. Retain that invisibility throughout preparation, even beyond its original five seconds. Protection ends when the spell releases or is interrupted.  Ink invisibility does not qualify. Manual reveal, Purification, death and form changes still end invisibility. No extra invisibility remains after release. |
+| ![](../../assets/forms/weakness_spot.png){ width="24" height="24" } [Hunter Casting](../../tutorials/moonlight-phantom/index.html?lang=en_us#hunter_casting) | Book-spell cost and cooldown affinity multipliers are both 0.75 by default. With no other bonuses, a base cost of 15 rounds to 11, while the ten-second cooldown becomes 7.5 seconds. This does not shorten native invisibility or dash cooldowns. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Night hunter](../../tutorials/moonlight-phantom/index.html?lang=en_us#night_hunter) | At night speed is multiplied by 1.2 and attacks gain 1 damage. There is no daytime Slowness penalty. |
+| ![](../../assets/forms/wind_claws.png){ width="24" height="24" } [Wild diet](../../tutorials/moonlight-phantom/index.html?lang=en_us#raw_diet) | Raw meat doubles the food and saturation modifiers. Hunger still affects movement and jumping. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Enhanced Night Vision](../../tutorials/moonlight-phantom/index.html?lang=en_us#cat_vision) | Night vision rises from upstream Cat Vision strength 0.4 to automatically enabled full strength 1.0. Use identical graphics settings and no Night Vision potion. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [Maximum Health Change](../../tutorials/moonlight-phantom/index.html?lang=en_us#cat_health) | With a 20-health human baseline, this branch has 16 and the SSC Feral Cat SP form has 18. |
+| ![](../../assets/forms/invisibility.png){ width="24" height="24" } [NPC Control Enhancement](../../tutorials/moonlight-phantom/index.html?lang=en_us#cat_npc_control) | Eligible NPC stun duration is doubled from five to ten seconds. While a valid cat stun remains active, damage taken by the target is doubled. |
 
----
+## Equipment and restrictions
 
-## Active Skills
-
-### True Invisibility (Primary)
-
-Pressing the primary key first enters a brief prep, then grants genuine invisibility:
-
-* Prep lasts **1 second**, movement speed reduced **50%** during prep.
-* On completion, grants **5 seconds of True Invisibility**.
-* Cooldown **12 seconds**.
-* Wearing a Cloak of Invisibility extends duration by **2 seconds** but also adds **2 seconds** to cooldown.
-* Using items, attacking, hand-swing, or mining breaks invisibility.
-* Mob targeting selection takes effect: mobs do not target a Wild Cat (SP) in True Invisibility and lose aggro on tick.
-
-While invisible, pressing the primary key again actively cancels it, granting **5 seconds of guaranteed critical hits** and **Speed II for 5 seconds**.
-
-### Stun Dash (Secondary)
-
-Usable only during True Invisibility:
-
-* Immediately removes True Invisibility.
-* Self gains **Slowness III for 1 second** as startup lock.
-* Dashes forward at horizontal velocity **1.5**, vertical **0.5**.
-* After 1 second, stuns non-whitelisted targets in a **5-block** radius for **1.5 seconds**.
-* **12 second** cooldown.
-
-### Ink Sac Blindness
-
-Right-click with an Ink Sac in main hand:
-
-* Consumes **1 ink sac**.
-* Blinds non-whitelisted targets in a **4.5-block** radius for **3 seconds**.
-* Grants self **1 second of True Invisibility**.
-* Cooldown **4 seconds**.
-
----
-
-## Passive Talents
-
-### Moonlit Instinct
-
-* Night: continuously refreshes Speed I.
-* Day: continuously refreshes Slowness I.
-* Night attack damage +**1**.
-
-### Carnivore Diet
-
-Eating raw meat doubles both hunger and saturation gain (**+100%**).
-
-### Night Vision & Disengage
-
-Stable Night Vision; True Invisibility blocks mob targeting — perfect for repeated cut-ins and pull-outs.
-
-### Feline Base Abilities
-
-Inherits silent step, fall immunity, wall climbing, and creeper repulsion; keeps the leggings/boots fitting restriction.
-
-### Lifesaving Cat Tail Synergy
-
-With a Lifesaving Cat Tail equipped and no Totem of Undying in hand, triggers one fatal-damage prevention:
-
-* Heals **6 HP**, grants Absorption I for **15 seconds**.
-* Grants True Invisibility for **5 seconds**.
-* Brief Slowness/Resistance/Weakness for **5 seconds** as protection/cost.
-* Item enters **3 minute** cooldown.
-
----
-
-## Weaknesses & Limits
-
-| Limit | Notes |
-| --- | --- |
-| Low HP | Max HP reduced by **4** |
-| Daytime slow | Constant Slowness I during day |
-| Reveal triggers | Item use, hand swing, attack, mining all break invisibility |
-| Dash tied to stealth | Stun Dash only fires from True Invisibility |
-| Armor limits | Leggings and boots limited |
-
----
-
-## Combat Role
-
-**Stealth Assassin / Night Insertion**
-
-Recommended loop:
-
-1. Open **True Invisibility** to dodge aggro/sightlines.
-2. Approach target, use **Stun Dash** for 1.5 s control.
-3. Manually cancel invisibility → **Guaranteed Crit + Speed II**.
-4. Retreat via terrain, Ink Sac blindness, or next invisibility window.
-
-Wild Cat (SP) excels at initiative and tempo, not at standing fights.
-
----
-
-## Inner Monologue
-
-> "You never had to prove you were still there.\
-> The last moonlight your enemy sees as they fall — that's the trace you leave behind."
-
-[MCMod · Wild Cat (SP)](https://www.mcmod.cn/item/921026.html)
+Cannot wear leggings or boots. [Equipment guide](../items/trinkets.md) · Lifesaving Cat Tail, Cloak of Invisibility.

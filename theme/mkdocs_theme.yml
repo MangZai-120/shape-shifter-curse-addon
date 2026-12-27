@@ -1,0 +1,5 @@
+static_templates:
+  - 404.html
+locale: zh_CN
+include_search_page: false
+search_index_only: false

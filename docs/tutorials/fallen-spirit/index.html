@@ -1,54 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html data-version="4k" lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#292929">
-  <title>堕落之灵 · 形态教程 - SSCA Wiki</title>
-  <link rel="stylesheet" href="tutorial.css?v=20261109-fallen-spirit-r1">
-  <script defer src="data.js?v=20261109-fallen-spirit-r1"></script>
-  <script defer src="tutorial.js?v=20261109-fallen-spirit-r1"></script>
+  <title>堕落之灵 · SSCA Wiki</title>
+  <link rel="icon" href="../common/ssca.png">
+  <link rel="stylesheet" href="../common/video.css">
+  <script defer src="data.js"></script>
+  <script defer src="../common/video.js"></script>
 </head>
 <body>
-  <main id="panel" class="skin-window" aria-label="形态教程">
-    <h1 id="heading">形态教程：堕落之灵</h1>
-    <span id="counter" aria-live="polite">1 / 10</span>
-    <button id="language" class="mc-button" type="button" aria-label="Switch language">EN</button>
-    <div id="kind-row"><span id="kind" class="skin-inset">主动技能</span><h2 id="title">召唤恼鬼</h2></div>
-    <section id="media-frame" class="skin-inset" aria-label="实机演示">
-      <div id="player-box">
-        <video id="video" playsinline controls preload="metadata" controlslist="nofullscreen noremoteplayback nodownload" disablepictureinpicture aria-label="技能实机演示"></video>
-        <span id="loading">正在载入实机演示…</span>
-        <button id="play-video" class="mc-button" type="button" hidden>播放演示</button>
+<main id="lesson" class="frame">
+  <header>
+    <a class="control" id="wiki" href="../../videos/">教程</a>
+    <h1 id="heading">堕落之灵</h1>
+    <span id="pages"></span>
+    <button class="control" id="lang">English</button>
+  </header>
+  <div class="columns">
+    <aside><div class="filters"><button type="button" class="control" id="all" aria-pressed="true"></button><button type="button" class="control" id="only-video" aria-pressed="false"></button></div><nav id="chapters" class="inset"></nav></aside>
+    <section class="viewer">
+      <div class="caption"><span id="tag" class="inset"></span><h2 id="title"></h2></div>
+      <div id="deck">
+      <div class="deck-title"><span id="focus-title"></span><span id="elapsed"></span></div>
+      <div class="screen inset" id="screen">
+        <video controls playsinline preload="metadata" id="video"></video>
+        <div id="pan" hidden></div>
+        <div class="illustration" id="graphic" hidden><img alt="" id="art"><p id="topic"></p></div>
+        <button class="control" id="retry" hidden></button>
       </div>
-      <p id="view"></p>
-      <button id="enlarge" type="button">点击此处放大视频</button>
-    </section>
-    <section id="body" tabindex="0" aria-label="技能说明">
-      <div id="body-content">
-        <section><h3 id="how-title">如何触发</h3><p id="trigger"></p></section>
-        <section><h3 id="effect-title">会发生什么</h3><p id="effect"></p></section>
-        <section><h3 id="note-title">小提示</h3><p id="note"></p></section>
+      <div class="tools">
+        <span id="view"></span><button id="other-view" type="button" class="control" hidden></button><span id="duration"></span>
+        <button id="enlarge" class="control"></button>
+        <label id="pick"><span id="quality-label"></span>
+          <select class="inset" id="quality">
+            <option value="720p">720p</option>
+            <option value="480p">480p</option>
+          </select>
+        </label>
       </div>
+      <div class="zoom-tools">
+        <button id="watch" type="button" class="control"></button>
+        <input id="position" type="range" min="0" max="1000" step="1" value="0">
+        <button id="speaker" type="button" class="control"></button>
+        <button id="scale-down" type="button" class="control">−</button>
+        <button id="scale" type="button" class="control">1×</button>
+        <button id="scale-up" type="button" class="control">+</button>
+      </div>
+      <div id="pinch-hint"></div>
+      </div>
+      <div id="notice" role="status"></div>
+      <section class="notes" id="notes" aria-live="polite">
+        <h3 id="how"></h3><p id="trigger"></p>
+        <h3 id="what"></h3><p id="effect"></p>
+        <h3 id="tip"></h3><p id="note"></p>
+      </section>
+      <div id="related" hidden></div>
+      <footer><button id="prev" class="control"></button><button id="toc" class="control"></button><button id="next" class="control"></button><a id="article" class="control"></a></footer>
     </section>
-    <div id="body-scroll" class="scroll-track skin-inset" role="scrollbar" aria-controls="body" aria-orientation="vertical" tabindex="-1"><span class="scroll-thumb"></span></div>
-    <section id="contents" class="skin-inset" aria-label="技能目录" hidden><div id="entries"></div></section>
-    <div id="contents-scroll" class="scroll-track skin-inset" role="scrollbar" aria-controls="contents" aria-orientation="vertical" tabindex="-1" hidden><span class="scroll-thumb"></span></div>
-    <p id="status" aria-live="polite"></p>
-    <nav id="buttons" aria-label="教程翻页">
-      <button id="previous" class="mc-button" type="button">上一页</button>
-      <button id="index" class="mc-button" type="button">目录</button>
-      <button id="next" class="mc-button" type="button">下一页</button>
-      <button id="close" class="mc-button" type="button">关闭教程</button>
-    </nav>
-    <button id="back" class="mc-button" type="button" hidden>返回教程</button>
-    <section id="closed" hidden>
-      <h2 id="closed-title">教程已关闭</h2>
-      <p id="closed-message">切回 Minecraft，继续你的冒险。</p>
-      <button id="replay" class="mc-button" type="button">重新打开教程</button>
-      <a id="full-wiki" class="mc-button" href="https://shape-shifter-curse-addon.readthedocs.io/zh-cn/latest/">返回 Wiki</a>
-    </section>
-  </main>
-  <noscript>请启用 JavaScript 以使用技能翻页、目录和视频播放器。</noscript>
+  </div>
+</main>
+<noscript>请启用 JavaScript 以使用翻页与清晰度切换。 Please enable JavaScript for playback.</noscript>
 </body>
 </html>

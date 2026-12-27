@@ -1,5 +1,7 @@
 # 故事内容许可声明 / Story Content License
 
+[回到故事书架](index.md) · [背景设定与阅读顺序](background.md)
+
 ---
 
 ## 中文

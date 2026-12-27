@@ -1,1 +1,403 @@
-window.SSCA_TUTORIAL = {"form":"my_addon:axolotl_fluorescent","lessons":[{"id":"fluorescent_laser","kind":"ACTIVE","view":"observer","media":"2k/fluorescent_laser","text":{"zh_cn":{"title":"普通法阵激光","trigger":"按 {primary}，开始完整的7秒蓄力。","effect":"蓄力时无法移动或跳跃，但可以转动视角。随后释放持续3秒、长32格的激光，打击沿线目标。","note":"默认每0.5秒结算20点基础魔法伤害；对敌方非玩家生物还会计算本形态的伤害加成。技能结束后起算20秒冷却。演示未装备增强饰品。"},"en_us":{"title":"Normal Array Laser","trigger":"Press {primary} to begin the full 7-second charge.","effect":"Charging roots movement and jumping while allowing you to aim. The 3-second beam reaches 32 blocks and strikes targets along its path.","note":"Default base magic damage is 20 every 0.5 seconds. The form also boosts its own damage against enemy non-player creatures. The 20-second cooldown starts when the skill ends. No enhancing accessory is equipped."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"tidal_wave","kind":"ACTIVE","view":"observer","media":"2k/tidal_wave","text":{"zh_cn":{"title":"潮汐波动","trigger":"按 {secondary} 蓄力1.25秒发球，再按一次让潮汐球减速并捕获周围目标。","effect":"目标可在球周围6格内活动；越过软边界后会被拉回，最远限制为8格，束缚持续8.5秒。","note":"普通版以控制为主，不造成直接伤害，也不消耗湿润度。球消失后起算默认8秒冷却；演示未装备增强饰品。"},"en_us":{"title":"Tidal Wave","trigger":"Press {secondary} for a 1.25-second charge. Press again to slow the orb and capture nearby targets.","effect":"Captured targets can move within a 6-block boundary. Crossing it pulls them back, with a hard limit of 8 blocks. The tether lasts 8.5 seconds.","note":"The normal orb controls targets without direct damage or moisture cost. Its default 8-second cooldown starts after it disappears. No enhancing accessory is equipped."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"mucus_dodge","kind":"PASSIVE","view":"self","media":"2k/mucus_dodge","text":{"zh_cn":{"title":"黏液保护膜","trigger":"受到近战或远程物理攻击时，观察生命变化与水花反馈。","effect":"每次符合条件的物理攻击有20%概率被完全闪避。","note":"演示保留真实随机判定，因此会同时出现受伤和成功闪避。魔法、火焰等伤害不属于这项物理闪避。"},"en_us":{"title":"Mucus Membrane","trigger":"Watch your health and the splash feedback when physical attacks hit.","effect":"Each eligible melee or ranged physical hit has a 20% chance to be completely dodged.","note":"The demonstration keeps the real random rolls, including both damage and successful dodges. Magic and fire are outside this physical dodge rule."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"fall_immunity","kind":"PASSIVE","view":"self","media":"2k/fall_immunity","text":{"zh_cn":{"title":"完全坠落免伤","trigger":"从高处落下，对比起跳前和落地后的生命。","effect":"荧光幼灵完全免疫坠落伤害。","note":"这是附属给予本形态的完全保护；不要把它与原版美西螈的部分坠落保护混为一谈。"},"en_us":{"title":"Complete Fall Immunity","trigger":"Fall from a height and compare your health before and after landing.","effect":"Fluorescent is fully immune to fall damage.","note":"This complete protection is an addon change for the form, beyond the upstream axolotl partial fall protection."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"fluorescent_moisture","kind":"TRAIT","view":"self","media":"2k/fluorescent_moisture","text":{"zh_cn":{"title":"陆地湿润与脱水","trigger":"离开水和雨，在陆地上观察湿润度，直到资源耗尽。","effect":"未使用相关Perk时，陆地默认每秒损耗3点湿润度。湿润度为0后，每秒受到2点脱水伤害。","note":"视频从少量湿润开始，缩短等待；实际湿润度和生命变化会同步显示。水下与雨中不触发这项陆地消耗。"},"en_us":{"title":"Land Moisture and Dehydration","trigger":"Stay on land, outside water and rain, and watch moisture run out.","effect":"Without the relevant Perk, land drains 3 moisture per second by default. At zero moisture, dehydration deals 2 damage per second.","note":"The video starts with low moisture to shorten the wait, showing real moisture and health. Water and rain prevent this land drain."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"fire_extinguish","kind":"PASSIVE","view":"self","media":"2k/fire_extinguish","text":{"zh_cn":{"title":"湿润灭火","trigger":"保持至少10点湿润度，进入火焰后离开火焰方块。","effect":"着火时自动消耗10点湿润度，将自己身上的火熄灭。","note":"湿润不足时无法触发。离开火源可以避免刚熄灭又被点燃；观察火焰消失和湿润变化。"},"en_us":{"title":"Moisture Extinguish","trigger":"Keep at least 10 moisture, catch fire, then leave the fire block.","effect":"Automatically spend 10 moisture to extinguish yourself.","note":"Insufficient moisture prevents this effect. Leave the source to avoid reigniting, and watch both the fire and moisture."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"fluorescent_health","kind":"PASSIVE","view":"self","media":"2k/fluorescent_health","text":{"zh_cn":{"title":"额外生命上限","trigger":"在相同湿润条件下，对比荧光幼灵与原版美西螈的最大生命。","effect":"在原有美西螈机制之上，荧光幼灵额外获得2点生命上限。","note":"继承的湿润度机制仍会影响总生命上限；这里的加成是额外2点，不是固定的总生命值。两侧分别显示真实第一人称血量。"},"en_us":{"title":"Extra Maximum Health","trigger":"Compare Fluorescent with the upstream axolotl at the same moisture.","effect":"Fluorescent gains 2 extra maximum health on top of the inherited axolotl mechanics.","note":"Inherited moisture rules still affect total maximum health. The bonus is an extra 2, rather than a fixed total. Both panels show real first-person health."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"fluorescent_npc_damage","kind":"PASSIVE","view":"self","media":"2k/fluorescent_npc_damage","text":{"zh_cn":{"title":"对非玩家生物的伤害加成","trigger":"用同一把铁剑，对同配置目标各进行一次充分冷却的普通攻击。","effect":"荧光幼灵自身对敌方非玩家生物的伤害默认乘以1.5。","note":"演示依次显示人形玩家与荧光幼灵的真实目标掉血。白名单保护仍有效；这不是对玩家或所有召唤物的通用加成。"},"en_us":{"title":"Damage Against Non-Player Creatures","trigger":"Use the same iron sword for one fully recovered attack against identically configured targets.","effect":"Fluorescent multiplies its own damage against enemy non-player creatures by 1.5 by default.","note":"The human and Fluorescent clips show actual target health loss. Whitelist protection still applies. This is not a universal player or summon damage bonus."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"projectile_boost","kind":"PASSIVE","view":"self","media":"2k/projectile_boost","text":{"zh_cn":{"title":"投射物催化","trigger":"保持至少10点湿润度，用法术书施放投射物法术；演示使用同等级火球术对比。","effect":"额外消耗10点湿润度，使该次投射物的速度与最大射程提高50%，崩解增长提高5%。","note":"湿润不足时按普通投射物结算。视频同时显示资源与投射物距离；陆地自然损耗与施法额外支付分开观察。"},"en_us":{"title":"Projectile Catalysis","trigger":"Keep at least 10 moisture and cast a projectile spell. The comparison uses the same Fire Bolt level.","effect":"Pay 10 extra moisture for 50% greater projectile speed and maximum range, with 5% greater disintegration growth.","note":"Insufficient moisture gives a normal projectile. Watch resources and projectile distance, separating normal land drain from the spell payment."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"summon_affinity","kind":"PASSIVE","view":"self","media":"2k/summon_affinity","text":{"zh_cn":{"title":"召唤亲和","trigger":"使用与人形玩家相同等级的召唤月灵法术。","effect":"召唤系法术的效果等级额外加1，上限5级；二级召唤月灵由1只变为2只。","note":"效果等级提升不等于把书内法术直接升级。演示使用真实的召唤法术，并显示实际存活月灵数量。"},"en_us":{"title":"Summoning Affinity","trigger":"Cast Summon Lunar Spirit at the same book level as the human.","effect":"Summoning spell effect level increases by 1, capped at 5. Level-two Lunar Spirit summons increase from one to two.","note":"An effective-level bonus does not directly upgrade the spell in the book. The real summon spell and actual living spirit count are shown."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}},{"id":"symbiosis","kind":"PASSIVE","view":"self","media":"2k/symbiosis","text":{"zh_cn":{"title":"月灵共生","trigger":"装备法术书并停止施法，对比身边没有月灵与有3只自有月灵时的崩解变化。","effect":"每只存活的自有月灵每2秒额外降低1点崩解，最多计算3只。","note":"演示在普通自然恢复开始前对比，突出0只与3只的差别。只计算自己存活的月灵；额外恢复需要装备法术书且未在施法。"},"en_us":{"title":"Lunar Spirit Symbiosis","trigger":"Equip a spellbook and stop casting. Compare zero spirits with three living spirits of your own.","effect":"Every 2 seconds, each eligible spirit removes 1 extra disintegration, counting up to three spirits.","note":"The comparison occurs before normal recovery begins, isolating the extra effect. Only your own living spirits count, with a spellbook equipped and no spell being cast."}},"video":{"width":2560,"height":1440,"fps":30,"audio":"game"}}],"media_version":"20261109-fluorescent-r1"};
+window.SSCA_TUTORIAL = {
+  "form": "ssc_addon:axolotl_fluorescent",
+  "article": "sp_forms/sp_fluorescent",
+  "title": {
+    "zh_cn": "荧光幼灵",
+    "en_us": "Fluorescent Axolotl"
+  },
+  "lessons": [
+    {
+      "id": "fluorescent_laser",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "fluorescent_laser.png",
+      "text": {
+        "zh_cn": {
+          "title": "法阵激光",
+          "trigger": "按 {primary} 展开法阵并开始蓄力。",
+          "effect": "普通光柱从法阵向前延伸48格，每半秒造成40点基础魔法伤害，持续命中3秒共240点。",
+          "note": "鼠标可在光柱朝向周围 60° 内自由瞄准，法阵加速追向准星，接近时减速停稳。光柱扫到目标时才会命中。佩戴海晶荧光坠后改为连射，每发15点基础物理伤害。"
+        },
+        "en_us": {
+          "title": "Magic-circle laser",
+          "trigger": "Press {primary} to open the circle and charge.",
+          "effect": "The normal beam reaches 48 blocks from the circle and deals 40 base magic damage every half second, for 240 over 3 seconds of continuous hits.",
+          "note": "Aim within 60° of the beam. The circle accelerates toward your crosshair and slows as it lines up. Damage follows the beam. With a Sea Crystal Pendant, each shot of the three-shot variant deals 15 base physical damage."
+        }
+      },
+      "media": "4k/fluorescent_laser",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "tidal_wave",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "tidal_wave.png",
+      "text": {
+        "zh_cn": {
+          "title": "潮汐波动",
+          "trigger": "按 {secondary} 蓄力 1.25 秒发射潮汐球。飞行时再按一次使球减速。",
+          "effect": "普通潮汐球捕获 6 格范围内的合格敌人，越过 6 格软边界会被拉回，最远限制为 8 格。默认束缚 8.5 秒。",
+          "note": "普通球以牵引控制为主，不消耗湿润度。球消失后开始 8 秒冷却。佩戴海晶荧光坠会改变招式。"
+        },
+        "en_us": {
+          "title": "Tidal fluctuation",
+          "trigger": "Press {secondary} to charge for 1.25 s and launch the orb. Press again in flight to slow it.",
+          "effect": "The ordinary orb captures eligible enemies within 6 blocks. It pulls them back past a six-block soft boundary and limits travel to 8 blocks. The tether lasts 8.5 s by default.",
+          "note": "The normal orb controls movement and costs no moisture. Its 8 s cooldown starts when it disappears. A Sea Crystal Pendant changes the attack."
+        }
+      },
+      "media": "4k/tidal_wave",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "prism_pearl",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "prism_pearl.png",
+      "text": {
+        "zh_cn": {
+          "title": "折光珠",
+          "trigger": "用进化忆石学习，脱战装备。按住 {primary} 预览珠子和标线，松开在前方8格放珠，遇墙提前停下。移动准星，再按一次锁定出射方向，瞄空取前方32格。第三次点按从珠心发射，随后珠子消散。",
+          "effect": "自己的法阵激光和跳光中心线经过珠心0.75格内时转向，已走过的距离计入总射程。法阵激光保留穿墙，三连发瞄珠优先。阿澪额外保留半伤直射分支。潮汐球不折射。",
+          "note": "一次只能放一颗，从放置起保留20秒。激光蓄力或照射期间不能手动发射。独立发射不分叉，基础伤害16点，对非玩家24点，射程24格。发射后冷却8秒，超时冷却4秒。"
+        },
+        "en_us": {
+          "title": "Prism Pearl",
+          "trigger": "Learn with an Evolution Memory Stone. Equip out of combat. Hold {primary} to preview the pearl and guide line. Release to place it up to 8 blocks ahead. Aim and tap again to lock its direction. Aiming at empty space selects a point 32 blocks ahead. Tap a third time to fire and consume it.",
+          "effect": "Your Sigil Laser and Ricochet Light turn within 0.75 blocks of the center, using their remaining range. Sigil Laser still pierces walls. Triple shots prioritize an aimed pearl. Aling retains a straight half-damage branch. Tidal orbs pass unchanged.",
+          "note": "Lasts 20s from placement. Wait for laser charging or firing to finish before firing the pearl. Its independent shot stops at walls, never splits and deals 16 damage to players or 24 to mobs over 24 blocks. Cooldown 8s on use or 4s on expiry."
+        }
+      },
+      "media": "4k/prism_pearl",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "ricochet_light",
+      "kind": "ACTIVE",
+      "node": "",
+      "icon": "ricochet_light.png",
+      "text": {
+        "zh_cn": {
+          "title": "跳光",
+          "trigger": "用进化忆石学习，脱战装备。按住 {secondary} 预览弹道，移动准星调整反弹和折射路线，松开时发射。只有施法者能看见标线，其他玩家能看见放好的折光珠和发射后的光束。",
+          "effect": "穿过敌人，基础伤害10点，对非玩家15点。碰墙按入射角反弹一次，阿澪可反弹两次。只有撞墙后再次经过同一目标才追加半伤，整发最多命中同一目标两次。",
+          "note": "总射程32格，冷却3秒。可以先反弹再折射，或先折射再反弹。阿澪的半伤直光继承分叉时的剩余路程和反弹次数，不再分叉。两招均不扣湿润度。"
+        },
+        "en_us": {
+          "title": "Ricochet Light",
+          "trigger": "Learn with an Evolution Memory Stone. Equip out of combat. Hold {secondary} to preview the path, adjust your aim, then release to fire. Only you see the guide lines. Others see the placed pearl and the fired rays.",
+          "effect": "Pierces foes for 10 base damage or 15 against mobs. Bounces once off solid surfaces, twice as Aling. Each target can take one extra hit at half damage after a wall bounce.",
+          "note": "Total range 32 blocks. Cooldown 3s. Bounce before or after refraction. Aling’s straight half-damage branch inherits remaining range and bounces and cannot split again. Neither skill costs moisture."
+        }
+      },
+      "media": "4k/ricochet_light",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      }
+    },
+    {
+      "id": "mucus_dodge",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "mucus_dodge.png",
+      "text": {
+        "zh_cn": {
+          "title": "皮肤保护膜",
+          "trigger": "受到敌方物理攻击时自动判定。",
+          "effect": "默认每次符合条件的物理攻击有 20% 概率被完全闪避。",
+          "note": "近战和远程物理攻击都可触发。不要把概率闪避当成常驻无敌。"
+        },
+        "en_us": {
+          "title": "Protective mucus",
+          "trigger": "An enemy physical attack hits you.",
+          "effect": "By default, each eligible physical attack has a 20% chance to miss you completely.",
+          "note": "Works on melee and ranged physical hits. The chance is not permanent invulnerability."
+        }
+      },
+      "media": "shared/battle-combat_fluor_dodge",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true,
+      "observation": {
+        "zh_cn": "荧光幼灵受到 10 次近战攻击，闪避 1 次。未闪避时扣 1.5 点生命。默认闪避率为 20%，这组随机结果只说明触发方式。",
+        "en_us": "Fluorescent dodged 1 of 10 melee attempts. A landed hit cost 1.5 health. This sample illustrates the ability. The default chance is 20%."
+      }
+    },
+    {
+      "id": "fall_immunity",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "fall_immunity.png",
+      "text": {
+        "zh_cn": {
+          "title": "坠落保护",
+          "trigger": "落地时自动生效。",
+          "effect": "免疫坠落造成的伤害。",
+          "note": "不保护你免受岩浆、虚空或落点敌人的攻击。"
+        },
+        "en_us": {
+          "title": "Fall protection",
+          "trigger": "Land after a fall.",
+          "effect": "Take no falling damage.",
+          "note": "Lava, the void and enemies at your landing point remain dangerous."
+        }
+      },
+      "media": "shared/p-wet_fall",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "fluorescent_moisture",
+      "kind": "TRAIT",
+      "node": "",
+      "icon": "fluorescent_moisture.png",
+      "text": {
+        "zh_cn": {
+          "title": "陆地湿润与脱水",
+          "trigger": "离开水和雨后开始消耗湿润度。",
+          "effect": "未使用相关Perk时，陆地默认每秒损耗3点湿润度。湿润度为0后，每秒受到2点脱水伤害。",
+          "note": "水下和露天淋雨时停止陆地损耗。远行前先找好下一个补水点。"
+        },
+        "en_us": {
+          "title": "Land Moisture and Dehydration",
+          "trigger": "Moisture starts draining once you leave water and rain.",
+          "effect": "Without the relevant Perk, land drains 3 moisture per second by default. At zero moisture, dehydration deals 2 damage per second.",
+          "note": "Underwater or in open rain, land drain stops. Plan your next water source before setting out."
+        }
+      },
+      "media": "shared/p-moisture_compare",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "fire_extinguish",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "fire_extinguish.png",
+      "text": {
+        "zh_cn": {
+          "title": "湿润灭火",
+          "trigger": "身上着火时，保持至少 10 点湿润度。",
+          "effect": "自动消耗 10 点湿润度，将自己身上的火焰熄灭。",
+          "note": "先离开火焰方块，避免刚熄灭又被点燃。湿润不足时无法自动灭火。"
+        },
+        "en_us": {
+          "title": "Moisture Extinguish",
+          "trigger": "Catch fire while retaining at least 10 moisture.",
+          "effect": "Automatically spend 10 moisture to extinguish yourself.",
+          "note": "Leave the fire block first to avoid reigniting. Insufficient moisture prevents automatic extinguishing."
+        }
+      },
+      "media": "shared/p-wet_flame",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "fluorescent_health",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "fluorescent_health.png",
+      "text": {
+        "zh_cn": {
+          "title": "额外生命上限",
+          "trigger": "进入荧光幼灵形态后自动生效。",
+          "effect": "在原有美西螈机制之上，荧光幼灵额外获得2点生命上限。",
+          "note": "额外的 2 点生命叠加在原有属性上。湿润度变化仍会影响总生命上限。"
+        },
+        "en_us": {
+          "title": "Extra Maximum Health",
+          "trigger": "This applies automatically in Fluorescent form.",
+          "effect": "Fluorescent gains 2 extra maximum health on top of the inherited axolotl mechanics.",
+          "note": "The 2 extra points add to existing attributes. Moisture can still change your final health cap."
+        }
+      },
+      "media": "shared/p-wet_vitals",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true
+    },
+    {
+      "id": "fluorescent_npc_damage",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "fluorescent_npc_damage.png",
+      "text": {
+        "zh_cn": {
+          "title": "对非玩家生物的伤害加成",
+          "trigger": "攻击未受保护的敌方非玩家生物。",
+          "effect": "荧光幼灵自身对敌方非玩家生物的伤害默认乘以1.5。",
+          "note": "白名单保护仍生效。这项倍率不适用于玩家，也不会自动套用到所有召唤物的攻击。"
+        },
+        "en_us": {
+          "title": "Damage Against Non-Player Creatures",
+          "trigger": "Attack an unprotected hostile non-player target.",
+          "effect": "Fluorescent multiplies its own damage against enemy non-player creatures by 1.5 by default.",
+          "note": "Friendly protection still applies. The multiplier excludes players and does not automatically extend to every summon’s attacks."
+        }
+      },
+      "media": "shared/battle-combat_fluor_damage",
+      "view": "observer",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true,
+      "observation": {
+        "zh_cn": "等木剑攻击冷却回满，再打无甲尸壳。人形造成 4 点伤害，荧光幼灵造成 6 点。对玩家不适用这项倍率。",
+        "en_us": "A fully charged wooden sword dealt 4 to an unarmored husk in human form and 6 as Fluorescent. This bonus applies to enemy mobs."
+      }
+    },
+    {
+      "id": "projectile_boost",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "projectile_boost.png",
+      "text": {
+        "zh_cn": {
+          "title": "投射物催化",
+          "trigger": "湿润度足够时，起手施放投射物类法术。",
+          "effect": "起手时额外消耗 10 点湿润度，使这次法术投射物的速度和最大射程各提高 50%。",
+          "note": "强化时本次崩解增长额外提高 5%。湿润度不足则按普通投射物结算。"
+        },
+        "en_us": {
+          "title": "Projectile catalysis",
+          "trigger": "Start a projectile spell with enough moisture.",
+          "effect": "Spend an additional 10 moisture at the start of a cast to increase projectile speed and maximum range by 50%.",
+          "note": "The enhanced cast adds 5% more disintegration. If moisture is insufficient, the normal projectile is used."
+        }
+      },
+      "media": "shared/spell-wet_projectile",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true,
+      "observation": {
+        "zh_cn": "一级火球基准速度 16 格/秒、航程 50 格。两种湿润强化形态均为 24 格/秒、75 格。",
+        "en_us": "Fireball travelled 50 blocks at 16 blocks/s. Both moisture boosts reached 75 blocks at 24 blocks/s."
+      }
+    },
+    {
+      "id": "summon_affinity",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "summon_affinity.png",
+      "text": {
+        "zh_cn": {
+          "title": "召唤亲和",
+          "trigger": "使用召唤系法术时自动生效。",
+          "effect": "召唤系法术的有效等级提高 1 级，最高到该法术的等级上限，最多 5 级。二级召唤月灵因此能召出 2 只。",
+          "note": "提升的是召唤效果，不会把其它系法术也一起升级。"
+        },
+        "en_us": {
+          "title": "Summoning affinity",
+          "trigger": "Cast a summoning spell.",
+          "effect": "Summoning spells gain one effective level, up to the spell’s own cap and at most level 5. A level 2 Summon Lunar Spirit therefore calls two spirits.",
+          "note": "This improves summoning effects, not every spell element."
+        }
+      },
+      "media": "shared/spell-moon_summons",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true,
+      "observation": {
+        "zh_cn": "二级卷轴在人形召唤 1 只月灵，荧光幼灵与阿澪各召唤 2 只。两者支付 42 后，月灵存活时崩解降至 38。",
+        "en_us": "The level II scroll summoned one spirit for the human and two each for Fluorescent and Aling. Their collapse fell from 42 to 38 with spirits alive."
+      }
+    },
+    {
+      "id": "symbiosis",
+      "kind": "PASSIVE",
+      "node": "",
+      "icon": "symbiosis.png",
+      "text": {
+        "zh_cn": {
+          "title": "月灵共生",
+          "trigger": "装备法术书，并维持自己召唤的月灵存活。",
+          "effect": "停止施法时，每只存活的自有月灵每 2 秒额外降低 1 点崩解度，最多计算 3 只。",
+          "note": "正在施法时不会靠共生抵消起手消耗。保护好月灵。"
+        },
+        "en_us": {
+          "title": "Lunar-spirit symbiosis",
+          "trigger": "Equip your spellbook and keep your summoned lunar spirits alive.",
+          "effect": "While you are not casting, each of your living lunar spirits removes 1 extra disintegration every 2 s. Up to three spirits count.",
+          "note": "This recovery pauses while casting. Keep your spirits safe."
+        }
+      },
+      "media": "shared/spell-moon_summons",
+      "view": "self",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "meter": true,
+      "observation": {
+        "zh_cn": "二级卷轴在人形召唤 1 只月灵，荧光幼灵与阿澪各召唤 2 只。两者支付 42 后，月灵存活时崩解降至 38。",
+        "en_us": "The level II scroll summoned one spirit for the human and two each for Fluorescent and Aling. Their collapse fell from 42 to 38 with spirits alive."
+      }
+    }
+  ]
+};

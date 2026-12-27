@@ -1,115 +1,18 @@
 # Familiar Research Notes
 
-*Classified Experimental Archives*
+<div class="ssca-reader" data-lang="en" data-book="familiar_research">
+<div class="ssca-reader-ui" hidden></div>
+<details class="ssca-transcript" open>
+<summary>Read as continuous text</summary>
+<section id="book-13" data-id="13" data-title="FF-E-013" data-author="Illager Research Dept" data-pages="[&quot;File ID: FF-E-013\nSubject: 80th Familiar\nEvolution Test\nLead Researcher:\n&lt;REDACTED&gt;\n\nI. Abstract\nThis experiment\naims to investigate\nwhether the newborn\ncreature can\nundergo additional\nmodifications.&quot;,&quot;II. Materials\n1. Subject 13: Human\nwith moderate Red\nFox morphological\nchanges.\n2. Moon Dust Crystal:\nTo test if further\ncurse modification is\npossible.&quot;,&quot;3. Experimental\nCatalyst: To test if\nit accelerates the\ncurse process.\n4. Binding Collar (Test\nType): To test control\nefficacy.\n\nIII. Environment\nPurple Moon: Variable\nuncontrollable, but\nmandatory.&quot;,&quot;IV. Procedure\n1. Secure the subject\nto the center of the\nMoonwell.\n2. Force administration\nof Experimental\nCatalyst.\n3. Equip Binding Collar\npost-transformation.\n4. Administer Moon\nDust Crystal.&quot;,&quot;V. Results\nPhase 1: Subject\nshowed distress\nafter catalyst\nadministration.\nPhysical changes\naccelerated\nsignificantly compared\nto normal rates,\nvisible to the naked\neye, with intensified\nsurrounding psionic\nfluctuations.&quot;,&quot;Phase 2: Subject\nbegan convulsing.\nBody completely\ntransformed into a\nRed Fox, but with two\ntails. Low-temperature\nblue fire began to\nemerge around it.\nPhase 3: Aggression\ntowards Illagers and\nWitches was near\nzero, but showed\nintense hostility\ntowards Villagers.&quot;,&quot;Phase 4: Subject was\ncompletely controlled\nafter a Witch equipped\nthe collar; obeyed\nself-harm commands.\nPhase 5: After\nconsuming diluted\nMoon Dust Crystal,\nsubject lost control.\nBody size increased,\nshowing intense\naggression. The\nemitted blue fire&quot;,&quot;exhibited anomalous\nproperties—causing\nboth burns and\nfrostbite. Lowest\nrecorded temperature\nreached -10°C.\nSubject died after\n~30 seconds of\nrampage. Autopsy\nrevealed ruptured\nenergy storage\norgans; internal\norgans were\nscorched and frozen.&quot;,&quot;VII. Analysis\nConsistent with\nprevious results.\nSubject died after\nconsuming Moon Dust\nCrystal, even at\nextremely low diluted\ndosages. Extensive\ntesting indicates\nthe Familiar Red Fox\ncannot undergo deep\nmodification; it has\nreached its curse\nthreshold.&quot;,&quot;VIII. Recommendation\nCease further\nstrength research on\nFamiliars. The damage\ncaused by each\nexperiment has cost\nthe Illagers multiple\nkey researchers.\nEven if successful\nconsumption and&quot;,&quot;evolution were\nachieved, it would\nlikely result in an\nuncontrollable\nberserk beast.\n\nSignature: &lt;REDACTED&gt;\nStatus: Project\nTerminated - TOP\nSECRET&quot;]">
+<h2>FF-E-013</h2>
+<div class="ssca-original">File ID: FF-E-013&#10;Subject: 80th Familiar Evolution Test&#10;Lead Researcher: &lt;REDACTED&gt;&#10;&#10;I. Abstract&#10;This experiment aims to investigate whether the newborn creature can undergo additional modifications.&#10;&#10;II. Materials&#10;1. Subject 13: Human with moderate Red Fox morphological changes.&#10;2. Moon Dust Crystal: To test if further curse modification is possible.&#10;3. Experimental Catalyst: To test if it accelerates the curse process.&#10;4. Binding Collar (Test Type): To test control efficacy.&#10;&#10;III. Environment&#10;Purple Moon: Variable uncontrollable, but mandatory.&#10;&#10;IV. Procedure&#10;1. Secure the subject to the center of the Moonwell.&#10;2. Force administration of Experimental Catalyst.&#10;3. Equip Binding Collar post-transformation.&#10;4. Administer Moon Dust Crystal.&#10;&#10;V. Results&#10;Phase 1: Subject showed distress after catalyst administration. Physical changes accelerated significantly compared to normal rates, visible to the naked eye, with intensified surrounding psionic fluctuations.&#10;Phase 2: Subject began convulsing. Body completely transformed into a Red Fox, but with two tails. Low-temperature blue fire began to emerge around it.&#10;Phase 3: Aggression towards Illagers and Witches was near zero, but showed intense hostility towards Villagers.&#10;Phase 4: Subject was completely controlled after a Witch equipped the collar; obeyed self-harm commands.&#10;Phase 5: After consuming diluted Moon Dust Crystal, subject lost control. Body size increased, showing intense aggression. The emitted blue fire exhibited anomalous properties—causing both burns and frostbite. Lowest recorded temperature reached -10°C. Subject died after ~30 seconds of rampage. Autopsy revealed ruptured energy storage organs; internal organs were scorched and frozen.&#10;&#10;VII. Analysis&#10;Consistent with previous results. Subject died after consuming Moon Dust Crystal, even at extremely low diluted dosages. Extensive testing indicates the Familiar Red Fox cannot undergo deep modification; it has reached its curse threshold.&#10;&#10;VIII. Recommendation&#10;Cease further strength research on Familiars. The damage caused by each experiment has cost the Illagers multiple key researchers. Even if successful consumption and evolution were achieved, it would likely result in an uncontrollable berserk beast.&#10;&#10;Signature: &lt;REDACTED&gt;&#10;Status: Project Terminated - TOP SECRET</div>
+</section>
+<section id="book-38" data-id="38" data-title="MR-A-007" data-author="Illager Research Dept" data-pages="[&quot;File No.: MR-A-007\nSubject: Moon\nEssence Cross\nEnergy Channeling\nand Form\nBreakthrough Test\nLead Researcher:\n&lt;Classified&gt;\n\nⅠ. Experimental\nSummary\nThis experiment\nwas intended to\ninvestigate the&quot;,&quot;activation conditions\nof the ancient relic\nthe \&quot;Moon Essence\nCross\&quot; under specific\nenvironments, and its\ncapacity to intervene\nin the form of a\ncursed host.\n\nⅡ. Materials\n1. Subject #73: A\nhuman exhibiting\npermanent wolf-form\nmutation&quot;,&quot;2. Moon Essence\nCross: An intact\nsample recovered\nfrom the ruins\n3. Vital Signs\nMonitor Mk-II\n4. High-density\nRestraint Field\n\nⅢ. Environment\nArtificially simulated\nPurple Moon&quot;,&quot;environment (85%\nfidelity); in the late\nstages, real Purple\nMoon illumination was\nintroduced.\n\nⅣ. Procedure\n1. Perform a basic\nphysical examination\nof the subject\nand record curse\nerosion level&quot;,&quot;2. Place the Moon\nEssence Cross\naround the subject&#x27;s\nneck\n3. Gradually increase\nthe intensity of\nsimulated Purple Moon\nillumination, introducing\nreal moonlight at the\ncritical point\n4. Observe the\nsubject&#x27;s form\nchanges and\nvital signs&quot;,&quot;Ⅴ. Results\nStage 1: Under\nsimulated illumination\nalone, the Moon\nEssence Cross\nshowed no obvious\nreaction, with only\nfaint glow along the\nsurface patterns.\nThe subject reported\na sensation of \&quot;a\ncold gaze\&quot;&quot;,&quot;Stage 2: Upon\nintroduction of real\nPurple Moon light, the\nMoon Essence Cross\nburst into silver\nradiance instantly,\nforcibly piercing the\nsubject&#x27;s skin and\nfusing with the flesh\nStage 3: The subject\nscreamed; the original\nwerewolf form\nbegan to collapse,&quot;,&quot;bones shattering\nand reforming. Life\nforce drained at an\nastonishing speed,\nbeing converted into\nhigh-density spiritual\nenergy\nStage 4: When life\nforce reached the\ncritical point, the\nform transformed\nqualitatively, body\nenlarging to 1.5×, fur&quot;,&quot;taking on a crystalline\nquality. The shackles\nof form were broken\nStage 5: The subject\nlost control and tore\nthrough the restraint\nfield. Due to total life-\nforce exhaustion, it\nsuddenly collapsed\nand turned to ashes\nwithin seconds. Only\nthe lusterless Moon\nEssence Cross\nremained&quot;,&quot;Ⅶ. Analysis\nThe Moon Essence\nCross does possess\nthe ability to break\nthe shackles of\ncursed forms,\ngranting the host\npower far exceeding\nthe norm. However,\nits energy source\nis not external free\nspiritual energy,\nbut directly drawn&quot;,&quot;from the user&#x27;s life\nessence.\nThe ancient record\nstating \&quot;the walker&#x27;s\nlife is its kindling\&quot; is\nnot a metaphor, but a\nstatement of fact.\nUntil an alternative\nenergy source or a\nmeans to reduce the\nconsumption is found,\nany act of wearing\nit is equivalent to\nsuicide.&quot;,&quot;Ⅷ. Recommendation\nSeal the Moon\nEssence Cross\nwithin the high-risk\ncontainment zone.\nIt is recommended\nthat subsequent\nresearch direction\nshift toward using\nexternal charging\nto replace life-&quot;,&quot;force consumption,\nor seek a special\nconstitution capable\nof withstanding such\nconsumption. Any\nunauthorized contact\nis forbidden.\n\nLead Researcher’s\nSignature: &lt;Classified&gt;\nStatus: Sealed\nResearch&quot;]">
+<h2>MR-A-007</h2>
+<div class="ssca-original">File No.: MR-A-007&#10;Subject: Moon Essence Cross Energy Channeling and Form Breakthrough Test&#10;Lead Researcher: &lt;Classified&gt;&#10;&#10;Ⅰ. Experimental Summary&#10;This experiment was intended to investigate the activation conditions of the ancient relic the "Moon Essence Cross" under specific environments, and its capacity to intervene in the form of a cursed host.&#10;&#10;Ⅱ. Materials&#10;1. Subject #73: A human exhibiting permanent wolf-form mutation&#10;2. Moon Essence Cross: An intact sample recovered from the ruins&#10;3. Vital Signs Monitor Mk-II&#10;4. High-density Restraint Field&#10;&#10;Ⅲ. Environment&#10;Artificially simulated Purple Moon environment (85% fidelity); in the late stages, real Purple Moon illumination was introduced.&#10;&#10;Ⅳ. Procedure&#10;1. Perform a basic physical examination of the subject and record curse erosion level&#10;2. Place the Moon Essence Cross around the subject's neck&#10;3. Gradually increase the intensity of simulated Purple Moon illumination, introducing real moonlight at the critical point&#10;4. Observe the subject's form changes and vital signs&#10;&#10;Ⅴ. Results&#10;Stage 1: Under simulated illumination alone, the Moon Essence Cross showed no obvious reaction, with only faint glow along the surface patterns. The subject reported a sensation of "a cold gaze"&#10;Stage 2: Upon introduction of real Purple Moon light, the Moon Essence Cross burst into silver radiance instantly, forcibly piercing the subject's skin and fusing with the flesh&#10;Stage 3: The subject screamed; the original werewolf form began to collapse, bones shattering and reforming. Life force drained at an astonishing speed, being converted into high-density spiritual energy&#10;Stage 4: When life force reached the critical point, the form transformed qualitatively, body enlarging to 1.5×, fur taking on a crystalline quality. The shackles of form were broken&#10;Stage 5: The subject lost control and tore through the restraint field. Due to total life-force exhaustion, it suddenly collapsed and turned to ashes within seconds. Only the lusterless Moon Essence Cross remained&#10;&#10;Ⅶ. Analysis&#10;The Moon Essence Cross does possess the ability to break the shackles of cursed forms, granting the host power far exceeding the norm. However, its energy source is not external free spiritual energy, but directly drawn from the user's life essence.&#10;The ancient record stating "the walker's life is its kindling" is not a metaphor, but a statement of fact.&#10;Until an alternative energy source or a means to reduce the consumption is found, any act of wearing it is equivalent to suicide.&#10;&#10;Ⅷ. Recommendation&#10;Seal the Moon Essence Cross within the high-risk containment zone. It is recommended that subsequent research direction shift toward using external charging to replace life-force consumption, or seek a special constitution capable of withstanding such consumption. Any unauthorized contact is forbidden.&#10;&#10;Lead Researcher’s Signature: &lt;Classified&gt;&#10;Status: Sealed Research</div>
+</section>
+</details>
+</div>
 
----
-
-## File No.: FF-E-013
-
-### 80th Familiar Evolution Test
-
-**Status: Project Terminated — Top Secret**
-
----
-
-**Subject**: 80th Familiar Evolution Test
-
-**Lead Researcher**: \<Classified\>
-
-### Ⅰ. Experimental Summary
-
-This experiment was intended to study whether newly-created beings could undergo further modification.
-
-### Ⅱ. Materials
-
-1. **Subject #13**: A human exhibiting moderate red-fox-form mutation
-2. **Moondust Pure Crystal**: To study whether further curse modification was possible
-3. **Experimental Catalyst**: To study whether the curse progression could be accelerated
-4. **Linking Collar — Test Model**: To study whether normal control was possible
-
-### Ⅲ. Environment
-
-Purple Moon: variable uncontrolled, but a required condition.
-
-### Ⅳ. Procedure
-
-1. Restrain the subject at the center of the moonlight well
-2. Force the subject to consume the Experimental Catalyst
-3. After transformation, fit the subject with the Linking Collar
-4. Have the subject consume the Moondust Pure Crystal
-
-### Ⅴ. Results
-
-| Stage | Result |
-|-------|--------|
-| Stage 1 | After consuming the catalyst, the subject exhibited intense pain. The body's transformation accelerated beyond normal speed, with visible changes to the naked eye and intensified spiritual fluctuations around it |
-| Stage 2 | The subject began to convulse, body fully transformed into a red fox form but with two tails. Low-temperature blue flames began to emanate around it |
-| Stage 3 | Aggression toward Marauders and the Witch was nearly zero, but it displayed strong hostility toward villagers |
-| Stage 4 | After fitting the collar, the subject came fully under the Witch's control, obeying even orders to harm itself |
-| Stage 5 | After consuming the diluted Moondust Pure Crystal, the subject lost control. Its body enlarged, and the blue flames it emitted caused both burns and frostbite simultaneously (minimum temperature recorded: -10°C). After roughly half a minute of rampage, it collapsed and died. Dissection revealed a ruptured energy-storage organ, with internal organs both scorched and frozen |
-
-### Ⅶ. Analysis
-
-Similar to previous results, the subject died after consuming the Moondust Pure Crystal. Extensive experimentation indicates that **Familiar Red Foxes cannot undergo further deep modification**, having reached the upper limit of curse tolerance.
-
-### Ⅷ. Recommendation
-
-Cease further development of Familiar enhancement research. The damage caused by each experiment has cost the Marauders multiple key researchers. Even if one could successfully cause a Familiar to consume the Moondust Pure Crystal and evolve, there is an overwhelming probability of producing an uncontrollable berserk beast.
-
----
-
-## File No.: MR-A-007
-
-### Moon Essence Cross Energy Channeling and Form Breakthrough Test
-
-**Status: Sealed Research**
-
----
-
-**Subject**: Moon Essence Cross Energy Channeling and Form Breakthrough Test
-
-**Lead Researcher**: \<Classified\>
-
-### Ⅰ. Experimental Summary
-
-This experiment was intended to investigate the activation conditions of the ancient relic the "Moon Essence Cross" under specific environments, and its capacity to intervene in the form of a cursed host.
-
-### Ⅱ. Materials
-
-1. **Subject #73**: A human exhibiting permanent wolf-form mutation
-2. **Moon Essence Cross**: An intact sample recovered from the ruins
-3. Vital Signs Monitor Mk-II
-4. High-density Restraint Field
-
-### Ⅲ. Environment
-
-Artificially simulated Purple Moon environment (85% fidelity); in the late stages, real Purple Moon illumination was introduced.
-
-### Ⅳ. Procedure
-
-1. Perform a basic physical examination of the subject and record curse erosion level
-2. Place the Moon Essence Cross around the subject's neck
-3. Gradually increase the intensity of simulated Purple Moon illumination, introducing real moonlight at the critical point
-4. Observe the subject's form changes and vital signs
-
-### Ⅴ. Results
-
-| Stage | Result |
-|-------|--------|
-| Stage 1 | Under simulated illumination alone, the Moon Essence Cross showed no obvious reaction, with only faint glow along the surface patterns. The subject reported a sensation of "a cold gaze" |
-| Stage 2 | Upon introduction of real Purple Moon light, the Moon Essence Cross burst into silver radiance instantly, forcibly piercing the subject's skin and fusing with the flesh |
-| Stage 3 | The subject screamed; the original werewolf form began to collapse, bones shattering and reforming. Life force drained at an astonishing speed, being converted into high-density spiritual energy |
-| Stage 4 | When life force reached the critical point, the form transformed qualitatively, body enlarging to 1.5×, fur taking on a crystalline quality. The shackles of form were broken |
-| Stage 5 | The subject lost control and tore through the restraint field. Due to total life-force exhaustion, it suddenly collapsed and turned to ashes within seconds. Only the lusterless Moon Essence Cross remained |
-
-### Ⅶ. Analysis
-
-The Moon Essence Cross does possess the ability to break the shackles of cursed forms, granting the host power far exceeding the norm. However, its energy source is not external free spiritual energy, but **directly drawn from the user's life essence**.
-
-> The ancient record stating *"the walker's life is its kindling"* is not a metaphor, but a **statement of fact**.
-
-Until an alternative energy source or a means to reduce the consumption is found, any act of wearing it is equivalent to suicide.
-
-### Ⅷ. Recommendation
-
-Seal the Moon Essence Cross within the high-risk containment zone. It is recommended that subsequent research direction shift toward using external charging to replace life-force consumption, or seek a special constitution capable of withstanding such consumption. **Any unauthorized contact is forbidden.**
+[Bookshelf](index.md) · [Background](background.md) · [Story license](license.md) · © 2026 MangZai-120

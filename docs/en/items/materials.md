@@ -1,63 +1,27 @@
-# Materials
+# Materials and uses
 
-This mod adds various materials, mainly used to craft evolution items and other tools.
+For an [Evolution Stone](evolution_items.md#evolution-stone), bring two amethyst shards, two echo shards, two diamonds, one Morphscale Core, one moondust crystal shard and one netherite ingot to the Shifter altar. Place all nine in any order. See [recipes](recipes.md#altar) for fuel and layouts.
 
----
+## What should I keep?
 
-## Evolution Shards
-
-These five early concepts are unavailable in 8.1.1. See the current [Evolution Stone recipe](evolution_items.md#evolution-stone). Only the Form Memory Shard below is used for memory items.
-
-### Shadow Shard
-
-**Shadow Shard**
-
-> The ink-black surface refracts a metallic luster like Netherite, with an extraordinarily heavy and hard texture — like the toughest bedrock in the earth's depths. It silently absorbs all surrounding light.
-
-### Night Vision Shard
-
-**Night Vision Shard**
-
-> Inside this translucent blue-green shard, golden specks of light slowly swirl like flowing sand. Held in hand, it feels as light as a phantom wing, faintly granting clarity of vision like Night Vision.
-
-### Ender Shard
-
-**Ender Shard**
-
-> Deep within the shard lies swirling starry purple and dragon-breath pale violet clouds, with occasional ender particles flickering past. It seems to resonate with the distant End Void, bringing an uneasy throb.
-
-### Hunt Shard
-
-**Hunt Shard**
-
-> The shard shows hues of dark red interwoven with charcoal black, its edges scorching like lava. Listening closely, it seems to seal the roar of flames and the wail of Ghasts, radiating an endless craving for battle.
-
-### Sculk Shard
-
-**Sculk Shard**
-
-> This deep-purple crystal shard feels cold to the touch, with sculk-like blue veins slowly pulsing inside. As you approach, you hear a faint echo — as if countless eyes are watching you from the shadows.
-
----
+| Material | Where to get it | Use |
+| --- | --- | --- |
+| ![](../../assets/reference/item/form_memory_shard.png){ width="30" } [Form Memory Shard](https://www.mcmod.cn/item/1065807.html) | Regular ancient city and end city or end ship treasure chests have an independent 50% roll. | Use four with the matching evolution item to craft a [skill memory](../sp_forms/skills.md). |
+| ![](../../assets/reference/item/orcafis_heart.png){ width="30" } [Orcafis Heart](https://www.mcmod.cn/item/1065800.html) + ![](../../assets/reference/item/orcafis_spine.png){ width="30" } [Orcafis Spine](https://www.mcmod.cn/item/1065801.html) | Defeat an [Orcafis](../entities/orcafis.md). | One of each replaces four memory shards. |
+| ![](../../assets/reference/item/orcafis_scale.png){ width="30" } [Orcafis Scale](https://www.mcmod.cn/item/1065804.html) | Loot an adult Orcafis. | Forge or repair [scale armor](../entities/orcafis.md#armor) and craft calf accessories. |
+| Morphscale Core | Base SSC material. | Reserve for the cross, stone and spellbook upgrades. |
+| Moondust crystal shard | Base SSC material. | Use at the altar and for high-level scroll and book upgrades. |
+| Untreated moondust | Keep in inventory or in the right material slot. | Count filled [research sockets](../spells/guide.md) to plan your stock. Also used for repairs. |
 
 ## Coral Ball
 
-**Coral Ball**
+![](../../assets/reference/item/coral_ball.png){ width="30" } [Coral Ball](https://www.mcmod.cn/item/923464.html) takes one each of live tube, brain, bubble, fire and horn coral. Combine them in any order at a crafting table. Blocks, fans and dead coral do not qualify. Combine the ball with three strings at a Shifter altar for an [Active Coral Necklace](trinkets.md#active-coral-necklace).
 
-Use a [Coral Ball](https://www.mcmod.cn/item/923464.html) at the Shape Shifter Altar to craft an [Active Coral Necklace](trinkets.md#active-coral-necklace).
+## Vanilla support items for Crystal Sound
 
----
+- **[Totem of Undying](https://www.mcmod.cn/item/925144.html)**. Use it in hand, then keep it in your inventory. It can protect you or an eligible ally within 20 blocks from one lethal hit. Only one can be active and activation has a 20 s cooldown.
+- **[Beacon](https://www.mcmod.cn/item/925145.html)**. As [Crystal Sound](../sp_forms/sp_allay.md), use it without sneaking to toggle. Keep it in your inventory. It spends 1 energy every 3 s to provide Haste II to you and allies within 20 blocks.
 
-## Modified Vanilla Items
+## Shards mentioned in older guides
 
-### Totem of Undying
-
-As Crystal Sound, use a [Totem of Undying](https://www.mcmod.cn/item/925144.html) and keep it in your inventory. It can save you or an eligible ally within 20 blocks once. One active totem at a time, with 20 seconds between activations.
-
-### Beacon
-
-As [Crystal Sound](../sp_forms/sp_allay.md), use a [Beacon](https://www.mcmod.cn/item/925145.html) without sneaking to toggle it. Keep it in your inventory. It spends one energy every three seconds to grant Haste II to you and eligible allies within 20 blocks.
-
-## Form Memory Shards and Orcafis materials
-
-[Form Memory Shards](https://www.mcmod.cn/item/1065807.html) make [memory stones and rings](../sp_forms/skills.md). One heart and one spine can replace four shards. Scales upgrade and repair armor. [Orcafis drops and smithing](../entities/orcafis.md)
+The [Sculk](https://www.mcmod.cn/item/921028.html), [Hunting](https://www.mcmod.cn/item/921029.html), [Shadow](https://www.mcmod.cn/item/921030.html), [Night Vision](https://www.mcmod.cn/item/921031.html) and [Finale](https://www.mcmod.cn/item/921032.html) shards are early concepts. Mainline 8.2.0-dev.91 has no collectible versions of these five. Use vanilla echo shards for the Evolution Stone and Form Memory Shards for extra moves.
