@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.CastingCircleRenderer;
@@ -62,7 +61,7 @@ public final class DeathFinaleClient {
                         v.elapsed, v.released, v.danger, world.getTime())));
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { VIEWS.clear(); world = null; });
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> { VIEWS.clear(); world = null; });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (world != client.world) { VIEWS.clear(); world = client.world; }
             if (world != null && !VIEWS.isEmpty()) VIEWS.values().removeIf(v -> world.getTime() - v.received > 30);

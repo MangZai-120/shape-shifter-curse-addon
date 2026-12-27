@@ -1,25 +1,21 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
 import net.minecraft.item.Item;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
-import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.UUID;
-
-public class AllayFriendMarkerEntity extends ThrownItemEntity {
+public class AllayFriendMarkerEntity extends AllayMarkerEntity {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("SscAddon-FriendMarker");
 
@@ -38,27 +34,6 @@ public class AllayFriendMarkerEntity extends ThrownItemEntity {
 	@Override
 	protected Item getDefaultItem() {
 		return SscAddon.FRIEND_MARKER;
-	}
-
-	@Override
-	public void tick() {
-		super.tick();
-		if (this.age > 40) {
-			this.discard();
-		}
-	}
-
-	@Override
-	public void handleStatus(byte status) {
-		if (status == 3) {
-			for (int i = 0; i < 8; ++i) {
-				this.getWorld().addParticle(new ItemStackParticleEffect(ParticleTypes.ITEM, this.getStack()),
-						this.getX(), this.getY(), this.getZ(),
-						((double) this.random.nextFloat() - 0.5D) * 0.08D,
-						((double) this.random.nextFloat() - 0.5D) * 0.08D,
-						((double) this.random.nextFloat() - 0.5D) * 0.08D);
-			}
-		}
 	}
 
 	@Override
@@ -101,14 +76,5 @@ public class AllayFriendMarkerEntity extends ThrownItemEntity {
 			if (active != null) return active;
 		}
 		return (owner instanceof ServerPlayerEntity sp2) ? sp2 : null;
-	}
-
-	@Override
-	protected void onCollision(HitResult hitResult) {
-		super.onCollision(hitResult);
-		if (!this.getWorld().isClient) {
-			this.getWorld().sendEntityStatus(this, (byte) 3);
-			this.discard();
-		}
 	}
 }

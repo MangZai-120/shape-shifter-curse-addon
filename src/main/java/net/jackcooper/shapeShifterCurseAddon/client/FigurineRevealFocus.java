@@ -2,7 +2,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.resource.ResourceType;
@@ -33,7 +32,7 @@ public final class FigurineRevealFocus {
 
     static void register() {
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(BLUR);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> reset());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> reset());
         // A minimized window can skip world renders while the sound engine continues to play.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

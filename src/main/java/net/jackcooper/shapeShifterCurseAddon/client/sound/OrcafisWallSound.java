@@ -13,7 +13,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 
 /** Positional water loops for the travelling crest and the two mouth attacks. */
 public final class OrcafisWallSound extends MovingSoundInstance {
@@ -59,7 +59,7 @@ public final class OrcafisWallSound extends MovingSoundInstance {
 
     public static void register() {
         Map<OrcafisEntity,OrcafisWallSound> tracked = new IdentityHashMap<>();
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> tracked.clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> tracked.clear());
         ClientEntityEvents.ENTITY_LOAD.register((entity,world) -> {
             if (entity instanceof OrcafisEntity boss) tracked.put(boss,null);
         });

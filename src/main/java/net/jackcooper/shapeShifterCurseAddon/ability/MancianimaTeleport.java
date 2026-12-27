@@ -201,7 +201,7 @@ public final class MancianimaTeleport {
             SkillCooldowns.failed(marker, SKILL_ID, castId);
             return;
         }
-		if (target == null || !target.isAlive()
+		if (target == null || !target.isAlive() || target.getWorld() != marker.getWorld()
 				|| WhitelistUtils.isProtected(marker, target)
 				|| DomainManager.blocksTargeting(marker, target)) {
 			SkillCooldowns.failed(marker, SKILL_ID, castId);

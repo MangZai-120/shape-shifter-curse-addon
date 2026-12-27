@@ -20,9 +20,9 @@ public record PocketSpaceLayout(int index, int level) {
 		}
 	}
 
-	/** 螺旋编号 → 网格坐标 {列, 行}。index 0 = (0,0)，之后按圈向外。 */
-	static int[] spiral(int index) {
-		if (index == 0) return new int[] {0, 0};
+	/** 只计算调用者需要的那一轴，查询边界时不创建坐标数组。 */
+	private static int grid(int index, boolean x) {
+		if (index == 0) return 0;
 		int ring = (int) Math.ceil((Math.sqrt(index + 1) - 1) / 2);
 		int ringStart = (2 * ring - 1) * (2 * ring - 1);
 		int offset = index - ringStart;
@@ -30,11 +30,15 @@ public record PocketSpaceLayout(int index, int level) {
 		int leg = offset / side;
 		int step = offset % side;
 		return switch (leg) {
-			case 0 -> new int[] {ring, -ring + 1 + step};
-			case 1 -> new int[] {ring - 1 - step, ring};
-			case 2 -> new int[] {-ring, ring - 1 - step};
-			default -> new int[] {-ring + 1 + step, -ring};
+			case 0 -> x ? ring : -ring + 1 + step;
+			case 1 -> x ? ring - 1 - step : ring;
+			case 2 -> x ? -ring : ring - 1 - step;
+			default -> x ? -ring + 1 + step : -ring;
 		};
+	}
+
+	static int[] spiral(int index) {
+		return new int[] {grid(index, true), grid(index, false)};
 	}
 
 	/** 世界坐标 → 所在网格槽位编号（超出螺旋范围返回 -1）。 */
@@ -60,42 +64,50 @@ public record PocketSpaceLayout(int index, int level) {
 
 	/** 房间内部起点 X：网格点为房间中心。 */
 	public int minX() {
-		return spiral(index)[0] * SPACING - size() / 2;
+		return centerX() - size() / 2;
 	}
 
 	public int minZ() {
-		return spiral(index)[1] * SPACING - size() / 2;
+		return grid(index, false) * SPACING - size() / 2;
 	}
 
 	public int centerX() {
-		return minX() + size() / 2;
+		return grid(index, true) * SPACING;
 	}
 
 	public boolean isInterior(int blockX, int blockY, int blockZ) {
-		int height = blockY - FLOOR_Y - 1;
-		boolean room = blockX >= minX() && blockX < minX() + size()
-				&& blockZ >= minZ() && blockZ < minZ() + size()
-				&& height >= 0 && height < size();
-		boolean alcove = blockX >= centerX() - 2 && blockX < centerX() + 2
-				&& blockZ >= minZ() - 4 && blockZ < minZ()
-				&& height >= 0 && height < 4;
-		return room || alcove;
+		return interior(blockX - minX(), blockY - FLOOR_Y, blockZ - minZ());
+	}
+
+	// 建房循环使用相对内室西北角地板的坐标，整间房只需换算一次螺旋槽位。
+	private boolean interior(int x, int y, int z) {
+		int side = size();
+		if (y < 1 || y > side) return false;
+		if (z >= 0) return z < side && x >= 0 && x < side;
+		return z >= -4 && y <= 4 && x >= side / 2 - 2 && x < side / 2 + 2;
 	}
 
 	public boolean isShell(int blockX, int blockY, int blockZ) {
-		return !isInterior(blockX, blockY, blockZ)
-				&& (isInterior(blockX - 1, blockY, blockZ) || isInterior(blockX + 1, blockY, blockZ)
-				|| isInterior(blockX, blockY - 1, blockZ) || isInterior(blockX, blockY + 1, blockZ)
-				|| isInterior(blockX, blockY, blockZ - 1) || isInterior(blockX, blockY, blockZ + 1));
+		return shell(blockX - minX(), blockY - FLOOR_Y, blockZ - minZ());
+	}
+
+	boolean shell(int x, int y, int z) {
+		return !interior(x, y, z) && (interior(x - 1, y, z) || interior(x + 1, y, z)
+				|| interior(x, y - 1, z) || interior(x, y + 1, z)
+				|| interior(x, y, z - 1) || interior(x, y, z + 1));
 	}
 
 	public boolean isPortal(int blockX, int blockY, int blockZ) {
-		return blockY == FLOOR_Y + 1 && blockX >= centerX() - 1 && blockX < centerX() + 1
-				&& blockZ >= minZ() - 3 && blockZ < minZ() - 1;
+		return portal(blockX - minX(), blockY - FLOOR_Y, blockZ - minZ());
+	}
+
+	boolean portal(int x, int y, int z) {
+		return y == 1 && x >= size() / 2 - 1 && x < size() / 2 + 1 && z >= -3 && z < -1;
 	}
 
 	public boolean isAlcove(int blockX, int blockY, int blockZ) {
-		return blockZ < minZ() && isInterior(blockX, blockY, blockZ);
+		int z = blockZ - minZ();
+		return z < 0 && interior(blockX - minX(), blockY - FLOOR_Y, z);
 	}
 
 	public int portalRotation(int blockX, int blockZ) {
@@ -112,9 +124,9 @@ public record PocketSpaceLayout(int index, int level) {
 	public int boundsMaxY() { return FLOOR_Y + size() + 1; }
 
 	/** 该槽位按 Lv5 尺寸算的最大外包围盒（含外壳与凹槽）：用于消除时清空与逐玩家区块过滤。 */
-	public static int slotBoundsMinX(int index) { return spiral(index)[0] * SPACING - 20 - 1; }
-	public static int slotBoundsMinZ(int index) { return spiral(index)[1] * SPACING - 20 - 5; }
-	public static int slotBoundsMaxX(int index) { return spiral(index)[0] * SPACING + 20; }
-	public static int slotBoundsMaxZ(int index) { return spiral(index)[1] * SPACING + 20; }
+	public static int slotBoundsMinX(int index) { return grid(index, true) * SPACING - 20 - 1; }
+	public static int slotBoundsMinZ(int index) { return grid(index, false) * SPACING - 20 - 5; }
+	public static int slotBoundsMaxX(int index) { return grid(index, true) * SPACING + 20; }
+	public static int slotBoundsMaxZ(int index) { return grid(index, false) * SPACING + 20; }
 	public static int slotBoundsMaxY() { return FLOOR_Y + 40 + 1; }
 }

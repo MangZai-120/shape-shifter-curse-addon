@@ -24,29 +24,33 @@ public class EntityWebGlowMixin {
 
 	@Inject(method = "isGlowing", at = @At("RETURN"), cancellable = true, require = 0)
 	private void ssca$webHighlightGlow(CallbackInfoReturnable<Boolean> cir) {
-		if (DomainRenderer.blocksTargetingClient((Entity) (Object) this)) {
+		Entity entity = (Entity) (Object) this;
+		// 集成服务器与客户端共享 Entity 类。服务端要用此返回值更新所有观察者的发光位。
+		if (!entity.getWorld().isClient) return;
+		if (DomainRenderer.blocksTargetingClient(entity)) {
 			cir.setReturnValue(false);
 			return;
 		}
-		if (!cir.getReturnValueZ() && WebHighlightClient.isHighlighted(((Entity) (Object) this).getId())) {
+		if (!cir.getReturnValueZ() && WebHighlightClient.isHighlighted(entity)) {
 			cir.setReturnValue(true);
 		}
 	}
 
 	@Inject(method = "getTeamColorValue", at = @At("HEAD"), cancellable = true, require = 0)
 	private void ssca$webHighlightColor(CallbackInfoReturnable<Integer> cir) {
-		if (WrathMarkClient.hasOutline((Entity)(Object)this) || WrathAimPreview.isTarget((Entity)(Object)this)) {
-            cir.setReturnValue(0xFFFFFF);
-            return;
-        }
-        if (SpellcastClient.isLunarTarget((Entity) (Object) this)) {
+		Entity entity = (Entity) (Object) this;
+		if (!entity.getWorld().isClient) return;
+		if (WrathMarkClient.hasOutline(entity) || WrathAimPreview.isTarget(entity)) {
+			cir.setReturnValue(0xFFFFFF);
+			return;
+		}
+		if (SpellcastClient.isLunarTarget(entity)) {
 			cir.setReturnValue(LunarPhaseSpell.HIGHLIGHT_COLOR);
 			return;
 		}
-		int id = ((Entity) (Object) this).getId();
-		if (WebHighlightClient.isHighlighted(id)) {
-			cir.setReturnValue(WebHighlightClient.getHighlightColor(id)); // 高亮描边颜色（踩网/敌人蓝、拴住友军绿）
-		} else if (DeathDomainOutlineClient.highlights((Entity) (Object) this) && !((Entity) (Object) this).isGlowing()) {
+		if (WebHighlightClient.isHighlighted(entity)) {
+			cir.setReturnValue(WebHighlightClient.getHighlightColor(entity));
+		} else if (DeathDomainOutlineClient.highlights(entity) && !entity.isGlowing()) {
 			cir.setReturnValue(Formatting.DARK_PURPLE.getColorValue());
 		}
 	}

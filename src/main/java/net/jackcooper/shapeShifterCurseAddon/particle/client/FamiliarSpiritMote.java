@@ -3,7 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.particle.client;
 import com.google.common.collect.MapMaker;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.entity.FamiliarSoulEntity;
@@ -58,7 +58,7 @@ public final class FamiliarSpiritMote extends SpriteBillboardParticle {
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (entity instanceof FamiliarSoulEntity spirit) tracked.remove(spirit);
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> tracked.clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> tracked.clear());
         ClientTickEvents.END_WORLD_TICK.register(world -> {
             if (tracked.isEmpty()) return;
             MinecraftClient client = MinecraftClient.getInstance();

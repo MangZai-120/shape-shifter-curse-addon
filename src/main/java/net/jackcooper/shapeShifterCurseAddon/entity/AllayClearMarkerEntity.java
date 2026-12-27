@@ -1,20 +1,17 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
 import net.minecraft.item.Item;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
 
-public class AllayClearMarkerEntity extends ThrownItemEntity {
+public class AllayClearMarkerEntity extends AllayMarkerEntity {
 
 	public AllayClearMarkerEntity(EntityType<? extends ThrownItemEntity> entityType, World world) {
 		super(entityType, world);
@@ -34,23 +31,6 @@ public class AllayClearMarkerEntity extends ThrownItemEntity {
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
-		if (this.age > 40) {
-			this.discard();
-		}
-	}
-
-	@Override
-	public void handleStatus(byte status) {
-		if (status == 3) {
-			for (int i = 0; i < 8; ++i) {
-				this.getWorld().addParticle(new ItemStackParticleEffect(ParticleTypes.ITEM, this.getStack()), this.getX(), this.getY(), this.getZ(), ((double) this.random.nextFloat() - 0.5D) * 0.08D, ((double) this.random.nextFloat() - 0.5D) * 0.08D, ((double) this.random.nextFloat() - 0.5D) * 0.08D);
-			}
-		}
-	}
-
-	@Override
 	protected void onEntityHit(EntityHitResult entityHitResult) {
 		super.onEntityHit(entityHitResult);
 		Entity entity = entityHitResult.getEntity();
@@ -60,15 +40,6 @@ public class AllayClearMarkerEntity extends ThrownItemEntity {
 			// 从白名单移除 + 移除 ssc_raid_friend
 			AllaySPGroupHeal.removeFromWhitelist(player, target);
 			target.getCommandTags().remove("ssc_raid_friend");
-		}
-	}
-
-	@Override
-	protected void onCollision(HitResult hitResult) {
-		super.onCollision(hitResult);
-		if (!this.getWorld().isClient) {
-			this.getWorld().sendEntityStatus(this, (byte) 3);
-			this.discard();
 		}
 	}
 }

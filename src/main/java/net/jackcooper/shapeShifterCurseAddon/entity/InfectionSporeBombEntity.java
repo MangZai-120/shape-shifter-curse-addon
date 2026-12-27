@@ -25,6 +25,7 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.ability.InfectionSporeManager;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.util.SkillAim;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import org.joml.Vector3f;
 
@@ -65,29 +66,23 @@ public class InfectionSporeBombEntity extends ThrownItemEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.getWorld().isClient) return;
+        if (isRemoved() || !(getWorld() instanceof ServerWorld sw)) return;
         // 飞行尾迹：墨绿色中毒粒子（轻量，每 tick 2 个）
-        if (this.getWorld() instanceof ServerWorld sw) {
-            sw.spawnParticles(POISON_DUST,
-                    this.getX(), this.getY() + 0.1, this.getZ(),
-                    2, 0.06, 0.06, 0.06, 0.0);
-        }
+        sw.spawnParticles(POISON_DUST, getX(), getY() + 0.1, getZ(), 2, 0.06, 0.06, 0.06, 0.0);
     }
 
     @Override
     protected void onCollision(HitResult hitResult) {
         super.onCollision(hitResult);
-        if (this.getWorld().isClient) return;
-        if (this.isRemoved()) return;
+        if (isRemoved() || !(getWorld() instanceof ServerWorld sw)) return;
 
-        explode();
+        Vec3d contact = SkillAim.projectileContact(this, hitResult);
+        explode(sw, contact);
         // 落地（命中方块）时额外生成一团滞留毒雾云：进入者按云剩余寿命被感染/治疗
-        if (hitResult.getType() == HitResult.Type.BLOCK
-                && this.getWorld() instanceof ServerWorld sw
-                && this.getOwner() instanceof ServerPlayerEntity caster) {
+        if (hitResult.getType() == HitResult.Type.BLOCK && getOwner() instanceof ServerPlayerEntity caster) {
             // 落地额外特效：药水粒子向上飘散
-            spawnRisingPotionParticles(sw, hitResult.getPos());
-            InfectionSporeManager.spawnCloud(caster, sw, hitResult.getPos(),
+            spawnRisingPotionParticles(sw, contact);
+            InfectionSporeManager.spawnCloud(caster, sw, contact,
                     InfectionSporeManager.cloudRadius(), BAL.i("default_infection_ticks", DEFAULT_INFECTION_TICKS));
         }
         this.discard();
@@ -99,17 +94,14 @@ public class InfectionSporeBombEntity extends ThrownItemEntity {
         return super.canHit(entity) && entity != this.getOwner();
     }
 
-    private void explode() {
-        if (!(this.getWorld() instanceof ServerWorld world)) return;
-        Vec3d pos = this.getPos();
-
+    private void explode(ServerWorld world, Vec3d pos) {
         // 爆炸特效：粒子 + 音效（无任何实体伤害）
         // 弹出节奏不变：物品碎片散射（贴图改为史莱姆球） + 主体粒子改为墨绿色中毒色
         ItemStackParticleEffect itemFx = new ItemStackParticleEffect(ParticleTypes.ITEM, Items.SLIME_BALL.getDefaultStack());
         world.spawnParticles(itemFx, pos.x, pos.y, pos.z, 18, 0.4, 0.4, 0.4, 0.15);
         world.spawnParticles(POISON_DUST, pos.x, pos.y + 0.2, pos.z, 30, 0.6, 0.4, 0.6, 0.05);
         world.spawnParticles(POISON_DUST, pos.x, pos.y + 0.2, pos.z, 25, 1.5, 1.0, 1.5, 0.0);
-        AddonSoundRange.play(world, null, this.getX(), this.getY(), this.getZ(),
+        AddonSoundRange.play(world, null, pos.x, pos.y, pos.z,
                 SoundEvents.BLOCK_SLIME_BLOCK_BREAK, SoundCategory.PLAYERS, 0.8f, 1.4f);
 
         // 仅当发射者是服务端玩家时进行白名单判定与感染
@@ -118,8 +110,8 @@ public class InfectionSporeBombEntity extends ThrownItemEntity {
 
         double explosionRadius = BAL.d("explosion_radius", EXPLOSION_RADIUS);
         int infectionTicks = BAL.i("default_infection_ticks", DEFAULT_INFECTION_TICKS);
-        Box box = new Box(pos.subtract(explosionRadius, explosionRadius, explosionRadius),
-                pos.add(explosionRadius, explosionRadius, explosionRadius));
+        double diameter = 2 * explosionRadius;
+        Box box = Box.of(pos, diameter, diameter, diameter);
         double sqRadius = explosionRadius * explosionRadius;
         List<LivingEntity> targets = world.getEntitiesByClass(LivingEntity.class, box,
                 e -> e.isAlive() && e.squaredDistanceTo(pos) <= sqRadius && e != caster);

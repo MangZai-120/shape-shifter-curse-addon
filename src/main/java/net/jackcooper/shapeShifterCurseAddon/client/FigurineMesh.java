@@ -80,6 +80,8 @@ final class FigurineMesh {
     }
 
     private void addBone(MatrixStack matrices, GeoBone bone, SpriteIdentifier sprite, FigurineOcclusion occlusion) {
+        // 摆件只烘焙静态睁眼姿态，不能把闭眼盖片烘进头部。
+        if (form == Figurine.ORCAFIS_BABY && OrcafisBabyMotion.EYELID.equals(bone.getName())) return;
         matrices.push();
         RenderUtils.prepMatrixForBone(matrices, bone);
         for (var cube : bone.getCubes()) {

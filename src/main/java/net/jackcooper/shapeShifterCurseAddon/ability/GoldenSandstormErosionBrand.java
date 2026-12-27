@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.minecraft.server.MinecraftServer;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -29,7 +30,13 @@ import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
@@ -665,6 +672,19 @@ public class GoldenSandstormErosionBrand {
 	public static void clearAll() {
 		ACTIVE_BRANDS.clear();
 		DIRTY_PLAYERS.clear();
+	}
+
+	public static void resetAfterReload(MinecraftServer server) {
+		Set<UUID> targets = new HashSet<>();
+		for (var brands : ACTIVE_BRANDS.values()) targets.addAll(brands.keySet());
+		clearAll();
+		for (ServerWorld world : server.getWorlds()) {
+			for (UUID id : targets) {
+				LivingEntity target = findEntity(world, id);
+				if (target != null) removeAllBrandMarkers(target);
+			}
+		}
+		for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) resyncToPlayer(player);
 	}
 
 	/** 重连/换维度后强制把当前烙印状态同步给该玩家（无视 dirty 标记） */

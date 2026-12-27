@@ -6,7 +6,6 @@ import net.jackcooper.shapeShifterCurseAddon.ability.PrismSkills;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -41,7 +40,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
-import net.jackcooper.shapeShifterCurseAddon.client.ClientLaserBeams;
+import net.jackcooper.shapeShifterCurseAddon.client.ClientAxolotlEntities;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -129,6 +128,8 @@ public class LaserBeamEntity extends Entity {
 	/** 客户端渲染器粒子门控：记录本阶段 tick 已发过粒子（render 每帧调用，同 tick 多帧只放行一次，
 	 *  保证粒子频率与服务端每 tick 一致；非同步字段，仅客户端使用）。 */
 	public int clientParticleGate = -1;
+	/** Last client-side charge particle sample, independent of the release spiral's phase clock. */
+	public int clientChargeSample = -1;
 
 	public LaserBeamEntity(EntityType<?> type, World world) {
 		super(type, world);
@@ -570,7 +571,7 @@ public class LaserBeamEntity extends Entity {
 	/** Find the owner's normal laser; enhanced arrays have independent aiming. */
 	@Environment(EnvType.CLIENT)
 	public static LaserBeamEntity getActiveForClient(ClientPlayerEntity player) {
-		return ClientLaserBeams.find(player);
+		return ClientAxolotlEntities.findLaser(player);
 	}
 
 	@Override

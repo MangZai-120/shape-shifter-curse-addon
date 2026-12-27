@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.FamiliarMemorySkills;
@@ -17,7 +16,7 @@ final class FamiliarMemoryInput {
     private FamiliarMemoryInput() {}
 
     static void register() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { down[0] = false; down[1] = false; });
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> { down[0] = false; down[1] = false; });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
             Identifier form = FormUtils.getCurrentFormId(client.player);

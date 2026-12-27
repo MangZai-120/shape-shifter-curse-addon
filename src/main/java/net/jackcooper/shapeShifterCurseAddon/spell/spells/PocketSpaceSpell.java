@@ -33,7 +33,7 @@ public final class PocketSpaceSpell extends Spell {
 			PocketSpaceManager.message(caster, "unavailable");
 			return false;
 		}
-		PocketSpaceManager.prepareRoom(caster, scroll.getNbt().getUuid(PocketSpaceStorage.SCROLL_ID));
+		// readyToRelease 在通道建立的同一 tick 首次调用，未能起手的卷轴无需占用建房票。
 		return true;
 	}
 
@@ -47,8 +47,14 @@ public final class PocketSpaceSpell extends Spell {
 
 	@Override
 	public boolean canContinueCasting(ServerPlayerEntity caster, ItemStack scroll) {
-		return canCast(caster) && PocketSpaceStorage.findRoom(caster.getServer(),
-				scroll.getNbt().getUuid(PocketSpaceStorage.SCROLL_ID)) != null;
+		return canCast(caster) && PocketSpaceManager.canContinue(caster,
+				scroll.getNbt().getUuid(PocketSpaceStorage.SCROLL_ID));
+	}
+
+	@Override
+	public void onChannelEnded(ServerPlayerEntity caster, boolean interrupted) {
+		// 正常释放先结束通道再执行 cast，传送完成后才可撤掉传送台票。
+		if (interrupted) PocketSpaceManager.endPreparation(caster);
 	}
 
 	@Override

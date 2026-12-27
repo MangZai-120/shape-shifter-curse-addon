@@ -6,7 +6,6 @@ import io.github.apace100.apoli.power.VariableIntPower;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.network.CountdownSync;
 import net.jackcooper.shapeShifterCurseAddon.network.CountdownValue;
@@ -49,7 +48,7 @@ public final class CountdownClient {
                 ClientResourceCache.invalidate();
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.world != world) { clear(); return; }
             if (world == null) return;

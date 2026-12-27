@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.world.World;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -92,6 +94,7 @@ public final class JumpKillManager {
 	private static final int RECALL_WINDOW = 160;    // 跳杀结束后 8 秒内可拉回
 	private static final double RECALL_SPEED = 1.15; // 拉回速度（比跳跃快，快速拽回）
 	private static final double RECALL_ARRIVE = 1.6; // 拉回到达阈值（距锚点小于即停）
+	private static final int MAX_RECALL_TICKS = 60;
 	private static final int RECALL_STALL_TICKS = 5; // 拉回连续 5t 距离不拉近 → 外力过强，丝断
 	private static final double OBSCURE_BREAK_BLOCKS = 1.5; // 丝线被实心方块遮挡累计阈值（采样 0.5 格/个：允许穿 1.5 格厚墙，≥2 格断）
 
@@ -106,11 +109,16 @@ public final class JumpKillManager {
 	private static final Map<UUID, SilkAnchor> ANCHORS = new ConcurrentHashMap<>();
 
 	private static final class SilkAnchor {
+		final RegistryKey<World> dimension;
 		final Vec3d pos;        // 丝线锚点（起跳点）
 		final long validUntil;  // 世界时间：超过即失效
 		double lastDist = -1;   // 拉回期：上 tick 到锚点距离（断丝判定用）
 		int stall = 0;          // 拉回期：距离未拉近连续 tick 数
-		SilkAnchor(Vec3d pos, long validUntil) { this.pos = pos; this.validUntil = validUntil; }
+		SilkAnchor(ServerPlayerEntity owner, Vec3d pos) {
+			dimension = owner.getWorld().getRegistryKey();
+			this.pos = pos;
+			validUntil = owner.getWorld().getTime() + RECALL_WINDOW;
+		}
 	};
 
 	private static final class State {
@@ -135,6 +143,40 @@ public final class JumpKillManager {
 
 	private JumpKillManager() {}
 
+	private static void setAnchor(ServerPlayerEntity player, Vec3d point) {
+		SilkAnchor anchor = new SilkAnchor(player, point);
+		ANCHORS.put(player.getUuid(), anchor);
+		sendSilk(player, null, anchor, anchor.validUntil);
+	}
+
+	private static void sendSilk(ServerPlayerEntity player, ServerPlayerEntity viewer, SilkAnchor anchor, long visibleUntil) {
+		SscAddonNetworking.sendJumpKillSilk(player, viewer, anchor.pos, RECALL_WINDOW, anchor.validUntil, visibleUntil);
+	}
+
+	public static void syncSilkTo(ServerPlayerEntity player, ServerPlayerEntity observer) {
+		SilkAnchor anchor = ANCHORS.get(player.getUuid());
+		if (anchor == null || observer.getWorld() != player.getWorld()
+				|| anchor.dimension != player.getWorld().getRegistryKey()) return;
+		long now = player.getWorld().getTime();
+		State state = STATES.get(player.getUuid());
+		if (state != null && state.phase == 2) {
+			sendSilk(player, observer, anchor, now + MAX_RECALL_TICKS - state.leapTick);
+		} else if (now <= anchor.validUntil) {
+			sendSilk(player, observer, anchor, anchor.validUntil);
+		}
+	}
+
+	private static void clearSilk(ServerPlayerEntity player) {
+		if (ANCHORS.remove(player.getUuid()) != null) {
+			SscAddonNetworking.sendJumpKillSilk(player, null, Vec3d.ZERO, 0, 0, 0);
+		}
+	}
+
+	public static void resetPlayer(ServerPlayerEntity player) {
+		clearSilk(player);
+		if (STATES.containsKey(player.getUuid())) cancel(player);
+	}
+
 	private static boolean isSalticidae(ServerPlayerEntity player) {
 		return FormUtils.isForm(player, FormIdentifiers.SPIDER_SALTICIDAE);
 	}
@@ -150,12 +192,13 @@ public final class JumpKillManager {
 		// 安全丝拉回：跳杀结束后 8s 内再按主键 → 快速拽回锚点（不进蓄力、不受 CD 阻挡）
 		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor != null) {
-			if (player.getServerWorld().getTime() > anchor.validUntil
+			if (anchor.dimension != player.getWorld().getRegistryKey()) {
+				clearSilk(player);
+			} else if (player.getServerWorld().getTime() > anchor.validUntil
 					|| player.getPos().distanceTo(anchor.pos) > SILK_MAX) {
 				// 窗口超时 / 距锦点过远：丝已断（带断丝特效）
 				if (player.getWorld() instanceof ServerWorld sw0) snapSilk(player, sw0, anchor);
-				ANCHORS.remove(player.getUuid());
-				SscAddonNetworking.syncJumpKillSilk(player, false, 0, 0, 0);
+				clearSilk(player);
 			} else {
 				startRecall(player, anchor);
 				return;
@@ -206,11 +249,7 @@ public final class JumpKillManager {
 
 		// 安全丝：锚点必须落在实地——向下检测 2 格内的首个实心方块顶面（脚离地 2 格内起跳 → 丝转移到地面；超过 2 格空中 → 不生成）
 		Vec3d anchorPos = groundAnchor(player);
-		if (anchorPos != null) {
-			SilkAnchor anchor = new SilkAnchor(anchorPos, player.getServerWorld().getTime() + RECALL_WINDOW);
-			ANCHORS.put(player.getUuid(), anchor);
-			SscAddonNetworking.syncJumpKillSilk(player, true, anchorPos.x, anchorPos.y, anchorPos.z, RECALL_WINDOW);
-		}
+		if (anchorPos != null) setAnchor(player, anchorPos);
 
 		if (lock != null) {
 			s.lockTarget = lock.getUuid();
@@ -270,12 +309,15 @@ public final class JumpKillManager {
 	public static void tickAnchors(ServerPlayerEntity player) {
 		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor == null) return;
+		if (!player.isAlive() || !isSalticidae(player) || anchor.dimension != player.getWorld().getRegistryKey()) {
+			clearSilk(player);
+			return;
+		}
 		State s = STATES.get(player.getUuid());
 		if (s != null && (s.phase == 1 || s.phase == 2)) return; // 跳跃/拉回中：窗口由 finishRecall 重置计时
 		if (player.getServerWorld().getTime() > anchor.validUntil) {
 			if (player.getWorld() instanceof ServerWorld sw) snapSilk(player, sw, anchor);
-			ANCHORS.remove(player.getUuid());
-			SscAddonNetworking.syncJumpKillSilk(player, false, 0, 0, 0); // 丝线到时断裂（客户端同步移除）
+			clearSilk(player);
 		}
 	}
 
@@ -288,6 +330,7 @@ public final class JumpKillManager {
         if (previous != null) SkillCooldowns.completed(player, SKILL_ID, previous.castId);
 		s.phase = 2;
 		STATES.put(player.getUuid(), s);
+		sendSilk(player, null, anchor, player.getWorld().getTime() + MAX_RECALL_TICKS);
 		PlayerGravityLease.acquire(player, SKILL_ID);
 		player.fallDistance = 0.0f;
 		if (player.getWorld() instanceof ServerWorld sw) {
@@ -304,7 +347,7 @@ public final class JumpKillManager {
 		s.leapTick++;
 		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor == null) { finishRecall(player, false); return; }
-		if (s.leapTick > 60) { finishRecall(player, true); return; } // 硬上限 3s
+		if (s.leapTick > MAX_RECALL_TICKS) { finishRecall(player, true); return; } // 硬上限 3s
 
 		double dist = player.getPos().distanceTo(anchor.pos);
 		// 断丝判定：撞墙卡住 / 连续多 tick 距离不缩短（外力过强拽不回来）/ 丝线被遮挡
@@ -401,8 +444,7 @@ public final class JumpKillManager {
 						SoundEvents.ENTITY_GOAT_LONG_JUMP, SoundCategory.PLAYERS, 0.7f, 1.2f);
 			}
 		}
-		ANCHORS.remove(player.getUuid());
-		SscAddonNetworking.syncJumpKillSilk(player, false, 0, 0, 0);
+		clearSilk(player);
 		STATES.remove(player.getUuid());
 	}
 
@@ -449,7 +491,7 @@ public final class JumpKillManager {
 		Vec3d targetPoint;
 
 		LivingEntity target = (s.lockTarget != null) ? resolve(sw, s.lockTarget) : null;
-		if (target != null && target.isAlive()) {
+		if (target != null && target.isAlive() && !NightmareSpookManager.isIllusion(target)) {
 			// 脱锁判定：目标偏离起跳锁定位置超过容差（半径随跳跃距离线性）
 			double leash = LEASH_K * s.jumpDist;
 			if (bodyCenter(target).distanceTo(s.lockPos0) > leash) {
@@ -550,8 +592,7 @@ public final class JumpKillManager {
 		// 飞行时间不占用落地后的拉回窗口；已被遮挡或超距切断的丝不能重新生成。
 		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor != null) {
-			ANCHORS.put(player.getUuid(), new SilkAnchor(anchor.pos, player.getServerWorld().getTime() + RECALL_WINDOW));
-			SscAddonNetworking.syncJumpKillSilk(player, true, anchor.pos.x, anchor.pos.y, anchor.pos.z, RECALL_WINDOW);
+			setAnchor(player, anchor.pos);
 		}
 		// 扑中 = 成功 CD（cooldown），扑空 = 失败 CD（fail_cooldown）
 		if (hit) SkillCooldowns.completed(player, SKILL_ID, finishing.castId);
@@ -567,8 +608,7 @@ public final class JumpKillManager {
 		boolean obscured = SpiderSilk.isObstructed(player.getWorld(), bodyCenter(player), anchor.pos, OBSCURE_BREAK_BLOCKS);
 		if (overstretch || obscured) {
 			if (player.getWorld() instanceof ServerWorld sw) snapSilk(player, sw, anchor);
-			ANCHORS.remove(player.getUuid());
-			SscAddonNetworking.syncJumpKillSilk(player, false, 0, 0, 0);
+			clearSilk(player);
 		}
 	}
 
@@ -581,10 +621,10 @@ public final class JumpKillManager {
 			removeChargeSlow(player);
 			PlayerGravityLease.release(player, SKILL_ID);
 		}
-		SilkAnchor anchor = ANCHORS.remove(player.getUuid());
+		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor != null) {
 			if (player.getWorld() instanceof ServerWorld sw) snapSilk(player, sw, anchor);
-			SscAddonNetworking.syncJumpKillSilk(player, false, 0, 0, 0);
+			clearSilk(player);
 		}
 	}
 
@@ -614,16 +654,17 @@ public final class JumpKillManager {
 	/** 毒液技能用：安全丝锚点是否存在且在有效窗口内（=「有丝线连着自己」）。 */
 	public static boolean hasActiveSilk(ServerPlayerEntity player) {
 		SilkAnchor anchor = ANCHORS.get(player.getUuid());
-		return anchor != null && player.getServerWorld().getTime() <= anchor.validUntil
+		return anchor != null && anchor.dimension == player.getWorld().getRegistryKey()
+				&& player.getServerWorld().getTime() <= anchor.validUntil
 				&& player.getPos().distanceTo(anchor.pos) <= SILK_MAX;
 	}
 
 	/** 毒液技能用：消耗丝线（荡丝冲刺用掉锚点，带断丝特效与客户端同步）。 */
 	public static void consumeSilk(ServerPlayerEntity player) {
-		SilkAnchor anchor = ANCHORS.remove(player.getUuid());
+		SilkAnchor anchor = ANCHORS.get(player.getUuid());
 		if (anchor != null) {
 			if (player.getWorld() instanceof ServerWorld sw) snapSilk(player, sw, anchor);
-			SscAddonNetworking.syncJumpKillSilk(player, false, 0, 0, 0);
+			clearSilk(player);
 		}
 	}
 

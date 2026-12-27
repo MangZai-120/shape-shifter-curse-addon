@@ -8,6 +8,7 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
@@ -26,6 +27,7 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.SkillAim;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.MathHelper;
@@ -54,30 +56,28 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 	private static final TrackedData<Float> VEL_X = DataTracker.registerData(ThrownWaterSpearEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	private static final TrackedData<Float> VEL_Y = DataTracker.registerData(ThrownWaterSpearEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	private static final TrackedData<Float> VEL_Z = DataTracker.registerData(ThrownWaterSpearEntity.class, TrackedDataHandlerRegistry.FLOAT);
+	// 发射点比模型生成位置靠后 0.6 格。只在生成或读档时发布，晚加入追踪也从同一原点计程。
+	private static final TrackedData<NbtCompound> ORIGIN = DataTracker.registerData(ThrownWaterSpearEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
 
 	private Vec3d startPos;
 	private int ticksAlive = 0;
 
 	public ThrownWaterSpearEntity(EntityType<? extends ThrownWaterSpearEntity> entityType, World world) {
 		super(entityType, world);
-		this.startPos = this.getPos();
 	}
 
 	public ThrownWaterSpearEntity(World world, LivingEntity owner) {
 		super(SscAddon.THROWN_WATER_SPEAR_ENTITY, world);
 		this.setOwner(owner);
 		this.setPosition(owner.getX(), owner.getEyeY() - 0.1, owner.getZ());
-		this.startPos = this.getPos();
+		setOrigin(getPos());
 	}
 
 	/** 设置飞行方向（归一化后按 SPEED 赋速），并让实体朝向飞行方向。 */
 	public void setDirection(Vec3d direction) {
 		Vec3d velocity = direction.normalize().multiply(BAL.d("speed", SPEED));
-		this.setVelocity(velocity.x, velocity.y, velocity.z);
-		// 全精度速度写入 DataTracker，供客户端精确复现飞行方向/速度
-		this.dataTracker.set(VEL_X, (float) velocity.x);
-		this.dataTracker.set(VEL_Y, (float) velocity.y);
-		this.dataTracker.set(VEL_Z, (float) velocity.z);
+		setVelocity(velocity);
+		syncVelocity(velocity);
 		double horiz = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
 		float yaw = (float) (MathHelper.atan2(velocity.x, velocity.z) * (180.0 / Math.PI));
 		float pitch = (float) (MathHelper.atan2(velocity.y, horiz) * (180.0 / Math.PI));
@@ -87,27 +87,48 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 		this.prevPitch = pitch;
 	}
 
+	private void syncVelocity(Vec3d velocity) {
+		dataTracker.set(VEL_X, (float) velocity.x);
+		dataTracker.set(VEL_Y, (float) velocity.y);
+		dataTracker.set(VEL_Z, (float) velocity.z);
+	}
+
 	@Override
 	protected void initDataTracker() {
 		this.dataTracker.startTracking(VEL_X, 0.0f);
 		this.dataTracker.startTracking(VEL_Y, 0.0f);
 		this.dataTracker.startTracking(VEL_Z, 0.0f);
+		this.dataTracker.startTracking(ORIGIN, new NbtCompound());
+	}
+
+	private void setOrigin(Vec3d origin) {
+		startPos = origin;
+		NbtCompound tag = new NbtCompound();
+		writeOrigin(tag);
+		dataTracker.set(ORIGIN, tag);
+	}
+
+	@Override
+	public void onTrackedDataSet(TrackedData<?> data) {
+		super.onTrackedDataSet(data);
+		if (data == ORIGIN && getWorld().isClient) startPos = readOrigin(dataTracker.get(ORIGIN));
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
+		if (isRemoved()) return;
 		ticksAlive++;
 		// 客户端用 DataTracker 全精度速度覆盖被生成包截断/失真的 velocity，保证视觉方向/位置与服务端一致
 		if (this.getWorld().isClient) {
 			this.setVelocity(this.dataTracker.get(VEL_X), this.dataTracker.get(VEL_Y), this.dataTracker.get(VEL_Z));
+		} else if (startPos == null) {
+			setOrigin(getPos());
 		}
+		boolean lastStep = startPos != null && SkillAim.limitProjectileStep(this, startPos, BAL.d("max_distance", MAX_DISTANCE));
 		Vec3d velocity = this.getVelocity();
 
-		// 碰撞判定仅服务端，且在移动前做：getCollision 扫掠 当前位置→当前+velocity（本 tick 将经过的整段路径），
-		// 高速（8.5 格/tick）下也不会漏近距离目标。
-		// （另：判定仅服务端——客户端 startPos 未随生成包同步、构造时为 (0,0,0)，若在客户端跑超距判定会被立即 discard，
-		// 导致投射物在客户端瞬间消失、看不到模型。）
+		// 先截短再扫掠，避免最后一步命中射程外的目标。碰撞和移除只由服务端结算。
 		if (!this.getWorld().isClient) {
 			HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
 			if (hitResult.getType() != HitResult.Type.MISS) {
@@ -129,12 +150,7 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 
 		// 超距 / 超时销毁 + 拖尾 仅服务端
 		if (!this.getWorld().isClient) {
-			double maxDistance = BAL.d("max_distance", MAX_DISTANCE);
-			if (startPos != null && this.squaredDistanceTo(startPos) > maxDistance * maxDistance) {
-				this.discard();
-				return;
-			}
-			if (ticksAlive > 60) {
+			if (lastStep || ticksAlive > 60) {
 				this.discard();
 				return;
 			}
@@ -167,6 +183,7 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 
 	@Override
 	protected void onCollision(HitResult hitResult) {
+		if (!getWorld().isClient) setPosition(SkillAim.projectileContact(this, hitResult));
 		super.onCollision(hitResult);
 		if (this.getWorld().isClient) return;
 		if (hitResult.getType() == HitResult.Type.BLOCK) {
@@ -186,10 +203,13 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 		ServerPlayerEntity ownerP =
 				this.getOwner() instanceof ServerPlayerEntity p ? p : null;
 		LivingEntity ownerLiving = this.getOwner() instanceof LivingEntity l ? l : null;
-		Box box = this.getBoundingBox().expand(BAL.d("aoe_radius", AOE_RADIUS));
+		double radius = BAL.d("aoe_radius", AOE_RADIUS);
+		double radiusSq = radius * radius;
+		Box box = getBoundingBox().expand(radius);
 		for (Entity e : sw.getOtherEntities(this, box)) {
 			if (e == directTarget) continue; // 直击目标不重复受 AOE
 			if (e instanceof LivingEntity living) {
+				if (living.getBoundingBox().squaredMagnitude(getPos()) > radiusSq) continue;
 				if (ownerP != null && WhitelistUtils.isProtected(ownerP, living)) continue;
 				living.damage(this.getDamageSources().mobAttack(ownerLiving),
 						NpcCombatEnhancements.scale(ownerP, living,
@@ -208,18 +228,30 @@ public class ThrownWaterSpearEntity extends ProjectileEntity {
 	@Override
 	public void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
-		if (startPos != null) {
-			nbt.putDouble("StartX", startPos.x);
-			nbt.putDouble("StartY", startPos.y);
-			nbt.putDouble("StartZ", startPos.z);
-		}
+		if (startPos != null) writeOrigin(nbt);
+	}
+
+	private void writeOrigin(NbtCompound nbt) {
+		nbt.putDouble("StartX", startPos.x);
+		nbt.putDouble("StartY", startPos.y);
+		nbt.putDouble("StartZ", startPos.z);
+	}
+
+	private static Vec3d readOrigin(NbtCompound nbt) {
+		return new Vec3d(nbt.getDouble("StartX"), nbt.getDouble("StartY"), nbt.getDouble("StartZ"));
 	}
 
 	@Override
 	public void readCustomDataFromNbt(NbtCompound nbt) {
 		super.readCustomDataFromNbt(nbt);
-		if (nbt.contains("StartX")) {
-			this.startPos = new Vec3d(nbt.getDouble("StartX"), nbt.getDouble("StartY"), nbt.getDouble("StartZ"));
+		// 原版已经读入 Motion。直接同步实际速度，保留存档中的速度和反射方向。
+		syncVelocity(getVelocity());
+		if (nbt.contains("StartX", NbtElement.NUMBER_TYPE) && nbt.contains("StartY", NbtElement.NUMBER_TYPE)
+				&& nbt.contains("StartZ", NbtElement.NUMBER_TYPE)) {
+			Vec3d origin = readOrigin(nbt);
+			if (Double.isFinite(origin.x) && Double.isFinite(origin.y) && Double.isFinite(origin.z)) {
+				setOrigin(origin);
+			}
 		}
 	}
 

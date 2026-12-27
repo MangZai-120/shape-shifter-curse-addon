@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import java.util.Comparator;
+import org.jetbrains.annotations.Nullable;
+import java.util.Iterator;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -79,10 +82,11 @@ public final class DeathDomainRecovery {
         if (changes.isEmpty() && !opening) return true;
         UUID id = UUID.randomUUID();
         Log log = new Log(id, domain, world.getRegistryKey().getValue(), new LinkedHashMap<>(changes));
+        log.order = ++state.lastOrder;
         try {
             write(state.directory, log);
-            log.active = !log.complete;
-            state.logs.put(id, log);
+            log.active = !log.changes.isEmpty();
+            state.remember(log);
             return true;
         } catch (IOException error) {
             state.failed = true;
@@ -91,16 +95,38 @@ public final class DeathDomainRecovery {
         }
     }
 
-    /** Keep the durable log until the restored chunks have completed a flushing save. */
+    /** Discard only resolved in-memory snapshots. Keep the original files until a flushing save. */
     public static void resolved(ServerWorld world, UUID domain, Set<BlockPos> positions) {
-        for (Log log : state(world.getServer()).logs.values()) {
-            if (!log.domain.equals(domain) || !log.dimension.equals(world.getRegistryKey().getValue())) continue;
-            for (BlockPos pos : positions) {
-                Change change = log.changes.get(pos);
-                if (change != null && !world.getBlockState(pos).equals(change.expected)) log.resolved.add(pos);
+        resolve(world, domain, positions);
+    }
+
+    /** An interruption restores many rings at once. Visit each recorded position just once. */
+    static void resolveRestoredDomain(ServerWorld world, UUID domain) {
+        resolve(world, domain, null);
+    }
+
+    private static void resolve(ServerWorld world, UUID domain, @Nullable Set<BlockPos> positions) {
+        State state = state(world.getServer());
+        Identifier dimension = world.getRegistryKey().getValue();
+        Iterator<Log> logs = state.logs.values().iterator();
+        while (logs.hasNext()) {
+            Log log = logs.next();
+            if (!log.domain.equals(domain) || !log.dimension.equals(dimension)) continue;
+            if (positions != null) {
+                for (BlockPos pos : positions) {
+                    Change change = log.changes.get(pos);
+                    if (change != null && noLongerConverted(world, pos, change)) log.changes.remove(pos);
+                }
+            } else {
+                log.changes.entrySet().removeIf(entry -> noLongerConverted(world, entry.getKey(), entry.getValue()));
             }
-            compactResolved(log);
+            state.retireIfResolved(log, logs);
         }
+    }
+
+    private static boolean noLongerConverted(ServerWorld world, BlockPos pos, Change change) {
+        var chunk = world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk != null && !chunk.getBlockState(pos).equals(change.expected);
     }
 
     public static void finished(ServerWorld world, UUID domain) {
@@ -115,18 +141,20 @@ public final class DeathDomainRecovery {
     public static void afterFlushedSave(ServerWorld world) {
         State state = SERVERS.get(world.getServer());
         if (state == null) return;
-        var iterator = state.logs.values().iterator();
+        Identifier dimension = world.getRegistryKey().getValue();
+        var completed = state.awaitingFlush.get(dimension);
+        if (completed == null) return;
+        var iterator = completed.iterator();
         while (iterator.hasNext()) {
-            Log log = iterator.next();
-            if (log.active || !log.dimension.equals(world.getRegistryKey().getValue())
-                    || !log.complete) continue;
+            UUID id = iterator.next();
             try {
-                Files.deleteIfExists(state.directory.resolve(log.id + ".nbt"));
+                Files.deleteIfExists(state.directory.resolve(id + ".nbt"));
                 iterator.remove();
             } catch (IOException error) {
-                LOGGER.warn("Keeping death-domain recovery log after failed deletion: {}", log.id, error);
+                LOGGER.warn("Keeping death-domain recovery log after failed deletion: {}", id, error);
             }
         }
+        if (completed.isEmpty()) state.awaitingFlush.remove(dimension);
     }
 
     private static State state(MinecraftServer server) {
@@ -137,12 +165,16 @@ public final class DeathDomainRecovery {
     private static State load(Path directory) {
         State state = new State(directory);
         if (!Files.exists(directory)) return state;
+        var journal = new ArrayList<Log>();
         try (var files = Files.list(directory)) {
             for (Path path : files.filter(p -> p.getFileName().toString().endsWith(".nbt")).toList()) {
                 try {
                     Log log = read(NbtIo.readCompressed(path.toFile()));
                     if (!path.getFileName().toString().equals(log.id + ".nbt")) throw new IOException("Mismatched journal filename");
-                    state.logs.put(log.id, log);
+                    // Old saves have no sequence. File modification time is the only ordering evidence there.
+                    if (log.order == 0) log.order = Files.getLastModifiedTime(path).toMillis();
+                    state.lastOrder = Math.max(state.lastOrder, log.order);
+                    journal.add(log);
                 } catch (Exception error) {
                     state.failed = true;
                     LOGGER.error("Cannot read terrain recovery log {}; original file is retained", path, error);
@@ -152,6 +184,10 @@ public final class DeathDomainRecovery {
             state.failed = true;
             LOGGER.error("Cannot read death-domain recovery directory {}", directory, error);
         }
+        // Two casts can use the same placeholder before either journal is flushed.
+        // Undo the latest conversion first so an older original cannot erase the intervening player edit.
+        journal.sort(Comparator.comparingLong((Log log) -> log.order).reversed().thenComparing(log -> log.id));
+        journal.forEach(state::remember);
         return state;
     }
 
@@ -160,7 +196,7 @@ public final class DeathDomainRecovery {
         for (Log log : state.logs.values()) {
             if (!log.active && log.dimension.equals(world.getRegistryKey().getValue())) {
                 for (BlockPos pos : log.changes.keySet()) {
-                    if (!log.resolved.contains(pos)) chunks.add(new ChunkPos(pos));
+                    chunks.add(new ChunkPos(pos));
                 }
             }
         }
@@ -223,13 +259,15 @@ public final class DeathDomainRecovery {
         State state = state(world.getServer());
         var deferred = state.deferred.getOrDefault(world.getRegistryKey().getValue(), Map.of());
         boolean complete = true;
-        for (Log log : state.logs.values()) {
+        var logs = state.logs.values().iterator();
+        while (logs.hasNext()) {
+            Log log = logs.next();
             if (log.active || !log.dimension.equals(world.getRegistryKey().getValue())) continue;
             var batch = new DeathDomainTerrainRestore(world);
             var processed = new ArrayList<BlockPos>();
             for (var entry : log.changes.entrySet()) {
                 BlockPos pos = entry.getKey();
-                if (pos.getX() >> 4 != chunk.x || pos.getZ() >> 4 != chunk.z || log.resolved.contains(pos)) continue;
+                if (pos.getX() >> 4 != chunk.x || pos.getZ() >> 4 != chunk.z) continue;
                 Change change = entry.getValue();
                 // A different current block belongs to later gameplay and must be preserved.
                 if (world.getBlockState(pos).equals(change.expected)) {
@@ -243,23 +281,12 @@ public final class DeathDomainRecovery {
             }
             batch.finish();
             for (var pos : processed) {
-                if (!world.getBlockState(pos).equals(log.changes.get(pos).expected)) log.resolved.add(pos);
+                if (!world.getBlockState(pos).equals(log.changes.get(pos).expected)) log.changes.remove(pos);
                 else complete = false;
             }
-            compactResolved(log);
+            state.retireIfResolved(log, logs);
         }
         return complete;
-    }
-
-    private static void compactResolved(Log log) {
-        if (log.resolved.size() == log.changes.size()) {
-            log.complete = true;
-            log.active = false;
-            // The disk log remains authoritative until a flush. Release block snapshots now
-            // so a long-running server does not retain every historical cast's terrain.
-            log.changes.clear();
-            log.resolved.clear();
-        }
     }
 
     static void write(Path directory, Log log) throws IOException {
@@ -269,6 +296,7 @@ public final class DeathDomainRecovery {
     static NbtCompound encode(Log log) {
         NbtCompound root = new NbtCompound();
         root.putInt("Version", 1);
+        if (log.order > 0) root.putLong("Order", log.order);
         root.putUuid("Id", log.id);
         root.putUuid("Domain", log.domain);
         root.putString("Dimension", log.dimension.toString());
@@ -295,7 +323,13 @@ public final class DeathDomainRecovery {
             changes.put(BlockPos.fromLong(tag.getLong("Pos")), new Change(blockState(tag.getCompound("Original")),
                     blockState(tag.getCompound("Expected"))));
         }
-        return new Log(root.getUuid("Id"), root.getUuid("Domain"), dimension, changes);
+        Log log = new Log(root.getUuid("Id"), root.getUuid("Domain"), dimension, changes);
+        if (root.contains("Order")) {
+            if (!root.contains("Order", NbtElement.LONG_TYPE) || root.getLong("Order") <= 0)
+                throw new IOException("Invalid terrain recovery order for " + log.id);
+            log.order = root.getLong("Order");
+        }
+        return log;
     }
 
     private static BlockState blockState(NbtCompound tag) throws IOException {
@@ -308,26 +342,37 @@ public final class DeathDomainRecovery {
         final UUID id, domain;
         final Identifier dimension;
         final Map<BlockPos, Change> changes;
-        final Set<BlockPos> resolved = new HashSet<>();
+        long order;
         boolean active;
-        boolean complete;
 
         Log(UUID id, UUID domain, Identifier dimension, Map<BlockPos, Change> changes) {
             this.id = id;
             this.domain = domain;
             this.dimension = dimension;
             this.changes = changes;
-            this.complete = changes.isEmpty();
         }
     }
 
     private static final class State {
         final Path directory;
-        final Map<UUID, Log> logs = new HashMap<>();
+        final Map<UUID, Log> logs = new LinkedHashMap<>();
+        long lastOrder;
+        final Map<Identifier, Set<UUID>> awaitingFlush = new HashMap<>();
         final Map<Identifier, Map<BlockPos, Change>> deferred = new HashMap<>();
         final Map<Identifier, Set<ChunkPos>> waiting = new HashMap<>();
         final Map<Identifier, Set<ChunkPos>> ready = new HashMap<>();
         boolean failed;
         State(Path directory) { this.directory = directory; }
+
+        void remember(Log log) {
+            if (!log.changes.isEmpty()) logs.put(log.id, log);
+            else awaitingFlush.computeIfAbsent(log.dimension, ignored -> new HashSet<>()).add(log.id);
+        }
+
+        void retireIfResolved(Log log, Iterator<Log> iterator) {
+            if (!log.changes.isEmpty()) return;
+            iterator.remove();
+            awaitingFlush.computeIfAbsent(log.dimension, ignored -> new HashSet<>()).add(log.id);
+        }
     }
 }

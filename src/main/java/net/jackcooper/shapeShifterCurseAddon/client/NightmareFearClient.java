@@ -2,7 +2,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.effect.StatusEffect;
@@ -87,7 +86,7 @@ public final class NightmareFearClient {
 					});
 				});
 		// 断线清理
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+		AbilityVisualLifecycle.onDisconnect((handler, client) -> {
 			clearFearBlindness();
 			endWorldTime = -1L;
 			startWorldTime = -1L;

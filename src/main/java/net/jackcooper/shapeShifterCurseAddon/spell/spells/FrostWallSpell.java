@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.spell.spells;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
@@ -99,7 +100,9 @@ public final class FrostWallSpell extends Spell {
                     || DomainManager.blocksAimBoundary(world, feet, feet.add(0, bounds.getYLength(), 0))
                     || world.getBlockCollisions(null, bounds).iterator().hasNext()
                     || !world.getOtherEntities(null, bounds, entity -> entity.isAlive() && !entity.isSpectator()
-                            && (entity instanceof LivingEntity || entity.isCollidable())).isEmpty()) continue;
+                            && (entity instanceof LivingEntity || entity.isCollidable())
+                            && (!(caster instanceof ServerPlayerEntity server) || !NightmareSpookManager.isIllusion(entity)
+                                    || entity.canBeSpectated(server))).isEmpty()) continue;
             positions.add(feet);
         }
         return positions;

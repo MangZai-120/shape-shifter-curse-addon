@@ -3,8 +3,8 @@ package net.jackcooper.shapeShifterCurseAddon.spell;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
@@ -131,6 +131,7 @@ public final class DomainManager {
 		return check != null && check.test(from, to);
 	}
 	public static boolean blocksTargeting(Entity source, Entity target) {
+		if (NightmareSpookManager.isIllusion(target)) return true;
 		if (Banishment.separated(source, target)) return true;
 		if (source == null || target == null || source == target || !(source.getWorld() instanceof ServerWorld world)) return false;
 		if (target.getWorld() == world) return blocksCrossBoundary(world, source.getPos(), target.getPos());

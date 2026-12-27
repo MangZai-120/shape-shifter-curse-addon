@@ -101,14 +101,6 @@ public final class FormCastingStyle {
 		return last == null ? 0 : last + naturalRegenDelayTicks();
 	}
 
-	/** 无活动施法且距上次耗蓝已过延迟时，允许基础自然回复。 */
-	private static boolean canRegenerate(ServerPlayerEntity player) {
-		int delay = naturalRegenDelayTicks();
-		Long last = LAST_SPEND_TICK.get(player.getUuid());
-		return SpellCastingRules.naturalRegenAllowed(NeoLegacyCasting.isCasting(player),
-				last == null ? delay : player.getWorld().getTime() - last, delay);
-	}
-
 	/** 美西螈「潮汐」：在水中/雨中施法耗蓝 ×0.85（SP 与进化美西螈同享，用户定稿）。 */
 	public static int applyTidalDiscount(PlayerEntity player, FormationElement element, int manaCost) {
 		if (manaCost <= 0) {
@@ -319,48 +311,40 @@ public final class FormCastingStyle {
 	/** 战斗中换书后的施法封禁期（tick）：稳定期内书无法施法（准备阶段换书不受影响）。 */
 	public static final int SWAP_STABILIZE_TICKS = 60;
 
-	/** 每玩家：受击时刻（世界时间；hurtTime 每轮询刷新）。 */
 	private static final Map<UUID, Long> LAST_HURT_TICK = new ConcurrentHashMap<>();
-	/** 每玩家：上次佩戴的书 UUID（换书检测）。 */
 	private static final Map<UUID, UUID> LAST_BOOK_ID = new ConcurrentHashMap<>();
-	/** 每玩家：施法封禁截止（世界时间；0 = 无封禁）。 */
 	private static final Map<UUID, Long> CAST_BAN_UNTIL = new ConcurrentHashMap<>();
 
-	/**
-	 * 换书稳定期逻辑（每秒 tick 内调用）：检测受击（hurtTime>0 即刷新受击时刻）与换书
-	 * （书 UUID 变化），战斗窗口内换书 → 封施法 SWAP_STABILIZE_TICKS。判定全部服务端，多人天然一致。
-	 */
-	private static void tickSwapStabilizer(ServerPlayerEntity player) {
+	/** Called only after damage was accepted. The first hit also fixes the book at the start of combat. */
+	static void onDamaged(ServerPlayerEntity player) {
 		long now = player.getWorld().getTime();
-		// 受击检测：hurtTime 持续 10t，每秒轮询必命中
-		if (player.hurtTime > 0) {
-			LAST_HURT_TICK.put(player.getUuid(), now);
+		Long previous = LAST_HURT_TICK.get(player.getUuid());
+		if (previous == null || now - previous > COMBAT_SWAP_WINDOW_TICKS) {
+			observeBook(player, SpellCastManager.getEquippedBook(player));
 		}
-		ItemStack book = SpellCastManager.getEquippedBook(player);
-		UUID bookId = null;
-		if (book != null && !book.isEmpty()) {
-			// 书实例 UUID：首检测时生成并持久化到书 NBT（此后稳定；书挪槽不变，换书才变）
-			NbtCompound nbt = book.getOrCreateNbt();
-			if (!nbt.containsUuid("ID")) {
-				nbt.putUuid("ID", UUID.randomUUID());
-			}
-			bookId = nbt.getUuid("ID");
+		LAST_HURT_TICK.put(player.getUuid(), now);
+	}
+
+	/** Check the effective slot after equipment commits and again on the authoritative cast path. */
+	public static void observeBook(ServerPlayerEntity player, ItemStack book) {
+		UUID owner = player.getUuid();
+		long now = player.getWorld().getTime();
+		Long lastHurt = LAST_HURT_TICK.get(owner);
+		boolean inCombat = lastHurt != null && now >= lastHurt && now - lastHurt <= COMBAT_SWAP_WINDOW_TICKS;
+		if (book == null || book.isEmpty()) {
+			// An empty slot between removing A and equipping B must not erase A's identity.
+			if (!inCombat) LAST_BOOK_ID.remove(owner);
+			return;
 		}
-		UUID prev = LAST_BOOK_ID.get(player.getUuid());
-		if (prev != null && bookId != null && !prev.equals(bookId)) {
-			// 换书发生：在战斗窗口内 → 封施法
-			Long lastHurt = LAST_HURT_TICK.get(player.getUuid());
-			boolean inCombat = lastHurt != null && now - lastHurt <= COMBAT_SWAP_WINDOW_TICKS;
-			if (inCombat) {
-				CAST_BAN_UNTIL.put(player.getUuid(), now + SWAP_STABILIZE_TICKS);
-			player.sendMessage(Text.translatable(
-					"message.ssc_addon.spellbook.swap_stabilizing").formatted(Formatting.YELLOW), true);
-			}
-		}
-		if (bookId != null) {
-			LAST_BOOK_ID.put(player.getUuid(), bookId);
-		} else {
-			LAST_BOOK_ID.remove(player.getUuid());
+		NbtCompound nbt = book.getOrCreateNbt();
+		if (!nbt.containsUuid("ID")) nbt.putUuid("ID", UUID.randomUUID());
+		UUID next = nbt.getUuid("ID");
+		UUID previous = LAST_BOOK_ID.put(owner, next);
+		if (inCombat && previous != null && !previous.equals(next)) {
+			CAST_BAN_UNTIL.put(owner, now + SWAP_STABILIZE_TICKS);
+			SpellbookStatusSync.sync(player);
+			player.sendMessage(Text.translatable("message.ssc_addon.spellbook.swap_stabilizing")
+					.formatted(Formatting.YELLOW), true);
 		}
 	}
 
@@ -383,7 +367,7 @@ public final class FormCastingStyle {
 			}
 			REFUND_BUDGET.expire(server.getOverworld().getTime());
 			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-				tickSwapStabilizer(player);
+				observeBook(player, SpellCastManager.getEquippedBook(player));
 				tickSustainStyles(player, server.getTicks());
 			}
 		});

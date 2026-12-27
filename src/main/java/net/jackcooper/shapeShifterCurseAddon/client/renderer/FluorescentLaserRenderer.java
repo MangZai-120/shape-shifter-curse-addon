@@ -35,6 +35,7 @@ import org.joml.Vector3f;
 public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	// 与 LaserBeamEntity 一致（RELEASE_TICKS 仅作文档参考，渲染逻辑不直接读取故不在此声明）
 	private static final int FADE_TICKS = 30;
+	private static final int CORE_SAMPLES_PER_TICK = 3; // 60 particles per second at 20 TPS.
 
 	// 增强斜后方三法阵偏移（与 Manager 一致）
 	private static final int ENH_ARRAY_COUNT = 3;
@@ -85,7 +86,7 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		matrices.pop();
 		ArrayAfterglow.remember(entity, 0, start, -beamYaw, beamPitch, 2.2f, age, visibility, tickDelta);
 		float radius = phaseId == 2 ? 2.5f * Math.max(0, 1 - pt / FADE_TICKS) : 2.5f;
-		if (phaseId == 0) spawnArrayCoreParticleIfThirdPerson(start.x, start.y, start.z);
+		if (phaseId == 0) spawnArrayCoreParticles(entity, start, age);
 		if (radius > .02f) {
 			lightPath(entity, matrices, vcp, tickDelta, new Vec3d(ex,ey,ez), start, start.add(aim.multiply(entity.beamLength())),
 					radius, phaseId == 0 ? pt * 140f / entity.getChargeTicks() : -1);
@@ -176,17 +177,25 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	 * 第三人称（含施法者本人按 F5 切换）→ 在法阵位置生成 END_ROD。
 	 * 该粒子为纯客户端粒子，每个玩家各自按自己视角判定，互不影响。
 	 */
-	private void spawnArrayCoreParticleIfThirdPerson(double wx, double wy, double wz) {
+	private void spawnArrayCoreParticles(LaserBeamEntity entity, Vec3d center, float age) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		if (mc.world == null) return;
-		// 仅第三人称（含反向第三人称）生成；第一人称跳过
-		if (mc.options.getPerspective() == Perspective.FIRST_PERSON) return;
-		// 每帧生成 1 个，参数与服务端原 spawnParticles(count=2,delta=0.1,speed=0.01) 大致相当
-		mc.world.addParticle(ParticleTypes.END_ROD,
-				wx, wy, wz,
-				(mc.world.random.nextDouble() - 0.5) * 0.02,
-				(mc.world.random.nextDouble() - 0.5) * 0.02,
-				(mc.world.random.nextDouble() - 0.5) * 0.02);
+		if (mc.world == null || mc.isPaused()) return;
+
+		int sample = MathHelper.floor(age * CORE_SAMPLES_PER_TICK);
+		int previous = entity.clientChargeSample;
+		if (sample <= previous) return;
+		entity.clientChargeSample = sample;
+		if (mc.options.getPerspective().isFirstPerson()) return;
+
+		// Catch up across slow frames, but never replay an off-screen charge on return.
+		int elapsed = sample - previous;
+		int count = previous < 0 || elapsed > CORE_SAMPLES_PER_TICK * 2 ? 1 : elapsed;
+		for (int i = 0; i < count; i++) {
+			mc.world.addParticle(ParticleTypes.END_ROD, center.x, center.y, center.z,
+					(mc.world.random.nextDouble() - 0.5) * 0.02,
+					(mc.world.random.nextDouble() - 0.5) * 0.02,
+					(mc.world.random.nextDouble() - 0.5) * 0.02);
+		}
 	}
 
 	// ==================== 蓄力四线（XY 平面四角 → +Z）====================

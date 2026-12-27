@@ -5,7 +5,6 @@ import net.jackcooper.shapeShifterCurseAddon.client.renderer.CrownwoodVisuals;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.network.SustainedVisuals;
 import net.jackcooper.shapeShifterCurseAddon.network.VisualRecipe;
@@ -62,7 +61,7 @@ public final class SustainedVisualClient {
                 received = Math.max(serverTime, world.getTime());
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             if (world == context.world() && !views.isEmpty()) CrownwoodVisuals.render(context, views);
         });

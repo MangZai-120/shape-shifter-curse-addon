@@ -10,9 +10,26 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.jackcooper.shapeShifterCurseAddon.screen.SpellResearchTableScreenHandler;
 import net.jackcooper.shapeShifterCurseAddon.block.SpellResearchTableBlockEntity;
-import net.jackcooper.shapeShifterCurseAddon.spell.*;
-import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
-import net.minecraft.client.gui.*;
+import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollData;
+import net.jackcooper.shapeShifterCurseAddon.spell.ScrollWorkshopManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellRegistry;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.FormationDiagnosis;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.FormationDiagram;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.FormationResearchNetworking;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchProgress;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.ResearchTarget;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneLayout;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneSlotTooltips;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneSummary;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneTooltips;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.SlottedFormationTransaction;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.SlottedResearchManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.SlottedSpellRecipes;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Drawable;
+import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.tooltip.Tooltip;
@@ -21,7 +38,8 @@ import net.minecraft.client.item.BundleTooltipData;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.*;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
@@ -29,12 +47,20 @@ import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient;
 import net.minecraft.text.OrderedText;
 
 public final class SlottedFormationScreen extends HandledScreen<SpellResearchTableScreenHandler> {
     private static final int PALETTE_LEFT=8,PALETTE_TOP=26,PALETTE_CELL=22,PALETTE_HEIGHT=118;
+    private static final int PALETTE_INSET=2,PALETTE_GLYPH=PALETTE_CELL-2*PALETTE_INSET;
+    private static final Identifier RUNES=image("runes"),SOCKETS=image("sockets"),PALETTE_SCROLL=image("palette_scroll");
     private static final int PALETTE_TRACK_X=53,PALETTE_TRACK_WIDTH=4;
     private static final int PALETTE_ROWS=(18+1)/2,PALETTE_MAX_SCROLL=PALETTE_ROWS*PALETTE_CELL-PALETTE_HEIGHT;
     private static final int PALETTE_THUMB_HEIGHT=PALETTE_HEIGHT*PALETTE_HEIGHT/(PALETTE_ROWS*PALETTE_CELL);
@@ -223,7 +249,9 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
     @Override public void render(DrawContext context,int mouseX,int mouseY,float delta){
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();context.setShaderColor(1,1,1,1);
         renderBackground(context);drawBackground(context,delta,mouseX,mouseY);
-        context.drawText(textRenderer,text("filled",Arrays.stream(slots).filter(value->value>=0).count(),slots.length),x+65,y+6,0xff414141,false);
+        int filled=0;
+        for(int glyph:slots)if(glyph>=0)filled++;
+        context.drawText(textRenderer,text("filled",filled,slots.length),x+65,y+6,0xff414141,false);
         Text rank=text("rank_short",progress.rank);
         context.drawText(textRenderer,rank,x+236-textRenderer.getWidth(rank),y+6,0xff414141,false);
         if(!notes)context.drawText(textRenderer,Text.translatable("research.ssc_addon.runes.stability",stability),x+244,y+68,stability<20?0xffaa2222:0xff414141,false);
@@ -236,16 +264,21 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
                 &&handler.getSlot(SpellResearchTableBlockEntity.SLOT_RESEARCH_OUTPUT).getStack().isEmpty();
         modeButton.active=!busy&&!loading;
         pageButtons.get(7).setTooltip(testedRevision==revision?finishTip:untestedTip);
-        int hovered=-1;context.enableScissor(x+PALETTE_LEFT,y+PALETTE_TOP,x+PALETTE_LEFT+PALETTE_CELL*2,y+PALETTE_TOP+PALETTE_HEIGHT);
-        for(int glyph=0;glyph<18;glyph++){
-            int left=x+PALETTE_LEFT+glyph%2*PALETTE_CELL,top=y+PALETTE_TOP+glyph/2*PALETTE_CELL-paletteScroll;
-            if(glyph==selectedGlyph)context.drawTexture(image("sockets"),left,top,PALETTE_CELL,PALETTE_CELL,0,0,64,64,128,64);
-            drawGlyph(context,glyph,left+2,top+2,18);
-            if(mouseX>=left&&mouseX<left+PALETTE_CELL&&mouseY>=Math.max(top,y+PALETTE_TOP)&&mouseY<Math.min(top+PALETTE_CELL,y+PALETTE_TOP+PALETTE_HEIGHT))hovered=glyph;
+        int hovered=-1,clipTop=y+PALETTE_TOP,clipBottom=clipTop+PALETTE_HEIGHT;
+        context.enableScissor(x+PALETTE_LEFT,clipTop,x+PALETTE_LEFT+PALETTE_CELL*2,clipBottom);
+        for(int glyph=paletteScroll/PALETTE_CELL*2;glyph<18;glyph++){
+            int left=x+PALETTE_LEFT+glyph%2*PALETTE_CELL,top=clipTop+glyph/2*PALETTE_CELL-paletteScroll;
+            if(top>=clipBottom)break;
+            if(glyph==selectedGlyph)context.drawTexture(SOCKETS,left,top,PALETTE_CELL,PALETTE_CELL,0,0,64,64,128,64);
+            // The two-pixel rim can still be visible and hoverable when the glyph is fully clipped.
+            int glyphTop=top+PALETTE_INSET;
+            if(glyphTop<clipBottom&&glyphTop+PALETTE_GLYPH>clipTop)
+                drawGlyph(context,glyph,left+PALETTE_INSET,glyphTop,PALETTE_GLYPH);
+            if(mouseX>=left&&mouseX<left+PALETTE_CELL&&mouseY>=Math.max(top,clipTop)&&mouseY<Math.min(top+PALETTE_CELL,clipBottom))hovered=glyph;
         }
         context.disableScissor();
-        context.drawTexture(image("palette_scroll"),x+PALETTE_TRACK_X,y+PALETTE_TOP,PALETTE_TRACK_WIDTH,PALETTE_HEIGHT,0,0,4,32,8,32);
-        context.drawTexture(image("palette_scroll"),x+PALETTE_TRACK_X,paletteThumbY(),PALETTE_TRACK_WIDTH,PALETTE_THUMB_HEIGHT,4,0,4,32,8,32);
+        context.drawTexture(PALETTE_SCROLL,x+PALETTE_TRACK_X,y+PALETTE_TOP,PALETTE_TRACK_WIDTH,PALETTE_HEIGHT,0,0,4,32,8,32);
+        context.drawTexture(PALETTE_SCROLL,x+PALETTE_TRACK_X,paletteThumbY(),PALETTE_TRACK_WIDTH,PALETTE_THUMB_HEIGHT,4,0,4,32,8,32);
         if(notes)renderNotes(context);else if(summary)renderSummary(context);else{
             context.drawTexture(image("tier_"+level),x+63,y+19,172,172,0,0,1024,1024,1024,1024);
             if(animation>0&&System.currentTimeMillis()-animation<1500)context.drawTexture(image("tier_"+level+"_glow"),x+63,y+19,172,172,0,0,1024,1024,1024,1024);
@@ -255,7 +288,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
                 context.getMatrices().push();context.getMatrices().translate(centerX,centerY,0);
                 if(slots[index]>=0)drawGlyph(context,slots[index],-8,-8,16);
                 else if(referenceVisible&&reference.length==slots.length&&reference[index]>=0){context.setShaderColor(1,1,1,.55f);drawGlyph(context,reference[index],-8,-8,16);context.setShaderColor(1,1,1,1);}
-                if(hoveredSlot==index)context.drawTexture(image("sockets"),-8,-8,16,16,RuneLayout.enhancement(level,index)?64:0,0,64,64,128,64);
+                if(hoveredSlot==index)context.drawTexture(SOCKETS,-8,-8,16,16,RuneLayout.enhancement(level,index)?64:0,0,64,64,128,64);
                 context.getMatrices().pop();
             }
             // 阶段B：问题环高亮——诊断报出问题的环，其槽位外圈染淡红（仅视觉提示，不影响判定）
@@ -277,7 +310,9 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
                 }
             }
         }
-        int[] costs=inkCosts();int ink=Arrays.stream(costs).sum(),dust=(int)Arrays.stream(slots).filter(value->value>=0).count();
+        int[] costs=inkCosts();
+        int ink=0;
+        for(int cost:costs)ink+=cost;
         if(!notes){
             if(upgrading){
                 context.drawText(textRenderer,text("upgrade_scroll"),x+244,y+78,0xff414141,false);
@@ -285,7 +320,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
                 drawInputSlot(context,main.x,main.y,main.getStack());
             }else{context.drawItem(new ItemStack(SscAddon.BLANK_FORMATION_PAPER),x+246,y+89);context.drawText(textRenderer,"1",x+270,y+93,0xff414141,false);}
             context.drawItem(new ItemStack(upgrading?RegCustomItem.MOONDUST_CRYSTAL_SHARD:RegCustomItem.UNTREATED_MOONDUST),x+246,y+109);
-            context.drawText(textRenderer,String.valueOf(upgrading?ScrollWorkshopManager.upgradeCatalystCost(level):dust),x+270,y+113,0xff414141,false);
+            context.drawText(textRenderer,String.valueOf(upgrading?ScrollWorkshopManager.upgradeCatalystCost(level):filled),x+270,y+113,0xff414141,false);
             if(upgrading)ink=ScrollWorkshopManager.upgradeInkCost(level);
             context.drawItem(new ItemStack(SscAddon.FORMATION_INK_NORMAL),x+246,y+129);context.drawText(textRenderer,String.valueOf(ink),x+270,y+133,0xff414141,false);
             int left=x+SpellResearchTableScreenHandler.RESEARCH_OUTPUT_X,top=y+SpellResearchTableScreenHandler.RESEARCH_OUTPUT_Y;
@@ -340,10 +375,10 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
             for(Text line:lines)wrapped.addAll(textRenderer.wrapLines(line,Math.max(1,Math.min(260,width-24))));
             context.drawOrderedTooltip(textRenderer,wrapped,mouseX,mouseY);
         }
-        else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+125&&mouseY<y+148)context.drawTooltip(textRenderer,upgrading?upgradeCosts():inkLines(costs),mouseX,mouseY);
+        else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+125&&mouseY<y+148)context.drawTooltip(textRenderer,upgrading?upgradeCosts():inkLines(costs,ink),mouseX,mouseY);
         else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+105&&mouseY<y+125){
             if(upgrading)context.drawTooltip(textRenderer,upgradeCosts(),mouseX,mouseY);
-            else context.drawTooltip(textRenderer,text("dust_cost",dust,SlottedFormationTransaction.count(handler.getInventory(),inventory,2,stack->stack.isOf(RegCustomItem.UNTREATED_MOONDUST))),mouseX,mouseY);
+            else context.drawTooltip(textRenderer,text("dust_cost",filled,SlottedFormationTransaction.count(handler.getInventory(),inventory,2,stack->stack.isOf(RegCustomItem.UNTREATED_MOONDUST))),mouseX,mouseY);
         }
         else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+85&&mouseY<y+105)context.drawTooltip(textRenderer,text("paper_cost",SlottedFormationTransaction.count(handler.getInventory(),inventory,0,stack->stack.getItem() instanceof BlankFormationPaperItem)),mouseX,mouseY);
         else if(mouseX>=x+10&&mouseX<x+302&&mouseY>=y+195&&mouseY<y+210)context.drawTooltip(textRenderer,feedback,mouseX,mouseY);
@@ -365,12 +400,12 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         return upgrading&&!notes&&!summary&&!referenceMenu&&mouseX>=x+slot.x-1&&mouseX<x+slot.x+17&&mouseY>=y+slot.y-1&&mouseY<y+slot.y+17;
     }
     private void drawGlyph(DrawContext context,int glyph,int left,int top,int size){
-        if(glyph>=0&&glyph<18){RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();context.drawTexture(image("runes"),left,top,size,size,glyph*64,0,64,64,18*64,64);}
+        if(glyph>=0&&glyph<18){RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();context.drawTexture(RUNES,left,top,size,size,glyph*64,0,64,64,18*64,64);}
     }
     private Text glyphName(int glyph){return meanings[glyph]<0?text("unknown",glyph+1):text("role."+meanings[glyph]);}
     private int[] inkCosts(){int[] counts=new int[8];for(int glyph:slots)if(glyph>=0)counts[schools[glyph]]++;for(int school=0;school<8;school++)counts[school]=(counts[school]+1)/2;return counts;}
-    private List<Text> inkLines(int[] costs){
-        List<Text> lines=new ArrayList<>();var table=handler.getInventory();lines.add(text("ink_total",Arrays.stream(costs).sum()));
+    private List<Text> inkLines(int[] costs,int total){
+        List<Text> lines=new ArrayList<>();var table=handler.getInventory();lines.add(text("ink_total",total));
         for(int school=0;school<8;school++)if(costs[school]>0){final int type=school;int owned=SlottedFormationTransaction.count(table,inventory,1,stack->stack.getItem() instanceof FormationInkItem ink&&SlottedFormationTransaction.school(ink)==type);
             FormationElement element=school==7?FormationElement.UNIVERSAL:FormationElement.byId(ResearchTarget.FAMILIES.get(school));
             lines.add(text("ink_cost",Text.translatable(element.getNameKey()),costs[school],owned));}
@@ -383,22 +418,34 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         paletteScroll=(int)Math.round(Math.max(0,Math.min(1,fraction))*PALETTE_MAX_SCROLL);
     }
     private void renderNotes(DrawContext context){
-        List<Text> lines=new ArrayList<>();lines.add(text("discovery_rules"));lines.add(Text.translatable("research.ssc_addon.runes.rules"));
-        lines.add(glyphName(selectedGlyph));
-        int total=0;for(Text line:lines)total+=textRenderer.wrapLines(line,158).size()*11+5;
-        notesScroll=Math.max(0,Math.min(notesScroll,Math.max(0,total-160)));
-        context.enableScissor(x+66,y+23,x+231,y+189);int top=y+24-notesScroll;
-        for(Text text:lines){for(var line:textRenderer.wrapLines(text,158)){context.drawText(textRenderer,line,x+69,top,0xffece0bc,false);top+=11;}top+=5;}
-        context.disableScissor();
+        notesScroll=drawParagraphs(context,List.of(text("discovery_rules"),
+                Text.translatable("research.ssc_addon.runes.rules"),glyphName(selectedGlyph)),notesScroll);
     }
     private void renderSummary(DrawContext context){
         List<Text> lines=evaluatedRevision==revision?RuneSummary.lines(runeSummary)
                 :List.of(Text.translatable("research.ssc_addon.runes.slot_pending"));
-        int total=0;for(Text line:lines)total+=textRenderer.wrapLines(line,158).size()*11+5;
-        summaryScroll=Math.max(0,Math.min(summaryScroll,Math.max(0,total-160)));
-        context.enableScissor(x+66,y+23,x+231,y+189);int top=y+24-summaryScroll;
-        for(Text line:lines){for(var wrapped:textRenderer.wrapLines(line,158)){context.drawText(textRenderer,wrapped,x+69,top,0xffece0bc,false);top+=11;}top+=5;}
+        summaryScroll=drawParagraphs(context,lines,summaryScroll);
+    }
+    private int drawParagraphs(DrawContext context,List<Text> lines,int scroll){
+        List<List<OrderedText>> paragraphs=new ArrayList<>(lines.size());
+        int total=0;
+        for(Text line:lines){
+            var wrapped=textRenderer.wrapLines(line,158);
+            paragraphs.add(wrapped);
+            total+=wrapped.size()*11+5;
+        }
+        scroll=Math.max(0,Math.min(scroll,total-160));
+        context.enableScissor(x+66,y+23,x+231,y+189);
+        int top=y+24-scroll;
+        for(var paragraph:paragraphs){
+            for(var line:paragraph){
+                context.drawText(textRenderer,line,x+69,top,0xffece0bc,false);
+                top+=11;
+            }
+            top+=5;
+        }
         context.disableScissor();
+        return scroll;
     }
     private int slotAt(double mouseX,double mouseY){
         if(notes||summary||referenceMenu)return -1;

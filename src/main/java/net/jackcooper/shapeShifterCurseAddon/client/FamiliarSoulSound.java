@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.minecraft.client.MinecraftClient;
@@ -46,7 +45,7 @@ final class FamiliarSoulSound extends MovingSoundInstance {
                 client.getSoundManager().play(sound);
             }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
             playing.values().forEach(FamiliarSoulSound::setDone);
             playing.clear();
         });

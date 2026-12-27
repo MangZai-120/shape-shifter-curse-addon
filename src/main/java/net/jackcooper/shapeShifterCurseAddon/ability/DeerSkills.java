@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
+import net.minecraft.util.TypeFilter;
+import java.util.function.Predicate;
 import io.github.apace100.apoli.power.CooldownPower;
 import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeReference;
@@ -169,15 +172,23 @@ public final class DeerSkills {
         if (courage < 50) player.addStatusEffect(new StatusEffectInstance(
                 StatusEffects.SPEED, 10, courage < 25 ? 1 : 0, false, false, false));
         Box area = player.getBoundingBox().expand(5);
-        boolean threat = !world.getEntitiesByClass(MobEntity.class, area,
-                mob -> mob.getTarget() == player && mob.squaredDistanceTo(player) < 16 && mob.canSee(player)).isEmpty()
-                || !world.getEntitiesByClass(ProjectileEntity.class, area, this::incoming).isEmpty();
+        boolean threat = hasThreat(MobEntity.class, area,
+                mob -> mob.getTarget() == player && mob.squaredDistanceTo(player) < 16 && mob.canSee(player))
+                || hasThreat(ProjectileEntity.class, area, this::incoming);
         if (threat && PowerUtils.getResourceValue(player, ALERT) == 0) {
             play(player.getEyePos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.65f);
             mist(player.getEyePos(), 8);
         }
         PowerUtils.setResourceValueAndSync(player, ALERT, threat ? 1 : 0);
         if (player.isSprinting() && player.age % 8 == 0) mist(player.getPos().add(0, 0.55, 0), 2);
+    }
+
+    private <T extends Entity> boolean hasThreat(Class<T> type, Box area, Predicate<T> matches) {
+        // 放逐按当前技能施法者过滤 getEntitiesByType，直接收集会绕过这个检查。
+        if (Banishment.activeOnServer()) return !world.getEntitiesByClass(type, area, matches).isEmpty();
+        var found = new ArrayList<T>();
+        world.collectEntitiesByType(TypeFilter.instanceOf(type), area, matches, found, 1);
+        return !found.isEmpty();
     }
 
     private boolean incoming(ProjectileEntity shot) {

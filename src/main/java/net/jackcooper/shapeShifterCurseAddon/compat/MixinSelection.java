@@ -82,7 +82,6 @@ public final class MixinSelection {
                                Supplier<String> highestBackend) {
         boolean connector = ConnectorCompat.isConnector();
         if ((MIXIN_PREFIX + "compat.ForgeSavedRegistryNamespaceMixin").equals(mixinClassName)
-                || (MIXIN_PREFIX + "compat.ForgeSavedEffectNamespaceMixin").equals(mixinClassName)
                 || (MIXIN_PREFIX + "client.ConnectorMoistureHudVisibilityMixin").equals(mixinClassName)) {
             return connector;
         }

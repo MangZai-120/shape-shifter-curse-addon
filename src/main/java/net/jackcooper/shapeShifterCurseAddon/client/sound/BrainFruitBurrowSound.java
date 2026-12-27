@@ -4,7 +4,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.jackcooper.shapeShifterCurseAddon.sound.ExtendedRangeSound;
@@ -54,7 +54,7 @@ public final class BrainFruitBurrowSound extends MovingSoundInstance implements 
             if (entity instanceof BrainFruitEntity fruit) tracked.put(fruit, null);
         });
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> tracked.remove(entity));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> tracked.clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> tracked.clear());
         ClientTickEvents.END_WORLD_TICK.register(world -> {
             var client = MinecraftClient.getInstance();
             var camera = client.gameRenderer.getCamera();

@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -61,7 +60,7 @@ public final class BatVisuals {
                 if (prey>0 && age==0) scatter(current.getEntityById(id));
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->world(null));
+        AbilityVisualLifecycle.onDisconnect((handler,mc)->world(null));
         ClientTickEvents.END_WORLD_TICK.register(w -> {
             world(w);
             if (CASTS.isEmpty()) return;

@@ -16,7 +16,7 @@ public final class SscForceSneakClient {
 
     public static void register() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> reset());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> reset());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             settledOwner = client.player;
             settledRequired = SscForceSneak.required(client.player);

@@ -1,6 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaSunset;
 import net.minecraft.client.MinecraftClient;
@@ -14,7 +13,7 @@ public final class MancianimaSunsetClient {
     private MancianimaSunsetClient() {}
 
     public static void register() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> recipient = null);
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> recipient = null);
         ClientPlayNetworking.registerGlobalReceiver(MancianimaSunset.BLINDNESS, (client, handler, buf, sender) -> {
             var dimension = buf.readIdentifier();
             var victim = buf.readUuid();

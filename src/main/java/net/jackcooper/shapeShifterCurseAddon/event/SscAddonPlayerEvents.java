@@ -24,7 +24,6 @@ import net.jackcooper.shapeShifterCurseAddon.item.ErosionSandPrismItem;
 import net.jackcooper.shapeShifterCurseAddon.item.WitheredSandRingItem;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.UndeadNeutralState;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -80,6 +79,8 @@ public final class SscAddonPlayerEvents {
 		StaleManaCleaner.register();
 
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+			// Respawn can reuse both UUID and entity ID, but the old sound follows the removed player.
+			AllaySPJukebox.deactivate(oldPlayer);
 			if (!alive) {
 				newPlayer.getItemCooldownManager().remove(SscAddon.LIFESAVING_CAT_TAIL);
 				newPlayer.getItemCooldownManager().remove(SscAddon.PHANTOM_BELL);
@@ -223,7 +224,7 @@ public final class SscAddonPlayerEvents {
 			// 灵魂能量：Apoli resource 本身会随玩家NBT持久化，不再在断线时清零
 			ErosionSandPrismItem.clearPlayer(uuid);
 			WitheredSandRingItem.clearPlayer(uuid);
-			AllaySPJukebox.onPlayerDisconnect(handler.player);
+			AllaySPJukebox.deactivate(handler.player);
 			UndeadNeutralState.clearPlayer(uuid);
 			SscAddonActions.clearPlayer(uuid);
 			SscAddon.PLAYER_LANGUAGES.remove(uuid);

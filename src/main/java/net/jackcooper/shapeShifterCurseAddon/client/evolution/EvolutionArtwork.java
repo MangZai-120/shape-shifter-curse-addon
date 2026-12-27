@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.evolution;
 
+import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
@@ -10,13 +11,16 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.texture.AbstractTexture;
 import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import java.io.IOException;
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import org.slf4j.LoggerFactory;
 
 /** Painted PNGs: one shared parchment, transparent route ornaments, and 64x64 icons. */
@@ -211,32 +215,69 @@ public final class EvolutionArtwork {
         RenderSystem.disableBlend();
     }
     private static Graphic texture(String id) {
-        if (TEXTURES.containsKey(id)) return TEXTURES.get(id);
-        if (FAILED.contains(id)) return null;
+        Graphic cached = TEXTURES.get(id);
+        if (cached != null || FAILED.contains(id)) return cached;
         var client = MinecraftClient.getInstance();
-        try (var stream = client.getResourceManager().getResource(resource(id)).orElseThrow().getInputStream();
-             var source = NativeImage.read(stream)) {
-            if ((ICONS.contains(id) || SKIN.contains(id)) && (source.getWidth() != TILE || source.getHeight() != TILE))
-                throw new IOException("Evolution icon must be an authored 64x64 PNG: " + id);
-            int left = source.getWidth(), top = source.getHeight(), right = -1, bottom = -1;
-            for (int py = 0; py < source.getHeight(); py++) for (int px = 0; px < source.getWidth(); px++) {
-                if ((source.getColor(px, py) >>> 24) == 0) continue;
-                left = Math.min(left, px); top = Math.min(top, py);
-                right = Math.max(right, px); bottom = Math.max(bottom, py);
-            }
-            if (right < left) throw new IOException("Empty evolution PNG: " + id);
-            NativeImage pixels = new NativeImage(source.getWidth(), source.getHeight(), false);
-            pixels.copyFrom(source);
-            var texture = new NativeImageBackedTexture(pixels);
-            texture.setFilter(false, false);
-            Identifier handle = client.getTextureManager().registerDynamicTexture("ssca_evolution_" + id, texture);
-            Graphic graphic = new Graphic(handle, source.getWidth(), source.getHeight(), left, top, right - left + 1, bottom - top + 1);
+        var textures = client.getTextureManager();
+        var texture = new ArtworkTexture(id);
+        Graphic graphic = null;
+        try {
+            graphic = texture.upload(client.getResourceManager());
+            textures.registerTexture(graphic.texture, texture);
             TEXTURES.put(id, graphic);
             return graphic;
         } catch (Exception exception) {
             FAILED.add(id);
             LoggerFactory.getLogger(EvolutionArtwork.class).warn("Unable to load evolution PNG {}", id, exception);
             return null;
+        } finally {
+            if (graphic == null || TEXTURES.get(id) != graphic) {
+                if (graphic != null && textures.getOrDefault(graphic.texture, null) == texture)
+                    textures.destroyTexture(graphic.texture);
+                else texture.clearGlId();
+            }
+        }
+    }
+
+    /** 插图只在初次加载时读像素。资源包重载由 clear() 释放纹理和裁剪信息，下一次绘制再读取。 */
+    private static final class ArtworkTexture extends AbstractTexture {
+        private final String id;
+
+        ArtworkTexture(String id) {
+            this.id = id;
+        }
+
+        @Override public void load(ResourceManager manager) throws IOException {
+            // 注册时已经上传。若纹理管理器单独释放了 GL 名称，使用当前资源重建同一张图。
+            if (glId != DEFAULT_ID) return;
+            try {
+                TEXTURES.put(id, upload(manager));
+            } catch (IOException | RuntimeException | Error failure) {
+                clearGlId();
+                throw failure;
+            }
+        }
+
+        private Graphic upload(ResourceManager manager) throws IOException {
+            // NativeImage.upload 在其它线程会排队，不能在异步上传之前关闭像素。
+            RenderSystem.assertOnRenderThreadOrInit();
+            try (var stream = manager.open(resource(id)); var source = NativeImage.read(stream)) {
+                int width = source.getWidth(), height = source.getHeight();
+                if ((ICONS.contains(id) || SKIN.contains(id)) && (width != TILE || height != TILE))
+                    throw new IOException("Evolution icon must be an authored 64x64 PNG: " + id);
+                int left = width, top = height, right = -1, bottom = -1;
+                for (int py = 0; py < height; py++) for (int px = 0; px < width; px++) {
+                    if ((source.getColor(px, py) >>> 24) == 0) continue;
+                    left = Math.min(left, px); top = Math.min(top, py);
+                    right = Math.max(right, px); bottom = Math.max(bottom, py);
+                }
+                if (right < left) throw new IOException("Empty evolution PNG: " + id);
+                TextureUtil.prepareImage(getGlId(), width, height);
+                source.upload(0, 0, 0, false);
+                setFilter(false, false);
+                Identifier handle = new Identifier("ssc_addon", "dynamic/evolution/" + id);
+                return new Graphic(handle, width, height, left, top, right - left + 1, bottom - top + 1);
+            }
         }
     }
 }

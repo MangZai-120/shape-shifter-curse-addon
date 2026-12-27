@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
@@ -24,7 +23,7 @@ public final class FrozenAnimationState {
     private FrozenAnimationState() {}
     public static void init() {
         FrozenAnimationDrivers.init();
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             FRAMES.entrySet().removeIf(entry -> {
                 var entity=entry.getKey();var frame=entry.getValue();

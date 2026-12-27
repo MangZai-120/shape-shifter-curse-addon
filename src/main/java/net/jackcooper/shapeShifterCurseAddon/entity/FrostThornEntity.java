@@ -34,6 +34,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.util.SkillAim;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
@@ -411,19 +412,25 @@ public class FrostThornEntity extends ProjectileEntity {
 			}
 			return;
 		}
-		// 重载的飞行残留：速度/起点不持久化，重进后会冻在空中——直接清除
+		// 已发射的冰锥不在环绕槽内，主人换世界后也不能继续用旧坐标结算命中。
+		Entity owner = getOwner();
+		if (owner != null && owner.getWorld() != getWorld()) {
+			discard();
+			return;
+		}
 		if (isSuspended()) {
 			// 寿命由世界时间推进，回收与发射由持有本次施放的服务端玩家决定。
 			if (suspendedAt < 0) discard();
 			else updateStage();
 			return;
 		}
-		if (getState() == STATE_FLY && this.flyStart == null) {
+		// 重载的飞行残留没有起点；区块重载的环绕冰锥则仍可由 adopt 恢复。
+		if (getState() == STATE_FLY && (this.flyStart == null || owner == null)) {
 			this.discard();
 			return;
 		}
 		// 净化消除：主人被 SP 悦灵净化 → 无论环绕 / 飞行都碎裂（owner 引用在下方 adopt 中恢复）
-		if (this.getOwner() instanceof ServerPlayerEntity op && op.hasStatusEffect(SscAddon.PURIFIED)) {
+		if (owner instanceof ServerPlayerEntity op && op.hasStatusEffect(SscAddon.PURIFIED)) {
 			shatter();
 			return;
 		}
@@ -527,13 +534,7 @@ public class FrostThornEntity extends ProjectileEntity {
 	private boolean hitOnPath() {
 		HitResult hit = ProjectileUtil.getCollision(this, this::canHit);
 		if (hit.getType() == HitResult.Type.MISS) return false;
-		if (hit instanceof EntityHitResult entityHit) {
-			// 1.20.1 的 getEntityCollision 只返回实体，按原版同样的 0.3 格扩边还原交点。
-			Box bounds = entityHit.getEntity().getBoundingBox().expand(0.3f);
-			bounds.raycast(getPos(), getPos().add(getVelocity())).ifPresent(this::setPosition);
-		} else {
-			setPosition(hit.getPos());
-		}
+		setPosition(SkillAim.projectileContact(this, hit));
 		onCollision(hit);
 		return isRemoved();
 	}
@@ -543,26 +544,22 @@ public class FrostThornEntity extends ProjectileEntity {
 		super.onEntityHit(hitResult);
 		if (this.getWorld().isClient) return;
 		if (getState() != STATE_FLY) return;
+		if (!(getOwner() instanceof ServerPlayerEntity owner) || owner.getWorld() != getWorld()
+				|| hitResult.getEntity().getWorld() != getWorld()) {
+			discard();
+			return;
+		}
 		float dmg = suspendedShot ? (float) SUSPEND.d("damage", SUSPENDED_DAMAGE) : getLevel() > 0
 				? (float) BAL.d("enhanced_base_damage", ENHANCED_BASE_DAMAGE) * (1 + getLevel())
 				: (float) BAL.d("damage", DAMAGE);
 		if (hitResult.getEntity() instanceof FrostWallPillarEntity pillar) {
 			pillar.hitBySpell(this, dmg);
-		} else if (hitResult.getEntity() instanceof LivingEntity living) {
-			// 默认白名单：豁免玩家 / 宠物 / 白名单个体
-			boolean protectedTarget = this.getOwner() instanceof ServerPlayerEntity op
-					&& WhitelistUtils.isProtected(op, living);
-			if (!protectedTarget) {
-				// 猎印不改变冰锥种类，只有普通冰刺命中触发寒棘项圈。
-				if (!suspendedShot && getLevel() == 0 && this.getOwner() instanceof ServerPlayerEntity op
-						&& FrostSpineCollarItem.isWearingBy(op)) {
-					dmg *= FrostSpineCollarItem.DAMAGE_MULTIPLIER;
-					living.damage(this.getDamageSources().mobAttack(this.getOwner() instanceof LivingEntity l ? l : null), dmg);
-					FrostSpikeManager.refundThorn(op);
-				} else {
-					living.damage(this.getDamageSources().mobAttack(this.getOwner() instanceof LivingEntity l ? l : null), dmg);
-				}
-			}
+		} else if (hitResult.getEntity() instanceof LivingEntity living && !WhitelistUtils.isProtected(owner, living)) {
+			// 猎印不改变冰锥种类，只有普通冰刺命中触发寒棘项圈。
+			boolean collar = !suspendedShot && getLevel() == 0 && FrostSpineCollarItem.isWearingBy(owner);
+			if (collar) dmg *= FrostSpineCollarItem.DAMAGE_MULTIPLIER;
+			living.damage(getDamageSources().mobAttack(owner), dmg);
+			if (collar && owner.getWorld() == getWorld()) FrostSpikeManager.refundThorn(owner);
 		}
 		shatter();
 	}

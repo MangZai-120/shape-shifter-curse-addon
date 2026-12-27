@@ -2,7 +2,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -63,7 +62,7 @@ public final class BrainFruitCamera extends Entity {
                 client.setCameraEntity(active);
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
             stop(client);
             BrainFruitView.clear(client);
         });

@@ -60,7 +60,8 @@ public final class FallenAllayVexSkill {
             if (!tag.startsWith(CAST_TAG)) continue;
             try {
                 long castId = Long.parseLong(tag.substring(CAST_TAG.length()));
-                if (!hasOwnedVex(owner, vex, castId)) {
+                if (owner.getWorld() == vex.getWorld() && SkillCooldowns.currentCastId(owner, SKILL_ID) == castId
+                        && !hasOwnedVex(owner, vex, castId)) {
                     SkillCooldowns.ended(owner, SKILL_ID, castId);
                     // 全部恼鬼消失：关闭存活窗口（辅助栏立即归零）
                     SscAddonNetworking.syncFallenAllayVexWindow(owner, 0);

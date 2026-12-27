@@ -5,25 +5,22 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 
-/**
- * 月织蛛减速网「踩网蓝色高亮」- 客户端专属发光表。
- * 服务端仅向施法者发 {@link SscAddonNetworking#PACKET_WEB_HIGHLIGHT}，只有施法者本机把受害者
- * 的 entityId 记进本表；{@code EntityWebGlowMixin} 据此对这些实体本地描蓝边——实现「仅施法者可见」。
- */
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** 仅维护当前客户端自己的描边。入梦可提前撤销，不能覆盖掉同一实体的其它高亮。 */
 @Environment(EnvType.CLIENT)
 public final class WebHighlightClient {
+	private record Highlight(long endTick, int color, long order) {}
 
-	/** entityId -> {高亮到期的世界时间(tick), 描边颜色RGB}。 */
-	private static final Map<Integer, long[]> HIGHLIGHT = new ConcurrentHashMap<>();
-
-	/** 默认描边色（蓝）。 */
+	private static final Map<Integer, Highlight> HIGHLIGHT = new HashMap<>();
+	private static final Map<UUID, Highlight> DREAMS = new HashMap<>();
 	private static final int DEFAULT_COLOR = 0x3AA0FF;
+	private static long order;
 
 	private WebHighlightClient() {}
 
@@ -33,43 +30,69 @@ public final class WebHighlightClient {
 					int entityId = buf.readVarInt();
 					int duration = buf.readVarInt();
 					int color = buf.readInt();
-					client.execute(() -> {
-						if (client.world == null) return;
-						HIGHLIGHT.put(entityId, new long[]{client.world.getTime() + duration, color});
+					// 旧包和通用高亮到颜色为止。入梦附带 UUID，目标离开追踪范围后仍可单独撤销。
+					UUID dreamTarget = buf.isReadable() ? buf.readUuid() : null;
+					AbilityVisualLifecycle.receive(client, handler, null, () -> {
+						if (duration <= 0) {
+							if (dreamTarget == null) HIGHLIGHT.remove(entityId);
+							else DREAMS.remove(dreamTarget);
+							return;
+						}
+						var glow = new Highlight(client.world.getTime() + duration, color, ++order);
+						if (dreamTarget == null) HIGHLIGHT.put(entityId, glow);
+						else DREAMS.put(dreamTarget, glow);
 					});
 				});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (client.world == null) {
-				HIGHLIGHT.clear();
-				return;
-			}
-			if (HIGHLIGHT.isEmpty()) return; // 空表短路，避免每 tick 无意义 removeIf + lambda 捕获分配
+			if (client.world == null || HIGHLIGHT.isEmpty() && DREAMS.isEmpty()) return;
 			long now = client.world.getTime();
-			HIGHLIGHT.entrySet().removeIf(e -> e.getValue()[0] <= now);
+			if (!HIGHLIGHT.isEmpty()) HIGHLIGHT.values().removeIf(glow -> glow.endTick <= now);
+			if (!DREAMS.isEmpty()) DREAMS.values().removeIf(glow -> glow.endTick <= now);
 		});
 	}
 
-	/** {@code EntityWebGlowMixin} 每帧查询：该实体当前是否处于高亮。 */
-	public static boolean isHighlighted(int entityId) {
-		return HIGHLIGHT.containsKey(entityId);
+	static void clear() {
+		HIGHLIGHT.clear();
+		DREAMS.clear();
+		order = 0;
 	}
 
-	/** {@code EntityWebGlowMixin} 查询描边颜色（RGB）；未高亮返回默认蓝。 */
-	public static int getHighlightColor(int entityId) {
-		long[] v = HIGHLIGHT.get(entityId);
-		return v != null ? (int) v[1] : DEFAULT_COLOR;
+	static void untrack(int id) {
+		HIGHLIGHT.remove(id);
 	}
 
-	/** 本地直写高亮（月相按住瞄准，2026-09-24）：不走网络包，客户端每 tick 续约。
-	 * duration 用短租约（5t），按住期间持续调用即持续描边；松手/无目标停止续约后自然过期消失。 */
+	public static boolean isHighlighted(Entity entity) {
+		return !HIGHLIGHT.isEmpty() && HIGHLIGHT.containsKey(entity.getId())
+				|| !DREAMS.isEmpty() && DREAMS.containsKey(entity.getUuid());
+	}
+
+	public static boolean isHighlighted(int id) {
+		if (HIGHLIGHT.containsKey(id)) return true;
+		if (DREAMS.isEmpty()) return false;
+		var world = MinecraftClient.getInstance().world;
+		var entity = world == null ? null : world.getEntityById(id);
+		return entity != null && DREAMS.containsKey(entity.getUuid());
+	}
+
+	/** 保留最近一次高亮的颜色。该来源失效就恢复另一条尚未到期的描边。 */
+	public static int getHighlightColor(Entity entity) {
+		return color(HIGHLIGHT.get(entity.getId()), DREAMS.get(entity.getUuid()));
+	}
+
+	public static int getHighlightColor(int id) {
+		var world = MinecraftClient.getInstance().world;
+		var entity = world == null ? null : world.getEntityById(id);
+		return color(HIGHLIGHT.get(id), entity == null ? null : DREAMS.get(entity.getUuid()));
+	}
+
+	private static int color(Highlight normal, Highlight dream) {
+		if (dream != null && (normal == null || dream.order > normal.order)) return dream.color;
+		return normal == null ? DEFAULT_COLOR : normal.color;
+	}
+
+	/** 月相按住瞄准时本地续约，松手或移开后自然到期。 */
 	public static void highlightLocal(int entityId, int color) {
-		if (clientWorld() == null) return;
-		HIGHLIGHT.put(entityId, new long[]{clientWorld().getTime() + 5, color});
-	}
-
-	private static ClientWorld clientWorld() {
-		var client = MinecraftClient.getInstance();
-		return client.world != null && client.world.isClient
-				? (ClientWorld) client.world : null;
+		var world = MinecraftClient.getInstance().world;
+		if (world != null) HIGHLIGHT.put(entityId, new Highlight(world.getTime() + 5, color, ++order));
 	}
 }

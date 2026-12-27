@@ -90,10 +90,10 @@ public final class NightmareDreamManager {
 
 	/**
 	 * 食梦魔对目标造成伤害后的累计入口（由 LivingEntityMixin damage RETURN 调用，仅服务端）。
-	 * 累计达阈值 → 目标入梦（计时 20s）；已入梦再被打 → 刷新时长 + 计数清零重算。
+	 * 达到阈值后固定时长入梦，再次命中只触发噬梦，不刷新期限。
 	 */
 	public static void onNightmareDealtDamage(ServerPlayerEntity player, LivingEntity target, float amount) {
-		if (amount <= 0) return;
+		if (amount <= 0 || player.getWorld() != target.getWorld() || NightmareSpookManager.isIllusion(target)) return;
 		UUID pid = player.getUuid();
 		UUID tid = target.getUuid();
 
@@ -110,8 +110,7 @@ public final class NightmareDreamManager {
 			if (!target.isAlive()) {
 				player.heal((float) BAL.d("kill_heal", DREAM_KILL_HEAL)); // 梦尽人亡：额外吞噬残梦
 			}
-			SscAddonNetworking.sendWebHighlight(player, target.getId(),
-					(int) Math.max(20, until - now), DREAM_OUTLINE_COLOR); // 描边剩余时长同步（不延长）
+			sendOutline(player, target, (int) (until - now));
 			return;
 		}
 
@@ -129,9 +128,7 @@ public final class NightmareDreamManager {
 			acc.remove(tid);
 			// 受击触发入梦：固定 10 秒（用户定稿；恐惧重置时才回到 20 秒锁定）
 			int fixedTicks = BAL.i("fixed_ticks", DREAM_FIXED_TICKS);
-			dreams.put(tid, now + fixedTicks);
-			SscAddonNetworking.sendWebHighlight(player, target.getId(), fixedTicks, DREAM_OUTLINE_COLOR);
-			sendVeilToTarget(player, target, fixedTicks);
+			setDream(player, target, dreams, now, fixedTicks);
 			// 入梦音效：低沉梦境钟声（全员可闻 null）+ 梦魇低语
 			ServerWorld sw = (ServerWorld) player.getWorld();
 			AddonSoundRange.play(sw, null, target.getX(), target.getY(), target.getZ(),
@@ -159,12 +156,13 @@ public final class NightmareDreamManager {
 	/** 食梦魔玩家每 tick 推进（由 SscAddonServerEvents 调用）：到期出梦清理 + 梦境粒子。 */
 	public static void tick(ServerPlayerEntity player) {
 		Map<UUID, Long> dreams = DREAMING.get(player.getUuid());
-		if (dreams == null || dreams.isEmpty()) return;
-		if (!isNightmare(player)) {
+		if (dreams == null) return;
+		if (!player.isAlive() || !isNightmare(player)) {
 			// 形态丢失：清全部
 			clearAllFor(player);
 			return;
 		}
+		if (dreams.isEmpty()) return;
 		ServerWorld sw = (ServerWorld) player.getWorld();
 		long now = sw.getTime();
 		dreams.values().removeIf(until -> until <= now);
@@ -184,7 +182,7 @@ public final class NightmareDreamManager {
 				long remain = e.getValue() - now;
 				if (remain <= 0) continue;
 				if (!(sw.getEntity(e.getKey()) instanceof LivingEntity target) || !target.isAlive()) continue;
-				SscAddonNetworking.sendWebHighlight(player, target.getId(), (int) remain, DREAM_OUTLINE_COLOR);
+				sendOutline(player, target, (int) remain);
 			}
 		}
 	}
@@ -214,6 +212,7 @@ public final class NightmareDreamManager {
 		if (dreams != null && player.getServer() != null) {
 			for (UUID tid : dreams.keySet()) {
 				if (player.getUuid().equals(tid)) continue;
+				clearOutline(player, tid);
 				ServerPlayerEntity target =
 						player.getServer().getPlayerManager().getPlayer(tid);
 				if (target != null) {
@@ -237,6 +236,18 @@ public final class NightmareDreamManager {
 		}
 	}
 
+	/** 多位梦魔共享一层晕影，只在关系更新时重新计算最晚的有效期限。 */
+	public static long clientDreamEnd(long now) {
+		long latest = -1L;
+		var entries = CLIENT_DREAMED_BY.values().iterator();
+		while (entries.hasNext()) {
+			long end = entries.next();
+			if (end <= now) entries.remove();
+			else latest = Math.max(latest, end);
+		}
+		return latest;
+	}
+
 	/** 客户端查询：该实体（透视 power 持有者）是否正处于「把我入梦」状态（供 EntityGlowPower 拦截）。
 	 *  无世界时间上下文时退化为存在性判断。 */
 	public static boolean clientIsDreamingMe(UUID holderUuid, long nowClientTime) {
@@ -258,9 +269,19 @@ public final class NightmareDreamManager {
 		CLIENT_DREAMED_BY.clear();
 	}
 
-	/** 向入梦目标本人发粉色晕影包（仅玩家目标有屏幕；生物目标跳过）。包内携带食梦魔 UUID，
-	 * 供客户端维护「被谁入梦」镜像 → 拦截入梦者自己的 entity_glow 透视对食梦魔的描边。 */
-	private static void sendVeilToTarget(ServerPlayerEntity nightmare, LivingEntity target, int durationTicks) {
+	private static void sendOutline(ServerPlayerEntity nightmare, LivingEntity target, int durationTicks) {
+		SscAddonNetworking.sendWebHighlight(nightmare, target.getId(), durationTicks, DREAM_OUTLINE_COLOR, target.getUuid());
+	}
+
+	private static void clearOutline(ServerPlayerEntity nightmare, UUID targetUuid) {
+		Entity target = nightmare.getServerWorld().getEntity(targetUuid);
+		SscAddonNetworking.sendWebHighlight(nightmare, target == null ? -1 : target.getId(), 0, DREAM_OUTLINE_COLOR, targetUuid);
+	}
+
+	private static void setDream(ServerPlayerEntity nightmare, LivingEntity target, Map<UUID, Long> dreams,
+			long now, int durationTicks) {
+		dreams.put(target.getUuid(), now + durationTicks);
+		sendOutline(nightmare, target, durationTicks);
 		if (target instanceof ServerPlayerEntity targetPlayer) {
 			SscAddonNetworking.sendDreamVeil(targetPlayer, durationTicks, nightmare.getUuid());
 		}
@@ -269,6 +290,7 @@ public final class NightmareDreamManager {
 	/** 断线钩子。 */
 	public static void onPlayerDisconnect(ServerPlayerEntity player) {
 		clearAllFor(player);
+		forceWakeAll(player.getUuid(), player.getWorld().getTime(), player.getServerWorld());
 	}
 
 	// ===== 「恐惧」技能支撑（由 NightmareFearManager 调用，仅服务端） =====
@@ -279,33 +301,26 @@ public final class NightmareDreamManager {
 		return until != null && until > target.getWorld().getTime();
 	}
 
-	/** 收集某食梦魔当前已入梦的全部存活目标实体（跨实体查找，找不到的跳过）。 */
+	/** 恐惧和惊吓没有距离上限，但只作用于施法者当前世界中的入梦目标。 */
 	public static List<LivingEntity> collectDreamTargets(ServerPlayerEntity nightmare, long now) {
 		List<LivingEntity> out = new ArrayList<>();
 		Map<UUID, Long> dreams = DREAMING.get(nightmare.getUuid());
 		if (dreams == null) return out;
+		ServerWorld world = nightmare.getServerWorld();
 		for (Map.Entry<UUID, Long> e : dreams.entrySet()) {
 			if (e.getValue() <= now) continue;
-			if (nightmare.getServer() == null) continue;
-			Entity ent = null;
-			for (ServerWorld w : nightmare.getServer().getWorlds()) {
-				Entity found = w.getEntity(e.getKey());
-				if (found != null) { ent = found; break; }
-			}
-			if (ent instanceof LivingEntity le && le.isAlive() && !DomainManager.blocksTargeting(nightmare, le)) out.add(le);
+			if (world.getEntity(e.getKey()) instanceof LivingEntity target && target.isAlive()
+					&& target.getWorld() == world && !DomainManager.blocksTargeting(nightmare, target)) out.add(target);
 		}
 		return out;
 	}
 
-	/** 把某目标在该食梦魔名下的入梦到期时间重置为 now+400（20s）。 */
-	public static void resetDream(UUID nightmareUuid, UUID targetUuid, long now) {
-		Map<UUID, Long> dreams = DREAMING.get(nightmareUuid);
-		if (dreams != null) dreams.put(targetUuid, now + BAL.i("duration_ticks", DREAM_DURATION_TICKS));
-	}
-
-	/** 恐惧期间持续锁定：把该目标的入梦到期时间钉回 now+400（每 tick 调用）。 */
-	public static void lockDream(UUID nightmareUuid, UUID targetUuid, long now) {
-		resetDream(nightmareUuid, targetUuid, now);
+	/** 恐惧期间冻结重置后的入梦倒计时。预先算出期限，结束时仍由恐惧统一唤醒。 */
+	static void resetDream(ServerPlayerEntity nightmare, LivingEntity target, long now) {
+		Map<UUID, Long> dreams = DREAMING.get(nightmare.getUuid());
+		if (dreams == null || !dreams.containsKey(target.getUuid())) return;
+		int locked = NightmareFearManager.dreamLockTicks(nightmare.getUuid(), target.getUuid(), now);
+		setDream(nightmare, target, dreams, now, locked + BAL.i("duration_ticks", DREAM_DURATION_TICKS));
 	}
 
 	/** 强制唤醒目标：从<b>所有</b>食梦魔的入梦表中移除该目标，并熄灭其客户端晕影/入梦镜像（恐惧结束用）。 */
@@ -322,17 +337,9 @@ public final class NightmareDreamManager {
 					SscAddonNetworking.sendDreamVeil(targetPlayer, 0, nightmareUuid);
 				}
 			}
-			// 向每个曾入梦它的食梦魔发描边熄灭包（真实 entityId + duration=0）：服务端已强制出梦，
-			// 但描边客户端表只认到期时间——不发包食梦魔视角粉边会残留最多 20s，
-			// 看起来像「入梦没被强制退出」（多梦魔各自熄灭自己那条）。
-			Entity targetEntity = contextWorld.getEntity(targetUuid);
-			if (targetEntity != null) {
-				int targetEntityId = targetEntity.getId();
-				for (UUID nightmareUuid : wokeBy) {
-					if (contextWorld.getEntity(nightmareUuid) instanceof ServerPlayerEntity nightmarePlayer) {
-						SscAddonNetworking.sendWebHighlight(nightmarePlayer, targetEntityId, 0, DREAM_OUTLINE_COLOR);
-					}
-				}
+			for (UUID nightmareUuid : wokeBy) {
+				var nightmare = contextWorld.getServer().getPlayerManager().getPlayer(nightmareUuid);
+				if (nightmare != null) clearOutline(nightmare, targetUuid);
 			}
 		}
 	}

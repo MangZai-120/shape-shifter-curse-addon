@@ -111,6 +111,19 @@ public class WhitelistManageScreen extends Screen {
 		this.mobs = mobs != null ? new ArrayList<>(mobs) : new ArrayList<>();
 		if (this.modeButton != null) this.modeButton.setMessage(getWhitelistModeButtonText());
 		recomputeMobIndices();
+		refreshEntries();
+	}
+
+	public void removeEntry(UUID id) {
+		boolean removed = whitelist.remove(id);
+		if (mobs.removeIf(entry -> entry.uuid().equals(id))) {
+			recomputeMobIndices();
+			removed = true;
+		}
+		if (removed) refreshEntries();
+	}
+
+	private void refreshEntries() {
 		invalidateFilterCache();
 		int max = Math.max(0, getCurrentListSize() - LIST_VISIBLE_ROWS);
 		if (this.scrollOffset > max) this.scrollOffset = max;

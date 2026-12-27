@@ -3,7 +3,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -141,7 +140,7 @@ public final class CastingVisualState {
 				}
 			});
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+		AbilityVisualLifecycle.onDisconnect((handler, client) -> {
 			ACTIVE.clear();
 			CANCELLATIONS.clear();
 			visualWorld = null;

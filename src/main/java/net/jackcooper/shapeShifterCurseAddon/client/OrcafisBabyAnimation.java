@@ -1,11 +1,11 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import java.util.Map;
+
 import com.google.common.collect.MapMaker;
 import com.google.gson.JsonObject;
-import java.util.Map;
-import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
@@ -29,11 +29,10 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
-import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
+import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import net.onixary.shapeShifterCurseFabric.render.form_render.IModelAnimationSystem;
 import net.onixary.shapeShifterCurseFabric.render.form_render.IModifyHead_MAS;
 import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
@@ -44,7 +43,7 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import virtuoel.pehkui.util.ScaleUtils;
 
-/** 幼年蛇鲸龙。骨骼属模型，动作时钟和过渡属玩家。 */
+/** 幼年蛇鲸龙。骨骼属模型，动作时钟和过渡属玩家。资源重载时更换动画库并清空玩家动作。断线时在客户端线程清理动作状态，保留已加载的动画库。 */
 public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModifyHead_MAS {
     static final Identifier RESOURCE = new Identifier("ssc_addon", "animations/orcafis_baby.animation.json");
     private static final Identifier ORIGIN = new Identifier("origins", "origin");
@@ -70,7 +69,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
                 MOTIONS.clear();
             }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> MOTIONS.clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> MOTIONS.clear());
         ClientPlayNetworking.registerGlobalReceiver(OrcafisBabySkills.PLACE, (client, handler, buf, sender) -> {
             int id = buf.readVarInt();
             Hand hand = buf.readEnumConstant(Hand.class);
@@ -182,7 +181,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
             model = baked;
         }
         OrcafisBabyMotion motion = motion(player);
-        motion.sample(player, delta);
+        motion.sample(player, delta, form);
         rig.apply(motion, bodyPass, motion.placement != null && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player));
     }
 

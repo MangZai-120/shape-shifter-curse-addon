@@ -38,6 +38,18 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 public abstract class SimpleResourceBarRenderer implements HudRenderCallback {
 	private static final MinecraftClient MC = MinecraftClient.getInstance();
 
+	/** Fixed SSCA bars use the standard layout and the paired textures in textures/gui. */
+	public static SimpleResourceBarRenderer fixed(String power, String texture) {
+		Identifier resource = new Identifier("ssc_addon", power);
+		Identifier full = new Identifier("ssc_addon", "textures/gui/" + texture + "_full.png");
+		Identifier empty = new Identifier("ssc_addon", "textures/gui/" + texture + "_empty.png");
+		return new SimpleResourceBarRenderer() {
+			@Override protected Identifier resourceId() { return resource; }
+			@Override protected Identifier texFull() { return full; }
+			@Override protected Identifier texEmpty() { return empty; }
+		};
+	}
+
 	/** 资源 power id。 */
 	protected abstract Identifier resourceId();
 

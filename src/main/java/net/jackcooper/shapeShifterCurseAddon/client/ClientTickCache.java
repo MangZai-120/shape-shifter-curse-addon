@@ -80,6 +80,8 @@ public final class ClientTickCache {
 		launchRead = false;
 		// 荧光幼灵/阿澪：潮汐球拴人剩余（仅拴人阶段；分母 = 拴人总时长，阿澪 +20% 与服务端同源）
 		tidalTetherFraction = -1.0;
+		// 没有球时省去整片区域遍历。有球时沿用原查询时点、空间顺序与放逐筛选。
+		if (!ClientAxolotlEntities.hasTidalOrbs(client.world)) return;
 		var form = client.player.getComponent(RegPlayerFormComponent.PLAYER_FORM).nowForm;
 		var formId = form == null ? null : form.getFormID();
 		boolean tidalForm = FormIdentifiers.AXOLOTL_FLUORESCENT.equals(formId)

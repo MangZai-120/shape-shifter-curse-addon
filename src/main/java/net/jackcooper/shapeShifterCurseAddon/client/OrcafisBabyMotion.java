@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import com.google.gson.JsonObject;
+import java.util.Arrays;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisBabyHitboxes;
 import net.minecraft.client.MinecraftClient;
@@ -10,12 +12,20 @@ import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
+import net.onixary.shapeShifterCurseFabric.render.form_render.sub_controller.FormEyeBlinkController;
 
 /** 单个玩家的动作时钟；不在共享的 GeckoLib 模型上保存玩家状态。 */
 final class OrcafisBabyMotion {
+    static final String EYELID = "eyelid";
+    private static final FormEyeBlinkController BLINK = blinkController();
     private static final int STROKE_TICKS = 6;
     private final BoughClips.Library library;
+    private final BoughClips.Clip eyesOpen, eyesClose;
+    final int eyelidOffset;
+    private double lidStart = Double.NEGATIVE_INFINITY;
+    private float lidTime;
     float[] pose;
     private float[] previous;
     private BoughClips.Clip clip;
@@ -33,6 +43,9 @@ final class OrcafisBabyMotion {
 
     OrcafisBabyMotion(BoughClips.Library library) {
         this.library = library;
+        eyelidOffset = Arrays.asList(library.bones()).indexOf(EYELID) * BoughClips.STRIDE;
+        eyesOpen = library.clips().get("eyes_open");
+        eyesClose = library.clips().get("eyes_close");
         pose = new float[library.bones().length * BoughClips.STRIDE];
         previous = new float[pose.length];
     }
@@ -110,9 +123,55 @@ final class OrcafisBabyMotion {
         return t * t * (3 - 2 * t);
     }
 
-    private String movement(PlayerEntity player) {
+    private static FormEyeBlinkController blinkController() {
+        // SSC 默认缩小眼睛。这里动画控制的是眼皮，反过来用 0 表示睁眼，1 表示闭眼。
+        JsonObject config = new JsonObject();
+        config.addProperty("eye", EYELID);
+        config.addProperty("open_scale", 0);
+        config.addProperty("close_scale", 1);
+        return new FormEyeBlinkController(config);
+    }
+
+    private void sampleEyes(FormModel model, PlayerEntity player, float delta, double now,
+                            boolean sleeping, boolean changed, boolean interrupted) {
+        // 旧资源包的模型和动作没有独立眼皮。
+        if (eyelidOffset < 0) return;
+        pose[eyelidOffset + 7] = 0;
+        if (eyesOpen == null || eyesClose == null) return;
+        var lid = model.getCachedGeoBone(EYELID);
+        if (lid == null) return;
+
+        float length = eyesClose.length;
+        float middle = length * .5f;
+        float from = Math.min(lidTime, length - lidTime);
+        if (interrupted) {
+            // 刚进入追踪范围时直接匹配当前姿态，不重放入睡。
+            lidStart = Double.NEGATIVE_INFINITY;
+        } else if (changed) {
+            // 入睡第 3 刻开始合眼。醒来先抬头，随后播放同一片段的后半段。
+            // 中途变向时从当前开合量接上，避免先闪回睁眼帧。
+            float delay = sleeping ? (from == 0 ? 3 : 0) : (from == middle ? 4 : 0);
+            lidStart = now + delay - 20 * (sleeping ? from : middle - from);
+        }
+        // 睡眠入口通知 SSC 取消随机眨眼。保持闭眼时无需每帧重新安排。
+        if (!sleeping || changed || interrupted) BLINK.update(model, player, delta);
+        if (sleeping) {
+            lidTime = MathHelper.clamp((float) ((now - lidStart) / 20), 0, middle);
+        } else if (now < lidStart + middle * 20) {
+            lidTime = middle + Math.max(0, (float) ((now - lidStart) / 20));
+        } else {
+            // 沿用 SSC 的玩家时钟和可配置间隔，将前后半程映射回原动画的合眼、停留和睁眼。
+            float time = lid.getScaleY() * middle;
+            lidTime = time < from ? length - time : time;
+        }
+        if (lidTime <= 0 || lidTime >= length) eyesOpen.sampleBone(eyelidOffset, 0, pose);
+        else eyesClose.sampleBone(eyelidOffset, lidTime, pose);
+    }
+
+    private String movement(PlayerEntity player, boolean sleeping) {
         // SSC keeps feral players in STANDING while their sleeping position is set.
-        if (player.isSleeping()) {
+        if (sleeping) {
+            sampledAge = player.age;
             airborne = landing = movingTakeoff = false;
             return "sleep";
         }
@@ -160,12 +219,17 @@ final class OrcafisBabyMotion {
         return player.isSprinting() ? "run" : "walk";
     }
 
-    void sample(PlayerEntity player, float delta) {
+    void sample(PlayerEntity player, float delta, FormModel model) {
         double now = player.age + (double) delta;
+        boolean sleeping = player.isSleeping();
+        boolean changingSleep = sleeping != gait.equals("sleep");
         // 同刻的世界、背包和特效采样可能给出不同的部分刻，不能逐层倒带。
-        if (sampledAge == player.age && now <= lastSample || clip != null && FrozenAnimationDrivers.paused(player)) return;
-        if (player.age != sampledAge) gait = movement(player);
-        boolean sleeping = gait.equals("sleep");
+        if (sampledAge == player.age && now <= lastSample) {
+            if (!changingSleep) return;
+            now = lastSample;
+        }
+        if (clip != null && FrozenAnimationDrivers.paused(player)) return;
+        if (player.age != sampledAge || changingSleep) gait = movement(player, sleeping);
         int attack = sleeping ? 0 : OrcafisBabySkills.attack(player);
         int elapsed = attack == 0 ? 0 : OrcafisBabySkills.attackTicks(player);
         String action = switch (attack) {
@@ -217,6 +281,7 @@ final class OrcafisBabyMotion {
                 BoughAnimation.blendBone(previous, pose, pose, i, weight);
             }
         }
+        sampleEyes(model, player, delta, now, sleeping, changingSleep, interrupted);
         boolean jet = OrcafisBabySkills.jetting(player);
         blockWork(player, now, striking || jet);
         lastSample = now;

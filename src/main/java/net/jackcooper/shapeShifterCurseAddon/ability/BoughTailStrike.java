@@ -8,6 +8,7 @@ import net.jackcooper.shapeShifterCurseAddon.particle.RegAddonParticles;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.boss.dragon.EnderDragonPart;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -79,7 +80,8 @@ public final class BoughTailStrike {
     }
 
     private static boolean targetable(PlayerEntity player, Entity target) {
-        return target != player && target.isAlive() && target.isAttackable() && target.canHit() && !target.isSpectator()
+        return target != player && !NightmareSpookManager.isIllusion(target)
+                && target.isAlive() && target.isAttackable() && target.canHit() && !target.isSpectator()
                 && !player.isConnectedThroughVehicle(target)
                 && (!(target instanceof PlayerEntity other) || player.shouldDamagePlayer(other));
     }
@@ -115,13 +117,39 @@ public final class BoughTailStrike {
                 && !(target instanceof BrainFruitEntity fruit && player.getUuid().equals(fruit.owner()));
     }
 
+    private static Entity clickedEntity(ServerWorld world, int id) {
+        Entity entity = world.getEntityById(id);
+        if (entity != null) return entity;
+
+        // 部位不在普通索引中。末地战斗已有龙的 UUID，可直接检查它的部位。
+        var fight = world.getEnderDragonFight();
+        var bossId = fight == null ? null : fight.getDragonUuid();
+        if (bossId != null && world.getEntity(bossId) instanceof EnderDragonEntity boss) {
+            EnderDragonPart part = partById(boss, id);
+            if (part != null) return part;
+        }
+        // 指令召唤的龙可能不归末地战斗管理。
+        for (EnderDragonEntity dragon : world.getAliveEnderDragons()) {
+            EnderDragonPart part = partById(dragon, id);
+            if (part != null) return part;
+        }
+        return null;
+    }
+
+    private static EnderDragonPart partById(EnderDragonEntity dragon, int id) {
+        for (EnderDragonPart part : dragon.getBodyParts()) {
+            if (part.getId() == id) return part;
+        }
+        return null;
+    }
+
     private static List<? extends Entity> contactTargets(PlayerEntity player, int originalId, Box bounds, Predicate<Box> touches) {
         var living = player.getWorld().getEntitiesByClass(LivingEntity.class, bounds, target ->
                 targetable(player, target) && (target.getId() == originalId || canHitIndirectly(player, target))
                         && touches.test(target.getBoundingBox()));
         if (originalId < 0 || !(player.getWorld() instanceof ServerWorld world) || !BoughWeapons.hasArmedTail(player)) return living;
         // Boats and dragon parts can be clicked with a sword but do not appear in a living-entity query.
-        Entity clicked = world.getDragonPart(originalId);
+        Entity clicked = clickedEntity(world, originalId);
         if (clicked == null || clicked instanceof LivingEntity || !targetable(player, clicked)
                 || !bounds.intersects(clicked.getBoundingBox()) || !touches.test(clicked.getBoundingBox())) return living;
         List<Entity> targets = new ArrayList<>(living.size() + 1);

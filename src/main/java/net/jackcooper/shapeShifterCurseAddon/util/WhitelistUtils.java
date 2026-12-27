@@ -10,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.jackcooper.shapeShifterCurseAddon.ability.AllaySPGroupHeal;
+import net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 
@@ -118,7 +119,7 @@ public class WhitelistUtils {
         if (target == attacker || target instanceof BrainFruitEntity fruit && attacker.getUuid().equals(fruit.owner())) return true;
 
         if (!SSCAddonConfig.server().whitelistEnabled) {
-            return false;
+            return NightmareSpookManager.isIllusion(target);
         }
 
         return isProtectedByOwner(attacker, target);
@@ -141,6 +142,7 @@ public class WhitelistUtils {
 
     /** The familiar's combat orders always use its owner's friendly list. */
     public static boolean isProtectedByOwner(ServerPlayerEntity attacker, LivingEntity target) {
+        if (NightmareSpookManager.isIllusion(target)) return true;
         if (target == attacker || target instanceof BrainFruitEntity fruit && attacker.getUuid().equals(fruit.owner())) return true;
         Set<String> tags = attacker.getCommandTags();
         // 默认白名单语义：名单空 → 保护玩家/宠物/召唤物；名单非空 → 仅名单内对象受保护。
@@ -204,6 +206,7 @@ public class WhitelistUtils {
      * 强化/治疗类技能的目标判定。返回 true 表示 target 应该接收 buff。
      */
     public static boolean isBuffTarget(ServerPlayerEntity caster, LivingEntity target) {
+        if (NightmareSpookManager.isIllusion(target)) return false;
         if (target == caster) return true;
         if (Banishment.separated(caster, target)) return false;
         if (target instanceof BrainFruitEntity fruit && caster.getUuid().equals(fruit.owner())) return true;

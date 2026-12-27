@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
@@ -295,17 +296,17 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
             Random rnd = this.random;
             // 火焰球体 ×10（原版：count=1、偏移 0、speed=0.01 → 位置精确、微速上飘）
             for (int i = 0; i < 10; i++) {
-                Vec3d p = randomInSphere(FLAME_RADIUS, rnd);
+                Vec3d p = ParticleUtils.randomInSphere(FLAME_RADIUS, rnd);
                 w.addParticle(ParticleTypes.FLAME, x + p.x, y + p.y, z + p.z, 0, 0.01, 0);
             }
             // 魂火球体 ×7
             for (int i = 0; i < 7; i++) {
-                Vec3d p = randomInSphere(FLAME_RADIUS, rnd);
+                Vec3d p = ParticleUtils.randomInSphere(FLAME_RADIUS, rnd);
                 w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x + p.x, y + p.y, z + p.z, 0, 0.01, 0);
             }
             // 岩浆火星 30%（原版偏移 ±(0.003,0.008,0.003)≈0、速度 0）
             if (rnd.nextFloat() < 0.3f) {
-                Vec3d p = randomInSphere(0.4, rnd);
+                Vec3d p = ParticleUtils.randomInSphere(0.4, rnd);
                 w.addParticle(ParticleTypes.LAVA, x + p.x, y + p.y, z + p.z, 0, 0, 0);
             }
             // 熔岩滴落 7%
@@ -454,14 +455,6 @@ public class FoxFireballEntity extends ProjectileEntity implements FlyingItemEnt
     private void spawnExplosionParticles(ServerWorld w, double x, double y, double z) {
         ParametricVisuals.burst(w,getOwner()==null?null:getOwner().getUuid(),Kind.FOX_EXPLOSION,
                 new Vec3d(x,y,z),BAL.d("explode_radius",EXPLODE_RADIUS));
-    }
-
-    private Vec3d randomInSphere(double r, Random rnd) {
-        double rr = r * Math.cbrt(rnd.nextDouble());
-        double theta = rnd.nextDouble() * 2 * Math.PI;
-        double phi = Math.acos(2 * rnd.nextDouble() - 1);
-        double sinPhi = Math.sin(phi);
-        return new Vec3d(rr * sinPhi * Math.cos(theta), rr * Math.cos(phi), rr * sinPhi * Math.sin(theta));
     }
 
     private DamageSource magicSource(LivingEntity target, LivingEntity owner) {

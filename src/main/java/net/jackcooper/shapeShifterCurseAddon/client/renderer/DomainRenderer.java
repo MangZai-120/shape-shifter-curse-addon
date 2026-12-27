@@ -2,7 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -69,7 +69,7 @@ public final class DomainRenderer {
 				shellCacheTick = Long.MIN_VALUE; // 新同步包：失效壳缓存（下一 tick 重建）
 			});
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+		AbilityVisualLifecycle.onDisconnect((handler, client) -> {
 			fields = List.of();
 			world = null;
 			shellCache = null;

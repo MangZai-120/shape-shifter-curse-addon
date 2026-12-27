@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.minecraft.client.MinecraftClient;
@@ -40,7 +39,7 @@ public final class BoughPounceMovement {
             if (owner != MinecraftClient.getInstance().player || owner.getWorld() != world) clear();
             else if (!steps.isEmpty()) applyStep(owner);
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
     }
 
     public static boolean deferStep(ClientPlayerEntity player, PlayerPositionLookS2CPacket packet) {

@@ -20,6 +20,7 @@
   "form": "ssc_addon:form_bough",
   "model": "ssc_addon:geo/form_bough.geo.json",
   "texture": "ssc_addon:textures/form_bough/form_bough.png",
+  "texture_mask": "ssc_addon:textures/form_bough/form_bough_colormask.png",
   "fullbright_texture": "ssc_addon:textures/form_bough/empty.png",
   "animations": "ssc_addon:animations/form_bough.animation.json",
   "animation_system": "ssc_addon:bough"

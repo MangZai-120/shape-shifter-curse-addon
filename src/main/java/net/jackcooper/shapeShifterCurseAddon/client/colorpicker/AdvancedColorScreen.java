@@ -3,7 +3,6 @@ package net.jackcooper.shapeShifterCurseAddon.client.colorpicker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.CheckboxWidget;
@@ -11,15 +10,17 @@ import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.text.Text;
-import org.joml.Quaternionf;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 import me.shedaniel.autoconfig.AutoConfig;
 import net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePresetsScreen;
+import net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePreviewRenderer;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
 import net.jackcooper.shapeShifterCurseAddon.util.ClientSaveUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import org.slf4j.Logger;
@@ -33,6 +34,7 @@ public class AdvancedColorScreen extends Screen {
     private AdvancedColorBridge.WorkingState working;
     private AdvancedColorBridge.WorkingState initialSnapshot;
     private final ColorPreviewTextures previewTextures;
+    private boolean eyeShadow;
 
     private int editingIdx = AdvancedColorBridge.IDX_PRIMARY;
 
@@ -93,6 +95,7 @@ public class AdvancedColorScreen extends Screen {
         };
         addDrawableChild(enableCheck);
 
+        eyeShadow = FormUtils.isAnyForm(client.player, FormIdentifiers.BOUGH, FormIdentifiers.ORCAFIS_BABY);
         int cellW = Math.min(68, (width - 8) / colorTabs.length);
         int firstX = (width - cellW * colorTabs.length) / 2;
         int swatchW = Math.min(32, cellW - 26);
@@ -447,7 +450,8 @@ public class AdvancedColorScreen extends Screen {
         hsvPicker.render(ctx, mouseX, mouseY);
 
         // 小窗口缩短预览区，为滑条与底部按钮留出空间。
-        int previewW = 76, previewH = sliderTopY - colTop - 12;
+        int previewW = eyeShadow ? Math.min(108, colW - 4) : 76;
+        int previewH = sliderTopY - colTop - 12;
         int previewX = midX + (colW - previewW) / 2;
         int previewY = colTop; // 顶到列顶，最大化可用空间
         ctx.fill(previewX, previewY, previewX + previewW, previewY + previewH, 0x88000000);
@@ -456,29 +460,9 @@ public class AdvancedColorScreen extends Screen {
         if (player != null) {
             // 预览已由 applyPreview 把 working 推到 PlayerSkinComponent，这里直接渲染玩家即可
             int cx = previewX + previewW / 2;
-            int cy = previewY + previewH - 4;
-            int mx = mouseX - cx;
-            int my = mouseY - (previewY + previewH / 2);
-            float f = (float) Math.atan(mx / 40.0F);
-            float g = (float) Math.atan(my / 40.0F);
-            Quaternionf body = new Quaternionf().rotateZ((float) Math.PI);
-            Quaternionf head = new Quaternionf().rotateX(g * 20.0F * 0.017453292F);
-            body.mul(head);
-            float bh = player.bodyYaw, yaw = player.getYaw(), pitch = player.getPitch();
-            float phy = player.prevHeadYaw, hy = player.headYaw, pby = player.prevBodyYaw;
-            player.bodyYaw = 180.0F + f * 20.0F;
-            player.prevBodyYaw = player.bodyYaw;
-            player.setYaw(180.0F + f * 40.0F);
-            player.setPitch(-g * 20.0F);
-            player.headYaw = player.getYaw();
-            player.prevHeadYaw = player.getYaw();
-            try {
-                InventoryScreen.drawEntity(ctx, cx, cy, Math.min(40, (previewH - 4) / 2), body, head, player);
-            } finally {
-                player.bodyYaw = bh; player.prevBodyYaw = pby;
-                player.setYaw(yaw); player.setPitch(pitch);
-                player.prevHeadYaw = phy; player.headYaw = hy;
-            }
+            PalettePreviewRenderer.drawEntityFollowMouse(ctx, cx, previewY + previewH - 4,
+                    Math.min(40, (previewH - 4) / 2), Math.min(previewW - 4, previewH),
+                    mouseX - cx, mouseY - (previewY + previewH / 2), player);
         }
 
         // 状态行：底部按钮上方居中；设置后 5s 内全亮，然后 2s 渐隐至不可见
@@ -605,7 +589,9 @@ public class AdvancedColorScreen extends Screen {
         SlotCheck(int x, int y, int slot) {
             super(x, y, 20, 20, slotNameText(slot), working.isSlotEnabled(slot), false);
             this.slot = slot;
-            setTooltip(Tooltip.of(Text.translatable("text.ssc_addon.adv_color.slot.toggle", slotNameText(slot))));
+            boolean shadow = eyeShadow && (slot == AdvancedColorBridge.IDX_WHITE_LEFT || slot == AdvancedColorBridge.IDX_WHITE_RIGHT);
+            setTooltip(Tooltip.of(Text.translatable(shadow ? "text.ssc_addon.adv_color.slot.shadow_toggle"
+                    : "text.ssc_addon.adv_color.slot.toggle", getMessage())));
         }
 
         @Override
@@ -621,15 +607,17 @@ public class AdvancedColorScreen extends Screen {
         }
     }
 
-    private static Text slotNameText(int idx) {
+    private Text slotNameText(int idx) {
         return switch (idx) {
             case AdvancedColorBridge.IDX_PRIMARY -> Text.translatable("text.ssc_addon.adv_color.slot.primary");
             case AdvancedColorBridge.IDX_ACCENT1 -> Text.translatable("text.ssc_addon.adv_color.slot.accent1");
             case AdvancedColorBridge.IDX_ACCENT2 -> Text.translatable("text.ssc_addon.adv_color.slot.accent2");
             case AdvancedColorBridge.IDX_EYE_A   -> Text.translatable("text.ssc_addon.adv_color.slot.eye_a");
             case AdvancedColorBridge.IDX_EYE_B   -> Text.translatable("text.ssc_addon.adv_color.slot.eye_b");
-            case AdvancedColorBridge.IDX_WHITE_LEFT -> Text.translatable("text.ssc_addon.adv_color.slot.white_left");
-            case AdvancedColorBridge.IDX_WHITE_RIGHT -> Text.translatable("text.ssc_addon.adv_color.slot.white_right");
+            case AdvancedColorBridge.IDX_WHITE_LEFT -> Text.translatable(eyeShadow
+                    ? "text.ssc_addon.adv_color.slot.shadow_left" : "text.ssc_addon.adv_color.slot.white_left");
+            case AdvancedColorBridge.IDX_WHITE_RIGHT -> Text.translatable(eyeShadow
+                    ? "text.ssc_addon.adv_color.slot.shadow_right" : "text.ssc_addon.adv_color.slot.white_right");
             default -> Text.literal("?");
         };
     }

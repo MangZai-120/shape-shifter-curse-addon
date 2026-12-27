@@ -26,6 +26,22 @@ public class ParticleUtils {
 	private static final double BROADCAST_RANGE_SQ = 262144.0; // 512^2（32 区块）
 	private static final double NEARBY_RANGE_SQ = 4096.0;      // 64^2
 
+	public static Vec3d randomInSphere(double radius, Random random) {
+		return spherePoint(radius, random.nextDouble(), random.nextDouble(), random.nextDouble());
+	}
+
+	public static Vec3d randomInSphere(double radius, java.util.Random random) {
+		return spherePoint(radius, random.nextDouble(), random.nextDouble(), random.nextDouble());
+	}
+
+	private static Vec3d spherePoint(double radius, double length, double azimuth, double elevation) {
+		double r = radius * Math.cbrt(length);
+		double theta = azimuth * 2 * Math.PI;
+		double phi = Math.acos(2 * elevation - 1);
+		double sinPhi = Math.sin(phi);
+		return new Vec3d(r * sinPhi * Math.cos(theta), r * Math.cos(phi), r * sinPhi * Math.sin(theta));
+	}
+
 	/** Same forced broadcast as spawnParticles, with explicit ownership for personal skill decoration. */
 	public static void spawnDecorationParticles(ServerWorld world, Entity owner,
 			ParticleEffect particle, double x, double y, double z, int count,

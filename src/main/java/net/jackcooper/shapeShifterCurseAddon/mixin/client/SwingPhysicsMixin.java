@@ -71,13 +71,6 @@ public abstract class SwingPhysicsMixin {
 
 	@Inject(method = "tickMovement", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;tickMovement()V"))
-	private void ssca$blockSwingAutoJump(CallbackInfo ci) {
-		// Auto-jump is processed after Input.tick; it must not turn reel input into a second jump.
-		if (SpiderMoonWeaverSwingClient.isLocalActive() && this.input != null) this.input.jumping = false;
-	}
-
-	@Inject(method = "tickMovement", at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;tickMovement()V"))
 	private void ssca$swingTail(CallbackInfo ci) {
 		LocalSwing sw = SpiderMoonWeaverSwingClient.getLocalSwing();
 		if (sw == null || !sw.active) {
@@ -88,6 +81,8 @@ public abstract class SwingPhysicsMixin {
 		}
 
 		ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+		// Input.tick 已消耗跳跃键。原版自动跳跃可能在调用父类前再次置位，牵引时也要清掉。
+		if (this.input != null) this.input.jumping = false;
 		if (sw.state == SpiderMoonWeaverSwingClient.STATE_TETHER) {
 			return;
 		}

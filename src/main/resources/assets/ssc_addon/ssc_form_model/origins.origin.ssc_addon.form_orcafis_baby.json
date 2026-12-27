@@ -20,6 +20,7 @@
   "form": "ssc_addon:form_orcafis_baby",
   "model": "ssc_addon:geo/form_orcafis_baby.geo.json",
   "texture": "ssc_addon:textures/entity/orcafis_baby.png",
+  "texture_mask": "ssc_addon:textures/entity/orcafis_baby_colormask.png",
   "fullbright_texture": "ssc_addon:textures/form_bough/empty.png",
   "animations": "ssc_addon:animations/orcafis_baby.animation.json",
   "animation_system": "ssc_addon:orcafis_baby"

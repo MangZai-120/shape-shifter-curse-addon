@@ -47,7 +47,7 @@ public final class PlayerAppearanceSync {
             registerLocalFormSync();
         }
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
         ClientPlayNetworking.registerGlobalReceiver(SscAddonNetworking.PACKET_BROADCAST_FORMS, (client, handler, buf, sender) -> {
             int count = buf.readInt();
             if (count < 0 || count > 1000) return;
@@ -88,7 +88,7 @@ public final class PlayerAppearanceSync {
             joiningConnection = handler;
             originDataLoaded = false;
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
             if (joiningConnection == handler) joiningConnection = null;
         });
         // SSC fires this on the client thread after installing the origin and layer registries.

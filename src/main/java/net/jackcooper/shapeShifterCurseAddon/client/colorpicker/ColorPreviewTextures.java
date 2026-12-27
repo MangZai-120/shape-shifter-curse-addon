@@ -80,6 +80,10 @@ public final class ColorPreviewTextures implements FormTextureUtils.TempFormText
         working.setEyeWhites(eyes);
     }
 
+    EyeWhites eyes() {
+        return (drawingSlot ? slot : working).eyes;
+    }
+
     public static void drawPreset(EyeWhites eyes, Runnable draw) {
         var session = active;
         if (session == null) { draw.run(); return; }
@@ -105,7 +109,7 @@ public final class ColorPreviewTextures implements FormTextureUtils.TempFormText
         }
         if (mask == null || texture == null) return texture;
         return texture(colors, texture, mask, multiply,
-                () -> EyeWhiteTextures.bake(texture, mask, colors, multiply, (drawingSlot ? slot : working).eyes));
+                () -> EyeWhiteTextures.bake(texture, mask, colors, multiply, eyes()));
     }
 
     public Identifier texture(FormTextureUtils.ColorSetting colors, Identifier source, Identifier mask, boolean multiply,

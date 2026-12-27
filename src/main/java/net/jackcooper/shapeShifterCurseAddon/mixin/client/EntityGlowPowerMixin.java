@@ -30,7 +30,7 @@ public class EntityGlowPowerMixin {
 
 	@Inject(method = "doesApply", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
 	private void ssca$blockGlowOnDreamTarget(Entity entityToCheck, CallbackInfoReturnable<Boolean> cir) {
-		if (entityToCheck == null) return;
+		if (entityToCheck == null || !entityToCheck.getWorld().isClient) return;
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client == null || client.world == null) return;
 		if (DomainRenderer.blocksTargetingClient(entityToCheck)) {

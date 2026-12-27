@@ -1,9 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabyCombat;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
@@ -23,7 +21,7 @@ public final class OrcafisBabyEffects {
 
     public static void register() {
         OrcafisImpact.register();
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
             OrcafisImpact.clear();
             OrcafisSlideSound.clear();
             OrcafisGroundTrail.clear();
@@ -48,7 +46,8 @@ public final class OrcafisBabyEffects {
                     Vec3d contact = motion.pollWallImpact();
                     if (contact != Vec3d.ZERO) OrcafisImpact.wall(contact);
                 }
-                if (motion.jetSpray()) jet(world, p, distance < 24 * 24);
+                Vec3d endpoint = motion.jetSprayPoint();
+                if (endpoint != null) jet(world, p, endpoint, distance < 24 * 24);
                 if (OrcafisBabySkills.rushing(p) || p.isTouchingWater()) wake(world, p, distance);
                 int age = OrcafisBabySkills.attackTicks(p);
                 if (OrcafisBabySkills.attack(p) == OrcafisBabySkills.SPIN && age >= 6 && age <= 16) {
@@ -64,9 +63,8 @@ public final class OrcafisBabyEffects {
         });
     }
 
-    private static void jet(ClientWorld world, PlayerEntity p, boolean near) {
+    private static void jet(ClientWorld world, PlayerEntity p, Vec3d end, boolean near) {
         Vec3d from = OrcafisBabyAnimation.mouth(p, 0);
-        Vec3d end = OrcafisBabyCombat.traceJet(p).point();
         Vec3d dir = end.subtract(from).normalize();
         Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
         boolean water = p.isSubmergedInWater();

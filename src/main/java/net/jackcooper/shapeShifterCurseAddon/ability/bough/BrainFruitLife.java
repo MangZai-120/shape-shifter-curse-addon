@@ -457,7 +457,11 @@ public final class BrainFruitLife {
             restoreMode(owner, link);
             // Let vanilla handle the real death, including keepInventory and hardcore.
             Vec3d at = Vec3d.ofBottomCenter(link.pos);
-            if (!link.carried) owner.teleport(world, at.x, at.y, at.z, owner.getYaw(), owner.getPitch());
+            if (!link.carried) {
+                boolean crossing = owner.getWorld() != world;
+                owner.teleport(world, at.x, at.y, at.z, owner.getYaw(), owner.getPitch());
+                if (crossing && owner.getWorld() == world) owner.setOnGround(owner.isOnGround(), Vec3d.ZERO);
+            }
             owner.kill();
             return;
         }

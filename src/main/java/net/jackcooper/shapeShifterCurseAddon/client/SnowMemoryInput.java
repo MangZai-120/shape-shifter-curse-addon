@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
@@ -16,7 +15,7 @@ final class SnowMemoryInput {
     private SnowMemoryInput() {}
 
     static void register() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> reset());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             var player = client.player;
             var form = FormIdentifiers.SNOW_FOX_SP;

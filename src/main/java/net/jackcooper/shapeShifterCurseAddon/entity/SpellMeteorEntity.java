@@ -26,6 +26,7 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
+import net.jackcooper.shapeShifterCurseAddon.util.SkillAim;
 
 import java.util.List;
 import java.util.UUID;
@@ -197,20 +198,25 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
         Vec3d velocity = fallStep(ticksAlive, homing, guided, speedFactor);
         boolean weaving=((SpiderSpellLink.WebProjectile)this).ssca$weave().enabled();
         if (getWorld() instanceof ServerWorld impactWorld) {
-            Vec3d end=this.getPos().add(velocity);
+            Vec3d start = getPos();
+            Vec3d end = start.add(velocity);
             boolean checksTerrain = guided || weaving;
-            var wall = checksTerrain ? impactWorld.raycast(new RaycastContext(getPos(), end,
+            var wall = checksTerrain ? impactWorld.raycast(new RaycastContext(start, end,
                     RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)) : null;
             Vec3d clipped = wall != null && wall.getType() == HitResult.Type.BLOCK ? wall.getPos() : end;
-            var hit = checksTerrain ? ProjectileUtil.getEntityCollision(impactWorld, this, getPos(), end,
+            // 先由地形截短扫掠段。目标脚点可能在段外，不能用它判断是否已经撞到实体。
+            var hit = checksTerrain ? ProjectileUtil.getEntityCollision(impactWorld, this, start, clipped,
                     getBoundingBox().stretch(velocity).expand(1), e -> e != getOwner() && e instanceof LivingEntity && e.isAlive()) : null;
-            boolean direct = hit != null && hit.getPos().squaredDistanceTo(getPos()) <= clipped.squaredDistanceTo(getPos());
-            if (FrostWallPillarEntity.intercept(this, direct ? hit.getPos() : clipped, damage)) {
+            Vec3d contact = hit == null ? clipped : SkillAim.projectileContact(start, clipped, hit);
+            if (FrostWallPillarEntity.intercept(this, contact, damage)) {
                 explode(impactWorld);
                 return;
             }
-            if (direct) {
-                this.setPosition(hit.getPos());explode(impactWorld,(LivingEntity)hit.getEntity(),null);return;
+            if (hit != null) {
+                // 直击仍以目标位置结算伤害衰减和击退。
+                setPosition(hit.getPos());
+                explode(impactWorld, (LivingEntity) hit.getEntity(), null);
+                return;
             }
             if(wall != null && wall.getType()==HitResult.Type.BLOCK){
                 this.setPosition(wall.getPos());explode(impactWorld,null,wall);return;
@@ -258,11 +264,11 @@ public class SpellMeteorEntity extends ProjectileEntity implements FlyingItemEnt
 		List<LivingEntity> targets = serverWorld.getEntitiesByClass(LivingEntity.class,
 				this.getBoundingBox().expand(radius), e -> e != this.getOwner() && e.isAlive());
 		for (LivingEntity target : targets) {
-			if (target.distanceTo(this) > radius) {
+			double dist = target.distanceTo(this);
+			if (dist > radius) {
 				continue;
 			}
 			// 距离衰减：中心满伤 → 边缘 40%
-			double dist = target.distanceTo(this);
 			float dmg = damage * (float) (1.0 - 0.6 * (dist / radius));
 			if (dmg <= 0) {
 				continue;

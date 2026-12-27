@@ -33,9 +33,7 @@ public final class SpellbookStatusClient {
             });
         });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) clear();
-        });
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
     }
 
     public static SpellbookStatus get() {

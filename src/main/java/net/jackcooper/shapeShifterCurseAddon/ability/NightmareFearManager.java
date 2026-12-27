@@ -28,12 +28,12 @@ import net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon;
 /**
  * 食梦魔（Nightmare）主要技能「恐惧」（Fear）—— 服务端权威状态机。
  *
- * <p>按键（sp_primary）触发：对<b>所有已入梦</b>目标施加恐惧（无论距离），要求技能 CD 就绪。
+ * <p>按键（sp_primary）触发：对同世界所有已入梦目标施加恐惧（无论距离），要求技能 CD 就绪。
  * 恐惧持续 15 秒（300t），期间：</p>
  * <ul>
  *   <li>目标视野缩至 16 格（客户端粉雾渐进淡入，仅本人可见）+ 减速 15%；</li>
  *   <li>守卫者式心跳声（服务端周期广播，本人可闻）；</li>
- *   <li>目标的入梦到期时间<b>持续锁定回 20s</b>（每 tick 刷新到 now+400）；</li>
+ *   <li>入梦倒计时重置为 20 秒，恐惧期间冻结，结束时强制出梦；</li>
  *   <li>受<b>任何食梦魔</b>伤害 ×2（见 {@code SscAddonLivingEntityMixin} damage 钩子）；</li>
  *   <li>梦魔进入目标 16 格视野 → 目标客户端获得 1 秒「看不见该梦魔」窗口（渲染屏蔽，仅本地）。</li>
  * </ul>
@@ -128,6 +128,13 @@ public final class NightmareFearManager {
 		return v != null && v.endTick > now;
 	}
 
+	/** 只有当前施加恐惧的梦魔冻结自己的入梦计时。 */
+	static int dreamLockTicks(UUID caster, UUID target, long now) {
+		FearState fear = FEARING.get(target);
+		if (fear == null || !fear.casterUuid.equals(caster) || fear.endTick <= now) return 0;
+		return (int) (fear.endTick - now);
+	}
+
 	/**
 	 * 一次性消耗「双倍伤害」机会（用户规格：整个恐惧期间只触发一次）。
 	 * 处于恐惧中且本次恐惧尚未用过 → 标记已用并返回 true（该次伤害 ×2）；否则返回 false。
@@ -186,9 +193,14 @@ public final class NightmareFearManager {
 		boolean ringWorn = NightmareRingItem.isWearingBy(caster);
 		int baseDuration = BAL.i("duration_ticks", FEAR_DURATION_TICKS);
 		int duration = ringWorn ? Math.round(baseDuration * (1.0f + FEAR_DURATION_RING_BONUS)) : baseDuration;
-		FEARING.put(tid, new FearState(now + duration, caster.getUuid(), !ringWorn));
-		// 入梦时间重置回 20s（规格②：获得恐惧即重置）
-		NightmareDreamManager.resetDream(caster.getUuid(), tid, now);
+		FearState previous = FEARING.put(tid, new FearState(now + duration, caster.getUuid(), !ringWorn));
+		if (previous != null && !previous.casterUuid.equals(caster.getUuid())) {
+			// 另一位梦魔接管恐惧时，原施法者的入梦计时从此刻恢复。
+			if (world.getEntity(previous.casterUuid) instanceof ServerPlayerEntity prior) {
+				NightmareDreamManager.resetDream(prior, target, now);
+			}
+		}
+		NightmareDreamManager.resetDream(caster, target, now);
 		// 减速 20%（幂等：先移除再加；用户定稿：必备减速，玩家/生物一致）
 		EntityAttributeInstance attr = target.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
 		if (attr != null) {
@@ -223,7 +235,7 @@ public final class NightmareFearManager {
 	public static void tick(ServerPlayerEntity player) {
 		if (!(player.getWorld() instanceof ServerWorld world)) return;
 		long now = world.getTime();
-		if (FEARING.isEmpty() && DREAM_IMMUNE.isEmpty()) return;
+		if (FEARING.isEmpty()) return;
 		boolean isCasterTick = NightmareDreamManager.isNightmare(player);
 
 		Iterator<Map.Entry<UUID, FearState>> it = FEARING.entrySet().iterator();
@@ -249,8 +261,6 @@ public final class NightmareFearManager {
 				endFear(world, tid, now, false);
 				continue;
 			}
-			// 规格②：恐惧期间入梦时间持续锁定回 20s
-			NightmareDreamManager.lockDream(v.casterUuid, tid, now);
 			// 心跳声（规格⑤）：按最近的食梦魔距离动态音量——范围外极小固定音量，
 			// 16 格内越近越响（音量 = 基础 + (1-距离/16)×(最大-基础)）
 			if (tid.equals(player.getUuid()) && now % HEARTBEAT_INTERVAL == 0 && target instanceof ServerPlayerEntity sp) {
@@ -272,8 +282,6 @@ public final class NightmareFearManager {
 				tickVisibility(world, sp, now);
 			}
 		}
-		// 免疫表清理
-		DREAM_IMMUNE.values().removeIf(until -> until <= now);
 	}
 
 	/** 可见性状态机（规格①②③）：
@@ -431,6 +439,7 @@ public final class NightmareFearManager {
 	public static int size() {
 		return FEARING.size();
 	}
+    // SkillStateMaintenance runs once per server. isDreamImmune tests the deadline on every use.
     public static void pruneImmunity(long now) {
         DREAM_IMMUNE.values().removeIf(expiry -> expiry <= now);
     }

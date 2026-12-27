@@ -4,7 +4,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.jackcooper.shapeShifterCurseAddon.entity.SoulLanternEntity;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.minecraft.client.MinecraftClient;
@@ -52,7 +52,7 @@ public final class SoulLanternAmbience extends MovingSoundInstance {
             var sound = tracked.remove(entity);
             if (sound != null) sound.releasing = true;
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
             tracked.values().forEach(sound -> { if (sound != null) client.getSoundManager().stop(sound); });
             tracked.clear();
         });

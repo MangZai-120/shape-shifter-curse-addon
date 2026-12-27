@@ -4,7 +4,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -96,7 +95,7 @@ public final class JudgeClient {
                 }
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> useWorld(null));
+        AbilityVisualLifecycle.onDisconnect((handler, mc) -> useWorld(null));
         ClientTickEvents.END_CLIENT_TICK.register(JudgeClient::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(JudgeClient::render);
     }

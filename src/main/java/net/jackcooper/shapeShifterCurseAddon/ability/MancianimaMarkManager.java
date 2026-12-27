@@ -4,10 +4,10 @@ import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fr
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -51,7 +51,7 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
  * 颜色等级：YELLOW（>24 格）↔ ORANGE（≤24 格）↔ RED（已升级）。
  * 距离变化时 RED→YELLOW，但 expireTick 继承不变。
  *
- * 同一时间每个契灵玩家只能持有 1 个标记；上一个目标的副作用立刻清除。
+ * 同一时间每个契灵玩家只能持有 1 个标记。换标即停止刷新旧目标的短时迟缓。
  *
  * 颜色高亮：通过 S2C 同步包 + ssc_addon:mancianima_mark_color 条件 + 三个 entity_glow power 实现，
  * 仅契灵本人客户端可见，不污染原版 GLOWING / scoreboard team。
@@ -143,6 +143,12 @@ public final class MancianimaMarkManager {
 			LAST_COMBAT.clear(); LAST_REGEN.clear(); LAST_MANA_REGEN.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(MancianimaMarkManager::onTick);
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) -> {
+			UUID id = player.getUuid();
+			if (MARKS.containsKey(id)) clearMark(player.getServer(), id);
+			ChannelState channel = CHANNELING.remove(id);
+			if (channel != null) interruptChannel(player, channel);
+		});
 		PlayerSessionCleanup.register((handler, server) -> {
 			UUID id = handler.player.getUuid();
 			clearMark(server, id);
@@ -180,14 +186,15 @@ public final class MancianimaMarkManager {
 		return switch (c) { case YELLOW -> "yellow"; case ORANGE -> "orange"; case RED -> "red"; };
 	}
 
-	/** 设置或替换标记（YELLOW 起始）。如果替换会先清理上一个目标的副作用。 */
+	/** 设置或替换标记（YELLOW 起始）。 */
 	public static void setMark(ServerPlayerEntity marker, LivingEntity target, MarkColor color) {
 		UUID markerId = marker.getUuid();
-		Mark old = MARKS.get(markerId);
-		if (old != null && (target == null || !old.targetUuid.equals(target.getUuid()))) {
-			clearTargetSideEffects(marker.getServer(), old.targetUuid);
+		if (target == null) {
+			clearMark(marker.getServer(), markerId);
+			return;
 		}
-		if (target == null) { MARKS.remove(markerId); DIRTY.add(markerId); return; }
+		if (marker.getWorld() != target.getWorld()) return;
+		Mark old = MARKS.get(markerId);
 		long now = ((ServerWorld) marker.getWorld()).getTime();
 		long expire = (old != null && old.targetUuid.equals(target.getUuid())) ? old.expireTick : (now + BAL.i("mark_duration_ticks", MARK_DURATION_TICKS));
 		// 全新 YELLOW 标记 → 重置该 marker+target 的红标重锁 CD（允许立刻升红）
@@ -204,6 +211,7 @@ public final class MancianimaMarkManager {
 
 	/** 升级到红色（必须当前是 ORANGE、过黄标 3s 阶段冷却且未在锁定期内）。 */
 	public static boolean upgradeToRed(ServerPlayerEntity marker, LivingEntity target) {
+		if (marker.getWorld() != target.getWorld()) return false;
 		Mark m = MARKS.get(marker.getUuid());
 		if (m == null || !m.targetUuid.equals(target.getUuid())) return false;
 		if (m.color != MarkColor.ORANGE) return false;
@@ -219,8 +227,8 @@ public final class MancianimaMarkManager {
 	}
 
 	public static void clearMark(MinecraftServer server, UUID markerUuid) {
-		Mark m = MARKS.remove(markerUuid);
-		if (m != null) clearTargetSideEffects(server, m.targetUuid);
+		// 原版会把同类效果与隐藏层合并。撤标只停刷新，不能连其他来源的迟缓一起移除。
+		MARKS.remove(markerUuid);
 		DIRTY.add(markerUuid);
 	}
 
@@ -229,6 +237,7 @@ public final class MancianimaMarkManager {
 		return m != null && m.color == MarkColor.RED && m.targetUuid.equals(targetUuid);
 	}
 
+	/** 多人可同时标记同一目标；此处仅返回其中一人，攻防判定请用 isRedMarkedBy。 */
 	public static UUID getMarkerOf(UUID targetUuid) {
 		for (Map.Entry<UUID, Mark> e : MARKS.entrySet()) {
 			if (e.getValue().targetUuid.equals(targetUuid)) return e.getKey();
@@ -247,14 +256,13 @@ public final class MancianimaMarkManager {
 			UUID markerId = e.getKey();
 			Mark m = e.getValue();
 			ServerPlayerEntity marker = server.getPlayerManager().getPlayer(markerId);
-			if (marker == null) { removeAndCleanup(server, it, m, markerId); continue; }
-			IForm form = FormUtils.getCurrentForm(marker);
-			if (form == null || !FormIdentifiers.FAMILIAR_FOX_MANCIANIMA.equals(form.getFormID())) {
-				removeAndCleanup(server, it, m, markerId); continue;
+			if (marker == null || now >= m.expireTick || !FormUtils.isForm(marker, FormIdentifiers.FAMILIAR_FOX_MANCIANIMA)
+					|| !(marker.getServerWorld().getEntity(m.targetUuid) instanceof LivingEntity living)
+					|| living.getWorld() != marker.getWorld() || !living.isAlive()) {
+				it.remove();
+				DIRTY.add(markerId);
+				continue;
 			}
-			if (now >= m.expireTick) { removeAndCleanup(server, it, m, markerId); continue; }
-			Entity tgt = findEntity(server, m.targetUuid);
-			if (!(tgt instanceof LivingEntity living) || !living.isAlive()) { removeAndCleanup(server, it, m, markerId); continue; }
 
 			double dist = marker.distanceTo(living);
 			MarkColor newColor = m.color;
@@ -288,24 +296,15 @@ public final class MancianimaMarkManager {
 			ChannelState cs = e.getValue();
 			ServerPlayerEntity marker = server.getPlayerManager().getPlayer(markerId);
 			if (marker == null) { cit.remove(); continue; }
-			Mark m = MARKS.get(markerId);
-			boolean valid = m != null && m.color == MarkColor.RED && m.targetUuid.equals(cs.targetUuid);
-			Entity tgt = findEntity(server, cs.targetUuid);
-			boolean targetAlive = tgt instanceof LivingEntity le && le.isAlive();
-			if (!valid || !targetAlive || DomainManager.blocksTargeting(marker, tgt)) {
+			ServerWorld sw = marker.getServerWorld();
+			if (!isRedMarkedBy(markerId, cs.targetUuid) || !(sw.getEntity(cs.targetUuid) instanceof LivingEntity le)
+					|| le.getWorld() != sw || !le.isAlive() || DomainManager.blocksTargeting(marker, le)) {
 				cit.remove();
-				SkillBarSync.clear(marker, cs.type == 1 ? MancianimaPrimary.SKILL_ID : MancianimaTeleport.SKILL_ID);
-				marker.sendMessage(Text.translatable("message.ssc_addon.mancianima.channel_fail"), true);
-				// 引导中断 = 联动失败：次技能引导（type=2）进入 3.5s 失败 CD；主技能引导（type=1）维持原行为不设 CD
-				if (cs.type == 2) {
-					SkillCooldowns.failed(marker, MancianimaTeleport.SKILL_ID, cs.castId);
-				}
+				interruptChannel(marker, cs);
 				continue;
 			}
 			marker.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS, 5, 3, false, false, false)));
 			// 蓄力期间第三人称特效：marker 周围 + target 周围 + 中间路径
-			ServerWorld sw = (ServerWorld) marker.getWorld();
-			LivingEntity le = (LivingEntity) tgt;
 			double mx = marker.getX(), my = marker.getY() + marker.getStandingEyeHeight() * 0.6, mz = marker.getZ();
 			double tx = le.getX(), ty = le.getY() + le.getHeight() * 0.5, tz = le.getZ();
 			// marker 周围旋转粒子环（紫色魅力）
@@ -336,9 +335,9 @@ public final class MancianimaMarkManager {
 			if (now >= cs.endTick) {
 				cit.remove();
 				if (cs.type == 1) {
-					MancianimaPrimary.executeChannelComplete(marker, (LivingEntity) tgt);
+					MancianimaPrimary.executeChannelComplete(marker, le);
 				} else if (cs.type == 2) {
-					MancianimaTeleport.executeRedMarkChannelComplete(marker, (LivingEntity) tgt, cs.castId);
+					MancianimaTeleport.executeRedMarkChannelComplete(marker, le, cs.castId);
 				}
 			}
 		}
@@ -406,27 +405,11 @@ public final class MancianimaMarkManager {
 		}
 	}
 
-	private static void removeAndCleanup(MinecraftServer server, Iterator<Map.Entry<UUID, Mark>> it, Mark m, UUID markerId) {
-		it.remove();
-		clearTargetSideEffects(server, m.targetUuid);
-		DIRTY.add(markerId);
-	}
-
-	private static void clearTargetSideEffects(MinecraftServer server, UUID targetUuid) {
-		if (server == null) return;
-		Entity ent = findEntity(server, targetUuid);
-		if (ent instanceof LivingEntity le) {
-			le.removeStatusEffect(StatusEffects.SLOWNESS);
-		}
-	}
-
-	// ============== Helpers ==============
-	private static Entity findEntity(MinecraftServer server, UUID uuid) {
-		for (ServerWorld w : server.getWorlds()) {
-			Entity e = w.getEntity(uuid);
-			if (e != null) return e;
-		}
-		return null;
+	private static void interruptChannel(ServerPlayerEntity marker, ChannelState channel) {
+		SkillBarSync.clear(marker, channel.type == 1 ? MancianimaPrimary.SKILL_ID : MancianimaTeleport.SKILL_ID);
+		marker.sendMessage(Text.translatable("message.ssc_addon.mancianima.channel_fail"), true);
+		// 仅红标瞬移进入联动失败冷却，主技能引导中断不额外冷却。
+		if (channel.type == 2) SkillCooldowns.failed(marker, MancianimaTeleport.SKILL_ID, channel.castId);
 	}
 
 	private static void sendSyncPacket(ServerPlayerEntity player) {
@@ -442,6 +425,7 @@ public final class MancianimaMarkManager {
 		}
 		buf.writeInt(m == null ? 0 : (int) Math.max(0,
 				BAL.i("stage_gate_ticks", STAGE_GATE_TICKS) - (player.getWorld().getTime() - m.colorSetTick)));
+		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
 		ServerPlayNetworking.send(player, PACKET_MARK_SYNC, buf);
 	}
 

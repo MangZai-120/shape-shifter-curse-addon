@@ -1,6 +1,18 @@
 package net.jackcooper.shapeShifterCurseAddon.condition;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.apace100.apoli.integration.PrePowerLoadCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.jackcooper.shapeShifterCurseAddon.compat.ConnectorCompat;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.registry.tag.TagKey;
 
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.factory.condition.ConditionFactory;
@@ -52,6 +64,7 @@ public class SscAddonConditions {
 	}
 
 	public static void register() {
+		if (ConnectorCompat.isConnector()) registerConnectorFluidConditions();
 		register(new ConditionFactory<>(new Identifier("ssc_addon", "orca_rushing"),
 				new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
 						&& OrcafisBabySkills.rushing(player)));
@@ -283,6 +296,55 @@ public class SscAddonConditions {
 						.add("power", SerializableDataTypes.IDENTIFIER),
 				(data, entity) -> !(entity instanceof ServerPlayerEntity player)
 						|| SkillCooldowns.ready(player, data.<Identifier>get("power").toString())));
+	}
+
+	// Forge maintains its own fluid heights and eye tags. Apoli's Fabric-only mirrors
+	// stay empty on Connector. Adapt only unmodified SSCA powers, once at load time.
+	private static void registerConnectorFluidConditions() {
+		Identifier height = new Identifier("shape-shifter-curse", "fluid_height");
+		Identifier submerged = new Identifier("ssc_addon", "submerged_in");
+		register(new ConditionFactory<>(submerged,
+				new SerializableData().add("fluid", SerializableDataTypes.FLUID_TAG), (data, entity) -> {
+					TagKey<Fluid> fluid = data.get("fluid");
+					return entity.isSubmergedIn(fluid);
+				}));
+
+		var addon = FabricLoader.getInstance().getModContainer("ssc_addon").orElseThrow();
+		PrePowerLoadCallback.EVENT.register((id, power) -> {
+			if (!id.getNamespace().equals("ssc_addon")) return;
+			List<JsonObject> conditions = new ArrayList<>();
+			findFluidConditions(power, conditions);
+			if (conditions.isEmpty()) return;
+
+			var source = addon.findPath("data/ssc_addon/powers/" + id.getPath() + ".json");
+			if (source.isEmpty()) return;
+			try (var reader = Files.newBufferedReader(source.get())) {
+				if (!power.equals(JsonParser.parseReader(reader))) return;
+			} catch (IOException e) {
+				throw new UncheckedIOException("Cannot read SSCA power " + id, e);
+			}
+			for (JsonObject condition : conditions) {
+				if ("apoli:submerged_in".equals(condition.get("type").getAsString())) {
+					condition.addProperty("type", submerged.toString());
+				} else if (ApoliRegistries.ENTITY_CONDITION.containsId(height)) {
+					condition.addProperty("type", height.toString());
+				}
+			}
+		});
+	}
+
+	private static void findFluidConditions(JsonElement value, List<JsonObject> conditions) {
+		if (value.isJsonArray()) {
+			for (JsonElement child : value.getAsJsonArray()) findFluidConditions(child, conditions);
+		} else if (value.isJsonObject()) {
+			JsonObject object = value.getAsJsonObject();
+			JsonElement type = object.get("type");
+			if (type != null && type.isJsonPrimitive()
+					&& ("apoli:fluid_height".equals(type.getAsString()) || "apoli:submerged_in".equals(type.getAsString()))) {
+				conditions.add(object);
+			}
+			for (var entry : object.entrySet()) findFluidConditions(entry.getValue(), conditions);
+		}
 	}
 
 	private static void register(ConditionFactory<Entity> factory) {

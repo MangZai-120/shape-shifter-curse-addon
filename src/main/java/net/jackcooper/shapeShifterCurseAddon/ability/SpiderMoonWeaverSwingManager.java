@@ -7,6 +7,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -14,6 +15,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.mana.ManaComponent;
 import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
@@ -87,6 +89,7 @@ public final class SpiderMoonWeaverSwingManager {
 	public static final int STATE_TETHER = 3; // 连接生物拖拽
 
 	private static final class SwingState {
+		final RegistryKey<World> dimension;
         long castId = -1;
 		int state = STATE_IDLE;
 		Vec3d anchor = Vec3d.ZERO;    // SWINGING 销点
@@ -97,6 +100,10 @@ public final class SpiderMoonWeaverSwingManager {
 		int lastReelTick;
 		double lastPX = Double.NaN, lastPY = 0, lastPZ = 0; // 卡死检测：上 tick 玩家位置
 		int stuckTicks = 0;          // 被拉但连续不动的 tick 数
+
+		SwingState(ServerPlayerEntity player) {
+			dimension = player.getWorld().getRegistryKey();
+		}
 	}
 
 	private static final Map<UUID, SwingState> STATES = new ConcurrentHashMap<>();
@@ -114,7 +121,7 @@ public final class SpiderMoonWeaverSwingManager {
 	}
 
 	private static SwingState state(ServerPlayerEntity player) {
-		return STATES.computeIfAbsent(player.getUuid(), k -> new SwingState());
+		return STATES.computeIfAbsent(player.getUuid(), k -> new SwingState(player));
 	}
 
 	private static void broadcastState(ServerPlayerEntity player, SwingState s) {
@@ -127,9 +134,10 @@ public final class SpiderMoonWeaverSwingManager {
 	 * 参数用 {@link Entity} 以免额外 import；player/target 任一为 null 或非 TETHER 均返回 false。
 	 */
 	public static boolean isTethering(Entity player, Entity target) {
-		if (player == null || target == null) return false;
+		if (player == null || target == null || player.getWorld() != target.getWorld()) return false;
 		SwingState s = STATES.get(player.getUuid());
-		return s != null && s.state == STATE_TETHER && s.tetherEntityId == target.getId();
+		return s != null && s.state == STATE_TETHER && s.tetherEntityId == target.getId()
+				&& s.dimension.equals(player.getWorld().getRegistryKey());
 	}
 
 	/**
@@ -139,9 +147,10 @@ public final class SpiderMoonWeaverSwingManager {
 		if (target == null || target.getServer() == null) return null;
 		for (Map.Entry<UUID, SwingState> e : STATES.entrySet()) {
 			SwingState s = e.getValue();
-			if (s.state == STATE_TETHER && s.tetherEntityId == target.getId()) {
+			if (s.state == STATE_TETHER && s.tetherEntityId == target.getId()
+					&& s.dimension.equals(target.getWorld().getRegistryKey())) {
 				ServerPlayerEntity sp = target.getServer().getPlayerManager().getPlayer(e.getKey());
-				if (sp != null) return sp;
+				if (sp != null && sp.getWorld() == target.getWorld()) return sp;
 			}
 		}
 		return null;
@@ -159,6 +168,10 @@ public final class SpiderMoonWeaverSwingManager {
 	public static void onSecondaryPress(ServerPlayerEntity player) {
 		if (!isSpiderMoonWeaver(player) || FormSkillLoadout.slotOf(player, FormIdentifiers.SPIDER_MOON_WEAVER, 1) < 0) return;
 		SwingState s = state(player);
+		if (!s.dimension.equals(player.getWorld().getRegistryKey())) {
+			onWorldChange(player);
+			return;
+		}
 		if (s.state == STATE_IDLE) {
 			// 飞行中再按键 → 取消飞弹（→ remove → onBulletMiss → 5 秒 CD）
 			SpiderSwingBullet flying = BULLET_IN_FLIGHT.get(player.getUuid());
@@ -198,7 +211,7 @@ public final class SpiderMoonWeaverSwingManager {
 	/** 飞弹命中方块 → 钩住进入摆荡。 */
 	public static void onBulletHitBlock(ServerPlayerEntity player, Vec3d anchor, SpiderSwingBullet bullet) {
         if (!BULLET_IN_FLIGHT.remove(player.getUuid(), bullet)) return;
-		if (AbilityUseGuard.fullyControlled(player)) {
+		if (bullet.getWorld() != player.getWorld() || AbilityUseGuard.fullyControlled(player)) {
 			settleBreak(player);
 			return;
 		}
@@ -221,7 +234,8 @@ public final class SpiderMoonWeaverSwingManager {
 	/** 飞弹命中生物 → 连接进入 tether 拖拽。 */
 	public static void onBulletHitEntity(ServerPlayerEntity player, LivingEntity target, SpiderSwingBullet bullet) {
         if (!BULLET_IN_FLIGHT.remove(player.getUuid(), bullet)) return;
-		if (target.getType().isIn(RegAddonEntities.PULL_IMMUNE)
+		if (bullet.getWorld() != player.getWorld() || target.getWorld() != player.getWorld()
+				|| target.getType().isIn(RegAddonEntities.PULL_IMMUNE)
 				|| AbilityUseGuard.fullyControlled(player)) {
 			settleBreak(player);
 			return;
@@ -277,7 +291,12 @@ public final class SpiderMoonWeaverSwingManager {
 	// ==== 每服务端 tick ====
 	public static void tick(ServerPlayerEntity player) {
 		SwingState s = STATES.get(player.getUuid());
-		if (s == null || s.state == STATE_IDLE) return;
+		if (s == null) return;
+		if (!s.dimension.equals(player.getWorld().getRegistryKey())) {
+			onWorldChange(player);
+			return;
+		}
+		if (s.state == STATE_IDLE) return;
 		if (player.isDead() || !isSpiderMoonWeaver(player)) {
 			breakWeb(player, s, false);
 			return;
@@ -316,7 +335,7 @@ public final class SpiderMoonWeaverSwingManager {
 		player.fallDistance = 0.0f; // 服务端清摔落距离防 tether 拖拽落地摔伤
 		ServerWorld world = (ServerWorld) player.getWorld();
 		Entity target = world.getEntityById(s.tetherEntityId);
-		if (!(target instanceof LivingEntity living) || !living.isAlive()
+		if (!(target instanceof LivingEntity living) || living.getWorld() != world || !living.isAlive()
 				|| living.getType().isIn(RegAddonEntities.PULL_IMMUNE)) {
 			breakWeb(player, s, true);
 			return;
@@ -396,7 +415,8 @@ public final class SpiderMoonWeaverSwingManager {
 	/** 客户端预测长度仅是请求；服务端按经过的 tick、实际增长量和法力认可变化。 */
 	public static void onReelSync(ServerPlayerEntity player, double clientRopeLen, int reel) {
 		SwingState s = STATES.get(player.getUuid());
-		if (s == null || (s.state != STATE_SWINGING && s.state != STATE_TETHER)) return;
+		if (s == null || !s.dimension.equals(player.getWorld().getRegistryKey())
+				|| (s.state != STATE_SWINGING && s.state != STATE_TETHER)) return;
 		if (player.isDead() || !isSpiderMoonWeaver(player)
 				|| AbilityUseGuard.fullyControlled(player)) return;
 		int now = player.getServer().getTicks(), elapsed = now - s.lastReelTick;
@@ -412,6 +432,17 @@ public final class SpiderMoonWeaverSwingManager {
 		s.canExtend = result.canExtend();
 		if (result.cost() > 0) m.consumeMana(result.cost());
 		if (changedPermission) broadcastState(player, s);
+	}
+
+	/** 旧世界的挂点与飞弹一并失效。先解除映射，避免飞弹 remove 再结算一次冷却。 */
+	public static void onWorldChange(ServerPlayerEntity player) {
+		UUID id = player.getUuid();
+		SwingState s = STATES.remove(id);
+		SpiderSwingBullet bullet = BULLET_IN_FLIGHT.remove(id);
+		if (bullet != null) bullet.discard();
+		if (s == null || (s.state == STATE_IDLE && bullet == null)) return;
+		SkillCooldowns.completed(player, SKILL_ID, s.castId);
+		SscAddonNetworking.syncSwingState(player, false, 0, 0, 0, 0, STATE_IDLE, true, -1);
 	}
 
 	public static void onDisconnect(ServerPlayerEntity player) {

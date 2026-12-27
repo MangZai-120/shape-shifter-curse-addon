@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.LivingEntity;
@@ -15,16 +16,15 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShapes;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.block.Block;
 
 /** Resolve only the collisions introduced by one batch of terrain restoration. */
 final class DeathDomainTerrainRestore {
     private static final int SEARCH_RADIUS = 8;
     private final ServerWorld world;
-    private final Map<BlockPos, DeathDomainRecovery.Change> written = new HashMap<>();
-    private Box bounds;
+    private final Long2ObjectOpenHashMap<DeathDomainRecovery.Change> written = new Long2ObjectOpenHashMap<>();
+    private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+    private int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 
     DeathDomainTerrainRestore(ServerWorld world) {
         this.world = world;
@@ -32,19 +32,25 @@ final class DeathDomainTerrainRestore {
 
     void restore(BlockPos pos, BlockState original, BlockState converted, int flags) {
         if (world.setBlockState(pos, original, flags)) {
-            written.put(pos, new DeathDomainRecovery.Change(original, converted));
-            Box block = new Box(pos);
-            bounds = bounds == null ? block : bounds.union(block);
+            written.put(pos.asLong(), new DeathDomainRecovery.Change(original, converted));
+            minX = Math.min(minX, pos.getX());
+            minY = Math.min(minY, pos.getY());
+            minZ = Math.min(minZ, pos.getZ());
+            maxX = Math.max(maxX, pos.getX());
+            maxY = Math.max(maxY, pos.getY());
+            maxZ = Math.max(maxZ, pos.getZ());
         }
     }
 
     void finish() {
-        if (bounds == null) return;
-        for (var entity : world.getEntitiesByClass(LivingEntity.class, bounds.expand(1), DeathDomainTerrainRestore::canBeTrapped)) {
+        if (written.isEmpty()) return;
+        // Enclose entire blocks (including their far edge), then expand by one block.
+        Box bounds = new Box(minX - 1, minY - 1, minZ - 1, maxX + 2, maxY + 2, maxZ + 2);
+        for (var entity : world.getEntitiesByClass(LivingEntity.class, bounds, DeathDomainTerrainRestore::canBeTrapped)) {
             var hits = new ArrayList<BlockPos>();
             Box box = entity.getBoundingBox().expand(1);
             for (BlockPos pos : positions(box)) {
-                var change = written.get(pos);
+                var change = written.get(pos.asLong());
                 // Neighbour updates later in the batch can remove a block that was successfully written.
                 if (change != null && world.getBlockState(pos).equals(change.original())
                         && intersectsNewCollision(world, pos, change, entity)) hits.add(pos.toImmutable());
@@ -56,7 +62,7 @@ final class DeathDomainTerrainRestore {
             } else {
                 // No safe local landing. Keep the original journal entry pending until the space is vacated.
                 for (var pos : hits) {
-                    var change = written.remove(pos);
+                    var change = written.remove(pos.asLong());
                     if (world.getBlockState(pos).equals(change.original())
                             && world.setBlockState(pos, change.expected(), Block.NOTIFY_ALL)) {
                         DeathDomainRecovery.defer(world, pos, change);

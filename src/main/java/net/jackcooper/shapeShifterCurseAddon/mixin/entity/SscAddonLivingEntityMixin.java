@@ -243,12 +243,6 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		// 变羊玩家仍可移动；交互和攻击分别由 SheepFormGuard 与 StunnedInputMixin 拦截。
 	}
 
-	@Inject(method = "jump", at = @At("HEAD"), cancellable = true)
-	private void ssca$spellCastingBlockJump(CallbackInfo ci) {
-		if (SpellChannelManager.isImmobile((LivingEntity) (Object) this)
-				|| FrozenControl.blocked((LivingEntity)(Object)this)) ci.cancel();
-	}
-
 	// 跳蛛「跳杀」腾空期免疫（纯否决）已迁至 SscaDamageVetoHandler（ServerLivingEntityEvents.ALLOW_DAMAGE）。
 
 	// ============== 跳蛛 - 毒免疫（自控，吃流食囊例外） ==============
@@ -519,7 +513,9 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		Entity attacker = source.getAttacker();
 
 		// A. self 是被某玩家拴住的目标
-		ServerPlayerEntity owner = SpiderMoonWeaverSwingManager.getTetheringPlayer(self);
+		ServerPlayerEntity owner = attacker instanceof ServerPlayerEntity player
+				&& SpiderMoonWeaverSwingManager.isTethering(player, self)
+				? player : SpiderMoonWeaverSwingManager.getTetheringPlayer(self);
 		if (owner != null && owner != self) {
 			if (WhitelistUtils.isProtected(owner, self)) {
 				// The summon is already paying its share. Sending it back would trigger the same pact again.
@@ -1027,20 +1023,16 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		if (source == ssca$sunsetBonus) return;
 		float amount = args.get(1);
 		Entity attacker = source.getAttacker();
+		if (attacker == null || attacker.getWorld() != self.getWorld()) return;
 		// 攻击方为契灵：不再重置抗伤回复计时（15s 未受击即回复，主动攻击不打断）
 		if (attacker instanceof ServerPlayerEntity ap
 				&& MancianimaMarkManager.isRedMarkedBy(ap.getUuid(), self.getUuid())) {
 			args.set(1, amount * (float) BAL_MANCIANIMA_EXTRA.d("redmark_attacker_mul", 1.25));
 			return;
 		}
-		if (self instanceof ServerPlayerEntity sp && attacker != null) {
-			UUID markerOf = MancianimaMarkManager.getMarkerOf(attacker.getUuid());
-			if (markerOf != null && markerOf.equals(sp.getUuid())) {
-				MancianimaMarkManager.Mark m = MancianimaMarkManager.getMark(sp.getUuid());
-				if (m != null && m.color == MancianimaMarkManager.MarkColor.RED) {
-					args.set(1, amount * (float) BAL_MANCIANIMA_EXTRA.d("redmark_victim_mul", 0.75));
-				}
-			}
+		if (self instanceof ServerPlayerEntity sp
+				&& MancianimaMarkManager.isRedMarkedBy(sp.getUuid(), attacker.getUuid())) {
+			args.set(1, amount * (float) BAL_MANCIANIMA_EXTRA.d("redmark_victim_mul", 0.75));
 		}
 	}
 

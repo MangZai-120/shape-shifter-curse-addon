@@ -212,7 +212,7 @@ public class EnergyBottlerBlockEntity extends BlockEntity
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
         if (members == null) {
             members = EnergyNetwork.collectAdjacent(world, pos, Direction.DOWN);
-            networkCache = new EnergyNetwork.Cache(world, members);
+            networkCache = new EnergyNetwork.Cache(world, pos, members);
         }
         return members;
     }

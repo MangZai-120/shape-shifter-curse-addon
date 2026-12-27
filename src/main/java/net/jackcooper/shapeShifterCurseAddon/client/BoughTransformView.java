@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.jackcooper.shapeShifterCurseAddon.ability.bough.BoughTransformation;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitOccupant;
@@ -35,7 +34,7 @@ public final class BoughTransformView {
     }
 
     static void register() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
             release(client);
             ShapeShifterCurseFabricClient.clientTransformState.values().removeIf(stage ->
                     BoughTransformation.matches(stage.TransformFromForm, stage.TransformToForm));

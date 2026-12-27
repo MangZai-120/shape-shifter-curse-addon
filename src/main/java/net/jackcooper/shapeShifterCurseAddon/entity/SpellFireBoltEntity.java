@@ -10,8 +10,6 @@ import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
@@ -32,7 +30,6 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
-import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
@@ -42,7 +39,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
  * 朝准星直线匀速飞行（无重力），命中造成魔法伤害并<b>点燃</b>目标后消失；超距/超时自毁。
  * 默认白名单：主人在线且目标受保护则不伤害、不点燃。
  */
-public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemEntity {
+public class SpellFireBoltEntity extends SpellProjectileEntity implements FlyingItemEntity {
 
 	private static final double SPEED = 0.8;         // 16 格/秒
 	private static final double MAX_DISTANCE = 50.0; // 最大飞行距离
@@ -56,11 +53,23 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 	private static final TrackedData<Integer> LEVEL =
 			DataTracker.registerData(SpellFireBoltEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
+	private static final double[] NO_TRAIL_LIMIT = {};
+	private double[] trailLimit = NO_TRAIL_LIMIT;
 	private Vec3d startPos;
-	private int ticksAlive = 0;
 	private float damage = 5.0f;
 	/** 命中点燃时长（tick）。 */
 	private int fireTicks = 60;
+
+	/** 拖尾使用一段飞行的起点和路程上限。存档重载时从当前位置与剩余里程重新开始。 */
+	public void setTrailLimit(Vec3d origin, double range) {
+		trailLimit = Double.isFinite(range) && range >= 0
+				? new double[]{origin.x, origin.y, origin.z, range} : NO_TRAIL_LIMIT;
+	}
+
+	/** 客户端可在飞行中途才开始追踪。沿用该火球所属视觉场景的起点，而非本地生成位置。 */
+	public void receiveTrailLimit(ParametricVisuals.View view) {
+		if (trailLimit.length == 0 && view.parameter(3, -1) >= 0) trailLimit = view.parameters();
+	}
 
 	public SpellFireBoltEntity(EntityType<? extends SpellFireBoltEntity> entityType, World world) {
 		super(entityType, world);
@@ -133,42 +142,36 @@ public class SpellFireBoltEntity extends ProjectileEntity implements FlyingItemE
 	}
 
 	@Override
+	double flightRange() {
+		return maxDistance();
+	}
+
+	// 服务器会把最后一步截短，移除包到达前的客户端插值也应止于同一边界。
+	private void limitPredictedStep() {
+		Vec3d velocity = getVelocity();
+		double dx = getX() + velocity.x - trailLimit[0];
+		double dy = getY() + velocity.y - trailLimit[1];
+		double dz = getZ() + velocity.z - trailLimit[2];
+		double squared = dx * dx + dy * dy + dz * dz;
+		double range = trailLimit[3];
+		if (squared <= range * range) return;
+		double scale = range / Math.sqrt(squared);
+		setVelocity(trailLimit[0] + dx * scale - getX(),
+				trailLimit[1] + dy * scale - getY(),
+				trailLimit[2] + dz * scale - getZ());
+	}
+
+	@Override
 	public void tick() {
 		super.tick();
-        if(this.isRemoved())return;
-		ticksAlive++;
-
-		// 无重力匀速移动
-		Vec3d velocity = this.getVelocity();
-		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
-		// Check the segment before moving so a nearby wall also stops the first tick.
-		HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
-		this.setPosition(this.getPos().add(velocity));
-		if (hitResult.getType() != HitResult.Type.MISS) {
-			this.onCollision(hitResult);
-		}
-		if (this.isRemoved()) {
-			return;
-		}
-
-		// 超距 / 超时自毁（仅服务端权威，理由同冰锥：客户端实体 startPos 恒原点，双端判会误删）
-		if (!this.getWorld().isClient) {
-			double maxDistance = maxDistance();
-			if (!limited && startPos != null && this.squaredDistanceTo(startPos) > maxDistance * maxDistance) {
-				this.discard();
-				return;
-			}
-			if (ticksAlive > 100) { // 5 秒超时
-				this.discard();
-				return;
-			}
-		}
+		if (getWorld().isClient && trailLimit.length > 0) limitPredictedStep();
+		if (!advanceFlight(startPos)) return;
 
 		// 服务端只公布弹道视觉状态；各客户端按同一时间线生成原密度拖尾。
 		if (this.getWorld() instanceof ServerWorld serverWorld) {
 			ParametricVisuals.touch(
 					this, getUuid(), ParametricVisuals.Kind.FIRE_BOLT_TRAIL,
-					null, getPos(), true, serverWorld.getTime() - age, 0, 0);
+					null, getPos(), true, serverWorld.getTime() - age, 0, 0, trailLimit);
 		}
 	}
 

@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -88,7 +87,7 @@ public final class OcelotTrailRenderer {
                 }
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> switchWorld(null));
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> switchWorld(null));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (world != current || !(entity instanceof PlayerEntity)) return;
             Mark mark = MARKS.get(entity.getUuid());

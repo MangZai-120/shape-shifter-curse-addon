@@ -1,27 +1,28 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import dev.kosmx.playerAnim.api.layered.AnimationStack;
+import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
+import dev.kosmx.playerAnim.api.layered.ModifierLayer;
+import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
+import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import dev.kosmx.playerAnim.api.layered.AnimationStack;
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
-import dev.kosmx.playerAnim.api.layered.ModifierLayer;
-import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
-import net.jackcooper.shapeShifterCurseAddon.mixin.client.FrozenAnimationStackAccessor;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
+import net.jackcooper.shapeShifterCurseAddon.mixin.client.FrozenAnimationStackAccessor;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.Animation;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /** Pauses playback state as well as the rendered pose. No entity age is rewritten. */
@@ -35,8 +36,12 @@ public final class FrozenAnimationDrivers {
     private static final Map<AnimationController<?>, Boolean> GEO_RESUME = new WeakHashMap<>();
     private FrozenAnimationDrivers() {}
     public static void init() {
+        PlayerAnimationAccess.REGISTER_ANIMATION_EVENT.register(FrozenAnimationDrivers::bind);
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-            if (entity instanceof LivingEntity living) observeFreeze(living);
+            if (entity instanceof LivingEntity living) {
+                observeFreeze(living);
+                if (living instanceof IAnimatedPlayer player) bind(living, player.getAnimationStack());
+            }
         });
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (entity instanceof LivingEntity living) {

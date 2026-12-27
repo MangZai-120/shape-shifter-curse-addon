@@ -74,9 +74,7 @@ public final class SpellcastClient {
 			});
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> SharedSpellCooldowns.applyClientSnapshot(null));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-			if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) SharedSpellCooldowns.applyClientSnapshot(null);
-		});
+		AbilityVisualLifecycle.onDisconnect((handler, client) -> SharedSpellCooldowns.applyClientSnapshot(null));
 		SpellCastHud.register();
 		ClientTickEvents.END_CLIENT_TICK.register(SpellcastClient::onClientTick);
         WrathAimPreview.register();

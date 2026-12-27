@@ -8,8 +8,6 @@ import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
@@ -27,7 +25,6 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import java.util.UUID;
-import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellHitHelper;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
@@ -37,7 +34,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
  * 朝准星直线匀速飞行（无重力），命中造成魔法伤害；<b>对亡灵生物额外 +50% 伤害</b>后消失；
  * 超距/超时自毁。默认白名单：主人在线且目标受保护则不伤害。
  */
-public class SpellMoonlightArrowEntity extends ProjectileEntity {
+public class SpellMoonlightArrowEntity extends SpellProjectileEntity {
 
 	private static final double SPEED = 1.0;         // 20 格/秒（比火球快，箭矢感）
 	private static final double MAX_DISTANCE = 50.0; // 最大飞行距离
@@ -52,7 +49,6 @@ public class SpellMoonlightArrowEntity extends ProjectileEntity {
 			DataTracker.registerData(SpellMoonlightArrowEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
 	private Vec3d startPos;
-	private int ticksAlive = 0;
 	private float damage = 4.0f;
 
 	/** 命中发放的经验赏金（×10 整数；exp_mode 1/2 挂起部分由施法时装入，NBT 持久化跨 tick）。 */
@@ -121,36 +117,14 @@ public class SpellMoonlightArrowEntity extends ProjectileEntity {
 	}
 
 	@Override
+	double flightRange() {
+		return maxDistance();
+	}
+
+	@Override
 	public void tick() {
 		super.tick();
-        if(this.isRemoved())return;
-		ticksAlive++;
-
-		// 无重力匀速移动
-		Vec3d velocity = this.getVelocity();
-		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
-		// Check the segment before moving so a nearby wall also stops the first tick.
-		HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
-		this.setPosition(this.getPos().add(velocity));
-		if (hitResult.getType() != HitResult.Type.MISS) {
-			this.onCollision(hitResult);
-		}
-		if (this.isRemoved()) {
-			return;
-		}
-
-		// 超距 / 超时自毁（仅服务端权威，理由同冰锥：客户端实体 startPos 恒原点，双端判会误删）
-		if (!this.getWorld().isClient) {
-			double maxDistance = maxDistance();
-			if (!limited && startPos != null && this.squaredDistanceTo(startPos) > maxDistance * maxDistance) {
-				this.discard();
-				return;
-			}
-			if (ticksAlive > 100) { // 5 秒超时
-				this.discard();
-				return;
-			}
-		}
+		if (!advanceFlight(startPos)) return;
 
 		// 飞行拖尾粒子（服务端撒，天然多人同步）：月光尾迹
 		if (this.getWorld() instanceof ServerWorld serverWorld) {

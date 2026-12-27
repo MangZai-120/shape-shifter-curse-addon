@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
+import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitView;
+import net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.client.model.BrainFruitModel;
@@ -16,6 +18,12 @@ import net.minecraft.item.ItemStack;
 import static net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView.ease;
 
 public final class BrainFruitRenderer extends FruitRenderer<BrainFruitEntity> {
+    private static BrainFruitEntity preview;
+
+    public static void clearItemPreview() {
+        preview = null;
+    }
+
     public BrainFruitRenderer(EntityRendererFactory.Context context) {
         super(context, new BrainFruitModel());
         shadowRadius = 0.65F;
@@ -39,6 +47,10 @@ public final class BrainFruitRenderer extends FruitRenderer<BrainFruitEntity> {
         float scale = fruit.packScale(delta);
         shadowRadius = fruit.underground() ? 0 : .65f * scale;
         if (fruit.underground()) return;
+        if (insideCore(fruit, scale)) {
+            shadowRadius = 0;
+            return;
+        }
         matrices.push();
         if (fruit.sprouting()) {
             // The folded tip breaks the surface first. Widen the bud as the base reaches the soil.
@@ -57,10 +69,24 @@ public final class BrainFruitRenderer extends FruitRenderer<BrainFruitEntity> {
         matrices.pop();
     }
 
+    // A freshly planted fruit can still share its owner's position. Do not draw its inner
+    // faces over the first-person camera. Birth, projection and item renders keep their own views.
+    private static boolean insideCore(BrainFruitEntity fruit, float scale) {
+        if (fruit == preview || fruit.hideCore() || fruit.busy() || fruit.sprouting() || fruit.regrowing()) return false;
+        var client = MinecraftClient.getInstance();
+        var camera = client.gameRenderer.getCamera();
+        if (client.player == null || camera.isThirdPerson() || camera.getFocusedEntity() != client.player
+                || BrainFruitView.watching() || BoughTransformView.watching()) return false;
+        var eye = camera.getPos();
+        // Brain_Fruit_Main spans [-5.5, 5.5] horizontally and [11, 20] vertically in model pixels.
+        double halfWidth = 5.5 * scale / 16.0;
+        double y = eye.y - fruit.getY();
+        return Math.abs(eye.x - fruit.getX()) <= halfWidth && Math.abs(eye.z - fruit.getZ()) <= halfWidth
+                && y >= 11 * scale / 16.0 && y <= 20 * scale / 16.0;
+    }
+
     public static void registerItemRenderer() {
         BuiltinItemRendererRegistry.INSTANCE.register(RegAddonItems.BRAIN_FRUIT, new BuiltinItemRendererRegistry.DynamicItemRenderer() {
-            private BrainFruitEntity preview;
-
             @Override public void render(ItemStack stack, ModelTransformationMode mode,
                     MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay) {
                 MinecraftClient client = MinecraftClient.getInstance();

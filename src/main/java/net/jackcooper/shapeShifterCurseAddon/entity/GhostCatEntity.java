@@ -33,6 +33,27 @@ public class GhostCatEntity extends PathAwareEntity implements GeoAnimatable {
 		super(type, world);
 	}
 
+	// Check both directions. Nearby mobs can push this entity and its own
+	// cramming pass can push unknowing bystanders even when it is not pushable.
+	@Override
+	public boolean isPushable() {
+		return false;
+	}
+
+	@Override
+	protected void tickCramming() {}
+
+	@Override
+	public boolean canAvoidTraps() {
+		return true;
+	}
+
+	// A direct attack on the illusion still works. Projectiles pass through.
+	@Override
+	public boolean canBeHitByProjectile() {
+		return false;
+	}
+
 	@Override
 	public boolean canBeSpectated(ServerPlayerEntity viewer) {
 		return NightmareSpookManager.isGhostCatTarget(getUuid(), viewer);

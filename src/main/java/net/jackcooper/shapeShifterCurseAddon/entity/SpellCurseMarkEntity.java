@@ -11,8 +11,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.FlyingItemEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
@@ -38,7 +36,6 @@ import net.jackcooper.shapeShifterCurseAddon.spell.AllaySpellLink;
 import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
 import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
-import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormationElement;
 import net.jackcooper.shapeShifterCurseAddon.spell.NightmareSpellLink;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
@@ -51,7 +48,7 @@ import net.minecraft.item.Items;
  * 朝准星直线匀速飞行（无重力），命中目标后施加「诅咒标记」状态（受伤 +20%，时长由施法定）后消失；
  * 超距/超时自毁。默认白名单：主人在线且目标受保护则不施加。
  */
-public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItemEntity {
+public class SpellCurseMarkEntity extends SpellProjectileEntity implements FlyingItemEntity {
 
 	private static final double SPEED = 0.7;         // 14 格/秒（咒印缓慢感）
 	private static final double MAX_DISTANCE = 30.0; // 最大飞行距离
@@ -69,7 +66,6 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 			DataTracker.registerData(SpellCurseMarkEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
 	private Vec3d startPos;
-	private int ticksAlive = 0;
 	private UUID refundCastId;
 
 	public void setRefundCastId(UUID castId) {
@@ -132,36 +128,14 @@ public class SpellCurseMarkEntity extends ProjectileEntity implements FlyingItem
 	}
 
 	@Override
+	double flightRange() {
+		return maxDistance();
+	}
+
+	@Override
 	public void tick() {
 		super.tick();
-        if(this.isRemoved())return;
-		ticksAlive++;
-
-		// 无重力匀速移动
-		Vec3d velocity = this.getVelocity();
-		boolean limited=((FormSpellStyle.HomingProjectile)this).ssca$hasRangeLimit();
-		// Check the segment before moving so a nearby wall also stops the first tick.
-		HitResult hitResult = ProjectileUtil.getCollision(this, this::canHit);
-		this.setPosition(this.getPos().add(velocity));
-		if (hitResult.getType() != HitResult.Type.MISS) {
-			this.onCollision(hitResult);
-		}
-		if (this.isRemoved()) {
-			return;
-		}
-
-		// 超距 / 超时自毁（仅服务端权威，理由同冰锥：客户端实体 startPos 恒原点，双端判会误删）
-		if (!this.getWorld().isClient) {
-			double maxDistance = maxDistance();
-			if (!limited && startPos != null && this.squaredDistanceTo(startPos) > maxDistance * maxDistance) {
-				this.discard();
-				return;
-			}
-			if (ticksAlive > 100) { // 5 秒超时
-				this.discard();
-				return;
-			}
-		}
+		if (!advanceFlight(startPos)) return;
 
 		// 飞行拖尾粒子（服务端撒，天然多人同步）：暗紫咒印
 		if (this.getWorld() instanceof ServerWorld serverWorld) {

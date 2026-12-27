@@ -1,13 +1,29 @@
 package net.jackcooper.shapeShifterCurseAddon.loot;
 
+import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
+import net.minecraft.item.Item;
 import net.minecraft.loot.LootPool;
 import net.minecraft.loot.entry.EmptyEntry;
+import net.minecraft.loot.entry.ItemEntry;
 import net.minecraft.loot.entry.LeafEntry;
 import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
 public final class ChestLootPools {
 	private ChestLootPools() {
+	}
+
+	/** Each registration keeps its own pool and its position in the loot callback order. */
+	public static void register(Item item, float chance, Identifier... tables) {
+		LootTableEvents.MODIFY.register((resources, manager, id, builder, source) -> {
+			for (Identifier table : tables) {
+				if (table.equals(id)) {
+					builder.pool(singleItem(ItemEntry.builder(item), chance));
+					return;
+				}
+			}
+		});
 	}
 
 	public static LootPool.Builder singleItem(LeafEntry.Builder<?> item, float chance) {

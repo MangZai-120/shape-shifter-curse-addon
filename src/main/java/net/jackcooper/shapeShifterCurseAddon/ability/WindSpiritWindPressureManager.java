@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 速度降低 30%（×0.7）。白名单内的生物（玩家、驯服宠物、召唤物）发射的弹射物不受影响。
  * 风灵本人发射的弹射物也不受影响（owner==风灵）。
  *
- * <p>判定逻辑由 {@link WindSpiritProjectilePressureMixin}（拦 {@code ProjectileEntity.tick}）调用本类的
+ * <p>判定逻辑由 投射物的 {@code ProjectileEntity.tick} 入口调用本类的
  * {@link #tryApplySlow(ProjectileEntity)}，每枚弹射物只处理一次（用 age + command tag 控制）。
  */
 public final class WindSpiritWindPressureManager {

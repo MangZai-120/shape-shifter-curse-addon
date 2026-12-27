@@ -51,7 +51,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 
-/** Motion is transient. Only start/end transitions are synchronized, including to newly tracking players. */
+/** Sync motion transitions and the resolved position of each jet pulse, including to new trackers. */
 public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTickingComponent, ClientTickingComponent {
     public static final ComponentKey<OrcafisBabySkills> STATE = ComponentRegistry.getOrCreate(
             new Identifier("ssc_addon", "orca_motion"), OrcafisBabySkills.class);
@@ -67,6 +67,8 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     private long landRamEndsAt;
     private int attack, rushDuration;
     private boolean jet;
+    private Vec3d jetEndpoint;
+    private long jetSprayEnd;
     private LivingEntity prey;
     private OrcafisBabyRush rush;
     private OrcafisBabyCombat.Sweep sweep;
@@ -89,6 +91,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
 
     @Override public void clientTick() {
+        if (jetEndpoint != null && owner.getWorld().getTime() > jetSprayEnd) jetEndpoint = null;
         if (rushDuration > 0) {
             double dx = owner.getX() - owner.prevX, dz = owner.getZ() - owner.prevZ;
             if (dx * dx + dz * dz > .0016) owner.bodyYaw = OrcafisBabyRush.heading(dx, dz);
@@ -146,7 +149,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     public static double waterline(PlayerEntity p) { return OrcafisBabyRush.waterline(p); }
     public static boolean jetting(PlayerEntity p) { return STATE.get(p).jet; }
     public boolean hasEffects() {
-        return jet || rushDuration > 0 || attack == SPIN || targets != null && owner.isTouchingWater();
+        return jetEndpoint != null || rushDuration > 0 || attack == SPIN || targets != null && owner.isTouchingWater();
     }
     public static int attack(PlayerEntity p) { return STATE.get(p).attack; }
     public static int attackTicks(PlayerEntity p) {
@@ -157,10 +160,9 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         return !p.isTouchingWater() && !rushing(p) && EvolutionTalents.isActive(p, "orca_climb") && p.isClimbing();
     }
 
-    public boolean jetSpray() {
-        if (!jet) return false;
-        int tick = age(jetStart);
-        return tick <= 26 && tick % 11 <= 4;
+    /** The receiver cannot reproduce all the owner's targeting rules (in particular their whitelist). */
+    public Vec3d jetSprayPoint() {
+        return jetEndpoint != null && owner.getWorld().getTime() <= jetSprayEnd ? jetEndpoint : null;
     }
 
     private int age(long start) { return (int) Math.max(0, owner.getWorld().getTime() - start); }
@@ -276,6 +278,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
                 sweep = new OrcafisBabyCombat.Sweep(player);
                 AddonSoundRange.playIncludingSource(player, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, .85f, .65f);
             } else if (skill.equals("orca_jet")) {
+                jetEndpoint = null;
                 jetStart = world.getTime();
                 jet = true;
                 AddonSoundRange.playIncludingSource(player, SoundEvents.ITEM_BUCKET_EMPTY, .76f, 1.45f);
@@ -329,6 +332,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         attack = 0;
         prey = null;
         jet = false;
+        jetEndpoint = null;
         sweep = null;
         world = null;
         if (rush != null) endRush(p);
@@ -347,8 +351,13 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (rush != null && (!canContinueRush(p) || !rush.advance(p))) endRush(p);
         if (jet) {
             int time = age(jetStart);
-            if (time == 1 || time == 12 || time == 23) OrcafisBabyCombat.jet(p);
-            if (time >= 24) { jet = false; STATE.sync(p); }
+            if (time == 1 || time == 12 || time == 23) {
+                jetEndpoint = OrcafisBabyCombat.jet(p);
+                // Preserve the short final spray even if its packet and the stop arrive together.
+                jetSprayEnd = world.getTime() + (time == 23 ? 1 : 4);
+                STATE.sync(p);
+            }
+            if (time >= 24) { jet = false; jetEndpoint = null; STATE.sync(p); }
         }
         if (attack != 0) {
             int time = age(attackStart);
@@ -392,6 +401,12 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (jet) buf.writeLong(jetStart);
         buf.writeByte(attack);
         if (attack != 0) buf.writeLong(attackStart);
+        if (jet && jetSprayPoint() != null) {
+            buf.writeByte((int) (jetSprayEnd - owner.getWorld().getTime() + 1));
+            buf.writeDouble(jetEndpoint.x);
+            buf.writeDouble(jetEndpoint.y);
+            buf.writeDouble(jetEndpoint.z);
+        }
     }
     @Override public void applySyncPacket(PacketByteBuf buf) {
         rushDuration = buf.readVarInt();
@@ -402,5 +417,15 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
         if (jet) jetStart = buf.readLong();
         attack = buf.readUnsignedByte();
         if (attack != 0) attackStart = buf.readLong();
+        if (jet) {
+            jetEndpoint = null;
+            if (buf.isReadable()) {
+                // Local ticks can lag the server clock. Only replay the remaining visible ticks.
+                jetSprayEnd = owner.getWorld().getTime() + buf.readUnsignedByte();
+                jetEndpoint = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            }
+        } else if (jetSprayEnd > owner.getWorld().getTime() + 2) {
+            jetEndpoint = null;
+        }
     }
 }

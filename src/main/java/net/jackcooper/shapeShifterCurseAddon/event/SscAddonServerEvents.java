@@ -1,5 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.event;
 
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.PlayerMomentum;
 import net.jackcooper.shapeShifterCurseAddon.ability.AnubisWolfSpSoulEnergy;
@@ -89,8 +92,21 @@ public final class SscAddonServerEvents {
 
 	private SscAddonServerEvents() {}
 
+	private static boolean hasCustomFood(IForm form) {
+		return form != null && (FormIdentifiers.BAT_PARASITIC_FRUIT.equals(form.getFormID())
+				|| FormIdentifiers.ALLAY_SP.equals(form.getFormID()));
+	}
+
 	public static void registerTickHandlers() {
+		// SSC populates the food cache every 100 ticks. Its form event runs after powers
+		// have changed, including for guests on an integrated server.
+		SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
+			if (player instanceof ServerPlayerEntity && (hasCustomFood(previous) || hasCustomFood(current))) {
+				CustomEdibleUtils.ReloadPlayerCustomEdible(player);
+			}
+		});
         EnergyNetwork.init();
+        OrcafisScaleArmorItem.registerSetBonus();
         AllaySPJukebox.init();
         DeathDomainRecovery.init();
         RedFormTickManager.init();
@@ -169,7 +185,8 @@ public final class SscAddonServerEvents {
 				// 食梦魔「恐惧」状态推进（入梦锁定/心跳/1s隐匿窗口/到期出梦+免疫）
 				NightmareFearManager.tick(player);
 				// 食梦魔「惊吓」幻影推进（复制品到期攻击结算）
-				NightmareSpookManager.tick(player);				EvolutionManager.tickPlayer(player);
+				NightmareSpookManager.tick(player);
+				EvolutionManager.tickPlayer(player);
 			// 红使魔 / SP 形态周期逻辑（原 RedFormTickMixin 的 tick 注入迁来；内部自带 1 秒门控）
 			RedFormTickManager.tick(player);
 		}
@@ -188,6 +205,7 @@ public final class SscAddonServerEvents {
 
 		// 月织蛛「织网术」/「蛛丝荡漾」/ 食梦魔「惊吓」：玩家掉线清理状态，防僵尸 UUID 残留
 		PlayerSessionCleanup.register((netHandler, server) -> {
+			SscAddon.WS_LAST_SPEAR_COUNT.remove(netHandler.player.getUuid());
 			DeerSkills.clear(netHandler.player);
 			ForcedSneakSync.forget(netHandler.player);
 			SpiderMoonWeaverWebManager.onDisconnect(netHandler.player);
@@ -217,6 +235,7 @@ public final class SscAddonServerEvents {
 		// 减速蜘网施法者表：服务器停止时清空，防跨存档/重启残留
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			WebMembraneOwners.clear();
+			SscAddon.WS_LAST_SPEAR_COUNT.clear();
 			MoistureWaterRecovery.clear();
 			ForcedSneakSync.clear();
 		});
@@ -228,15 +247,15 @@ public final class SscAddonServerEvents {
 	 * GENERIC_ATTACK_DAMAGE 不是被同步追踪的属性、且换形态时不会被重建，一旦 STUN 经
 	 * 非正常路径（如换形态清状态效果）被移除而未触发 onStatusEffectRemoved，这个 -100%
 	 * 修正会以孤儿形式残留在玩家身上，导致「任意武器0伤、无图标、跨形态保留、过会才自愈」的bug。
-	 * 此处每服务端 tick 对在线玩家做校正：没有 STUN 效果却仍带 STUN 的固定 UUID 修正 → 立即移除。
+	 * 此处每 10 个服务端 tick 对在线玩家做校正：没有 STUN 效果却仍带 STUN 的固定 UUID 修正 → 立即移除。
 	 * （同时清理已存在于老存档的孤儿残留。）
 	 */
 	public static void registerStunOrphanCleanup() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTicks() % 10 != 0) return;
 			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-				// [DEBUG] 水矛出现监测 + 硬上限：背包最多 1 把水矛，多余立即移除（兜底任何未知产出路径）
-				// 性能优化：背包全扫（41 格）降频到每 10 tick 一次——水矛「有→无」触发合成CD重置最多晚 10t，肉眼不可察；STUN 属性校正同样降频到每 10t（见下方）。
-				if (server.getTicks() % 10 == 0 && FormUtils.isAxolotlSP(player)) {
+				// 水矛出现监测 + 硬上限：背包最多 1 把水矛。
+				if (FormUtils.isAxolotlSP(player)) {
 					PlayerInventory inv = player.getInventory();
 					int wsCnt = 0;
 					for (int i = 0; i < inv.size(); i++) {
@@ -264,23 +283,19 @@ public final class SscAddonServerEvents {
 						PowerUtils.resetCooldown(player, WaterSpearCraftPower.ID);
 					}
 				}
-				// 性能：STUN 孤儿校正降频到每 10 tick——孤儿修正多残留 0.5s 无感知，
-				// 省掉每 tick 每玩家 hasStatusEffect + 2×getAttributeInstance + 2×getModifier
-				if (server.getTicks() % 10 == 0) {
-					// 不依赖变羊恢复快照；即使仍有 STUN，也先独立清除已结束的变羊修正。
-					SheepFormRestoreHandler
-							.clearOrphanedAttackModifier(player);
-					if (player.hasStatusEffect(SscAddon.STUN)) continue;
-					EntityAttributeInstance atk =
-							player.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
-					if (atk != null && atk.getModifier(StunEffect.ATTACK_MODIFIER_UUID) != null) {
-						atk.removeModifier(StunEffect.ATTACK_MODIFIER_UUID);
-					}
-					EntityAttributeInstance spd =
-							player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
-					if (spd != null && spd.getModifier(StunEffect.SPEED_MODIFIER_UUID) != null) {
-						spd.removeModifier(StunEffect.SPEED_MODIFIER_UUID);
-					}
+				// 不依赖变羊恢复快照；即使仍有 STUN，也先独立清除已结束的变羊修正。
+				SheepFormRestoreHandler
+						.clearOrphanedAttackModifier(player);
+				if (player.hasStatusEffect(SscAddon.STUN)) continue;
+				EntityAttributeInstance atk =
+						player.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+				if (atk != null && atk.getModifier(StunEffect.ATTACK_MODIFIER_UUID) != null) {
+					atk.removeModifier(StunEffect.ATTACK_MODIFIER_UUID);
+				}
+				EntityAttributeInstance spd =
+						player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
+				if (spd != null && spd.getModifier(StunEffect.SPEED_MODIFIER_UUID) != null) {
+					spd.removeModifier(StunEffect.SPEED_MODIFIER_UUID);
 				}
 			}
 		});
@@ -324,6 +339,7 @@ public final class SscAddonServerEvents {
 			LOGGER.info("END_DATA_PACK_RELOAD: reload successful, clearing all ability static state");
             for (var player : server.getPlayerManager().getPlayerList()) {
                 ControlledAbilityInterruption.cancelTransient(player);
+                JumpKillManager.resetPlayer(player);
             }
 			SnowFoxSpMeleeAbility.clearAll();
 			SnowFoxSpTeleportAttack.clearAll();
@@ -332,7 +348,7 @@ public final class SscAddonServerEvents {
 			AnubisWolfSpDeathDomain.forceRestoreAll(true);
 			AnubisWolfSpSummonWolves.clearAll(server);
 			AllaySPTotem.clearAll();
-			GoldenSandstormErosionBrand.clearAll();
+			GoldenSandstormErosionBrand.resetAfterReload(server);
 			GoldenSandstormWitherSand.clearAll(server);
             GoldenSandstormRegen.pruneSources(server.getOverworld().getTime());
 			BatDesmodusBloodThirst.clearAll();

@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.OverlayTexture;
@@ -12,9 +13,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
+import net.onixary.shapeShifterCurseFabric.render.form_render.FormAnimatable;
+import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import com.google.gson.JsonParser;
+import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
  * 变羊渲染的客户端主体（羊了个羊，jackcooper，2026-09-29 成年羊 geo 双层模型定稿）。
@@ -26,10 +28,8 @@ import com.google.gson.JsonParser;
  * 姿势用同一组公式分别驱动。贴图：本体 {@code form_sheep_spell_form.png} + 羊毛 {@code form_sheep_spell_form_wool.png}
  *（{@code sheep_wool_undercoat.png} 是 1.20.2+ 剪毛绒层贴图，1.20.1 不用）。</p>
  *
- * <p><b>实现方式</b>：复用 SSC 原版 {@link FormRenderer}（GeoObjectRenderer 子类）双实例
- * ——先渲染本体、再渲染羊毛（inflate 外层包裹本体，遮挡顺序天然正确）。渲染链照抄 SSC
- * FormRenderFeature.renderGeoBone 的已验证模式（含 preRender 的 -0.5/-0.51/-0.5 平移
- * 补偿约定）。姿势驱动：头按视角转、四腿按 limbAnimator 摆动（等价原版 QuadrupedEntityModel 公式）。</p>
+ * <p>两个独立的 GeckoLib 渲染器复用 SSC 的模型格式，依次绘制本体与羊毛。
+ * 头部跟随视角，四腿按 limbAnimator 摆动。</p>
  *
  * <p>由 {@code SheepFormRenderMixin}（HEAD cancellable 注入 LivingEntityRenderer.render）
  * 调用——mixin 类只留注入器，共享状态放本普通类（Mixin APPLY 合并冲突教训：
@@ -47,8 +47,16 @@ public final class SheepFormClientHooks {
 	private static final Identifier TEX_WOOL = new Identifier("ssc_addon", "textures/form_sheep_spell_form/form_sheep_spell_form_wool.png");
 
 	/** 双层渲染器（初始化一次静态复用；渲染线程只读）。 */
-	private static FormRenderer bodyRenderer;
-	private static FormRenderer woolRenderer;
+	private static SheepRenderer bodyRenderer;
+	private static SheepRenderer woolRenderer;
+
+	// 变羊也适用于普通生物。SSC 玩家渲染器上的装备层需要已绑定的玩家，不能挂到这两层通用模型上。
+	private static final class SheepRenderer extends GeoObjectRenderer<FormAnimatable> {
+		private SheepRenderer(JsonObject model) {
+			super(new FormModel(model));
+			animatable = new FormAnimatable();
+		}
+	}
 
 	/** 客户端初始化入口（幂等；由咩弹渲染器工厂首次构造时调用，见 SscAddonClient）。 */
 	public static void init(EntityRendererFactory.Context ctx) {
@@ -60,8 +68,8 @@ public final class SheepFormClientHooks {
 		}
 	}
 
-	/** 按 SSC ssc_form_model JSON 约定构建 FormRenderer（最小字段：model + texture + hidden）。 */
-	private static FormRenderer buildRenderer(Identifier geo, Identifier texture) {
+	/** 沿用 SSC 的模型、纹理与隐藏部件配置。 */
+	private static SheepRenderer buildRenderer(Identifier geo, Identifier texture) {
 		JsonObject json = new JsonObject();
 		json.addProperty("model", geo.toString());
 		json.addProperty("texture", texture.toString());
@@ -69,7 +77,7 @@ public final class SheepFormClientHooks {
 		json.add("hidden", JsonParser.parseString(
 				"[\"leftArm\",\"rightArm\",\"leftLeg\",\"rightLeg\",\"leftSleeve\",\"rightSleeve\","
 						+ "\"rightPants\",\"leftPants\",\"body\",\"jacket\",\"head\",\"hat\"]").getAsJsonArray());
-		return new FormRenderer(json);
+		return new SheepRenderer(json);
 	}
 
 	/**
@@ -109,16 +117,14 @@ public final class SheepFormClientHooks {
 	}
 
 	/** 单层渲染：姿势驱动 + SSC FormRenderFeature.renderGeoBone 已验证的渲染链。 */
-	private static void renderLayer(FormRenderer renderer, Identifier geoId, Identifier texId,
+	private static void renderLayer(SheepRenderer renderer, Identifier geoId, Identifier texId,
 	                                float headYaw, float headPitch, float limbAngle, float limbDistance,
 	                                MatrixStack matrices, VertexConsumerProvider vertexConsumers,
 	                                int light, float tickDelta) {
-		var animatable = renderer.realAnimatable;
-		if (animatable == null) return;
-		if (renderer.realModel == null) return;
+		var animatable = renderer.getAnimatable();
 
 		// 姿势驱动（两份 geo 骨骼同名，同一组公式分别套用）
-		BakedGeoModel baked = renderer.realModel.getBakedModel(geoId);
+		BakedGeoModel baked = renderer.getGeoModel().getBakedModel(geoId);
 		if (baked == null) return;
 		setQuadrupedPose(baked, headYaw, headPitch, limbAngle, limbDistance);
 

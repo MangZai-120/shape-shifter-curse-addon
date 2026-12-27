@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ModelPart;
@@ -146,7 +147,7 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
             double oy = y + Math.sin(t * 0.15 + k * 2.0) * 0.25; // 上下轻微起伏
             Vector3f col = (k == 0) ? C_CYAN : (k == 1) ? C_BLUE : C_LIGHT;
             for (int i = 0; i < 4; i++) {  // 服务端原值 4（上次误改 2，已纠正）
-                Vec3d p = randomInSphere(0.22, rnd);
+                Vec3d p = ParticleUtils.randomInSphere(0.22, rnd);
                 pm.addParticle(new DustParticleEffect(col, 1.5f), ox + p.x, oy + p.y, oz + p.z, 0, 0, 0);
             }
             // 服务端原有 40% 概率 BUBBLE——已删：白色小点上浮观感差（用户主诉），保留环绕 dust 即可
@@ -172,18 +173,10 @@ public class TidalOrbRenderer extends FlyingItemEntityRenderer<TidalOrbEntity> {
             double oy = y + Math.sin(t * 0.12 + k) * 0.3; // 上下起伏
             Vector3f col = (k % 3 == 0) ? C_CYAN : (k % 3 == 1) ? C_BLUE : C_LIGHT;
             for (int i = 0; i < 3; i++) {  // 服务端原值 3（上次误改 2，已纠正）
-                Vec3d p = randomInSphere(0.2, rnd);
+                Vec3d p = ParticleUtils.randomInSphere(0.2, rnd);
                 pm.addParticle(new DustParticleEffect(col, 1.5f), ox + p.x, oy + p.y, oz + p.z, 0, 0, 0);
             }
         }
     }
 
-    /** 与服务端 TidalOrbEntity.randomInSphere 同公式（球内均匀分布）。 */
-    private static Vec3d randomInSphere(double r, Random rnd) {
-        double rr = r * Math.cbrt(rnd.nextDouble());
-        double theta = rnd.nextDouble() * 2 * Math.PI;
-        double phi = Math.acos(2 * rnd.nextDouble() - 1);
-        double sinPhi = Math.sin(phi);
-        return new Vec3d(rr * sinPhi * Math.cos(theta), rr * Math.cos(phi), rr * sinPhi * Math.sin(theta));
-    }
 }

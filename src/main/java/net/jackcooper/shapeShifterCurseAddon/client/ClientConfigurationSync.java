@@ -42,9 +42,7 @@ public final class ClientConfigurationSync {
             if (completion.refreshAppearance()) { appearancePending = true; appearanceDelay = 0; }
             ClientResourceCache.invalidate();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            if (client.getNetworkHandler() == null || client.getNetworkHandler() == handler) clear();
-        });
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             // Freecam's camera constructs a play handler and fires INIT without joining a world.
             clear();

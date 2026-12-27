@@ -36,6 +36,7 @@ import net.minecraft.world.World;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -63,14 +64,18 @@ public final class PocketSpaceManager {
 	public static final RegistryKey<World> WORLD_KEY = RegistryKey.of(RegistryKeys.WORLD,
 			new Identifier("ssc_addon", "pocket_space"));
 	private static final Map<UUID, Channel> CHANNELS = new HashMap<>();
-	private static final Map<Integer, Generation> GENERATIONS = new HashMap<>();
+	private static final Map<UUID, Preparation> PREPARATIONS = new HashMap<>();
+	private static final Map<Integer, RoomTask> GENERATIONS = new LinkedHashMap<>();
+	private static final int BLOCK_BUDGET = 4096;
+	/** 只计算连续等不到 FULL 的时间，正常排队或分批施工不计入。 */
+	private static final int CHUNK_WAIT_TICKS = 20 * 30;
 	private static final ChunkTicketType<UUID> BUILD_TICKET = ChunkTicketType.create("ssc_addon:pocket_build", UUID::compareTo, 60);
 	private static final ChunkTicketType<UUID> PORTAL_TICKET = ChunkTicketType.create("ssc_addon:pocket_portal", UUID::compareTo, 15);
 	private static final Map<UUID, PocketPortalGate> GATES = new HashMap<>();
 	/** 房间消除倒计时（槽位 → 剩余 tick）：房内有人时先屏幕中央提示 5 秒再送回。 */
 	private static final Map<Integer, Eviction> EVICTIONS = new HashMap<>();
 	/** 已排队清空的槽位（逐 tick 分批清）。 */
-	private static final Map<Integer, Wipe> WIPES = new HashMap<>();
+	private static final Map<Integer, RoomTask> WIPES = new LinkedHashMap<>();
 	private static final Map<Integer, UUID> COMPLETED_WIPES = new HashMap<>();
 	private static final UUID CHANNEL_SLOW_ID = UUID.fromString("9d17b640-476a-4bdc-a396-8a729fbd5ced");
 	private static boolean generating;
@@ -104,30 +109,81 @@ public final class PocketSpaceManager {
 			speed.addTemporaryModifier(new EntityAttributeModifier(CHANNEL_SLOW_ID, "Pocket Space Channel",
 					PocketChannelRules.SPEED_MULTIPLIER - 1.0, EntityAttributeModifier.Operation.MULTIPLY_TOTAL));
 		}
-		if (!room.initialized()) {
-			Generation generation = GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
-			generation.allowPreparation(player.getServer().getTicks(), ticks);
-		}
+		prepareRoom(player, scrollId);
 		AddonSoundRange.play(player.getServerWorld(), null, player.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE,
 				SoundCategory.PLAYERS, 0.6f, 1.6f);
 	}
 
 	public static boolean prepareRoom(ServerPlayerEntity player, UUID scrollId) {
-		ensureServer(player.getServer());
-		PocketSpaceStorage.Room room = PocketSpaceStorage.findRoom(player.getServer(), scrollId);
-		if (room == null || room.collapsing) return false;
+		MinecraftServer server = player.getServer();
+		ensureServer(server);
+		ServerWorld pocket = server.getWorld(WORLD_KEY);
+		PocketSpaceStorage.Room room = PocketSpaceStorage.findRoom(server, scrollId);
+		if (pocket == null || room == null || room.collapsing || WIPES.containsKey(room.layout().index())) return false;
+		UUID id = player.getUuid();
+		Preparation pending = PREPARATIONS.get(id);
+		if (pending != null && pending.room != room) {
+			endPreparation(player);
+			pending = null;
+		}
+		if (pending == null && (CHANNELS.containsKey(id) || SpellChannelManager.isCasting(player))) {
+			pending = new Preparation(room);
+			PREPARATIONS.put(id, pending);
+		}
+		if (pending != null && pending.failed) return false;
 		if (!room.initialized()) {
-			Generation generation = GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
-			var timing = SpellChannelManager.animationTiming(player);
-			if (timing != null) generation.allowPreparation(player.getServer().getTicks(), timing.duration());
+			queueBuild(pocket, room, pending == null);
 			return false;
 		}
-		if (WIPES.containsKey(room.layout().index())) return false;
-		// readyToRelease also runs during preparation. Keep the portal available until teleport;
-		// interrupted channels stop renewing and their tickets expire without a session tracker.
-		if (player.getServer().getTicks() % 10 == 0 && SpellChannelManager.isCasting(player)) {
-			ServerWorld pocket = player.getServer().getWorld(WORLD_KEY);
-			if (pocket != null) portalTickets(pocket, room.layout(), player.getUuid(), true);
+		// 直接调用 prepareRoom 仍可独立预建，施法与旧版引导则要等传送台区块实际可用。
+		return pending == null || pending.portalReady(pocket, id);
+	}
+
+	private static void queueBuild(ServerWorld pocket, PocketSpaceStorage.Room room, boolean independent) {
+		int slot = room.layout().index();
+		RoomTask task = GENERATIONS.get(slot);
+		if (task == null || task.room != room) {
+			if (task != null) task.release(pocket);
+			task = new RoomTask(room, false);
+			GENERATIONS.put(slot, task);
+		}
+		if (independent) task.independent = true;
+	}
+
+	public static boolean canContinue(ServerPlayerEntity player, UUID scrollId) {
+		PocketSpaceStorage.Room room = PocketSpaceStorage.findRoom(player.getServer(), scrollId);
+		Preparation pending = PREPARATIONS.get(player.getUuid());
+		return room != null && !room.collapsing && (pending == null || pending.room == room && !pending.failed);
+	}
+
+	public static void endPreparation(ServerPlayerEntity player) {
+		if (player.getServer() != activeServer) return;
+		UUID id = player.getUuid();
+		Preparation pending = PREPARATIONS.remove(id);
+		if (pending == null) return;
+		ServerWorld pocket = player.getServer().getWorld(WORLD_KEY);
+		if (pocket != null) releasePreparation(pocket, id, pending);
+	}
+
+	private static void releasePreparation(ServerWorld pocket, UUID id, Preparation pending) {
+		pending.release(pocket, id);
+		int slot = pending.room.layout().index();
+		RoomTask task = GENERATIONS.get(slot);
+		if (task == null || task.room != pending.room || task.independent) return;
+		for (Preparation other : PREPARATIONS.values()) {
+			if (other.room == task.room && !other.failed) return;
+		}
+		GENERATIONS.remove(slot);
+		task.release(pocket);
+	}
+
+	private static boolean portalLoaded(ServerWorld pocket, PocketSpaceLayout layout) {
+		int center = layout.centerX();
+		int minZ = layout.minZ();
+		for (int x = (center - 1) >> 4; x <= (center >> 4); x++) {
+			for (int z = (minZ - 3) >> 4; z <= ((minZ - 2) >> 4); z++) {
+				if (pocket.getChunkManager().getWorldChunk(x, z) == null) return false;
+			}
 		}
 		return true;
 	}
@@ -148,7 +204,14 @@ public final class PocketSpaceManager {
 		ServerWorld pocket = player.getServer().getWorld(WORLD_KEY);
 		PocketSpaceStorage.Room room = PocketSpaceStorage.findRoom(player.getServer(), scrollId);
 		if (pocket != null && room != null && canEnter(player) && prepareRoom(player, scrollId)) {
-			enter(player, new Channel(player, scrollId, 0), pocket, room);
+			Channel channel = new Channel(player, scrollId, 0);
+			if (portalLoaded(pocket, room.layout())) {
+				enter(player, channel, pocket, room);
+			} else {
+				// 无引导的外部调用也可能指向已卸载的旧房间。
+				CHANNELS.put(player.getUuid(), channel);
+				prepareRoom(player, scrollId);
+			}
 		}
 	}
 
@@ -162,18 +225,26 @@ public final class PocketSpaceManager {
 		});
 		PlayerSessionCleanup.register((handler, server) -> {
 			CHANNELS.remove(handler.player.getUuid());
+			endPreparation(handler.player);
 			clearSlow(handler.player);
 			GATES.remove(handler.player.getUuid());
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> clearSlow(handler.player));
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			CHANNELS.remove(newPlayer.getUuid());
+			endPreparation(oldPlayer);
 			clearSlow(oldPlayer);
 			clearSlow(newPlayer);
 			GATES.remove(newPlayer.getUuid());
 		});
-		ServerLifecycleEvents.SERVER_STOPPING.register(server ->
-				server.getPlayerManager().getPlayerList().forEach(PocketSpaceManager::clearSlow));
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			server.getPlayerManager().getPlayerList().forEach(PocketSpaceManager::clearSlow);
+			ServerWorld pocket = server.getWorld(WORLD_KEY);
+			if (activeServer == server && pocket != null) releaseTickets(pocket);
+		});
+		ServerWorldEvents.UNLOAD.register((server, world) -> {
+			if (activeServer == server && isPocket(world)) releaseTickets(world);
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			if (activeServer == server) {
 				clearTransientTasks();
@@ -193,8 +264,15 @@ public final class PocketSpaceManager {
 		});
 	}
 
+	private static void releaseTickets(ServerWorld pocket) {
+		for (RoomTask task : GENERATIONS.values()) task.release(pocket);
+		for (RoomTask task : WIPES.values()) task.release(pocket);
+		PREPARATIONS.forEach((player, pending) -> pending.release(pocket, player));
+	}
+
 	private static void clearTransientTasks() {
 		CHANNELS.clear();
+		PREPARATIONS.clear();
 		GENERATIONS.clear();
 		GATES.clear();
 		EVICTIONS.clear();
@@ -270,36 +348,23 @@ public final class PocketSpaceManager {
 		// Census records positive observations only. Missing observations never reclaim rooms.
 		if (server.getOverworld().getTime() % 100 == 0) census(server, pocket);
 		if (!EVICTIONS.isEmpty()) tickEvictions(server, pocket);
-		int budget = 4096;
-		if (!WIPES.isEmpty()) {
-			Iterator<Wipe> wipes = WIPES.values().iterator();
-			while (wipes.hasNext() && budget > 0) {
-				Wipe wipe = wipes.next();
-				PocketSpaceStorage.Registry registry = PocketSpaceStorage.registry(server);
-				if (!wipe.belongsTo(server, registry)) {
-					wipes.remove();
-					continue;
-				}
-				budget -= wipe.advance(pocket, budget);
-				if (wipe.done()) {
-					wipes.remove();
-					COMPLETED_WIPES.put(wipe.slot, wipe.scrollId);
-				}
+		if (!PREPARATIONS.isEmpty()) {
+			Iterator<Map.Entry<UUID, Preparation>> preparing = PREPARATIONS.entrySet().iterator();
+			while (preparing.hasNext()) {
+				Map.Entry<UUID, Preparation> entry = preparing.next();
+				UUID id = entry.getKey();
+				ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+				if (player != null && (CHANNELS.containsKey(id) || SpellChannelManager.isCasting(player))) continue;
+				// 正常结束但效果落空，或玩家已经离线，撤销最后一个请求时也归还施工票。
+				Preparation pending = entry.getValue();
+				preparing.remove();
+				releasePreparation(pocket, id, pending);
 			}
 		}
-		if (!GENERATIONS.isEmpty()) {
-			Iterator<Generation> builds = GENERATIONS.values().iterator();
-			while (builds.hasNext() && budget > 0) {
-				Generation generation = builds.next();
-				if (!generation.ready(pocket)) break;
-				budget -= generation.advance(pocket, budget);
-				if (generation.done()) {
-					generation.release(pocket);
-					generation.room.finishGeneration();
-					PocketSpaceStorage.registry(server).markDirty();
-					builds.remove();
-				}
-			}
+		if (!WIPES.isEmpty() || !GENERATIONS.isEmpty()) {
+			PocketSpaceStorage.Registry registry = PocketSpaceStorage.registry(server);
+			int budget = tickTasks(pocket, registry, WIPES, BLOCK_BUDGET);
+			tickTasks(pocket, registry, GENERATIONS, budget);
 		}
 		if (!CHANNELS.isEmpty()) {
 			Iterator<Map.Entry<UUID, Channel>> channels = CHANNELS.entrySet().iterator();
@@ -312,24 +377,23 @@ public final class PocketSpaceManager {
 					|| player.isSpectator()
 					|| AnomalyEffects.teleportBlocked(player)
 					|| !player.getWorld().getRegistryKey().equals(channel.dimension)
-					|| room == null) {
+					|| !canContinue(player, channel.scrollId)) {
 				if (player != null) {
+					endPreparation(player);
 					clearSlow(player);
 					message(player, "interrupted");
 				}
 				channels.remove();
 				continue;
 			}
-			if (!room.initialized()) {
-				GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
-			}
-			if (channel.ticks % 5 == 0) {
+			boolean ready = prepareRoom(player, channel.scrollId);
+			if (channel.ticks > 0 && channel.ticks % 5 == 0) {
 				// owner 打标：仅本人第一人称避让（引导门雾）
 				DecorationParticles.spawn(player.getServerWorld(), player, ParticleTypes.PORTAL, player.getX(), player.getBodyY(0.7),
 						player.getZ(), 5, 0.4, 0.5, 0.4, 0.05);
 				message(player, "channel", (Math.max(0, channel.ticks) + 19) / 20);
 			}
-			if (--channel.ticks <= 0 && room.initialized() && !WIPES.containsKey(room.layout().index())) {
+			if (--channel.ticks <= 0 && ready) {
 				clearSlow(player);
 				enter(player, channel, pocket, room);
 				channels.remove();
@@ -352,16 +416,21 @@ public final class PocketSpaceManager {
 			}
 			if (EVICTIONS.containsKey(room.layout().index())) continue; // 倒计时中，由 tickEvictions 处理
 			if (!room.initialized()) {
-				GENERATIONS.computeIfAbsent(room.layout().index(), ignored -> new Generation(room));
+				queueBuild(pocket, room, true);
 				continue;
 			}
 			PocketSpaceLayout layout = room.layout();
+			BlockPos feet = player.getBlockPos();
+			boolean outside = !layout.isInterior(feet.getX(), feet.getY(), feet.getZ());
+			if ((outside || !GATES.containsKey(player.getUuid())) && !portalLoaded(pocket, layout)) {
+				if (server.getTicks() % 10 == 0) portalTickets(pocket, layout, player.getUuid(), true);
+				continue;
+			}
 			PocketPortalGate gate = GATES.computeIfAbsent(player.getUuid(), ignored -> {
 				repairPortal(pocket, layout);
 				return new PocketPortalGate();
 			});
-			BlockPos feet = player.getBlockPos();
-			if (!layout.isInterior(feet.getX(), feet.getY(), feet.getZ())) {
+			if (outside) {
 				teleportToPortal(player, pocket, layout);
 				GATES.put(player.getUuid(), new PocketPortalGate());
 				continue;
@@ -488,9 +557,9 @@ public final class PocketSpaceManager {
 	private static void wipe(MinecraftServer server, ServerWorld pocket, PocketSpaceStorage.Room room) {
 		int slot = room.layout().index();
 		if (!PocketSpaceStorage.unbind(server, room)) return;
-		Generation pending = GENERATIONS.remove(slot);
+		RoomTask pending = GENERATIONS.remove(slot);
 		if (pending != null) pending.release(pocket);
-		WIPES.put(slot, new Wipe(server, slot, room.scrollId));
+		WIPES.put(slot, new RoomTask(room, true));
 		Box box = new Box(
 				PocketSpaceLayout.slotBoundsMinX(slot), PocketSpaceLayout.FLOOR_Y, PocketSpaceLayout.slotBoundsMinZ(slot),
 				PocketSpaceLayout.slotBoundsMaxX(slot) + 1, PocketSpaceLayout.slotBoundsMaxY() + 1, PocketSpaceLayout.slotBoundsMaxZ(slot) + 1);
@@ -522,18 +591,22 @@ public final class PocketSpaceManager {
 	}
 
 	private static void enter(ServerPlayerEntity player, Channel channel, ServerWorld pocket, PocketSpaceStorage.Room room) {
-		if (AnomalyTeleportGuard.reject(player)) return;
+		if (AnomalyTeleportGuard.reject(player)) {
+			endPreparation(player);
+			return;
+		}
 		PocketSpaceStorage.Visit visit = PocketSpaceStorage.visit(player);
 		visit.begin(channel.scrollId, channel.dimension, channel.position, channel.yaw, channel.pitch);
 		PocketSpaceStorage.saveVisit(player, visit);
 		// Chunk filtering needs the visit during teleport. A cancelled transfer must undo it.
-		if (!teleportToPortal(player, pocket, room.layout())) {
+		boolean entered = teleportToPortal(player, pocket, room.layout());
+		endPreparation(player);
+		if (!entered) {
 			visit.clear();
 			PocketSpaceStorage.saveVisit(player, visit);
 			message(player, "unavailable");
 			return;
 		}
-		portalTickets(pocket, room.layout(), player.getUuid(), false);
 		GATES.put(player.getUuid(), new PocketPortalGate());
 		message(player, "arrival");
 	}
@@ -553,12 +626,13 @@ public final class PocketSpaceManager {
 			}
 		}
 	}
-
+	// 换世界不会清掉旧支撑坐标。进出成功后用零位移重算支撑，保留落地状态。
 	private static boolean teleportToPortal(ServerPlayerEntity player, ServerWorld pocket, PocketSpaceLayout layout) {
 		repairPortal(pocket, layout);
 		player.teleport(pocket, layout.centerX(), PocketSpaceLayout.FLOOR_Y + 1 + PocketSpaceLayout.PORTAL_TOP_HEIGHT,
 				layout.minZ() - 2, 0, 0);
 		if (player.getWorld() != pocket) return false;
+		player.setOnGround(player.isOnGround(), Vec3d.ZERO);
 		player.setVelocity(Vec3d.ZERO);
 		player.fallDistance = 0;
 		AddonSoundRange.play(pocket, null, player.getBlockPos(), SoundEvents.ENTITY_ENDERMAN_TELEPORT,
@@ -592,6 +666,7 @@ public final class PocketSpaceManager {
 		Vec3d position = visit.position();
 		player.teleport(destination, position.x, position.y, position.z, visit.yaw(), visit.pitch());
 		if (player.getWorld() != destination) return false;
+		player.setOnGround(player.isOnGround(), Vec3d.ZERO);
 		player.setVelocity(Vec3d.ZERO);
 		player.fallDistance = 0;
 		visit.clear();
@@ -603,6 +678,7 @@ public final class PocketSpaceManager {
 
 	private static void interrupt(ServerPlayerEntity player) {
 		if (CHANNELS.remove(player.getUuid()) != null) {
+			endPreparation(player);
 			clearSlow(player);
 			message(player, "interrupted");
 		}
@@ -621,6 +697,7 @@ public final class PocketSpaceManager {
 	public static boolean cancelByKey(ServerPlayerEntity player) {
 		Channel channel = CHANNELS.remove(player.getUuid());
 		if (channel == null) return false;
+		endPreparation(player);
 		clearSlow(player);
 		if (channel.cancelRefund != null) channel.cancelRefund.run();
 		message(player, "cancelled");
@@ -659,99 +736,151 @@ public final class PocketSpaceManager {
 		}
 	}
 
-	/** 分批清空一个槽位的全部方块（按 Lv5 最大包围盒），与生成共用 generating 开关绕过边界保护。 */
-	private static final class Wipe {
-		final MinecraftServer server;
-		final int slot;
-		final UUID scrollId;
-		final int minX, minZ, width, depth, height;
-		int cursor;
+	private record Eviction(UUID scrollId, int ticks) {}
 
-		Wipe(MinecraftServer server, int slot, UUID scrollId) {
-			this.server = server;
-			this.slot = slot;
-			this.scrollId = scrollId;
-			this.minX = PocketSpaceLayout.slotBoundsMinX(slot);
-			this.minZ = PocketSpaceLayout.slotBoundsMinZ(slot);
-			this.width = PocketSpaceLayout.slotBoundsMaxX(slot) - minX + 1;
-			this.depth = PocketSpaceLayout.slotBoundsMaxZ(slot) - minZ + 1;
-			this.height = PocketSpaceLayout.slotBoundsMaxY() - PocketSpaceLayout.FLOOR_Y + 1;
+	/** 多人共用房间的施工票，传送台票则随各自的引导独立结束。 */
+	private static final class Preparation {
+		final PocketSpaceStorage.Room room;
+		boolean failed;
+		boolean requested;
+		int renewAt;
+		int deadline;
+
+		Preparation(PocketSpaceStorage.Room room) {
+			this.room = room;
 		}
 
-		boolean belongsTo(MinecraftServer current, PocketSpaceStorage.Registry registry) {
-			return server == current && !registry.bySlot.containsKey(slot)
-					&& scrollId.equals(registry.pendingWipes.get(slot));
-		}
-
-		boolean done() { return cursor >= width * depth * height; }
-
-		int advance(ServerWorld world, int budget) {
-			int used = 0;
-			generating = true;
-			try {
-				BlockState air = Blocks.AIR.getDefaultState();
-				while (!done() && used < budget) {
-					int blockX = minX + cursor % width;
-					int blockZ = minZ + cursor / width % depth;
-					int blockY = PocketSpaceLayout.FLOOR_Y + cursor / (width * depth);
-					cursor++;
-					used++;
-					BlockPos pos = new BlockPos(blockX, blockY, blockZ);
-					if (world.getBlockState(pos).isAir()) continue;
-					Clearable.clear(world.getBlockEntity(pos)); // 容器内容不掉落，直接抹除
-					world.setBlockState(pos, air, Block.NOTIFY_LISTENERS | Block.SKIP_DROPS | Block.FORCE_STATE);
-				}
-			} finally {
-				generating = false;
+		boolean portalReady(ServerWorld world, UUID player) {
+			int now = world.getServer().getTicks();
+			if (!requested) deadline = now + CHUNK_WAIT_TICKS;
+			if (!requested || now - renewAt >= 0) {
+				portalTickets(world, room.layout(), player, true);
+				requested = true;
+				renewAt = now + 10;
 			}
-			return used;
+			if (portalLoaded(world, room.layout())) {
+				deadline = now + CHUNK_WAIT_TICKS;
+				return true;
+			}
+			if (now - deadline >= 0) {
+				failed = true;
+				release(world, player);
+			}
+			return false;
+		}
+
+		void release(ServerWorld world, UUID player) {
+			if (!requested) return;
+			portalTickets(world, room.layout(), player, false);
+			requested = false;
 		}
 	}
 
-	private record Eviction(UUID scrollId, int ticks) {}
+	private static int tickTasks(ServerWorld world, PocketSpaceStorage.Registry registry,
+			Map<Integer, RoomTask> tasks, int budget) {
+		if (tasks.isEmpty()) return budget;
+		int now = world.getServer().getTicks();
+		List<RoomTask> ready = new ArrayList<>(tasks.size());
+		// 即使前序工作用完本 tick 的预算，也要让后面的槽位开始加载或续票。
+		Iterator<RoomTask> iterator = tasks.values().iterator();
+		while (iterator.hasNext()) {
+			RoomTask task = iterator.next();
+			if (!task.belongsTo(registry)) {
+				task.release(world);
+				iterator.remove();
+			} else if (task.ready(world)) {
+				ready.add(task);
+			} else if (now - task.prepareUntil >= 0) {
+				task.release(world);
+				// 销毁已持久化，保留槽位和游标等待重试。建房失败则按原中断流程结算。
+				if (task.wipe) continue;
+				iterator.remove();
+				for (Preparation pending : PREPARATIONS.values()) {
+					if (pending.room == task.room) pending.failed = true;
+				}
+			}
+		}
+		// 轮换余数归属，已完工任务让出的预算当 tick 继续分给剩余任务。
+		while (budget > 0 && !ready.isEmpty()) {
+			int count = ready.size();
+			int first = Math.floorMod(now, count);
+			for (int i = 0; i < count && budget > 0; i++) {
+				RoomTask task = ready.get((first + i) % count);
+				int share = (budget + count - i - 1) / (count - i);
+				budget -= task.advance(world, share);
+				if (!task.done()) continue;
+				task.release(world);
+				tasks.remove(task.slot);
+				if (task.wipe) {
+					COMPLETED_WIPES.put(task.slot, task.room.scrollId);
+				} else {
+					task.room.finishGeneration();
+					registry.markDirty();
+				}
+			}
+			if (budget > 0) ready.removeIf(RoomTask::done);
+		}
+		return budget;
+	}
 
-	private static final class Generation {
+	/** 清空与重建使用同一份 Lv5 范围、区块票及游标预算。重建在清理完成后才铺壳。 */
+	private static final class RoomTask {
 		final PocketSpaceStorage.Room room;
-		final List<ChunkPos> chunks = new ArrayList<>();
-		int prepareUntil;
+		final boolean wipe;
+		final int slot;
+		final int cleanMinX, cleanMinZ, cleanWidth, cleanDepth, cleanVolume;
+		final int minX, minZ, width, depth, volume;
+		final List<ChunkPos> chunks = new ArrayList<>(16);
+		boolean independent;
 		boolean requested;
-		/** 先清空槽位最大包围盒（覆盖旧世界残留/换级旧块），再生成外壳。 */
-		final int cleanMinX, cleanMinZ, cleanW, cleanD, cleanH;
+		int prepareUntil;
+		int renewAt;
 		int cleanCursor;
 		int cursor;
 
-		Generation(PocketSpaceStorage.Room room) {
+		RoomTask(PocketSpaceStorage.Room room, boolean wipe) {
 			this.room = room;
-			int slot = room.layout().index();
-			this.cleanMinX = PocketSpaceLayout.slotBoundsMinX(slot);
-			this.cleanMinZ = PocketSpaceLayout.slotBoundsMinZ(slot);
-			this.cleanW = PocketSpaceLayout.slotBoundsMaxX(slot) - cleanMinX + 1;
-			this.cleanD = PocketSpaceLayout.slotBoundsMaxZ(slot) - cleanMinZ + 1;
-			this.cleanH = PocketSpaceLayout.slotBoundsMaxY() - PocketSpaceLayout.FLOOR_Y + 1;
-			for (int z = cleanMinZ >> 4; z <= ((cleanMinZ + cleanD - 1) >> 4); z++) {
-				for (int x = cleanMinX >> 4; x <= ((cleanMinX + cleanW - 1) >> 4); x++) {
+			this.wipe = wipe;
+			PocketSpaceLayout layout = room.layout();
+			slot = layout.index();
+			cleanMinX = PocketSpaceLayout.slotBoundsMinX(slot);
+			cleanMinZ = PocketSpaceLayout.slotBoundsMinZ(slot);
+			cleanWidth = PocketSpaceLayout.slotBoundsMaxX(slot) - cleanMinX + 1;
+			cleanDepth = PocketSpaceLayout.slotBoundsMaxZ(slot) - cleanMinZ + 1;
+			cleanVolume = cleanWidth * cleanDepth * (PocketSpaceLayout.slotBoundsMaxY() - PocketSpaceLayout.FLOOR_Y + 1);
+			minX = layout.minX();
+			minZ = layout.minZ();
+			width = layout.size() + 2;
+			depth = width + 4;
+			volume = wipe ? 0 : width * width * depth;
+			for (int z = cleanMinZ >> 4; z <= ((cleanMinZ + cleanDepth - 1) >> 4); z++) {
+				for (int x = cleanMinX >> 4; x <= ((cleanMinX + cleanWidth - 1) >> 4); x++) {
 					chunks.add(new ChunkPos(x, z));
 				}
 			}
 		}
 
-		void allowPreparation(int now, int duration) {
-			// Even a level-five room needs only 40 ticks at 4096 blocks/tick. Never extend an earlier deadline.
-			int deadline = now + Math.min(8, Math.max(0, duration - 40));
-			if (prepareUntil == 0 || deadline < prepareUntil) prepareUntil = deadline;
+		boolean belongsTo(PocketSpaceStorage.Registry registry) {
+			if (wipe) return !registry.bySlot.containsKey(slot)
+					&& room.scrollId.equals(registry.pendingWipes.get(slot));
+			return !room.initialized() && !room.collapsing && registry.bySlot.get(slot) == room
+					&& registry.byScroll.get(room.scrollId) == room && !registry.pendingWipes.containsKey(slot);
 		}
 
 		boolean ready(ServerWorld world) {
-			if (cleanCursor != 0 || world.getServer().getTicks() >= prepareUntil || GENERATIONS.size() > 1) return true;
+			int now = world.getServer().getTicks();
 			var manager = world.getChunkManager();
-			if (!requested) {
-				// Radius zero requests FULL only, without block or entity ticking.
+			if (!requested) prepareUntil = now + CHUNK_WAIT_TICKS;
+			if (!requested || now - renewAt >= 0) {
+				// 同类型、区块、等级、卷轴的票只刷新时间。半径 0 仅请求 FULL，不开启实体 ticking。
 				for (ChunkPos chunk : chunks) manager.addTicket(BUILD_TICKET, chunk, 0, room.scrollId);
 				requested = true;
+				renewAt = now + 40;
 			}
 			for (ChunkPos chunk : chunks) {
 				if (manager.getWorldChunk(chunk.x, chunk.z) == null) return false;
 			}
+			prepareUntil = now + CHUNK_WAIT_TICKS;
 			return true;
 		}
 
@@ -760,47 +889,43 @@ public final class PocketSpaceManager {
 			for (ChunkPos chunk : chunks) {
 				world.getChunkManager().removeTicket(BUILD_TICKET, chunk, 0, room.scrollId);
 			}
+			requested = false;
 		}
 
 		boolean done() {
-			int width = room.layout().size() + 2;
-			return cleanCursor >= cleanW * cleanD * cleanH
-					&& cursor >= width * width * (width + 4);
+			return cleanCursor >= cleanVolume && cursor >= volume;
 		}
 
 		int advance(ServerWorld world, int budget) {
 			PocketSpaceLayout layout = room.layout();
-			int width = layout.size() + 2;
-			int depth = width + 4;
 			int used = 0;
 			generating = true;
 			try {
 				BlockState air = Blocks.AIR.getDefaultState();
 				BlockPos.Mutable probe = new BlockPos.Mutable();
-				while (cleanCursor < cleanW * cleanD * cleanH && used < budget) {
-					int blockX = cleanMinX + cleanCursor % cleanW;
-					int blockZ = cleanMinZ + cleanCursor / cleanW % cleanD;
-					int blockY = PocketSpaceLayout.FLOOR_Y + cleanCursor / (cleanW * cleanD);
+				while (cleanCursor < cleanVolume && used < budget) {
+					int x = cleanMinX + cleanCursor % cleanWidth;
+					int z = cleanMinZ + cleanCursor / cleanWidth % cleanDepth;
+					int y = PocketSpaceLayout.FLOOR_Y + cleanCursor / (cleanWidth * cleanDepth);
 					cleanCursor++;
 					used++;
-					if (world.getBlockState(probe.set(blockX, blockY, blockZ)).isAir()) continue;
+					if (world.getBlockState(probe.set(x, y, z)).isAir()) continue;
 					BlockPos pos = probe.toImmutable();
 					Clearable.clear(world.getBlockEntity(pos));
 					world.setBlockState(pos, air, Block.NOTIFY_LISTENERS | Block.SKIP_DROPS | Block.FORCE_STATE);
 				}
-				while (!done() && used < budget) {
-					int blockX = layout.minX() - 1 + cursor % width;
-					int blockZ = layout.minZ() - 5 + cursor / width % depth;
-					int blockY = PocketSpaceLayout.FLOOR_Y + cursor / (width * depth);
+				while (cursor < volume && used < budget) {
+					int x = cursor % width - 1;
+					int z = cursor / width % depth - 5;
+					int y = cursor / (width * depth);
 					cursor++;
 					used++;
-					BlockState state = null;
-					if (layout.isPortal(blockX, blockY, blockZ)) state = PocketSpaceBlocks.portalState(layout, blockX, blockZ);
-					else if (layout.isShell(blockX, blockY, blockZ)) {
-						state = blockY == PocketSpaceLayout.FLOOR_Y ? PocketSpaceBlocks.FLOOR.getDefaultState()
-								: PocketSpaceBlocks.BEDROCK_WALL.getDefaultState();
-					}
-					if (state != null) world.setBlockState(new BlockPos(blockX, blockY, blockZ), state, Block.NOTIFY_LISTENERS);
+					BlockState state;
+					if (layout.portal(x, y, z)) state = PocketSpaceBlocks.portalState(layout, minX + x, minZ + z);
+					else if (layout.shell(x, y, z)) {
+						state = y == 0 ? PocketSpaceBlocks.FLOOR.getDefaultState() : PocketSpaceBlocks.BEDROCK_WALL.getDefaultState();
+					} else continue;
+					world.setBlockState(new BlockPos(minX + x, PocketSpaceLayout.FLOOR_Y + y, minZ + z), state, Block.NOTIFY_LISTENERS);
 				}
 			} finally {
 				generating = false;

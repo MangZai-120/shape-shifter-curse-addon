@@ -76,7 +76,7 @@ import net.jackcooper.shapeShifterCurseAddon.effect.DeafenEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.ErosionBrandMarkerEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.FoxFireBurnEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.FrostArmorEffect;
-import net.jackcooper.shapeShifterCurseAddon.effect.FrostFallEffect;
+import net.jackcooper.shapeShifterCurseAddon.effect.MovementSlowEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.FrostFreezeEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.FrostShatterEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.FrozenEffect;
@@ -94,7 +94,6 @@ import net.jackcooper.shapeShifterCurseAddon.effect.SandBlindEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.SheepFormEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.SheepFormRestoreHandler;
 import net.jackcooper.shapeShifterCurseAddon.effect.StunEffect;
-import net.jackcooper.shapeShifterCurseAddon.effect.TidalSlowEffect;
 import net.jackcooper.shapeShifterCurseAddon.effect.TrueInvisibilityEffect;
 import net.jackcooper.shapeShifterCurseAddon.enchantment.RegAddonEnchantments;
 import net.jackcooper.shapeShifterCurseAddon.entity.AllayClearMarkerEntity;
@@ -150,18 +149,14 @@ import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.particle.RegAddonParticles;
 import net.jackcooper.shapeShifterCurseAddon.screen.RegAddonScreenHandlers;
 import net.jackcooper.shapeShifterCurseAddon.item.AnkhStoneItem;
-import net.jackcooper.shapeShifterCurseAddon.item.AnubisCrystalItem;
-import net.jackcooper.shapeShifterCurseAddon.item.BloodGarnetItem;
-import net.jackcooper.shapeShifterCurseAddon.item.BloodlustRingItem;
 import net.jackcooper.shapeShifterCurseAddon.item.ErosionSandPrismItem;
 import net.jackcooper.shapeShifterCurseAddon.item.FrostSpineCollarItem;
-import net.jackcooper.shapeShifterCurseAddon.item.HumusRingItem;
 import net.jackcooper.shapeShifterCurseAddon.item.LifesavingCatTailItem;
 import net.jackcooper.shapeShifterCurseAddon.item.NightmareRingItem;
-import net.jackcooper.shapeShifterCurseAddon.item.SeaCrystalPendantItem;
 import net.jackcooper.shapeShifterCurseAddon.item.VenomGlandItem;
 import net.jackcooper.shapeShifterCurseAddon.item.WaterSpearEntity;
 import net.jackcooper.shapeShifterCurseAddon.item.WitheredSandRingItem;
+import net.jackcooper.shapeShifterCurseAddon.loot.ChestLootPools;
 import net.jackcooper.shapeShifterCurseAddon.loot.EvolutionItemsLoot;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import net.jackcooper.shapeShifterCurseAddon.loot.FormationLoot;
@@ -209,6 +204,7 @@ import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.item.Item;
+import net.minecraft.loot.LootTables;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.particle.DefaultParticleType;
 import net.minecraft.potion.Potion;
@@ -241,7 +237,7 @@ public class SscAddon implements ModInitializer {
 	public static final StatusEffect ROOTED = new RootedEffect();
 	public static final StatusEffect GUARANTEED_CRIT = new GuaranteedCritEffect();
 	public static final StatusEffect FROST_FREEZE = new FrostFreezeEffect();
-	public static final StatusEffect FROST_FALL = new FrostFallEffect();
+	public static final StatusEffect FROST_FALL = MovementSlowEffect.frostFall();
 	public static final StatusEffect PURIFIED = new PurifiedEffect();
 	public static final StatusEffect BAT_REGEN = new BatRegenEffect();
 	public static final StatusEffect BAT_POISON = new BatPoisonEffect();
@@ -255,7 +251,7 @@ public class SscAddon implements ModInitializer {
 	// 失聪：客机 SoundManagerDeafenMixin 据此静音受影响玩家自身的所有声音
 	public static final StatusEffect DEAFEN = new DeafenEffect();
 	// 潮汐波动吸附减速（荧光幼灵）- 15% 移速降低
-	public static final StatusEffect TIDAL_SLOW = new TidalSlowEffect();
+	public static final StatusEffect TIDAL_SLOW = MovementSlowEffect.tidalSlow();
 	/** 侵蚀烙印标记效果 - 1层(黄色) */
 	public static final StatusEffect EROSION_BRAND_MARKER_1 = new ErosionBrandMarkerEffect(0xFFD700);
 	/** 侵蚀烙印标记效果 - 2层(橙色) */
@@ -601,16 +597,16 @@ public class SscAddon implements ModInitializer {
 	private void registerLoot() {
 		LifesavingCatTailItem.registerLootTable();
 		AnkhStoneItem.registerLootTable();
-		AnubisCrystalItem.registerLootTable();
+		ChestLootPools.register(ANUBIS_CRYSTAL, 0.15F, LootTables.DESERT_PYRAMID_CHEST);
 		ErosionSandPrismItem.registerLootTable();
 		WitheredSandRingItem.registerLootTable();
 		NightmareRingItem.registerLootTable();
 		FrostSpineCollarItem.registerLootTable();
 		VenomGlandItem.registerLootTable();
-		BloodGarnetItem.registerLootTable();
-		BloodlustRingItem.registerLootTable();
-		HumusRingItem.registerLootTable();
-		SeaCrystalPendantItem.registerLootTable();
+		ChestLootPools.register(BLOOD_GARNET, 0.20F, LootTables.ABANDONED_MINESHAFT_CHEST);
+		ChestLootPools.register(BLOODLUST_RING, 0.20F, LootTables.ABANDONED_MINESHAFT_CHEST);
+		ChestLootPools.register(HUMUS_RING, 0.20F, LootTables.ABANDONED_MINESHAFT_CHEST);
+		ChestLootPools.register(SEA_CRYSTAL_PENDANT, 0.15F, LootTables.SHIPWRECK_TREASURE_CHEST, LootTables.BURIED_TREASURE_CHEST);
 		EvolutionItemsLoot.register();
 		MagicScrollLoot.register();
 		FormationLoot.register();

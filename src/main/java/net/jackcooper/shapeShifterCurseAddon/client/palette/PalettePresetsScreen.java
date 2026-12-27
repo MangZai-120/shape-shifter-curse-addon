@@ -468,7 +468,7 @@ public class PalettePresetsScreen extends Screen {
         if (p != null) {
             int cx = PREVIEW_X + PREVIEW_W / 2;
             int cy = PREVIEW_Y + PREVIEW_H - 12;
-            PalettePreviewRenderer.render(context, cx, cy, 38,
+            PalettePreviewRenderer.render(context, cx, cy, 38, Math.min(PREVIEW_W - 4, PREVIEW_H),
                     cx - mouseX, cy - 50 - mouseY, p, getPreviewCode());
         }
 

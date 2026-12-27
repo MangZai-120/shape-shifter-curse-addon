@@ -73,6 +73,7 @@ public final class SpaceRecallManager {
 		} else {
 			player.teleport(destWorld, tx, ty, tz, Collections.emptySet(),
 					player.getYaw(), player.getPitch());
+			if (player.getWorld() == destWorld) player.setOnGround(player.isOnGround(), Vec3d.ZERO);
 		}
 		// 终点光柱与音效（落点在 destWorld；跨维度时粒子必须发到落点维度，修复此前发进起点维度的预存在 bug）
 		DecorationParticles.spawn(destWorld, player, ParticleTypes.END_ROD,

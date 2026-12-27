@@ -1,40 +1,56 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.entity;
 
+import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons.Handling;
+import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons.Shot;
+import net.jackcooper.shapeShifterCurseAddon.ability.WindSpiritWindPressureManager;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyContext;
+import net.jackcooper.shapeShifterCurseAddon.anomaly.SpellAnomalyHits;
+import net.jackcooper.shapeShifterCurseAddon.entity.LightEaterEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.ReturningMoonEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellCurseMarkEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellFrostSpikeEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellMoonlightArrowEntity;
+import net.jackcooper.shapeShifterCurseAddon.spell.AllaySpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
+import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpiderSpellLink;
-import net.jackcooper.shapeShifterCurseAddon.spell.AllaySpellLink;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.UUID;
-import net.jackcooper.shapeShifterCurseAddon.entity.SpellCurseMarkEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.ReturningMoonEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.LightEaterEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.SpellFrostSpikeEntity;
-import net.jackcooper.shapeShifterCurseAddon.entity.SpellMoonlightArrowEntity;
-import net.jackcooper.shapeShifterCurseAddon.spell.BatSpellLink;
-import net.jackcooper.shapeShifterCurseAddon.spell.CourtSpellLink;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.BlockHitResult;
 
-/** 目标ID由原版DataTracker同步；双端转向，不额外每tick发包、不扫描实体。 */
+/** 投射物携带发射时的武器姿态和法术来源，追踪目标和飞行速度由原版 DataTracker 同步。 */
 @Mixin(ProjectileEntity.class)
-public abstract class SpellHomingProjectileMixin implements FormSpellStyle.HomingProjectile, SpiderSpellLink.WebProjectile, AllaySpellLink.ProjectileData, BatSpellLink.ProjectileData, CourtSpellLink.ProjectileData {
+public abstract class SpellHomingProjectileMixin implements Shot, FormSpellStyle.HomingProjectile,
+        SpiderSpellLink.WebProjectile, AllaySpellLink.ProjectileData, BatSpellLink.ProjectileData,
+        CourtSpellLink.ProjectileData, SpellAnomalyHits.ProjectileData {
+    @Unique private Handling ssca$handling = Handling.ORDINARY;
+    @Unique private SpellAnomalyContext ssca$anomaly;
+
+    @Override public void ssca$setWeaponHandling(Handling handling) { ssca$handling = handling; }
+    @Override public Handling ssca$weaponHandling() { return ssca$handling; }
+    @Override public SpellAnomalyContext ssca$anomaly() { return ssca$anomaly; }
+    @Override public void ssca$anomaly(SpellAnomalyContext context) { ssca$anomaly = context; }
+
     @Unique private CourtSpellLink.Cast ssca$court;
     @Override public CourtSpellLink.Cast ssca$court(){return ssca$court;}
     @Override public void ssca$court(CourtSpellLink.Cast cast){ssca$court=cast;}
@@ -44,10 +60,14 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
     @Inject(method="setOwner",at=@At("TAIL"))
     private void ssca$bindCast(Entity owner,CallbackInfo ci){
         FormSpellStyle.bindWeaving(owner, ssca$weave);
-        var court=CourtSpellLink.current();
-        if(owner!=null&&court!=null&&owner.getUuid().equals(court.owner))ssca$court=court;
-        var cast=BatSpellLink.current();
-        if(owner!=null&&cast!=null&&owner.getUuid().equals(cast.owner))ssca$bat=cast;
+        var court = CourtSpellLink.current();
+        if (owner != null && court != null && owner.getUuid().equals(court.owner)) ssca$court = court;
+        var cast = BatSpellLink.current();
+        if (owner != null && cast != null && owner.getUuid().equals(cast.owner)) ssca$bat = cast;
+        var context = SpellAnomalyHits.current();
+        if (context != null && owner != null && context.casterUUID().equals(owner.getUuid())) {
+            ssca$anomaly = context;
+        }
     }
     @Unique private AllaySpellLink.Cast ssca$allay;
     @Override public AllaySpellLink.Cast ssca$allay(){return ssca$allay;}
@@ -75,7 +95,14 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
         self.getDataTracker().set(SSCA_FLIGHT_SPEED,(float)speedMultiplier);
         self.setVelocity(self.getVelocity().multiply(speedMultiplier));
         self.getDataTracker().set(SSCA_LAUNCH_SPEED,(float)self.getVelocity().length());
-        ssca$remaining=maximumRange;ssca$previous=self.getPos();
+        ssca$beginRange(self, maximumRange);
+    }
+
+    @Unique
+    private void ssca$beginRange(ProjectileEntity self, double range) {
+        ssca$remaining = range;
+        ssca$previous = self.getPos();
+        if (self instanceof SpellFireBoltEntity bolt) bolt.setTrailLimit(ssca$previous, range);
     }
     @Override public double ssca$flightSpeedMultiplier() {
         return ((ProjectileEntity)(Object)this).getDataTracker().get(SSCA_FLIGHT_SPEED);
@@ -88,7 +115,7 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
     }
     @Override public void ssca$home(LivingEntity target,double range) {
         var self=(ProjectileEntity)(Object)this;
-        if(ssca$previous==null){ssca$remaining=range;ssca$previous=self.getPos();}
+        if (ssca$previous == null) ssca$beginRange(self, range);
         ssca$target=target.getUuid();
         self.getDataTracker().set(SSCA_TARGET,target.getId());
     }
@@ -99,7 +126,12 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
     @Override public boolean ssca$isHoming() {
         return ((ProjectileEntity)(Object)this).getDataTracker().get(SSCA_TARGET)>=0;
     }
-    @Override public boolean ssca$hasRangeLimit() {return ssca$previous!=null;}
+    @Override public boolean ssca$hasRangeLimit() {
+        if (ssca$previous != null) return true;
+        // 只有服务端记录剩余路程。客户端用已有的发射速度和引导目标识别特殊弹道。
+        var self = (ProjectileEntity) (Object) this;
+        return self.getWorld().isClient && (ssca$isHoming() || self.getDataTracker().get(SSCA_LAUNCH_SPEED) > 0);
+    }
     @Override public Vec3d ssca$guidedVelocity(Vec3d ordinary) {
         var self=(ProjectileEntity)(Object)this;
         var entity=self.getWorld().getEntityById(self.getDataTracker().get(SSCA_TARGET));
@@ -113,7 +145,13 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
     }
     @Inject(method="tick",at=@At("HEAD"))
     private void ssca$tick(CallbackInfo ci) {
-        var self=(ProjectileEntity)(Object)this;
+        ProjectileEntity self = (ProjectileEntity) (Object) this;
+        ssca$updateFlight(self);
+        WindSpiritWindPressureManager.tryApplySlow(self);
+    }
+
+    @Unique
+    private void ssca$updateFlight(ProjectileEntity self) {
         // 折返后只追踪施法者，去程的锁敌和射程不再截断回程。
         if (self instanceof ReturningMoonEntity moon && moon.isReturning()) return;
         // 速度包按原版量化且限幅；匀速法术从同步快照恢复真实速度，不让高速配置在客机变慢。
@@ -137,12 +175,19 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
         self.setPitch((float)Math.toDegrees(Math.atan2(-velocity.y,horizontal)));
     }
     @Inject(method="writeCustomDataToNbt",at=@At("TAIL"))
-    private void ssca$write(NbtCompound nbt,CallbackInfo ci) {
+    private void ssca$write(NbtCompound nbt, CallbackInfo ci) {
+        if (ssca$handling == Handling.FERAL) nbt.putBoolean("SSCA.BoughFeralShot", true);
+        if (ssca$handling == Handling.UPRIGHT) nbt.putBoolean("SSCA.BoughBlessedShot", true);
         ssca$weave.write(nbt);
         if(ssca$allay!=null)nbt.put("SscaAllayLink",ssca$allay.write());
         if(ssca$bat!=null)nbt.put("SscaBatLink",ssca$bat.write());
         if(ssca$court!=null)nbt.put("SscaCourtLink",ssca$court.write());
-        if(ssca$previous==null)return;
+        if (ssca$previous != null) ssca$writeFlight(nbt);
+        if (ssca$anomaly != null) nbt.put("SscaSpellAnomaly", ssca$anomaly.write());
+    }
+
+    @Unique
+    private void ssca$writeFlight(NbtCompound nbt) {
         var self=(ProjectileEntity)(Object)this;
         // 本tick移动在super.tick之后发生，存档时也要结清，防反复卸载区块延长射程。
         nbt.putDouble("SscaHomingRemaining",Math.max(0,ssca$remaining-self.getPos().distanceTo(ssca$previous)));
@@ -165,15 +210,24 @@ public abstract class SpellHomingProjectileMixin implements FormSpellStyle.Homin
         if(self.getOwner() instanceof ServerPlayerEntity caster&&caster.getWorld()==self.getWorld())ssca$weave.ground(caster,hit);
     }
     @Inject(method="readCustomDataFromNbt",at=@At("TAIL"))
-    private void ssca$read(NbtCompound nbt,CallbackInfo ci) {
+    private void ssca$read(NbtCompound nbt, CallbackInfo ci) {
+        if (nbt.getBoolean("SSCA.BoughFeralShot")) ssca$handling = Handling.FERAL;
+        else if (nbt.getBoolean("SSCA.BoughBlessedShot")) ssca$handling = Handling.UPRIGHT;
+        else ssca$handling = Handling.ORDINARY;
         ssca$weave.read(nbt);
         ssca$allay=nbt.contains("SscaAllayLink")?AllaySpellLink.Cast.read(nbt.getCompound("SscaAllayLink")):null;
         ssca$bat=nbt.contains("SscaBatLink")?BatSpellLink.Cast.read(nbt.getCompound("SscaBatLink")):null;
         ssca$court=nbt.contains("SscaCourtLink")?CourtSpellLink.Cast.read(nbt.getCompound("SscaCourtLink")):null;
-        if(!nbt.contains("SscaHomingRemaining"))return;
+        if (nbt.contains("SscaHomingRemaining")) ssca$readFlight(nbt);
+        ssca$anomaly = nbt.contains("SscaSpellAnomaly", NbtElement.COMPOUND_TYPE)
+                ? SpellAnomalyContext.read(nbt.getCompound("SscaSpellAnomaly")) : null;
+    }
+
+    @Unique
+    private void ssca$readFlight(NbtCompound nbt) {
         var self=(ProjectileEntity)(Object)this;
         double remaining=nbt.getDouble("SscaHomingRemaining");
-        ssca$remaining=Double.isFinite(remaining)?Math.max(0,remaining):0;ssca$previous=self.getPos();
+        ssca$beginRange(self, Double.isFinite(remaining) ? Math.max(0, remaining) : 0);
         ssca$target=nbt.containsUuid("SscaHomingTarget")?nbt.getUuid("SscaHomingTarget"):null;
         float factor=nbt.contains("SscaFlightSpeed")?nbt.getFloat("SscaFlightSpeed"):1;
         float launch=nbt.getFloat("SscaLaunchSpeed");

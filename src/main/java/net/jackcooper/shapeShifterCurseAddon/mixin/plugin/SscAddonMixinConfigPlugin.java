@@ -42,6 +42,8 @@ import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryPriorityUtils
 public class SscAddonMixinConfigPlugin implements IMixinConfigPlugin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ssc-addon-mixin");
+    private static final String AZURE_ARMOR_MODELS =
+            "net.jackcooper.shapeShifterCurseAddon.mixin.client.AzureArmorModelFilterMixin";
     private static final String ACCESSORIES_VANILLA_CONSUMER =
             "net.jackcooper.shapeShifterCurseAddon.mixin.client.AccessoriesVanillaVertexConsumerMixin";
     private static final String SODIUM_WRITER = "net/caffeinemc/mods/sodium/api/vertex/buffer/VertexBufferWriter";
@@ -58,6 +60,11 @@ public class SscAddonMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (AZURE_ARMOR_MODELS.equals(mixinClassName)) {
+            return FabricLoader.getInstance().getModContainer("azurelibarmor")
+                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("2.0.6"))
+                    .orElse(false);
+        }
         if (ACCESSORIES_VANILLA_CONSUMER.equals(mixinClassName)) {
             var loader = FabricLoader.getInstance();
             return loader.isModLoaded("accessories") && !ConnectorCompat.isConnector()

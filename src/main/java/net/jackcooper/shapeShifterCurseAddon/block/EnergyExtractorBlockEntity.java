@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * 能量汲取器方块实体（jackcooper）。
  * <p>使魔系玩家走进方块本格站立时，每 {@link #STEP_INTERVAL} tick 消耗 {@link #MANA_PER_STEP} 点 mana，
- * 按 1:1 无损耗转化为能量并注入所在能量网络（{@link EnergyNetwork}）。本方块自身仅作小容量缓冲
+ * 按 2:3 转化为能量并注入所在能量网络（{@link EnergyNetwork}）。本方块自身仅作小容量缓冲
  * （上限 {@link #MAX_ENERGY}），能量会溢流进相邻的能量储罐。不再自行合成能量瓶——合成交由能量装瓶器。
  */
 public class EnergyExtractorBlockEntity extends BlockEntity implements EnergyNetworkMember {
@@ -53,15 +53,10 @@ public class EnergyExtractorBlockEntity extends BlockEntity implements EnergyNet
 		if (world.getTime() % STEP_INTERVAL != 0) {
 			return;
 		}
-		List<EnergyNetworkMember> network = be.getNetwork();
-		// 网络已满则不转化（无损耗、不浪费 mana）
-		if (EnergyNetwork.getTotalEnergy(network) >= EnergyNetwork.getTotalCapacity(network)) {
-			return;
-		}
 		ServerPlayerEntity user = findFamiliarUser(world, pos);
-		if (user == null || ManaUtils.getPlayerMana(user) < MANA_PER_STEP) {
-			return;
-		}
+		if (user == null || ManaUtils.getPlayerMana(user) < MANA_PER_STEP) return;
+		List<EnergyNetworkMember> network = be.getNetwork();
+		if (!EnergyNetwork.hasSpace(network)) return;
 		ManaUtils.consumePlayerMana(user, MANA_PER_STEP);
 		// 立即同步 mana 条（方块实体外部扣 mana，不走玩家 tick 的 manaTick）
 		RegManaComponent.MANA.sync(user);
@@ -74,6 +69,20 @@ public class EnergyExtractorBlockEntity extends BlockEntity implements EnergyNet
 
 	/** 查找站在本方块格内的使魔系玩家（服务端权威，范围检测扫服务端实体）。 */
 	private static ServerPlayerEntity findFamiliarUser(World world, BlockPos pos) {
+		// Avoid a spatial query for empty blocks in small worlds. When anyone overlaps,
+		// keep vanilla's entity-section order so two players on one extractor behave as before.
+		var online = world.getPlayers();
+		if (online.size() <= 16) {
+			int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+			boolean occupied = false;
+			for (int i = 0; i < online.size(); i++) {
+				if (online.get(i).getBoundingBox().intersects(x, y, z, x + 1, y + 1, z + 1)) {
+					occupied = true;
+					break;
+				}
+			}
+			if (!occupied) return null;
+		}
 		Box box = new Box(pos);
 		List<ServerPlayerEntity> players = world.getEntitiesByClass(ServerPlayerEntity.class, box,
 				p -> p.isAlive() && FormUtils.isFamiliarFoxFamily(p));
@@ -108,7 +117,7 @@ public class EnergyExtractorBlockEntity extends BlockEntity implements EnergyNet
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
         if (members == null) {
             members = EnergyNetwork.collect(this.world, this.pos);
-            networkCache = new EnergyNetwork.Cache(world, members);
+            networkCache = new EnergyNetwork.Cache(world, pos, members);
         }
         return members;
     }

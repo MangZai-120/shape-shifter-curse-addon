@@ -3,7 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.palette;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.LivingEntity;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.PlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
@@ -28,7 +28,7 @@ public final class PalettePreviewRenderer {
     /**
      * @param previewCode 槽位代码；null 或空表示预览当前真实配色
      */
-    public static void render(DrawContext context, int x, int y, int size,
+    public static void render(DrawContext context, int x, int y, int size, int previewSpan,
                               int mouseX, int mouseY,
                               ClientPlayerEntity player, String previewCode) {
         if (player == null) return;
@@ -44,7 +44,7 @@ public final class PalettePreviewRenderer {
                 skin = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
                 // 防御：未注册皮肤组件的玩家 get 会返回 null，此时跳过配色替换，直接渲染原样
                 if (skin == null) {
-                    drawEntityFollowMouse(context, x, y, size, mouseX, mouseY, player);
+                    drawEntityFollowMouse(context, x, y, size, previewSpan, mouseX, mouseY, player);
                     return;
                 }
                 backupColor = skin.getFormColor();
@@ -66,7 +66,7 @@ public final class PalettePreviewRenderer {
 
         try {
             ColorPreviewTextures.drawPreset(whites,
-                    () -> drawEntityFollowMouse(context, x, y, size, mouseX, mouseY, player));
+                    () -> drawEntityFollowMouse(context, x, y, size, previewSpan, mouseX, mouseY, player));
         } finally {
             if (whites != null) {
                 skin.setFormColor(backupColor);
@@ -76,8 +76,13 @@ public final class PalettePreviewRenderer {
     }
 
     /** 复刻 BookOfShapeShifterScreenV2_P1.RenderEntity 的鼠标跟随旋转。 */
-    private static void drawEntityFollowMouse(DrawContext context, int x, int y, int size,
-                                              int mouseX, int mouseY, LivingEntity entity) {
+    public static void drawEntityFollowMouse(DrawContext context, int x, int y, int size, int previewSpan,
+                                             int mouseX, int mouseY, ClientPlayerEntity entity) {
+        // Reserve space below the pivot for the flippers when the preview tilts toward the cursor.
+        if (OrcafisBabyForm.is(entity)) {
+            size = Math.max(1, previewSpan / 5);
+            y -= size;
+        }
         float f = (float) Math.atan(mouseX / 40.0F);
         float g = (float) Math.atan(mouseY / 40.0F);
         Quaternionf body = new Quaternionf().rotateZ((float) Math.PI);

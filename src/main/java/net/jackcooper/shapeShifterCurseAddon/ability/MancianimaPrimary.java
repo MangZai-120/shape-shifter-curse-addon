@@ -26,7 +26,6 @@ import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
-import java.util.UUID;
 import java.util.function.Predicate;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 
@@ -80,8 +79,8 @@ public final class MancianimaPrimary {
 
 		// 段 3：已有红标 → 引导 2s 真伤
 		if (mark != null && mark.color == MancianimaMarkManager.MarkColor.RED) {
-			LivingEntity tgt = findLivingByUuid(world, mark.targetUuid);
-			if (tgt == null || !tgt.isAlive() || DomainManager.blocksTargeting(player, tgt)) return;
+			if (!(world.getEntity(mark.targetUuid) instanceof LivingEntity tgt) || tgt.getWorld() != world
+					|| !tgt.isAlive() || DomainManager.blocksTargeting(player, tgt)) return;
 			// 阶段冷却：红标刚升级后需等 3s 才能引爆（读 MarkManager 侧同 scope 参数以保持同一值）
 			int stageGate = MancianimaMarkManager.stageGateTicks();
 			if (now - mark.colorSetTick < stageGate) {
@@ -199,7 +198,8 @@ public final class MancianimaPrimary {
 
 	/** 由 MancianimaMarkManager 引导 tick 末尾调用：执行真伤与爆炸特效。 */
 	public static void executeChannelComplete(ServerPlayerEntity marker, LivingEntity target) {
-		if (target == null || !target.isAlive() || WhitelistUtils.isProtected(marker, target) || DomainManager.blocksTargeting(marker, target)) return;
+		if (target == null || !target.isAlive() || target.getWorld() != marker.getWorld()
+				|| WhitelistUtils.isProtected(marker, target) || DomainManager.blocksTargeting(marker, target)) return;
 		ServerWorld world = (ServerWorld) marker.getWorld();
 		// 真伤计算
 		float remainingHealth = target.getHealth();
@@ -320,18 +320,5 @@ public final class MancianimaPrimary {
 			best = le;
 		}
 		return best;
-	}
-
-	private static LivingEntity findLivingByUuid(ServerWorld world, UUID uuid) {
-		Entity e = world.getEntity(uuid);
-		if (e instanceof LivingEntity le) return le;
-		// 遍历所有维度
-		if (world.getServer() != null) {
-			for (ServerWorld w : world.getServer().getWorlds()) {
-				Entity en = w.getEntity(uuid);
-				if (en instanceof LivingEntity le2) return le2;
-			}
-		}
-		return null;
 	}
 }

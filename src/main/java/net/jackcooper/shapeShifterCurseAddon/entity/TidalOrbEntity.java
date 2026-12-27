@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
@@ -61,7 +62,6 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.random.Random;
 import net.minecraft.world.RaycastContext;
 
 /**
@@ -542,11 +542,11 @@ public class TidalOrbEntity extends Entity implements FlyingItemEntity {
         double x = getX(), y = getY(), z = getZ();
         // 泡泡破裂：大量水/气泡/淡蓝 dust 向外迸射
         for (int i = 0; i < 80; i++) {
-            Vec3d p = randomInSphere(1.8, random);
+            Vec3d p = ParticleUtils.randomInSphere(1.8, random);
             sw.spawnParticles(ParticleTypes.BUBBLE, x + p.x, y + p.y, z + p.z, 1, 0, 0, 0, 0.03);
         }
         for (int i = 0; i < 50; i++) {
-            Vec3d p = randomInSphere(1.4, random);
+            Vec3d p = ParticleUtils.randomInSphere(1.4, random);
             sw.spawnParticles(ParticleTypes.SPLASH, x + p.x, y + p.y, z + p.z, 1, 0, 0, 0, 0.06);
         }
         sw.spawnParticles(CYAN_DUST, x, y, z, 60, 1.2, 1.2, 1.2, 0.0);
@@ -586,16 +586,16 @@ public class TidalOrbEntity extends Entity implements FlyingItemEntity {
         }
         // 3. 球体水粒子（气泡 + 水花）
         for (int i = 0; i < 5; i++) {
-            Vec3d p = randomInSphere(0.5, random);
+            Vec3d p = ParticleUtils.randomInSphere(0.5, random);
             w.addParticle(ParticleTypes.BUBBLE, x + p.x, y + p.y, z + p.z, 0, 0.01, 0);
         }
         if (random.nextFloat() < 0.5f) {
-            Vec3d p = randomInSphere(0.45, random);
+            Vec3d p = ParticleUtils.randomInSphere(0.45, random);
             w.addParticle(ParticleTypes.SPLASH, x + p.x, y + p.y, z + p.z, 0, 0.02, 0);
         }
         // 4. 蓝色 dust 包围
         for (int i = 0; i < 3; i++) {
-            Vec3d p = randomInSphere(0.35, random);
+            Vec3d p = ParticleUtils.randomInSphere(0.35, random);
             w.addParticle(LIGHT_BLUE_DUST, x + p.x, y + p.y, z + p.z, 0, 0, 0);
         }
         // 5. 偶发鹦鹉螺
@@ -656,14 +656,6 @@ public class TidalOrbEntity extends Entity implements FlyingItemEntity {
         double w1 = Math.sin((1 - t) * angle) / sa;
         double w2 = Math.sin(t * angle) / sa;
         return new Vec3d(f.x * w1 + tt.x * w2, f.y * w1 + tt.y * w2, f.z * w1 + tt.z * w2).normalize();
-    }
-
-    private Vec3d randomInSphere(double r, Random rnd) {
-        double rr = r * Math.cbrt(rnd.nextDouble());
-        double theta = rnd.nextDouble() * 2 * Math.PI;
-        double phi = Math.acos(2 * rnd.nextDouble() - 1);
-        double sinPhi = Math.sin(phi);
-        return new Vec3d(rr * sinPhi * Math.cos(theta), rr * Math.cos(phi), rr * sinPhi * Math.sin(theta));
     }
 
     private ServerPlayerEntity getOwner(ServerWorld sw) {

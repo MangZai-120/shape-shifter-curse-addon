@@ -23,8 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import net.jackcooper.shapeShifterCurseAddon.ability.FallenAllayVexSkill;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.util.math.Vec3d;
@@ -32,15 +31,10 @@ import net.minecraft.util.math.Vec3d;
 @Mixin(VexEntity.class)
 public abstract class FallenAllayVexMixin extends MobEntity {
 
-	// Persistent target lock (vex UUID -> target entity UUID)
-	@Unique
-	private static final ConcurrentHashMap<UUID, UUID> VEX_TARGET = new ConcurrentHashMap<>();
-	// Idle wander destination when no target (vex UUID -> [x, y, z])
-	@Unique
-	private static final ConcurrentHashMap<UUID, double[]> VEX_WANDER_DEST = new ConcurrentHashMap<>();
-	// Ticks until a new wander point is picked
-	@Unique
-	private static final ConcurrentHashMap<UUID, Integer> VEX_WANDER_TIMER = new ConcurrentHashMap<>();
+	// These choices are local AI state. Discarding or unloading a vex releases them as well.
+	@Unique private UUID ssc_addon$lockedTarget;
+	@Unique private Vec3d ssc_addon$wanderDestination;
+	@Unique private int ssc_addon$wanderTicks;
 	// 标记/owner 解析结果缓存（每 20t 重解析一次；首拍 age/20 变化即初始化）
 	@Unique
 	private int ssc_addon$vexTagCheckedTick = -1;
@@ -79,18 +73,20 @@ public abstract class FallenAllayVexMixin extends MobEntity {
 		ServerWorld serverWorld = (ServerWorld) this.getWorld();
 		ServerPlayerEntity owner = serverWorld.getServer().getPlayerManager().getPlayer(this.ssc_addon$ownerUuid);
 
-		// On death: clean up all maps, start CD if last vex
+		// On death, start cooldown if this was the last vex of the current cast.
 		if (this.isDead() || this.getHealth() <= 0 || !this.isAlive()) {
-			VEX_TARGET.remove(this.getUuid());
-			VEX_WANDER_DEST.remove(this.getUuid());
-			VEX_WANDER_TIMER.remove(this.getUuid());
 			if (owner != null) {
 				FallenAllayVexSkill.onVexGone(owner, this);
 			}
 			return;
 		}
 
-        if (owner == null) return;
+        if (owner == null || owner.getWorld() != serverWorld) {
+            ssc_addon$lockedTarget = null;
+            ssc_addon$wanderDestination = null;
+            if (getTarget() != null) setTarget(null);
+            return;
+        }
 
         // Validate stored target; clear if dead/gone
         LivingEntity currentTarget = resolveTarget(serverWorld);
@@ -105,7 +101,7 @@ public abstract class FallenAllayVexMixin extends MobEntity {
 			}
 			currentTarget = findBestTarget(owner, serverWorld);
 			if (currentTarget != null) {
-				VEX_TARGET.put(this.getUuid(), currentTarget.getUuid());
+				ssc_addon$lockedTarget = currentTarget.getUuid();
 			}
 		}
 
@@ -126,43 +122,32 @@ public abstract class FallenAllayVexMixin extends MobEntity {
 	 */
 	@Unique
 	private void wanderNearOwner(PlayerEntity owner) {
-		UUID id = this.getUuid();
 		double dist2ToOwner = this.squaredDistanceTo(owner);
 
 		// If outside the sphere, fly back toward owner
 		if (dist2ToOwner > 100.0) {
 			Vec3d toOwner = owner.getPos().add(0, 1.0, 0).subtract(this.getPos());
 			this.setVelocity(toOwner.normalize().multiply(Math.min(0.35, 0.1 + dist2ToOwner * 0.003)));
-			VEX_WANDER_DEST.remove(id);
-			VEX_WANDER_TIMER.put(id, 0);
+			ssc_addon$wanderDestination = null;
+			ssc_addon$wanderTicks = 0;
 			return;
 		}
 
-		// Count down to next destination pick
-		int timer = VEX_WANDER_TIMER.getOrDefault(id, 0) - 1;
-		VEX_WANDER_TIMER.put(id, timer);
-
-		double[] dest = VEX_WANDER_DEST.get(id);
-		boolean needNew = dest == null || timer <= 0
-				|| this.squaredDistanceTo(dest[0], dest[1], dest[2]) < 1.0;
-
-		if (needNew) {
-			// Pick a random point inside the 10-block sphere around owner
-			Random rand = new Random();
+		Vec3d destination = ssc_addon$wanderDestination;
+		if (destination == null || --ssc_addon$wanderTicks <= 0 || squaredDistanceTo(destination) < 1.0) {
+			ThreadLocalRandom rand = ThreadLocalRandom.current();
 			double ox, oy, oz;
 			do {
 				ox = (rand.nextDouble() * 2 - 1) * 10.0;
 				oy = (rand.nextDouble() * 2 - 1) * 10.0;
 				oz = (rand.nextDouble() * 2 - 1) * 10.0;
 			} while (ox * ox + oy * oy + oz * oz > 100.0); // reject points outside sphere
-			dest = new double[]{owner.getX() + ox, owner.getY() + oy, owner.getZ() + oz};
-			VEX_WANDER_DEST.put(id, dest);
-			VEX_WANDER_TIMER.put(id, 40 + rand.nextInt(20));
+			destination = owner.getPos().add(ox, oy, oz);
+			ssc_addon$wanderDestination = destination;
+			ssc_addon$wanderTicks = 40 + rand.nextInt(20);
 		}
 
-		// Fly toward the chosen wander point at casual speed
-		Vec3d delta = new Vec3d(
-				dest[0] - this.getX(), dest[1] - this.getY(), dest[2] - this.getZ());
+		Vec3d delta = destination.subtract(getPos());
 		double d2 = delta.lengthSquared();
 		if (d2 > 0.25) {
 			this.setVelocity(delta.normalize().multiply(Math.min(0.3, 0.1 + d2 * 0.008)));
@@ -174,11 +159,11 @@ public abstract class FallenAllayVexMixin extends MobEntity {
 	 */
 	@Unique
 	private LivingEntity resolveTarget(ServerWorld serverWorld) {
-		UUID targetId = VEX_TARGET.get(this.getUuid());
+		UUID targetId = ssc_addon$lockedTarget;
 		if (targetId == null) return null;
 		Entity e = serverWorld.getEntity(targetId);
 		if (e instanceof LivingEntity le && le.isAlive()) return le;
-		VEX_TARGET.remove(this.getUuid());
+		ssc_addon$lockedTarget = null;
 		return null;
 	}
 

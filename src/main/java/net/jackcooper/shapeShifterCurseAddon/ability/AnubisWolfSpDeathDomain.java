@@ -3,7 +3,55 @@ package net.jackcooper.shapeShifterCurseAddon.ability;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
-import net.minecraft.block.*;
+import net.minecraft.block.AbstractPressurePlateBlock;
+import net.minecraft.block.AbstractRailBlock;
+import net.minecraft.block.AbstractRedstoneGateBlock;
+import net.minecraft.block.AnvilBlock;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.BeehiveBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockEntityProvider;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.ButtonBlock;
+import net.minecraft.block.CartographyTableBlock;
+import net.minecraft.block.ChainBlock;
+import net.minecraft.block.CommandBlock;
+import net.minecraft.block.ComposterBlock;
+import net.minecraft.block.CraftingTableBlock;
+import net.minecraft.block.DirtPathBlock;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.FarmlandBlock;
+import net.minecraft.block.FenceBlock;
+import net.minecraft.block.FenceGateBlock;
+import net.minecraft.block.FletchingTableBlock;
+import net.minecraft.block.GrindstoneBlock;
+import net.minecraft.block.JigsawBlock;
+import net.minecraft.block.LecternBlock;
+import net.minecraft.block.LeverBlock;
+import net.minecraft.block.LightningRodBlock;
+import net.minecraft.block.LoomBlock;
+import net.minecraft.block.NoteBlock;
+import net.minecraft.block.ObserverBlock;
+import net.minecraft.block.PaneBlock;
+import net.minecraft.block.PistonBlock;
+import net.minecraft.block.PistonExtensionBlock;
+import net.minecraft.block.PistonHeadBlock;
+import net.minecraft.block.RedstoneBlock;
+import net.minecraft.block.RedstoneTorchBlock;
+import net.minecraft.block.RedstoneWireBlock;
+import net.minecraft.block.RespawnAnchorBlock;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.SmithingTableBlock;
+import net.minecraft.block.SnowBlock;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.StonecutterBlock;
+import net.minecraft.block.StructureBlock;
+import net.minecraft.block.TargetBlock;
+import net.minecraft.block.TrapdoorBlock;
+import net.minecraft.block.TripwireBlock;
+import net.minecraft.block.TripwireHookBlock;
+import net.minecraft.block.WallBlock;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -32,7 +80,17 @@ import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
 import net.minecraft.block.enums.SlabType;
@@ -419,7 +477,7 @@ public class AnubisWolfSpDeathDomain {
 					BlockPos pos = feetPos.add(dx, dy, dz);
 					BlockState state = player.getWorld().getBlockState(pos);
 					Block block = state.getBlock();
-					if (shouldConvert(state) || block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL) {
+					if (block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL || replacementFor(state) == Blocks.SOUL_SAND) {
 						return true;
 					}
 				}
@@ -650,16 +708,26 @@ public class AnubisWolfSpDeathDomain {
 		int halfHeight = BAL.i("domain_height", DOMAIN_HEIGHT);
 		int domainRadius = data.enhanced ? BAL.i("enhanced_domain_radius", ENHANCED_DOMAIN_RADIUS) : BAL.i("domain_radius", DOMAIN_RADIUS);
 		Map<BlockPos, DeathDomainRecovery.Change> changes = new LinkedHashMap<>();
-		for (int dx = -outerR; dx <= outerR; dx++) {
-			for (int dz = -outerR; dz <= outerR; dz++) {
-				int dist = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz));
-				if (dist < innerR || dist > outerR || dist > domainRadius) continue;
+		// ceil(distance) in [innerR, outerR] excludes the closed disk of radius innerR - 1.
+		// Re-read the same columns on each sub-step so edits between ticks still take effect.
+		int radius = Math.min(outerR, domainRadius);
+		int hole = innerR > 0 ? (innerR - 1) * (innerR - 1) : -1;
+		BlockPos.Mutable cursor = new BlockPos.Mutable();
+		if (radius < innerR) return DeathDomainRecovery.record(world, data.visualId, changes, data.phase == Phase.OPENING);
+		for (int dx = -radius; dx <= radius; dx++) {
+			int edge = (int) Math.sqrt(radius * radius - dx * dx);
+			int skip = dx * dx <= hole ? (int) Math.sqrt(hole - dx * dx) : -1;
+			for (int dz = -edge; dz <= edge; dz++) {
+				if (skip >= 0 && dz == -skip) {
+					dz = skip;
+					continue;
+				}
 				for (int dy = -halfHeight; dy <= halfHeight; dy++) {
-					BlockPos pos = center.add(dx, dy, dz);
-					BlockState original = world.getBlockState(pos);
-					BlockState replacement = shouldConvert(original) ? Blocks.SOUL_SAND.getDefaultState()
-							: shouldRemoveTemporarily(original) ? Blocks.AIR.getDefaultState() : null;
-					if (replacement != null) changes.put(pos, new DeathDomainRecovery.Change(original, replacement));
+					cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+					BlockState original = world.getBlockState(cursor);
+					Block replacement = replacementFor(original);
+					if (replacement != null) changes.put(cursor.toImmutable(),
+							new DeathDomainRecovery.Change(original, replacement.getDefaultState()));
 				}
 			}
 		}
@@ -689,27 +757,32 @@ public class AnubisWolfSpDeathDomain {
 			var blocks = data.changedBlocksByDistance.remove(dist);
 			if (blocks != null) rings.add(blocks);
 		}
-		if (!rings.isEmpty()) restoreBlocks(world, data, rings);
+		if (rings.isEmpty()) return;
+		restoreBlocks(world, rings);
+		for (var ring : rings) DeathDomainRecovery.resolved(world, data.visualId, ring.keySet());
 	}
 
 	private static void restoreAllBlocks(ServerWorld world, DomainData data) {
-		restoreBlocks(world, data, data.changedBlocksByDistance.values());
+		restoreBlocks(world, data.changedBlocksByDistance.values());
+		DeathDomainRecovery.resolveRestoredDomain(world, data.visualId);
 		data.changedBlocksByDistance.clear();
 		DeathDomainRecovery.finished(world, data.visualId);
 	}
 
-	private static void restoreBlocks(ServerWorld world, DomainData data, Collection<Map<BlockPos, BlockState>> rings) {
+	private static void restoreBlocks(ServerWorld world, Collection<Map<BlockPos, BlockState>> rings) {
 		var batch = new DeathDomainTerrainRestore(world);
 		for (var ring : rings) {
 			for (var entry : ring.entrySet()) {
 				var pos = entry.getKey();
-				var current = world.getBlockState(pos);
+				var chunk = world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+				// Leave unpublished chunks in the journal. Recover them when their FULL chunk is available.
+				if (chunk == null) continue;
+				var current = chunk.getBlockState(pos);
 				var original = entry.getValue();
 				if (isStillConverted(current, original)) batch.restore(pos, original, current, Block.NOTIFY_ALL);
 			}
 		}
 		batch.finish();
-		for (var ring : rings) DeathDomainRecovery.resolved(world, data.visualId, ring.keySet());
 	}
 
 	/**
@@ -721,57 +794,14 @@ public class AnubisWolfSpDeathDomain {
 		return isFullBlock(original) ? current.isOf(Blocks.SOUL_SAND) : current.isAir();
 	}
 
-	/**
-	 * 判断方块是否应转化为灵魂沙（完整方块，非功能方块）
-	 */
-	private static boolean shouldConvert(BlockState state) {
+	/** Both conversion and temporary removal protect the same terrain and functional blocks. */
+	private static Block replacementFor(BlockState state) {
 		Block block = state.getBlock();
-
-		// 空气/液体不转化
-		if (state.isAir() || !state.getFluidState().isEmpty()) return false;
-
-		// 基岩、刷怪笼等不可破坏方块不转化
-		if (state.getHardness(null, null) < 0) return false;
-
-		// 灵魂沙本身不转化
-		if (block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL) return false;
-
-		// 有功能的方块不转化（存储/交互类）
-		if (isFunctionalBlock(block)) return false;
-
-		// 红石相关方块不转化
-		if (isRedstoneComponent(block)) return false;
-
-		// 有方向性/连接材质的方块不转化
-		if (isDirectionalOrConnectedBlock(block)) return false;
-
-		// 非完整方块走shouldRemoveTemporarily逻辑
-		if (isNonFullButSolidBlock(state)) return false; // 类似农田的视作完整
-		return isFullBlock(state);
-	}
-
-	/**
-	 * 判断方块是否需要暂时消除（非完整方块，但不是功能方块，也不是"类完整"方块）
-	 */
-	private static boolean shouldRemoveTemporarily(BlockState state) {
-		Block block = state.getBlock();
-
-		if (state.isAir() || !state.getFluidState().isEmpty()) return false;
-		if (state.getHardness(null, null) < 0) return false;
-		if (block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL) return false;
-		if (isFunctionalBlock(block)) return false;
-
-		// 红石相关方块不消除
-		if (isRedstoneComponent(block)) return false;
-
-		// 有方向性/连接材质的方块不消除
-		if (isDirectionalOrConnectedBlock(block)) return false;
-
-		// 类完整方块（农田、草径之类）不消除，走转化逻辑的shouldConvert已处理了类完整
-		if (isNonFullButSolidBlock(state)) return false;
-
-		// 非完整方块（花、灯笼等）暂时消除
-		return !isFullBlock(state);
+		if (state.isAir() || block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL
+				|| !state.getFluidState().isEmpty() || state.getHardness(null, null) < 0
+				|| isFunctionalBlock(block) || isRedstoneComponent(block)
+				|| isDirectionalOrConnectedBlock(block) || isNonFullButSolidBlock(state)) return null;
+		return isFullBlock(state) ? Blocks.SOUL_SAND : Blocks.AIR;
 	}
 
 	/**

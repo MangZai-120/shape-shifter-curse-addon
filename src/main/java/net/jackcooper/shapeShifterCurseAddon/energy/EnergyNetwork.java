@@ -1,5 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.energy;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.util.math.ChunkPos;
+import java.util.HashMap;
 import net.minecraft.block.entity.BlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.block.EnergyExtractorBlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.block.EnergyStorageTankBlockEntity;
@@ -31,37 +35,120 @@ public final class EnergyNetwork {
 
 	/** 单个网络最多遍历的成员数上限，防止超大网络造成卡顿。 */
 	public static final int MAX_NETWORK = 256;
-	private static final Map<World, Long> TOPOLOGY = new WeakHashMap<>();
+	private static final Direction[] DIRECTIONS = Direction.values();
+	private static final Map<World, Long2ObjectOpenHashMap<ChunkMembers>> TOPOLOGY = new WeakHashMap<>();
 
 	public static void init() {
-		ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> invalidateWorld(world));
-		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> invalidateWorld(world));
+		ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> invalidate(world, chunk.getPos().x, chunk.getPos().z));
+		ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> invalidate(world, chunk.getPos().x, chunk.getPos().z));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> TOPOLOGY.clear());
 	}
 
-	private static void invalidateWorld(World world) {
-		TOPOLOGY.merge(world, 1L, Long::sum);
+	// Adjacency is face-only. A change across a chunk border can also join a formerly
+	// separate network, including a consumer that previously had no neighbours.
+	private static void invalidate(World world, int x, int z) {
+		var index = TOPOLOGY.get(world);
+		if (index == null || index.isEmpty()) return;
+		invalidateChunk(index, x, z);
+		invalidateChunk(index, x - 1, z);
+		invalidateChunk(index, x + 1, z);
+		invalidateChunk(index, x, z - 1);
+		invalidateChunk(index, x, z + 1);
 	}
 
-	/** Cache coordinates, never unloaded block-entity objects. */
-	public static final class Cache {
-		private final WeakReference<World> owner;
-		private final long version;
-		private final List<BlockPos> positions;
+	private static void invalidateChunk(Long2ObjectOpenHashMap<ChunkMembers> index, int x, int z) {
+		var removed = index.remove(ChunkPos.toLong(x, z));
+		if (removed != null) {
+			removed.valid = false;
+			removed.members.clear();
+		}
+	}
 
-		public Cache(World world, List<EnergyNetworkMember> members) {
-			owner = new WeakReference<>(world);
-			version = TOPOLOGY.getOrDefault(world, 0L);
-			positions = members.stream().map(member -> ((BlockEntity) member).getPos().toImmutable()).toList();
+	/** Share weak member references across sources without sharing their distinct BFS orders. */
+	private static final class ChunkMembers {
+		final int x, z;
+		final Map<BlockPos, WeakReference<EnergyNetworkMember>> members = new HashMap<>();
+		boolean valid = true;
+
+		ChunkMembers(long pos) {
+			x = ChunkPos.getPackedX(pos);
+			z = ChunkPos.getPackedZ(pos);
 		}
 
-		/** null requests a topology rebuild, including newly loaded neighboring chunks. */
-		public List<EnergyNetworkMember> resolve(World world) {
-			if (owner.get() != world || version != TOPOLOGY.getOrDefault(world, 0L)) return null;
-			List<EnergyNetworkMember> members = new ArrayList<>(positions.size());
-			for (BlockPos position : positions) {
-				BlockEntity be = getLoadedBlockEntity(world, position);
-				if (!(be instanceof EnergyNetworkMember member) || be.isRemoved()) return null;
+		WeakReference<EnergyNetworkMember> reference(BlockPos pos, EnergyNetworkMember member) {
+			var ref = members.get(pos);
+			if (ref == null || ref.get() != member) {
+				ref = new WeakReference<>(member);
+				members.put(pos.toImmutable(), ref);
+			}
+			return ref;
+		}
+	}
+
+	public static final class Cache {
+		private final WeakReference<World> owner;
+		private final List<ChunkMembers> chunks = new ArrayList<>();
+		private final List<WeakReference<EnergyNetworkMember>> ordered;
+		private @Nullable LongArrayList unavailableBorders;
+
+		public Cache(World world, List<EnergyNetworkMember> members) {
+			this(world, null, members);
+		}
+
+		public Cache(World world, @Nullable BlockPos origin, List<EnergyNetworkMember> members) {
+			owner = new WeakReference<>(world);
+			ordered = new ArrayList<>(members.size());
+			if (world == null || world.isClient) return;
+			var index = TOPOLOGY.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+			if (origin != null) track(world, index, origin);
+			for (var member : members) {
+				BlockPos pos = ((BlockEntity) member).getPos();
+				ordered.add(track(world, index, pos).reference(pos, member));
+			}
+		}
+
+		private ChunkMembers track(World world, Long2ObjectOpenHashMap<ChunkMembers> index, BlockPos pos) {
+			int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+			if ((pos.getX() & 15) == 0) checkBorder(world, x - 1, z);
+			if ((pos.getX() & 15) == 15) checkBorder(world, x + 1, z);
+			if ((pos.getZ() & 15) == 0) checkBorder(world, x, z - 1);
+			if ((pos.getZ() & 15) == 15) checkBorder(world, x, z + 1);
+			long key = ChunkPos.toLong(x, z);
+			ChunkMembers chunk = index.get(key);
+			if (chunk == null) {
+				chunk = new ChunkMembers(key);
+				index.put(key, chunk);
+			}
+			if (!chunks.contains(chunk)) chunks.add(chunk);
+			return chunk;
+		}
+
+		// A chunk can temporarily lose FULL status and become accessible again without
+		// either lifecycle event. Remember missing sides even for an empty consumer.
+		private void checkBorder(World world, int x, int z) {
+			if (world.getChunkManager().isChunkLoaded(x, z)) return;
+			long key = ChunkPos.toLong(x, z);
+			if (unavailableBorders == null) unavailableBorders = new LongArrayList(4);
+			if (!unavailableBorders.contains(key)) unavailableBorders.add(key);
+		}
+
+		/** Read live values. A removed entity or any touched chunk change requires a fresh flood fill. */
+		public @Nullable List<EnergyNetworkMember> resolve(World world) {
+			if (world == null || owner.get() != world || chunks.isEmpty()) return null;
+			for (int i = 0; i < chunks.size(); i++) {
+				ChunkMembers chunk = chunks.get(i);
+				if (!chunk.valid || !world.getChunkManager().isChunkLoaded(chunk.x, chunk.z)) return null;
+			}
+			if (unavailableBorders != null) {
+				for (int i = 0; i < unavailableBorders.size(); i++) {
+					long key = unavailableBorders.getLong(i);
+					if (world.getChunkManager().isChunkLoaded(ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key))) return null;
+				}
+			}
+			List<EnergyNetworkMember> members = new ArrayList<>(ordered.size());
+			for (int i = 0; i < ordered.size(); i++) {
+				EnergyNetworkMember member = ordered.get(i).get();
+				if (member == null || ((BlockEntity) member).isRemoved()) return null;
 				members.add(member);
 			}
 			return members;
@@ -76,7 +163,7 @@ public final class EnergyNetwork {
 	/** 消费者取第一个相邻成员所在的网络。装瓶器的底面不连接能量。 */
 	public static List<EnergyNetworkMember> collectAdjacent(World world, BlockPos consumer, @Nullable Direction excludedSide) {
 		if (world != null) {
-			for (Direction direction : Direction.values()) {
+			for (Direction direction : DIRECTIONS) {
 				if (direction == excludedSide) continue;
 				BlockPos neighbor = consumer.offset(direction);
 				if (getLoadedBlockEntity(world, neighbor) instanceof EnergyNetworkMember) {
@@ -103,7 +190,7 @@ public final class EnergyNetwork {
 			BlockEntity be = getLoadedBlockEntity(world, p);
 			if (be instanceof EnergyNetworkMember member && !be.isRemoved()) {
 				members.add(member);
-				for (Direction dir : Direction.values()) {
+				for (Direction dir : DIRECTIONS) {
 					BlockPos np = p.offset(dir);
 					if (visited.add(np)) {
 						queue.add(np);
@@ -112,6 +199,15 @@ public final class EnergyNetwork {
 			}
 		}
 		return members;
+	}
+
+	/** Partial acceptance is allowed. A tank or extractor with one free unit still counts. */
+	public static boolean hasSpace(List<EnergyNetworkMember> members) {
+		for (int i = 0; i < members.size(); i++) {
+			var member = members.get(i);
+			if (member.getStoredEnergy() < member.getEnergyCapacity()) return true;
+		}
+		return false;
 	}
 
 	/** 网络当前总能量。 */
@@ -177,13 +273,13 @@ public final class EnergyNetwork {
 		if (world.isClient) {
 			return;
 		}
-		invalidateWorld(world);
+		invalidate(world, origin.getX() >> 4, origin.getZ() >> 4);
 		Set<BlockPos> visited = new HashSet<>();
 		Deque<BlockPos> queue = new ArrayDeque<>();
 		// origin 自身也入队（放置成员时 origin 是成员，破坏时 origin 已空会被跳过）
 		visited.add(origin.toImmutable());
 		queue.add(origin.toImmutable());
-		for (Direction dir : Direction.values()) {
+		for (Direction dir : DIRECTIONS) {
 			BlockPos np = origin.offset(dir);
 			if (visited.add(np)) {
 				queue.add(np);
@@ -206,7 +302,7 @@ public final class EnergyNetwork {
 				}
 				member.markNetworkDirty();
 				// 顺带标脏与该成员相邻的消费者（装瓶器）
-				for (Direction dir : Direction.values()) {
+				for (Direction dir : DIRECTIONS) {
 					BlockPos np = p.offset(dir);
 					BlockEntity nbe = getLoadedBlockEntity(world, np);
 					if (nbe instanceof EnergyNetworkConsumer consumer) {
@@ -243,29 +339,19 @@ public final class EnergyNetwork {
 		if (members == null || members.isEmpty()) {
 			return;
 		}
-		int cap = getTotalCapacity(members);
-		float ratio = cap > 0 ? (float) getTotalEnergy(members) / cap : 0f;
-		for (EnergyNetworkMember m : members) {
-			if (!(m instanceof EnergyStorageTankBlockEntity tank)) {
-				continue;
-			}
-			World w = tank.getWorld();
-			if (w == null || w.isClient) {
-				continue;
-			}
-			tank.syncFillRatio(ratio);
+		int capacity = 0, energy = 0, firstTank = -1;
+		for (int i = 0; i < members.size(); i++) {
+			var member = members.get(i);
+			if (firstTank == -1 && member instanceof EnergyStorageTankBlockEntity) firstTank = i;
+			capacity += member.getEnergyCapacity();
+			energy += member.getStoredEnergy();
 		}
-	}
-
-	/** 收集成员列表中的全部储罐（汲取器缓冲不参与均分）。 */
-	private static List<EnergyStorageTankBlockEntity> collectTanks(List<EnergyNetworkMember> members) {
-		List<EnergyStorageTankBlockEntity> tanks = new ArrayList<>();
-		for (EnergyNetworkMember m : members) {
-			if (m instanceof EnergyStorageTankBlockEntity tank && tank.getWorld() != null && !tank.getWorld().isClient) {
-				tanks.add(tank);
-			}
+		if (firstTank == -1) return;
+		float ratio = capacity > 0 ? (float) energy / capacity : 0f;
+		for (int i = firstTank; i < members.size(); i++) {
+			if (members.get(i) instanceof EnergyStorageTankBlockEntity tank
+					&& tank.getWorld() != null && !tank.getWorld().isClient) tank.syncFillRatio(ratio);
 		}
-		return tanks;
 	}
 
 	/**
@@ -289,7 +375,7 @@ public final class EnergyNetwork {
 		if (amount <= 0 || world.isClient) {
 			return false;
 		}
-		for (Direction dir : Direction.values()) {
+		for (Direction dir : DIRECTIONS) {
 			BlockEntity be = getLoadedBlockEntity(world, origin.offset(dir));
 			if (be instanceof EnergyStorageTankBlockEntity tank) {
 				List<EnergyNetworkMember> net = tank.getNetwork();
@@ -302,24 +388,23 @@ public final class EnergyNetwork {
 	}
 
 	private static void equalizeTanksWithBonus(List<EnergyNetworkMember> members, int bonus) {
-		List<EnergyStorageTankBlockEntity> tanks = collectTanks(members);
-		int n = tanks.size();
-		if (n == 0 || (n == 1 && bonus == 0)) {
-			return;
-		}
+		int count = 0;
 		long total = bonus;
-		for (EnergyStorageTankBlockEntity t : tanks) {
-			total += t.getStoredEnergy();
-		}
-		int per = (int) (total / n);
-		int rem = (int) (total % n);
-		for (int i = 0; i < n; i++) {
-			EnergyStorageTankBlockEntity t = tanks.get(i);
-			// 钳制到单罐上限，防止异常超总量时溢出崩溃
-			int target = Math.min(t.getEnergyCapacity(), per + (i < rem ? 1 : 0));
-			if (t.getStoredEnergy() != target) {
-				t.setStoredEnergy(target);
+		for (int i = 0; i < members.size(); i++) {
+			if (members.get(i) instanceof EnergyStorageTankBlockEntity tank
+					&& tank.getWorld() != null && !tank.getWorld().isClient) {
+				count++;
+				total += tank.getStoredEnergy();
 			}
+		}
+		if (count == 0 || count == 1 && bonus == 0) return;
+		int per = (int) (total / count);
+		int remainder = (int) (total % count);
+		for (int i = 0; i < members.size(); i++) {
+			if (!(members.get(i) instanceof EnergyStorageTankBlockEntity tank)
+					|| tank.getWorld() == null || tank.getWorld().isClient) continue;
+			int target = Math.min(tank.getEnergyCapacity(), per + (remainder-- > 0 ? 1 : 0));
+			if (tank.getStoredEnergy() != target) tank.setStoredEnergy(target);
 		}
 	}
 }

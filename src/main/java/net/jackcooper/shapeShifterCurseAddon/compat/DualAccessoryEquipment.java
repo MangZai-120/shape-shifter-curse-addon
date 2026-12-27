@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
+import net.jackcooper.shapeShifterCurseAddon.spell.FormCastingStyle;
+import net.jackcooper.shapeShifterCurseAddon.spell.SpellCastManager;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -20,6 +22,8 @@ import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import net.onixary.shapeShifterCurseFabric.items.trinkets.CustomTrinket;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
+import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils.AccessoryIO;
+import net.onixary.shapeShifterCurseFabric.util.Accessory.DefaultAccessory;
 import net.onixary.shapeShifterCurseFabric.util.TrinketUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,6 +45,12 @@ import java.util.WeakHashMap;
 /** One effective equipment view, with physical inventory addresses retained for writes. */
 public final class DualAccessoryEquipment {
     private static final String ADDRESS_PREFIX="@ssca/";
+    private static final String[] SLOT_ORDER = {"trinkets", "accessories", "curios"};
+    private static final ClassValue<Boolean> SSC_ADAPTER = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> type) {
+            return type.getEnclosingClass() == DefaultAccessory.class;
+        }
+    };
     private static final Map<ServerPlayerEntity,State> STATES=new WeakHashMap<>();
     // An integrated server and its client must never share mutable equipment snapshots.
     // Values contain stacks, not their owning entity, so weak keys can be collected.
@@ -147,32 +157,49 @@ public final class DualAccessoryEquipment {
     }
 
     public static List<Slot> slots(LivingEntity entity) {
-        if(entity==null)return List.of();
+        if (entity == null) return List.of();
         OptionalAccessoryBridges.watchAccessories(entity);
-        var result=new ArrayList<Slot>();
-        var backends=new LinkedHashSet<String>();
-        backends.add("trinkets");backends.add("accessories");backends.add("curios");
-        backends.addAll(AccessoryUtils.activeAccessoryModInterfaces.keySet());
-        boolean wrapped=wrappedTrinkets()&&AccessoryUtils.activeAccessoryModInterfaces.containsKey("accessories");
-        for(String backend:backends) {
-            if(wrapped&&backend.equals("trinkets"))continue; // tclayer exposes the same physical inventory.
-            var io=AccessoryUtils.activeAccessoryModInterfaces.get(backend);
-            if(io==null)continue;
-            // Read Curios only once, and only its functional inventory.
-            Map<Pair<String,String>,List<ItemStack>> inventory=backend.equals("curios")
-                    ? OptionalAccessoryBridges.curiosSlots(entity) : null;
-            if(inventory==null)inventory=io.getEntitySlots(entity);
-            if(inventory==null)continue;
-            for(var entry:inventory.entrySet()) {
-                if(entry.getValue()==null)continue;
-                for(int n=0;n<entry.getValue().size();n++) {
-                    ItemStack stack=entry.getValue().get(n);
-                    result.add(new Slot(backend,entry.getKey().getLeft(),entry.getKey().getRight(),n,stack==null?ItemStack.EMPTY:stack));
-                }
+        var slots = new ArrayList<Slot>();
+        var providers = AccessoryUtils.activeAccessoryModInterfaces;
+        boolean wrapped = wrappedTrinkets() && providers.containsKey("accessories");
+        int found = 0;
+        for (String backend : SLOT_ORDER) {
+            AccessoryIO io = providers.get(backend);
+            if (io == null) continue;
+            found++;
+            if (!wrapped || !backend.equals("trinkets")) appendSlots(slots, entity, backend, io);
+        }
+        if (found < providers.size()) {
+            // Extensions follow the built-ins in their original iteration order.
+            for (var entry : providers.entrySet()) {
+                String backend = entry.getKey();
+                if (backend.equals("trinkets") || backend.equals("accessories") || backend.equals("curios")) continue;
+                if (entry.getValue() != null) appendSlots(slots, entity, backend, entry.getValue());
             }
         }
-        return result;
+        return slots;
     }
+
+    private static void appendSlots(List<Slot> slots, LivingEntity entity, String backend, AccessoryIO io) {
+        if (backend.equals("trinkets") && !wrappedTrinkets() && SSC_ADAPTER.get(io.getClass())) {
+            TrinketsEquipmentBridge.appendSlots(slots, entity);
+            return;
+        }
+        Map<Pair<String, String>, List<ItemStack>> inventory = backend.equals("curios")
+                ? OptionalAccessoryBridges.curiosSlots(entity) : null;
+        if (inventory == null) inventory = io.getEntitySlots(entity);
+        if (inventory == null) return;
+        for (var entry : inventory.entrySet()) {
+            var items = entry.getValue();
+            if (items == null) continue;
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack item = items.get(i);
+                slots.add(new Slot(backend, entry.getKey().getLeft(), entry.getKey().getRight(), i,
+                        item == null ? ItemStack.EMPTY : item));
+            }
+        }
+    }
+
     private static String type(Slot slot) {
         String name=slot.name;
         if(name.startsWith("trinket_group_"))name=name.substring("trinket_group_".length());
@@ -230,16 +257,74 @@ public final class DualAccessoryEquipment {
         return find(slots(entity), address(group), group, name, index);
     }
 
-    /** Resolve all indices of one SSC query against the same fresh physical inventory. */
-    public static List<ItemStack> stacks(LivingEntity entity, @Nullable String group, String name) {
-        List<Slot> physical = slots(entity);
-        Address address = address(group);
-        var result = new ArrayList<ItemStack>();
-        for (int index = 0; ; index++) {
-            Slot slot = find(physical, address, group, name, index);
-            if (slot == null) return result;
-            result.add(slot.stack());
+    // A third-party provider can replace an SSC id or introduce additional group semantics.
+    // Such providers keep the original ordered physical lookup, as do all writes.
+    private static boolean standardProviders(Map<String, AccessoryIO> providers) {
+        int found = 0;
+        for (String backend : SLOT_ORDER) {
+            AccessoryIO io = providers.get(backend);
+            if (io == null) continue;
+            if (!SSC_ADAPTER.get(io.getClass())) return false;
+            found++;
         }
+        return found == providers.size();
+    }
+
+    public static @Nullable ItemStack stack(LivingEntity entity, @Nullable String group, String name, int index) {
+        if (entity == null || name == null || index < 0) return null;
+        // Native Trinkets can answer indexed reads without allocating even a one-slot list.
+        var providers = AccessoryUtils.activeAccessoryModInterfaces;
+        if (providers.size() == 1 && group != null && !group.startsWith(ADDRESS_PREFIX)) {
+            AccessoryIO io = providers.get("trinkets");
+            if (io != null && SSC_ADAPTER.get(io.getClass())) return io.getEntitySlot(entity, group, name, index);
+        }
+        List<ItemStack> items = stacks(entity, group, name);
+        return index < items.size() ? items.get(index) : null;
+    }
+
+    /** Read current physical stacks, including empty indices. Never cache a live slot across two calls. */
+    public static List<ItemStack> stacks(LivingEntity entity, @Nullable String group, String name) {
+        if (entity == null || name == null) return new ArrayList<>();
+        Address address = address(group);
+        var providers = AccessoryUtils.activeAccessoryModInterfaces;
+        if (providers.size() == 1 && address == null) {
+            AccessoryIO io = providers.get("trinkets");
+            // SSC returns a fresh list with the actual stacks, including empty indices.
+            if (io != null && SSC_ADAPTER.get(io.getClass())) return io.getEntitySlot(entity, group, name);
+        }
+        var result = new ArrayList<ItemStack>();
+        if (!standardProviders(providers)) {
+            List<Slot> physical = slots(entity);
+            for (int index = 0; ; index++) {
+                Slot slot = find(physical, address, group, name, index);
+                if (slot == null) return result;
+                result.add(slot.stack());
+            }
+        }
+
+        boolean wrapped = wrappedTrinkets() && providers.containsKey("accessories");
+        for (String backend : SLOT_ORDER) {
+            if (address != null && !backend.equals(address.backend)) continue;
+            AccessoryIO io = providers.get(backend);
+            if (io == null) continue;
+            boolean nativeGroup = backend.equals("trinkets");
+            if ((nativeGroup && wrapped) || (!nativeGroup && address != null && address.group != null)) continue;
+            String slotGroup = nativeGroup ? (address == null ? group : address.group) : null;
+            if (nativeGroup && slotGroup == null) continue;
+
+            List<ItemStack> items = backend.equals("curios")
+                    ? OptionalAccessoryBridges.curiosStacks(entity, name) : null;
+            if (items == null) items = io.getEntitySlot(entity, slotGroup, name);
+            if (items == null) continue;
+            // Each backend starts at index zero. Retain holes and prefer the first non-empty stack per index.
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack item = items.get(i);
+                if (item == null) item = ItemStack.EMPTY;
+                if (i == result.size()) result.add(item);
+                else if (result.get(i).isEmpty() && !item.isEmpty()) result.set(i, item);
+            }
+        }
+        return result;
     }
 
     private static @Nullable Slot find(List<Slot> physical, @Nullable Address address,
@@ -288,6 +373,8 @@ public final class DualAccessoryEquipment {
     public static void reconcile(ServerPlayerEntity player) {
         if(!initialized||player.isRemoved())return;
         View view=view(player);
+        // Two books grant identical effects, but switching their UUIDs in combat still matters.
+        FormCastingStyle.observeBook(player, SpellCastManager.getEquippedBook(player));
         var equipped=view.equipped;var conflicts=view.conflicts;
         State state=STATES.computeIfAbsent(player,p->new State());var old=state.equipped;
         if(unchanged(old,equipped)&&conflicts.equals(state.conflicts))return;

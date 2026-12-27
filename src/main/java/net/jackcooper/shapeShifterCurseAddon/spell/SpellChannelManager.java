@@ -7,7 +7,9 @@ import net.jackcooper.shapeShifterCurseAddon.network.ServerPacketExecutor;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.spell.research.*;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneCastContext;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneModifiers;
+import net.jackcooper.shapeShifterCurseAddon.spell.research.RuneScheme;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -336,6 +338,7 @@ public final class SpellChannelManager {
 	}
 
 	public static void onDamaged(ServerPlayerEntity player) {
+		FormCastingStyle.onDamaged(player);
 		Channel channel = owned(player);
 		if (channel != null && (!player.isAlive()
 				|| !channel.spell.isLockedIn(player) && SpellCastingRules.allowsExternal(channel.interruptMode))) stop(player, true, "message.ssc_addon.spell.cast_interrupted_damage");

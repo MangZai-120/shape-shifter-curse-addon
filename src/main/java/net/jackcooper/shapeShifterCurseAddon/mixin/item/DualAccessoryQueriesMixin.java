@@ -24,7 +24,9 @@ public class DualAccessoryQueriesMixin {
     }
     @Inject(method="getEntitySlot(Lnet/minecraft/entity/LivingEntity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lnet/minecraft/item/ItemStack;",at=@At("HEAD"),cancellable=true,remap=true)
     private static void ssca$one(LivingEntity entity,String backend,String group,String name,int index,CallbackInfoReturnable<ItemStack> cir) {
-        if(backend==null||backend.equals("auto")) {var slot=DualAccessoryEquipment.find(entity,group,name,index);cir.setReturnValue(slot==null?null:slot.stack());}
+        if (backend == null || backend.equals("auto")) {
+            cir.setReturnValue(DualAccessoryEquipment.stack(entity, group, name, index));
+        }
     }
     @Inject(method="getEntitySlot(Lnet/minecraft/entity/LivingEntity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;",at=@At("HEAD"),cancellable=true,remap=true)
     private static void ssca$list(LivingEntity entity,String backend,String group,String name,CallbackInfoReturnable<List<ItemStack>> cir) {

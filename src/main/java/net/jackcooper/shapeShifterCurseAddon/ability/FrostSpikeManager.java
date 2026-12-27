@@ -18,11 +18,13 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.RaycastContext;
+import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.snowfox.SnowRangedSkills;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCastManager;
@@ -69,6 +71,7 @@ public final class FrostSpikeManager {
 	private record Suspension(FrostThornEntity thorn, long castId, long end) {}
 
 	private static final class State {
+		final RegistryKey<World> dimension;
 		LivingEntity prey;
 		long markEnd;
 		Suspension suspension;
@@ -80,9 +83,30 @@ public final class FrostSpikeManager {
 		int secondaryLevel = 0;
 		FrostArrayEntity arrayEntity = null; // 蓄力法阵（视觉）
 		final FrostThornEntity[] slots = new FrostThornEntity[BAL.i("max_thorns", MAX_THORNS)];
+
+		State(ServerPlayerEntity player) {
+			dimension = player.getWorld().getRegistryKey();
+		}
 	}
 
 	private FrostSpikeManager() {}
+
+	/** 新世界可能先触发 START_TRACKING，不能把尚未清掉的旧蓄力发给新观察者。 */
+	private static State currentState(ServerPlayerEntity player) {
+		State s = STATES.get(player.getUuid());
+		return s != null && s.dimension.equals(player.getWorld().getRegistryKey()) ? s : null;
+	}
+
+	private static State getOrCreate(ServerPlayerEntity player) {
+		State s = STATES.get(player.getUuid());
+		if (s != null) {
+			if (s.dimension.equals(player.getWorld().getRegistryKey())) return s;
+			clear(player);
+		}
+		s = new State(player);
+		STATES.put(player.getUuid(), s);
+		return s;
+	}
 
 	private static boolean canUse(ServerPlayerEntity player) {
 		return player.isAlive() && !player.isSpectator() && !player.hasStatusEffect(SscAddon.PURIFIED)
@@ -102,7 +126,7 @@ public final class FrostSpikeManager {
 			return;
 		}
 		if (!SkillCooldowns.begin(player, MARK_ID)) return;
-		State s = STATES.computeIfAbsent(player.getUuid(), k -> new State());
+		State s = getOrCreate(player);
 		s.prey = target;
 		s.markEnd = SkillCastManager.now(player) + MARK.i("duration", MARK_TICKS);
 		SkillCooldowns.completed(player, MARK_ID);
@@ -120,9 +144,9 @@ public final class FrostSpikeManager {
 
 	public static void suspendOrFire(ServerPlayerEntity player) {
 		if (!equipped(player, 3)) return;
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		if (s == null) return;
-		cleanupDead(s);
+		cleanupSlots(player, s);
 		if (s.suspension == null) {
 			placeThorn(player, s);
 			return;
@@ -230,7 +254,7 @@ public final class FrostSpikeManager {
 	public static void startCharge(ServerPlayerEntity player) {
         if (SoulFall.silenced(player)) return;
 		if (!canUse(player)) return;
-		State s = STATES.computeIfAbsent(player.getUuid(), k -> new State());
+		State s = getOrCreate(player);
 		if (s.secondaryCharging) return; // 凝棘蓄力期间不能合成
 		if (!s.charging) {
 			s.charging = true;
@@ -241,7 +265,7 @@ public final class FrostSpikeManager {
 
 	/** 客户端「松开」→ 停止蓄力（保留已凝聚的冰锥）。 */
 	public static void stopCharge(ServerPlayerEntity player) {
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		if (s != null && s.charging) {
 			s.charging = false; s.chargeTicks = 0;
 			SscAddonNetworking.syncFrostSpikeChargeState(player, false);
@@ -249,12 +273,12 @@ public final class FrostSpikeManager {
 	}
 
 	public static boolean isCharging(ServerPlayerEntity player) {
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		return s != null && s.charging;
 	}
 
 	public static boolean hasActiveSkill(ServerPlayerEntity player) {
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		return s != null && (s.charging || s.secondaryCharging || s.prey != null || s.suspension != null);
 	}
 
@@ -262,9 +286,9 @@ public final class FrostSpikeManager {
 	public static void fire(ServerPlayerEntity player) {
 		if (!equipped(player, 0)) return;
 		if (!SkillCooldowns.ready(player, SKILL_ID)) return; // 发射冷却
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		if (s == null) return;
-		cleanupDead(s);
+		cleanupSlots(player, s);
 		int idx = oldestSlot(s);
 		if (idx < 0) return;
 		FrostThornEntity thorn = s.slots[idx];
@@ -293,9 +317,9 @@ public final class FrostSpikeManager {
 	public static void startSecondaryCharge(ServerPlayerEntity player) {
         if (SoulFall.silenced(player)) return;
 		if (!equipped(player, 1)) return;
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		if (s == null) return;
-		cleanupDead(s);
+		cleanupSlots(player, s);
 		if (s.secondaryCharging || countThorns(s) == 0) return; // 无环绕冰锥：按次键无效
 		stopCharge(player); // 同时结束所有观察者的主蓄力视觉。
 		s.secondaryCharging = true;
@@ -319,7 +343,7 @@ public final class FrostSpikeManager {
 	 * 一个冰锥都没消耗（level==0）则取消不发射（环绕冰锥保留）。
 	 */
 	public static void releaseSecondary(ServerPlayerEntity player) {
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		if (s == null) return;
 		if (!s.secondaryCharging) return;
 		int level = s.secondaryLevel;
@@ -372,11 +396,12 @@ public final class FrostSpikeManager {
 	public static void tick(ServerPlayerEntity player) {
 		State s = STATES.get(player.getUuid());
 		if (s == null) return;
-		if (!player.isAlive() || player.isSpectator() || !isFrostspine(player) || player.hasStatusEffect(SscAddon.PURIFIED)) {
+		if (!s.dimension.equals(player.getWorld().getRegistryKey()) || !player.isAlive() || player.isSpectator()
+				|| !isFrostspine(player) || player.hasStatusEffect(SscAddon.PURIFIED)) {
 			clear(player);
 			return;
 		}
-		cleanupDead(s);
+		cleanupSlots(player, s);
 		updateSuspension(player, s);
 		LivingEntity prey = markedTarget(player, s);
 		if (prey != null && player.age % 5 == 0 && !prey.isInvisibleTo(player) && player.canSee(prey)) {
@@ -437,7 +462,7 @@ public final class FrostSpikeManager {
 		if (isEmpty(s) && !s.charging && !s.secondaryCharging && s.prey == null && s.suspension == null) STATES.remove(player.getUuid());
 	}
 
-	/** 形态切换 / 断线清理。 */
+	/** 失形、净化或切换维度时，终止两种蓄力并移除原世界的环绕与悬停实体。 */
 	public static void clear(ServerPlayerEntity player) {
 		State s = STATES.remove(player.getUuid());
 		if (s != null) {
@@ -457,7 +482,7 @@ public final class FrostSpikeManager {
 		State s = STATES.remove(player.getUuid());
 		if (s != null) {
 			endSecondaryCharge(player, s);
-			cleanupDead(s);
+			cleanupSlots(player, s);
 			endSuspension(player, s, true);
 		}
 		FrostSpikeState state = FrostSpikeState.get(player.getServer());
@@ -493,15 +518,14 @@ public final class FrostSpikeManager {
 		state.markDirty();
 		if (!isFrostspine(player)) return;
 		if (!(player.getWorld() instanceof ServerWorld sw)) return;
-		State s = STATES.computeIfAbsent(player.getUuid(), k -> new State());
+		State s = getOrCreate(player);
 		for (int i = 0; i < ticks.length && i < s.slots.length; i++) {
 			if (ticks[i] < 0) continue;
 			FrostThornEntity thorn = new FrostThornEntity(sw, player);
 			thorn.setSlot(i);
 			thorn.restoreHoverTicks(ticks[i]);
 			thorn.setHoverTransform(FrostThornEntity.hoverTarget(player, i), FrostThornEntity.hoverYaw(player), FrostThornEntity.hoverPitch(player));
-			sw.spawnEntity(thorn);
-			s.slots[i] = thorn;
+			if (sw.spawnEntity(thorn)) s.slots[i] = thorn;
 		}
 		if (isEmpty(s)) STATES.remove(player.getUuid());
 		else onThornAvailable(player);
@@ -518,10 +542,10 @@ public final class FrostSpikeManager {
 		if (oid.isEmpty()) { thorn.discard(); return; } // 无主环绕冰锥无意义
 		ServerPlayerEntity player = sw.getServer().getPlayerManager().getPlayer(oid.get());
 		if (player == null) return;                      // 主人离线：先留着
-		if (player.isDead() || !isFrostspine(player)) { thorn.discard(); return; }
-		thorn.setOwner(player);                           // 恢复 ProjectileEntity owner 引用（净化判定/伤害归属用）
-		State s = STATES.computeIfAbsent(player.getUuid(), k -> new State());
-		cleanupDead(s);
+		if (player.getWorld() != sw || player.isDead() || !isFrostspine(player)) { thorn.discard(); return; }
+		thorn.setOwner(player); // 恢复 ProjectileEntity 的伤害归属，含同 UUID 重生后的新实例。
+		State s = getOrCreate(player);
+		cleanupSlots(player, s);
 		int idx = thorn.getSlot();
 		if (idx >= 0 && idx < s.slots.length && s.slots[idx] == thorn) return; // 已认领
 		if (idx < 0 || idx >= s.slots.length || s.slots[idx] != null) {
@@ -540,8 +564,8 @@ public final class FrostSpikeManager {
 	public static void refundThorn(ServerPlayerEntity player) {
 		if (!isFrostspine(player)) return;
 		if (!(player.getWorld() instanceof ServerWorld)) return; // 仅服务端（sw 未用，只做维度守卫）
-		State s = STATES.computeIfAbsent(player.getUuid(), k -> new State());
-		cleanupDead(s);
+		State s = getOrCreate(player);
+		cleanupSlots(player, s);
 		spawnOrReplaceThorn(player, s);
 	}
 
@@ -558,7 +582,7 @@ public final class FrostSpikeManager {
 		thorn.markFresh(); // 新生冰锥：成形粒子只跟它（重进恢复的旧锥不标，不重播成形特效）
 		// 生成时直接落在环绕位（否则生成包首帧在眼睛处闪现一帧）
 		thorn.setHoverTransform(FrostThornEntity.hoverTarget(player, idx), FrostThornEntity.hoverYaw(player), FrostThornEntity.hoverPitch(player));
-		sw.spawnEntity(thorn);
+		if (!sw.spawnEntity(thorn)) return;
 		s.slots[idx] = thorn;
 		// 成形汇聚粒子已移到客户端（冰锥实体自身前 20t 在自己当前位置发）：中心与渲染位置完全重合，
 		// 服务端预测点与客户端插值位置的错位彻底消失
@@ -584,10 +608,16 @@ public final class FrostSpikeManager {
 		}
 	}
 
-	private static void cleanupDead(State s) {
+	private static void cleanupSlots(ServerPlayerEntity player, State s) {
 		for (int i = 0; i < s.slots.length; i++) {
 			FrostThornEntity t = s.slots[i];
-			if (t != null && (t.isRemoved() || !t.isHover())) s.slots[i] = null;
+			if (t == null) continue;
+			if (t.isRemoved() || !t.isHover() || !player.getUuid().equals(t.getOwnerUuid().orElse(null))) {
+				s.slots[i] = null;
+			} else if (t.getWorld() != player.getWorld()) {
+				s.slots[i] = null;
+				t.discard();
+			}
 		}
 	}
 
@@ -627,18 +657,17 @@ public final class FrostSpikeManager {
 
 	/** Current same-world hovering contributors, without consuming or including already fired thorns. */
 	public static List<FrostThornEntity> hoveringThorns(ServerPlayerEntity player) {
-		State s=STATES.get(player.getUuid());
-		if(s==null)return List.of();
-		cleanupDead(s);
-		return Arrays.stream(s.slots).filter(Objects::nonNull)
-				.filter(t->t.getWorld()==player.getWorld()&&player.getUuid().equals(t.getOwnerUuid().orElse(null))).toList();
+		State s = currentState(player);
+		if (s == null) return List.of();
+		cleanupSlots(player, s);
+		return Arrays.stream(s.slots).filter(Objects::nonNull).toList();
 	}
 
 	/** 寒棘护体（棘甲）用：指定玩家当前环绕冰锥数（服务端权威；清死槽后计数）。 */
 	public static int getHoverCount(ServerPlayerEntity player) {
-		State s = STATES.get(player.getUuid());
+		State s = currentState(player);
 		if (s == null) return 0;
-		cleanupDead(s);
+		cleanupSlots(player, s);
 		return countThorns(s);
 	}
 

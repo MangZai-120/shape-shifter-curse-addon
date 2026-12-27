@@ -7,8 +7,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.nbt.NbtCompound;
-import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -38,5 +38,20 @@ public abstract class FrozenStatusTrackingMixin {
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
     private void ssca$trackRestoredFreeze(NbtCompound data, CallbackInfo ci) {
         FrozenAnimationDrivers.observeFreeze((LivingEntity)(Object)this);
+    }
+
+    @Inject(method = "updateLimbs(F)V", at = @At("HEAD"), cancellable = true)
+    private void ssca$pauseLimbPhase(float movement, CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity)(Object)this;
+        if (entity.getWorld().isClient && FrozenAnimationDrivers.paused(entity)) ci.cancel();
+    }
+
+    @Inject(method = "tickHandSwing", at = @At("HEAD"), cancellable = true)
+    private void ssca$pauseSwingClock(CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity)(Object)this;
+        if (entity.getWorld().isClient && FrozenAnimationDrivers.paused(entity)) {
+            entity.lastHandSwingProgress = entity.handSwingProgress;
+            ci.cancel();
+        }
     }
 }

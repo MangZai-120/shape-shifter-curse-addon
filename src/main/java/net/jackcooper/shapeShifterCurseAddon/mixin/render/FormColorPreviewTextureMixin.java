@@ -5,10 +5,12 @@ import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorPreviewText
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.EyeWhiteTextures;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
+import net.onixary.shapeShifterCurseFabric.util.FormSkinSystem.FormSkin;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Desc;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -17,6 +19,12 @@ import java.util.HashMap;
 /** Supply SSC's local-player preview processor without locking its global editor state. */
 @Mixin(value = FormModel.class, remap = false)
 public class FormColorPreviewTextureMixin {
+    @ModifyExpressionValue(method = "getTextureResource", at = @At(value = "INVOKE",
+            desc = @Desc(owner = FormSkin.class, value = "getSkinTexture", args = boolean.class, ret = Identifier.class)))
+    private Identifier ssca$skinEyeShadow(Identifier skin) {
+        return skin == null ? null : EyeWhiteTextures.shadowOnSkin((FormModel) (Object) this, skin);
+    }
+
     // SSC's cache key contains only the five built-in colors. Avoid cross-player reuse for eye whites.
     @Inject(method = "readCacheOrBake", at = @At("HEAD"), cancellable = true)
     private void ssca$eyeWhites(HashMap<FormTextureUtils.ColorSetting, Identifier> cache, Identifier source,

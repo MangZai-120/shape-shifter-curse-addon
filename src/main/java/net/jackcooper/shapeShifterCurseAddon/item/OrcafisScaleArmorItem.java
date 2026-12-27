@@ -1,5 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.item;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.onixary.shapeShifterCurseFabric.event.SSCEvent;
 import de.dafuqs.additionalentityattributes.AdditionalEntityAttributes;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerType;
@@ -39,12 +44,31 @@ public final class OrcafisScaleArmorItem extends ArmorItem {
                 ? targetY * (1.0 + SWIM_SPEED.getValue()) : targetY;
     }
 
-    public static void tickSetBonus(ServerPlayerEntity player) {
-        boolean equipped = player.getEquippedStack(EquipmentSlot.HEAD).isOf(RegAddonItems.ORCAFIS_SCALE_HELMET)
+    public static void registerSetBonus() {
+        ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, before, after) -> {
+            if (entity instanceof ServerPlayerEntity player && slot.getType() == EquipmentSlot.Type.ARMOR
+                    && (before.getItem() instanceof OrcafisScaleArmorItem || after.getItem() instanceof OrcafisScaleArmorItem)) {
+                reconcileSet(player);
+            }
+        });
+        // Join and successful datapack reload can restore powers without changing equipment.
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> reconcileSet(player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> reconcileSet(player));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) -> reconcileSet(player));
+        SSCEvent.FORM_CHANGE_END.register((player, before, after) -> {
+            if (player instanceof ServerPlayerEntity serverPlayer) reconcileSet(serverPlayer);
+        });
+    }
+
+    private static boolean wearingSet(ServerPlayerEntity player) {
+        return player.getEquippedStack(EquipmentSlot.HEAD).isOf(RegAddonItems.ORCAFIS_SCALE_HELMET)
                 && player.getEquippedStack(EquipmentSlot.CHEST).isOf(RegAddonItems.ORCAFIS_SCALE_CHESTPLATE)
                 && player.getEquippedStack(EquipmentSlot.LEGS).isOf(RegAddonItems.ORCAFIS_SCALE_LEGGINGS)
                 && player.getEquippedStack(EquipmentSlot.FEET).isOf(RegAddonItems.ORCAFIS_SCALE_BOOTS);
+    }
 
+    private static void reconcileSet(ServerPlayerEntity player) {
+        boolean equipped = wearingSet(player);
         // 与美西螈形态共用同一能力。脱甲只移除套装提供的来源。
         PowerHolderComponent powers = PowerHolderComponent.KEY.get(player);
         PowerType<?> mining = PowerTypeRegistry.get(AQUA_AFFINITY);
@@ -54,14 +78,21 @@ public final class OrcafisScaleArmorItem extends ArmorItem {
             powers.sync();
         }
 
+        if (!equipped) updateSwimming(player, false);
+    }
+
+    public static void tickSetBonus(ServerPlayerEntity player) {
+        if (!wearingSet(player)) return;
+        updateSwimming(player, player.isSwimming() && player.isSubmergedIn(FluidTags.WATER));
+        refreshWaterBreathing(player);
+    }
+
+    private static void updateSwimming(ServerPlayerEntity player, boolean swimming) {
         EntityAttributeInstance speed = player.getAttributeInstance(AdditionalEntityAttributes.WATER_SPEED);
-        boolean swimming = equipped && player.isSwimming() && player.isSubmergedIn(FluidTags.WATER);
         if (swimming != speed.hasModifier(SWIM_SPEED)) {
             if (swimming) speed.addTemporaryModifier(SWIM_SPEED);
             else speed.removeModifier(SWIM_SPEED);
         }
-
-        if (equipped) refreshWaterBreathing(player);
     }
 
     public static void refreshWaterBreathing(ServerPlayerEntity player) {

@@ -47,6 +47,7 @@ final class OrcafisBabyRig {
 
     private void add(GeoBone bone, Joint parent) {
         bone.saveInitialSnapshot();
+        if (OrcafisBabyMotion.EYELID.equals(bone.getName())) bone.setHidden(true);
         Joint joint = new Joint(bone, parent);
         joints.put(bone.getName(), joint);
         for (GeoBone child : bone.getChildBones()) add(child, joint);
@@ -61,7 +62,13 @@ final class OrcafisBabyRig {
             GeoBone bone = animated[i];
             if (bone == null) continue;
             int at = i * BoughClips.STRIDE;
-            if (motion.jaw > 0 && jawBones[i]) {
+            if (at == motion.eyelidOffset) {
+                // 两片眼皮共用头部中央的轴心，横向缩放会让它们缩进头内。睁眼时直接跳过整个子树。
+                float height = motion.pose[at + 7];
+                boolean hidden = height <= 0;
+                bone.setHidden(hidden);
+                bone.updateScale(1, hidden ? 1 : height, hidden ? 1 : motion.pose[at + 8]);
+            } else if (motion.jaw > 0 && jawBones[i]) {
                 BoughAnimation.blendBone(motion.pose, open, overlay, at, motion.jaw);
                 BoughAnimation.applyPose(bone, overlay, at);
             } else {

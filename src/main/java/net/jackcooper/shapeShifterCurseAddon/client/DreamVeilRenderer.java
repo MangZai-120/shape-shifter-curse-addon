@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
@@ -60,32 +59,18 @@ public final class DreamVeilRenderer implements HudRenderCallback {
 					int duration = buf.readVarInt();
 					UUID nightmareUuid = buf.readUuid();
 					client.execute(() -> {
-						if (client.world == null) return;
+						if (client.world == null || client.getNetworkHandler() != handler) return;
 						long now = client.world.getTime();
-						if (duration <= 0) {
-							// 该食梦魔的入梦关系结束：移除镜像（另一食梦魔关系不受影响）
-							NightmareDreamManager
-									.clientUpdateDreamedBy(nightmareUuid, -1L);
-							// 晕影是否熄灭取决于是否还有其它入梦关系 → 简化：无任何关系时熄灭
-							if (!NightmareDreamManager
-									.clientHasAnyDream(now)) {
-								startWorldTime = -1L;
-								endWorldTime = -1L;
-							}
-							return;
-						}
-						// 维护「被谁入梦」镜像（供 entity_glow 透视拦截）
-						NightmareDreamManager
-								.clientUpdateDreamedBy(nightmareUuid, now + duration);
-						// 已入梦再被刷新：只延长到期，不重置开始（避免淡入动画重播）
-						if (startWorldTime < 0L || endWorldTime <= now) {
-							startWorldTime = now;
-						}
-						endWorldTime = now + duration;
+						NightmareDreamManager.clientUpdateDreamedBy(nightmareUuid, duration <= 0 ? -1L : now + duration);
+						long latest = NightmareDreamManager.clientDreamEnd(now);
+						// 各施法者的期限独立。续期或撤掉其中一条关系时不重播淡入。
+						if (latest <= now) startWorldTime = -1L;
+						else if (startWorldTime < 0L || endWorldTime <= now) startWorldTime = now;
+						endWorldTime = latest;
 					});
 				});
 		// 断线/换服清理，防重连后残留旧晕影与入梦镜像
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+		AbilityVisualLifecycle.onDisconnect((handler, client) -> {
 			startWorldTime = -1L;
 			endWorldTime = -1L;
 			NightmareDreamManager.clientClear();

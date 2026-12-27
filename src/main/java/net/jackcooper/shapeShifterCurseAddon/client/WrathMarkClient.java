@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.spell.WrathMark;
 import net.minecraft.client.MinecraftClient;
@@ -18,7 +17,7 @@ public final class WrathMarkClient {
     private static long expires;
 
     public static void init() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->clear());
+        AbilityVisualLifecycle.onDisconnect((handler,client)->clear());
         ClientPlayNetworking.registerGlobalReceiver(WrathMark.OUTLINES,(client,handler,buf,sender)->{
             var dimension=buf.readIdentifier();
             var victim=buf.readUuid();

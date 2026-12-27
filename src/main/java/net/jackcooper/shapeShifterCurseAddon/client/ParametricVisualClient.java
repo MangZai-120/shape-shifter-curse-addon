@@ -10,16 +10,16 @@ import java.util.UUID;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
+import net.jackcooper.shapeShifterCurseAddon.entity.SpellFireBoltEntity;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Circle;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Key;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.Kind;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.ParametricVisuals.View;
 import net.jackcooper.shapeShifterCurseAddon.network.visual.SceneRecipes;
- import net.jackcooper.shapeShifterCurseAddon.network.visual.VisualSampleHistory;
+import net.jackcooper.shapeShifterCurseAddon.network.visual.VisualSampleHistory;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
@@ -199,7 +199,7 @@ public final class ParametricVisualClient {
                 });
             } catch (RuntimeException invalid) { client.execute(() -> malformedPackets++); }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
         ClientTickEvents.START_CLIENT_TICK.register(client -> budget = CIRCLE_BUDGET);
         ClientTickEvents.END_CLIENT_TICK.register(ParametricVisualClient::tick);
     }
@@ -316,28 +316,42 @@ public final class ParametricVisualClient {
         }
     }
     private static void emitSample(MinecraftClient client, Runtime runtime, View view, int sample, long now) {
-            long sampleTick = view.epoch() + sample, seed = ParametricVisuals.seed(view, sampleTick);
-            runtime.recipeRandom.setSeed(seed);
-            Vec3d origin = origin(runtime, now);
-            int[] batchIndex = { 0 };
-            SceneRecipes.emit(view, sample, sampleTick, runtime.recipeRandom,
-                    (particle,x,y,z,count,dx,dy,dz,speed,decoration,projectile) -> {
-                        int index = batchIndex[0]++; sampledBatches++;
-                        Observer listening = observer;
-                        if (listening != null) listening.observe(view,sample,sampleTick,index,particle,x,y,z,count,dx,dy,dz,speed,decoration,projectile);
-                        UUID owner = decoration ? view.decorationOwner() : null;
-                        double px = origin.x+x, py = origin.y+y, pz = origin.z+z;
-                        if (!visible(client,view.key().kind(),owner,px,py,pz)) return;
-                        // Recipe and jitter never share a random stream. Local culling cannot move another point.
-                        runtime.jitterRandom.setSeed(ParametricVisuals.mix(seed ^ ((long)index * 0xd1342543de82ef95L)));
-                        Runnable emission = () -> cloud(particle,view.key().kind().force,px,py,pz,count,dx,dy,dz,speed,runtime.jitterRandom);
-                        if (projectile) FirstPersonParticles.emitProjectile(owner,emission); else FirstPersonParticles.emit(owner,emission);
-                    });
+        Vec3d origin = origin(runtime, now);
+        // 客户端实体和脱离追踪后的速度外推都可能超过最后半步。只裁剪发射中心，保留自然扩散。
+        if (view.key().kind() == Kind.FIRE_BOLT_TRAIL) {
+            double range = view.parameter(3, -1);
+            if (range >= 0) {
+                double limit = range + 1.0e-5;
+                if (origin.squaredDistanceTo(view.parameter(0), view.parameter(1), view.parameter(2))
+                        > limit * limit) return;
+            }
+        }
+        long sampleTick = view.epoch() + sample, seed = ParametricVisuals.seed(view, sampleTick);
+        runtime.recipeRandom.setSeed(seed);
+        int[] batchIndex = { 0 };
+        SceneRecipes.emit(view, sample, sampleTick, runtime.recipeRandom,
+                (particle,x,y,z,count,dx,dy,dz,speed,decoration,projectile) -> {
+                    int index = batchIndex[0]++; sampledBatches++;
+                    Observer listening = observer;
+                    if (listening != null) listening.observe(view,sample,sampleTick,index,particle,x,y,z,count,dx,dy,dz,speed,decoration,projectile);
+                    UUID owner = decoration ? view.decorationOwner() : null;
+                    double px = origin.x+x, py = origin.y+y, pz = origin.z+z;
+                    if (!visible(client,view.key().kind(),owner,px,py,pz)) return;
+                    // Recipe and jitter never share a random stream. Local culling cannot move another point.
+                    runtime.jitterRandom.setSeed(ParametricVisuals.mix(seed ^ ((long)index * 0xd1342543de82ef95L)));
+                    Runnable emission = () -> cloud(particle,view.key().kind().force,px,py,pz,count,dx,dy,dz,speed,runtime.jitterRandom);
+                    if (projectile) FirstPersonParticles.emitProjectile(owner,emission); else FirstPersonParticles.emit(owner,emission);
+                });
     }
     private static Vec3d origin(Runtime runtime, long now) {
         if (!runtime.view.follows()) return runtime.view.position();
         Entity source = world.getEntityById(runtime.view.entityId());
-        if (source != null && source.getUuid().equals(runtime.view.anchorUuid())) return source.getPos();
+        if (source != null && source.getUuid().equals(runtime.view.anchorUuid())) {
+            if (runtime.view.key().kind() == Kind.FIRE_BOLT_TRAIL && source instanceof SpellFireBoltEntity bolt) {
+                bolt.receiveTrailLimit(runtime.view);
+            }
+            return source.getPos();
+        }
         return runtime.position.add(runtime.velocity.multiply(Math.max(0, Math.min(5, now-runtime.motionTime))));
     }
     private static boolean visible(MinecraftClient client, Kind kind, UUID owner, double x,double y,double z) {

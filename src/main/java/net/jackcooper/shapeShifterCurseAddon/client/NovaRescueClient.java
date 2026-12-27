@@ -3,7 +3,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
@@ -60,7 +59,7 @@ final class NovaRescueClient {
             if (WARDS.isEmpty()) return;
             WARDS.values().removeIf(ward -> ward.world != world || ward.tick());
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> WARDS.clear());
+        AbilityVisualLifecycle.onDisconnect((handler, mc) -> WARDS.clear());
     }
 
     private boolean tick() {

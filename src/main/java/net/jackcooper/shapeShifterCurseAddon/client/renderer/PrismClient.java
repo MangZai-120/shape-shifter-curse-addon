@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -95,7 +94,7 @@ public final class PrismClient {
                 }
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> useWorld(null));
+        AbilityVisualLifecycle.onDisconnect((handler, mc) -> useWorld(null));
         ClientTickEvents.END_WORLD_TICK.register(PrismClient::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(PrismClient::render);
     }

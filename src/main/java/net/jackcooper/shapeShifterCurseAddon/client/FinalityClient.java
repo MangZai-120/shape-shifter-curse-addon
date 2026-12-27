@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.FinalityRenderer;
@@ -56,7 +55,7 @@ public final class FinalityClient {
                 else FIELDS.put(id, new View(center, radius, world.getTime() - age, lifted, fragments));
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> setWorld(null));
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> setWorld(null));
         ClientTickEvents.END_CLIENT_TICK.register(FinalityClient::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             if (world == context.world()) for (View field : FIELDS.values()) FinalityRenderer.blocks(context, field);

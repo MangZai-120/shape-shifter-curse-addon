@@ -1,40 +1,40 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.jackcooper.shapeShifterCurseAddon.spell.ExplosionManager;
-import net.jackcooper.shapeShifterCurseAddon.spell.ExplosionRules;
-import net.jackcooper.shapeShifterCurseAddon.util.IrisShadowPassDetector;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.world.ClientWorld;
-import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
-import net.jackcooper.shapeShifterCurseAddon.client.ExplosionEffects;
-import net.jackcooper.shapeShifterCurseAddon.client.WrathAimPreview;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.RotationAxis;
-import org.joml.Matrix4f;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
+import net.jackcooper.shapeShifterCurseAddon.client.CastingVisualState;
+import net.jackcooper.shapeShifterCurseAddon.client.ExplosionEffects;
 import net.jackcooper.shapeShifterCurseAddon.client.SpellcastClient;
+import net.jackcooper.shapeShifterCurseAddon.client.WrathAimPreview;
+import net.jackcooper.shapeShifterCurseAddon.spell.ExplosionManager;
+import net.jackcooper.shapeShifterCurseAddon.spell.ExplosionRules;
 import net.jackcooper.shapeShifterCurseAddon.spell.FormSpellStyle;
+import net.jackcooper.shapeShifterCurseAddon.util.IrisShadowPassDetector;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Matrix4f;
 
 /**
  * 爆裂魔法世界视觉渲染器（jackcooper，2026-09-22）：
@@ -156,8 +156,7 @@ public final class ExplosionRenderer {
 				applySnapshot(parsed, world.getTime());
 			});
 		});
-		ClientPlayConnectionEvents.DISCONNECT
-				.register((handler, client) -> { clearSequences(); world = null; });
+		AbilityVisualLifecycle.onDisconnect((handler, client) -> { clearSequences(); world = null; });
 		ExplosionWarningRing.register();
 		// Iris composites over LAST. Follow Finality at END only while a shader pack is active.
 		WorldRenderEvents.LAST.register(context -> {

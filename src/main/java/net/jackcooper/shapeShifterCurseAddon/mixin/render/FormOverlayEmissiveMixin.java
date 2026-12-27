@@ -77,9 +77,17 @@ public abstract class FormOverlayEmissiveMixin {
         boolean slim = ((PlayerEntityModelAccessor) renderer.getModel()).ssca$hasThinArms();
         for (FormRenderer formRenderer : FormRenderUtils.getPlayerAllFormRenderer(player)) {
             if (formRenderer == null) continue;
-            formRenderer.setPlayer(player, slim);
             FormModel model = (FormModel) formRenderer.getGeoModel();
-            Identifier texture = model.getEmissiveTextureResource(slim);
+            PlayerEntity previous = model.entity;
+            boolean previousSlim = previous != null && Boolean.TRUE.equals(FormModel.SlimMap.get(previous));
+            Identifier texture;
+            try {
+                formRenderer.setPlayer(player, slim);
+                texture = model.getEmissiveTextureResource(slim);
+            } finally {
+                if (previous == null) formRenderer.clearPlayer();
+                else formRenderer.setPlayer(previous, previousSlim);
+            }
             if (texture == null) continue;
             // Vanilla skin arms need this pass even when there is no GeckoLib arm bone.
             // ModelPart.render retains SSC's part visibility and the player's sleeve setting.

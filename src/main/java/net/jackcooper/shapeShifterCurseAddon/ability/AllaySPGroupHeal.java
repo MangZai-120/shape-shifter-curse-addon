@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import static net.jackcooper.shapeShifterCurseAddon.ability.BoughEffectLayers.fromAbility;
 
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
@@ -211,13 +212,14 @@ public class AllaySPGroupHeal {
 	}
 
 	/**
-	 * 将目标实体的所有者（如果是宠物）或实体本身（如果是普通生物/玩家）从白名单移除
+	 * 移除被明确标记的实体，宠物与主人分别处理。
 	 */
 	public static void removeFromWhitelist(ServerPlayerEntity allayPlayer, LivingEntity target) {
-		// 始终按 target 自身 UUID 移除（与 addToWhitelist 对称）
-		allayPlayer.getCommandTags().remove(WHITELIST_TAG_PREFIX + target.getUuid().toString());
-		// 同时清除生物白名单上的 mob 前缀 tag（包含剩余的 :ns:path 变体）
-		WhitelistUtils.removeMobFromWhitelist(allayPlayer, target.getUuid());
+		UUID id = target.getUuid();
+		// 标记非玩家时会同时写入 UUID 和物种条目，两处都要删除。
+		boolean playerEntry = removeFromWhitelistByUuid(allayPlayer, id);
+		boolean mobEntry = WhitelistUtils.removeMobFromWhitelist(allayPlayer, id);
+		if (playerEntry || mobEntry) SscAddonNetworking.sendWhitelistRemoval(allayPlayer, id);
 	}
 
 	/**

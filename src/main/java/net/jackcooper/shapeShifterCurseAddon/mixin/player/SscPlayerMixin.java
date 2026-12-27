@@ -25,12 +25,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-import java.util.UUID;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
-import net.jackcooper.shapeShifterCurseAddon.story.MoonScarStoryManager;
-import net.jackcooper.shapeShifterCurseAddon.story.TideSpiritStoryManager;
+import net.jackcooper.shapeShifterCurseAddon.event.StorySleepTimeGuardHandler;
 
 @Mixin(PlayerEntity.class)
 public abstract class SscPlayerMixin implements MoistureTickSnapshot {
@@ -52,28 +50,12 @@ public abstract class SscPlayerMixin implements MoistureTickSnapshot {
         ssca$moistureBefore = air;
     }
 
-	/**
-	 * 「月痕之力」剧情真睡：sp 使魔上床真正睡眠期间，顶住 SSC {@code CursedMoonWorldMixin} 每 tick
-	 * 对其的「诅咒之月强制唤醒」（SSC 唯一禁睡点），让玩家能真正睡着、不被弹起。
-	 * <p>
-	 * <b>关键</b>：SSC 调的是 {@code player.wakeUp()}（无参），而 {@code PlayerEntity} 重写了无参
-	 * {@code wakeUp()} → 它覆盖了 {@code LivingEntity.wakeUp()}，所以必须注入 <b>PlayerEntity 层</b>的
-	 * {@code wakeUp()V} 才拦得住（注入 LivingEntity 层会被多态绕过，这正是之前「假睡」抖动的根因）。
-	 * <p>
-	 * 仅对「处于剧情真睡的服务端玩家」生效（{@code instanceof ServerPlayerEntity} 短路，客户端实体不读状态、
-	 * 无跨线程访问）；睡满后由 {@code MoonScarStoryManager.tickStorySleep} 移除标记后主动叫醒。
-	 */
+	/** 只拦截 SSC 对玩家的无参强制唤醒。玩家主动起床和剧情结束走带参数的入口。 */
 	@Inject(method = "wakeUp()V", at = @At("HEAD"), cancellable = true)
-	private void ssc_addon$keepMoonScarStorySleeping(CallbackInfo ci) {
-		if ((Object) this instanceof ServerPlayerEntity sp) {
-			UUID uuid = sp.getUuid();
-			if (MoonScarStoryManager.isStorySleeping(uuid)
-					|| TideSpiritStoryManager.isStorySleeping(uuid)) {
-				ci.cancel();
-			}
-		}
+	private void ssc_addon$keepStorySleeping(CallbackInfo ci) {
+		if ((Object) this instanceof ServerPlayerEntity player
+				&& StorySleepTimeGuardHandler.isStorySleeping(player.getUuid())) ci.cancel();
 	}
-
 
 	@ModifyVariable(method = "attack", at = @At(value = "STORE", ordinal = 0), ordinal = 2)
 	private boolean forceCrit(boolean isCritical) {

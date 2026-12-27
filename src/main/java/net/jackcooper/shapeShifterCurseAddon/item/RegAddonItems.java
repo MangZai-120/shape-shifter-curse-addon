@@ -4,7 +4,10 @@ import net.jackcooper.shapeShifterCurseAddon.EvolutionStoneItem;
 import net.jackcooper.shapeShifterCurseAddon.SpUpgradeItem;
 import net.jackcooper.shapeShifterCurseAddon.block.Figurine;
 import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
+import net.jackcooper.shapeShifterCurseAddon.entity.AllayClearMarkerEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.AllayFriendMarkerEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.RegAddonEntities;
+import net.jackcooper.shapeShifterCurseAddon.item.FormAccessoryItem.Line;
 import net.jackcooper.shapeShifterCurseAddon.sound.RegAddonSounds;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.BlockItem;
@@ -120,16 +123,23 @@ public final class RegAddonItems {
 	public static final Item PORTABLE_MOISTURIZER = new PortableMoisturizerItem(new Item.Settings().maxCount(1));
 	public static final Item SNOWBALL_LAUNCHER = new SnowballLauncherItem(new Item.Settings().maxCount(1));
 	public static final Item PORTABLE_FRIDGE = new PortableFridgeItem(new Item.Settings().maxCount(1));
-	public static final Item BLUE_FIRE_AMULET = new BlueFireAmuletItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item INVISIBILITY_CLOAK = new InvisibilityCloakItem(new Item.Settings().maxCount(1).fireproof());
+	public static final Item BLUE_FIRE_AMULET = new FormAccessoryItem(new Item.Settings().maxCount(1).fireproof(),
+			new Line(".tooltip_1", Formatting.LIGHT_PURPLE),
+			new Line(".tooltip_2", Formatting.GRAY),
+			new Line(".tooltip_cost", Formatting.YELLOW));
+	public static final Item INVISIBILITY_CLOAK = new FormAccessoryItem(new Item.Settings().maxCount(1).fireproof(),
+			new Line(".tooltip", Formatting.GRAY),
+			new Line(".special", Formatting.LIGHT_PURPLE));
 	public static final Item LIFESAVING_CAT_TAIL = new LifesavingCatTailItem(new Item.Settings().maxCount(1).fireproof());
 	public static final Item PHANTOM_BELL = new PhantomBellItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item FROST_AMULET = new FrostAmuletItem(new Item.Settings().maxCount(1).fireproof());
+	public static final Item FROST_AMULET = new FormAccessoryItem(new Item.Settings().maxCount(1).fireproof(),
+			new Line(".tooltip.2", Formatting.BLUE),
+			new Line(".tooltip.exclusive", Formatting.AQUA));
 	// 吸血蝙蝠 / 果蝠 专属饰品（半好半坏）
-	public static final Item BLOOD_GARNET = new BloodGarnetItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item BLOODLUST_RING = new BloodlustRingItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item HUMUS_RING = new HumusRingItem(new Item.Settings().maxCount(1).fireproof());
-	public static final Item TWIN_POD = new TwinPodItem(new Item.Settings().maxCount(1).fireproof());
+	public static final Item BLOOD_GARNET = new FormAccessoryItem(Formatting.DARK_RED, Formatting.RED, Formatting.LIGHT_PURPLE);
+	public static final Item BLOODLUST_RING = new FormAccessoryItem(Formatting.DARK_RED, Formatting.RED, Formatting.LIGHT_PURPLE);
+	public static final Item HUMUS_RING = new FormAccessoryItem(Formatting.DARK_PURPLE, Formatting.GREEN, Formatting.GOLD);
+	public static final Item TWIN_POD = new FormAccessoryItem(Formatting.DARK_GREEN, Formatting.YELLOW, Formatting.GOLD);
 	// 60 durability like wooden sword, auto-consumed over 60 seconds
 	public static final Item WATER_SPEAR = new WaterSpearItem(new Item.Settings().maxCount(1).maxDamage(60));
 	// 冰刺冰锥的渲染载体物品（不进创造栏，仅供 FrostThornEntityRenderer 渲染 3D 模型）
@@ -139,12 +149,21 @@ public final class RegAddonItems {
 	// 灵能宝珠：进化形态专用转职道具（右键长按开界面选形态转职，扣 3 点、倒退 3 个里程碑）
 	public static final Item PSIONIC_ORB = new PsionicOrbItem(new Item.Settings().maxCount(16).fireproof());
 	public static final Item CORAL_BALL = new Item(new Item.Settings().maxCount(64));
-	public static final Item ACTIVE_CORAL_NECKLACE = new ActiveCoralNecklaceItem(new Item.Settings().maxCount(1));
+	public static final Item ACTIVE_CORAL_NECKLACE = new FormAccessoryItem(new Item.Settings().maxCount(1),
+			new Line(".desc", Formatting.BLUE),
+			new Line(".tooltip_decay", Formatting.GRAY),
+			new Line(".tooltip.exclusive", Formatting.LIGHT_PURPLE));
 	// 荧光幼灵专属：海晶荧光坠（装备后强化潮汐球与法阵激光）
-	public static final Item SEA_CRYSTAL_PENDANT = new SeaCrystalPendantItem(new Item.Settings().maxCount(1));
+	public static final Item SEA_CRYSTAL_PENDANT = FormAccessoryItem.withoutBaseTooltip(new Item.Settings().maxCount(1),
+			new Line(".desc", Formatting.BLUE),
+			new Line(".tooltip.exclusive", Formatting.LIGHT_PURPLE));
 	// 风灵专属项链：加快疾风连爪耐力回复；朔望专属项链：强化九命复活
-	public static final Item WIND_SPIRIT_STAMINA_NECKLACE = new WindSpiritStaminaNecklaceItem(new Item.Settings().maxCount(1));
-	public static final Item NOVA_REVIVE_NECKLACE = new NovaReviveNecklaceItem(new Item.Settings().maxCount(1));
+	public static final Item WIND_SPIRIT_STAMINA_NECKLACE = new FormAccessoryItem(new Item.Settings().maxCount(1),
+			new Line(".desc", Formatting.AQUA),
+			new Line(".tooltip.exclusive", Formatting.LIGHT_PURPLE));
+	public static final Item NOVA_REVIVE_NECKLACE = new FormAccessoryItem(new Item.Settings().maxCount(1),
+			new Line(".desc", Formatting.LIGHT_PURPLE),
+			new Line(".tooltip.exclusive", Formatting.LIGHT_PURPLE));
 	// 食梦魔专属：梦魇戒指（恐惧时长+35%，取消首次伤害翻倍）
 	public static final Item NIGHTMARE_RING = new NightmareRingItem(new Item.Settings().maxCount(1).fireproof());
 	// 寒棘项圈（寒棘狐专属：命中回锥 + 伤害减半 + 凝聚变慢）
@@ -157,7 +176,11 @@ public final class RegAddonItems {
 	public static final Item ROOTGUARD_RING = new FormAccessoryItem(Formatting.GREEN);
 	public static final Item TIDEBREATH_PENDANT = new FormAccessoryItem(Formatting.AQUA);
 	public static final Item WAVECHASER_RING = new FormAccessoryItem(Formatting.AQUA);
-	public static final Item ANUBIS_CRYSTAL = new AnubisCrystalItem(new Item.Settings().maxCount(1).fireproof());
+	public static final Item ANUBIS_CRYSTAL = new FormAccessoryItem(new Item.Settings().maxCount(1).fireproof(),
+			new Line(".tooltip_1", Formatting.LIGHT_PURPLE),
+			new Line(".tooltip_2", Formatting.GRAY),
+			new Line(".tooltip_3", Formatting.GRAY),
+			new Line(".tooltip_4", Formatting.RED));
 	public static final Item ANKH_STONE = new AnkhStoneItem(new Item.Settings().maxCount(1).fireproof());
 	// 契灵专属：绑定脚环（feet/aglet 槽，与守御脚环互斥）
 	public static final Item BINDING_ANKLET = new BindingAnkletItem(new Item.Settings().maxCount(1).fireproof());
@@ -167,8 +190,8 @@ public final class RegAddonItems {
 	// SP Allay items
 	public static final Item ALLAY_HEAL_WAND = new AllayHealWandItem(new Item.Settings().maxCount(1));
 	public static final Item ALLAY_JUKEBOX = new AllayJukeboxItem(new Item.Settings().maxCount(1));
-	public static final Item FRIEND_MARKER = new AllayFriendMarkerItem(new Item.Settings().maxCount(64));
-	public static final Item CLEAR_FRIEND_MARKER = new AllayClearMarkerItem(new Item.Settings().maxCount(64));
+	public static final Item FRIEND_MARKER = new AllayMarkerItem(new Item.Settings().maxCount(64), AllayFriendMarkerEntity::new);
+	public static final Item CLEAR_FRIEND_MARKER = new AllayMarkerItem(new Item.Settings().maxCount(64), AllayClearMarkerEntity::new);
 	// 无限压缩能量药水（饮用/喷溅/滞留三型；使用后空瓶自充能，效果同压缩能量药水 feed_potion）
 	public static final Item INFINITE_ENERGY_POTION = new InfiniteEnergyPotionItem(
 			new Item.Settings().maxCount(1), InfiniteEnergyPotionItem.Type.DRINK);

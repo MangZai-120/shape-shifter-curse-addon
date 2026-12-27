@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -91,7 +92,9 @@ public final class OrcafisBabyCombat {
             if (hit == null || start.squaredDistanceTo(hit) >= nearest) continue;
             if (p instanceof ServerPlayerEntity server) {
                 if (!enemy(server, e)) continue;
-            } else if (!e.isAlive() || !e.canHit() || e.isSpectator() || p.isConnectedThroughVehicle(e)) continue;
+            } else if (e instanceof ArmorStandEntity || NightmareSpookManager.isIllusion(e)
+                    || !e.isAlive() || !e.canHit() || !e.isAttackable() || e.isSpectator()
+                    || e instanceof PlayerEntity other && other.isCreative() || p.isConnectedThroughVehicle(e)) continue;
             if (!LineOfSightUtils.hasLineOfSight(world, p, e)) continue;
             nearest = start.squaredDistanceTo(hit);
             victim = e;
@@ -104,7 +107,7 @@ public final class OrcafisBabyCombat {
         return part == null ? new JetHit(stop, victim) : new JetHit(part.getPos(), (PlayerEntity) part.getEntity());
     }
 
-    static void jet(ServerPlayerEntity p) {
+    static Vec3d jet(ServerPlayerEntity p) {
         JetHit impact = traceJet(p);
         LivingEntity victim = impact.target();
         Vec3d stop = impact.point();
@@ -118,6 +121,7 @@ public final class OrcafisBabyCombat {
         }
         p.getServerWorld().spawnParticles(ParticleTypes.SPLASH, stop.x, stop.y, stop.z, 18, .14, .14, .14, .18);
         AddonSoundRange.playIncludingSource(p, SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, .64f, 1.54f);
+        return stop;
     }
 
     static final class Sweep {

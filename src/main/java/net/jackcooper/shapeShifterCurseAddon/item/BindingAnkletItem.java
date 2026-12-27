@@ -1,16 +1,14 @@
 package net.jackcooper.shapeShifterCurseAddon.item;
 
-import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.jackcooper.shapeShifterCurseAddon.loot.ChestLootPools;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.raid.RaiderEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.loot.entry.ItemEntry;
+import net.minecraft.loot.LootTables;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
@@ -86,13 +84,8 @@ public class BindingAnkletItem extends AccessoryItem {
 	/*  战利品注入：劫掠者哨塔 25%                                       */
 	/* ------------------------------------------------------------ */
 
-	private static final Identifier PILLAGER_OUTPOST_LOOT = new Identifier("minecraft", "chests/pillager_outpost");
-
 	public static void registerLootTable() {
-		LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
-			if (!PILLAGER_OUTPOST_LOOT.equals(id)) return;
-			tableBuilder.pool(ChestLootPools.singleItem(ItemEntry.builder(SscAddon.BINDING_ANKLET), 0.25F));
-		});
+		ChestLootPools.register(SscAddon.BINDING_ANKLET, 0.25F, LootTables.PILLAGER_OUTPOST_CHEST);
 	}
 
 	/* ------------------------------------------------------------ */

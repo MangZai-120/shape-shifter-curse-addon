@@ -213,7 +213,7 @@ public final class SscAddonForms {
 		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_anubis_wolf_sp")).registerForm(1, 12, anubisWolfForm));
 
 		// Golden Sandstorm SP (金沙岚)
-		Form_GoldenSandstormSP goldenSandstormForm = new Form_GoldenSandstormSP(FormIdentifiers.GOLDEN_SANDSTORM_SP);
+		Form_AnubisWolfSP goldenSandstormForm = new Form_AnubisWolfSP(FormIdentifiers.GOLDEN_SANDSTORM_SP);
 		goldenSandstormForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
 		goldenSandstormForm.canSneakRush = true;
 		// 金沙岚复用阿努比斯之狼四足模型，缩放与原版 ANUBIS_WOLF_3 一致(scale=0.8, eye_scale=0.6)
@@ -240,23 +240,23 @@ public final class SscAddonForms {
 
 		// 月织蛛（Moon Weaver）SP形态 - 复用原版蜘蛛三阶段模型/动画，经月髓环在诅咒之月夜进化获得
 		// 被动与特性完全与原版 spider_3 平齐（爬墙、吐丝、搭桥、毒素免疫、夜视等）
-		Form_SpiderMoonWeaver SpiderMoonWeaverForm = new Form_SpiderMoonWeaver(FormIdentifiers.SPIDER_MOON_WEAVER);
-		SpiderMoonWeaverForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
+		Form_SpiderSP moonWeaver = new Form_SpiderSP(FormIdentifiers.SPIDER_MOON_WEAVER);
+		moonWeaver.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
 		// 蜘蛛缩放：原版 spider_3（0.9）的 90% → 0.81；眼睛/碰撞箱保持 1.0（NORMAL 体型第一人称不变）
-		SpiderMoonWeaverForm.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.SPIDER_MOON_WEAVER, 1.0f));
-		SpiderMoonWeaverForm.perkTree(RegPerks.T_Spider3PerkTree);
-		RegPlayerForms.registerPlayerForm(SpiderMoonWeaverForm);
-		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_spider_moon_weaver")).registerForm(1, 12, SpiderMoonWeaverForm));
+		moonWeaver.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.SPIDER_MOON_WEAVER, 1.0f));
+		moonWeaver.perkTree(RegPerks.T_Spider3PerkTree);
+		RegPlayerForms.registerPlayerForm(moonWeaver);
+		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_spider_moon_weaver")).registerForm(1, 12, moonWeaver));
 
 		// 跳蛛（Salticidae）SP形态 - 复用原版蜘蛛三阶段模型/动画，经进化石从 spider_3 进化获得
 		// 与月髓环→月织蛛并行（同源不同道具，不冲突）；被动与特性完全与原版 spider_3 平齐
-		Form_SpiderSalticidae SpiderSalticidaeForm = new Form_SpiderSalticidae(FormIdentifiers.SPIDER_SALTICIDAE);
-		SpiderSalticidaeForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
+		Form_SpiderSP salticidae = new Form_SpiderSP(FormIdentifiers.SPIDER_SALTICIDAE);
+		salticidae.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
 		// 跳蛛体格：正常（玩家 1.0）的 60% → 0.6（现实中跳蛛体型小巧）；眼睛/碰撞箱保持 1.0
-		SpiderSalticidaeForm.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.SPIDER_SALTICIDAE, 1.0f));
-		SpiderSalticidaeForm.perkTree(RegPerks.T_Spider3PerkTree);
-		RegPlayerForms.registerPlayerForm(SpiderSalticidaeForm);
-		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_spider_salticidae")).registerForm(1, 12, SpiderSalticidaeForm));
+		salticidae.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.SPIDER_SALTICIDAE, 1.0f));
+		salticidae.perkTree(RegPerks.T_Spider3PerkTree);
+		RegPlayerForms.registerPlayerForm(salticidae);
+		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_spider_salticidae")).registerForm(1, 12, salticidae));
 
 		// 寄生果蝠 - 原版三阶段蝙蝠使用进化石进化获得，复用蝙蝠模型/动画
 		Form_BatParasiticFruit batParasiticFruitForm = new Form_BatParasiticFruit(FormIdentifiers.BAT_PARASITIC_FRUIT);

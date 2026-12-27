@@ -5,7 +5,7 @@
  */
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
-import io.github.apace100.apoli.component.PowerHolderComponent;
+import net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.entity.player.PlayerEntity;
@@ -18,7 +18,6 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
-import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -37,8 +36,8 @@ import net.minecraft.item.Item;
  *      把种子物品标记成可吃食物，原版吃食物动画接管"持续约 1.6 秒进度"的视觉表现；
  *   2. 玩家面对方块时 BlockItem.useOnBlock 默认会触发种植；本类用 UseBlockCallback 在玩家潜行 + 持种子 +
  *      寄生果蝠形态时直接转调 ItemStack.use(...)，绕过种植走食物分支；
- *   3. 实际"加能量 + 推配额"在 {@link #onSeedEaten(ServerPlayerEntity, ItemStack)} 中完成，由
- *      LivingEntity.eatFood 的 mixin 在吃食物完成时调用；
+ *   3. 实际"加能量 + 推配额"在 {@link #onSeedEaten(ServerPlayerEntity)} 中完成，由
+ *      ItemStack.finishUsing 的 mixin 在吃食物完成时调用；
  *   4. 配额：每 3 分钟最多吃 8 颗，超额时红字 actionBar 提示且不进入吃食流程。
  */
 public final class SeedEnergyEatingHandler {
@@ -78,75 +77,46 @@ public final class SeedEnergyEatingHandler {
             if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
             if (!player.isSneaking()) return ActionResult.PASS;
             ItemStack stack = player.getStackInHand(hand);
-            if (stack.isEmpty() || !EDIBLE_SEEDS.contains(stack.getItem())) return ActionResult.PASS;
-            if (!hasSeedEnergyPower(player)) return ActionResult.PASS;
-
-            // 服务端进行配额预检查；超额则红字提示并阻断
-            if (player instanceof ServerPlayerEntity sp) {
-                long now = sp.getWorld().getTime();
-                int quotaLimit = BAL.i("quota_limit", QUOTA_LIMIT);
-                pruneQuota(sp.getUuid(), now);
-                Deque<Long> recent = RECENT_EATS.get(sp.getUuid());
-                if (recent != null && recent.size() >= quotaLimit) {
-                    sendOverQuotaHint(sp, now);
-                    return ActionResult.FAIL;
-                }
-                // 能量已满则不进入吃食流程，让玩家保留种子
-                int current = ResourceBars.get(sp,
-                        BarKeys.SEED);
-                int max = ResourceBars.maxOf(sp,
-                        BarKeys.SEED);
-                if (max <= 0) max = 10;
-                if (current >= max) return ActionResult.FAIL;
-            }
-            // 转调 Item.use（基类）让 SSC 的 custom_edible mixin 把 isFood 改成 true，进入吃食物动画
-            TypedActionResult<ItemStack> result = stack.use(world, player, hand);
-            return result.getResult();
+            if (!prepareSeed(player, stack)) return ActionResult.PASS;
+            if (player instanceof ServerPlayerEntity sp && !canEat(sp)) return ActionResult.FAIL;
+            return stack.use(world, player, hand).getResult();
         });
 
-        // 玩家面对空气直接右键时也会进入 Item.use → SSC custom_edible 食物分支；
-        // 此处统一在 UseItemCallback 做配额预检查，超额时直接 FAIL，阻止进入吃食物动画
         UseItemCallback.EVENT.register((player, world, hand) -> {
-            if (hand != Hand.MAIN_HAND) return TypedActionResult.pass(player.getStackInHand(hand));
             ItemStack stack = player.getStackInHand(hand);
-            if (stack.isEmpty() || !EDIBLE_SEEDS.contains(stack.getItem())) return TypedActionResult.pass(stack);
-            if (!hasSeedEnergyPower(player)) return TypedActionResult.pass(stack);
-            if (!(player instanceof ServerPlayerEntity sp)) return TypedActionResult.pass(stack);
-
-            long now = sp.getWorld().getTime();
-            pruneQuota(sp.getUuid(), now);
-            int quotaLimit = BAL.i("quota_limit", QUOTA_LIMIT);
-            Deque<Long> recent = RECENT_EATS.get(sp.getUuid());
-            if (recent != null && recent.size() >= quotaLimit) {
-                sendOverQuotaHint(sp, now);
+            if (prepareSeed(player, stack) && player instanceof ServerPlayerEntity sp && !canEat(sp)) {
                 return TypedActionResult.fail(stack);
             }
             return TypedActionResult.pass(stack);
         });
     }
 
-    /**
-     * 由 LivingEntity.eatFood 的 mixin 在吃种子完成时调用。
-     * @return true 表示该次吃食物属于本机制（mixin 不需要再做额外处理）。
-     */
-    public static boolean onSeedEaten(ServerPlayerEntity sp, ItemStack stack) {
-        if (stack.isEmpty() || !EDIBLE_SEEDS.contains(stack.getItem())) return false;
-        if (!hasSeedEnergyPower(sp)) return false;
-
-        long now = sp.getWorld().getTime();
-        pruneQuota(sp.getUuid(), now);
-
-        Deque<Long> recent = RECENT_EATS.computeIfAbsent(sp.getUuid(), k -> new ArrayDeque<>());
-        if (recent.size() >= BAL.i("quota_limit", QUOTA_LIMIT)) {
-            sendOverQuotaHint(sp, now);
-            return true;
+    public static boolean prepareSeed(PlayerEntity player, ItemStack stack) {
+        if (stack.isEmpty() || !EDIBLE_SEEDS.contains(stack.getItem()) || !ResourceBars.has(player, BarKeys.SEED)) {
+            return false;
         }
-
-        ResourceBars.gain(sp,
-                BarKeys.SEED, 1);
-
-        recent.addLast(now);
+        // A client can try to eat immediately after the power sync, before SSC's periodic refresh.
+        if (CustomEdibleUtils.getPowerFoodComponent(player, stack) == null) {
+            CustomEdibleUtils.ReloadPlayerCustomEdible(player);
+        }
         return true;
+    }
+
+    /** Recheck at completion because regeneration may fill the bar during the eating animation. */
+    public static boolean canEat(ServerPlayerEntity player) {
+        long now = player.getWorld().getTime();
+        pruneQuota(player.getUuid(), now);
+        Deque<Long> recent = RECENT_EATS.get(player.getUuid());
+        if (recent != null && recent.size() >= BAL.i("quota_limit", QUOTA_LIMIT)) {
+            sendOverQuotaHint(player, now);
+            return false;
+        }
+        return ResourceBars.get(player, BarKeys.SEED) < ResourceBars.maxOf(player, BarKeys.SEED);
+    }
+
+    public static void onSeedEaten(ServerPlayerEntity player) {
+        ResourceBars.gain(player, BarKeys.SEED, 1);
+        RECENT_EATS.computeIfAbsent(player.getUuid(), k -> new ArrayDeque<>()).addLast(player.getWorld().getTime());
     }
 
     private static void pruneQuota(UUID uuid, long now) {
@@ -165,14 +135,6 @@ public final class SeedEnergyEatingHandler {
                 .formatted(Formatting.RED), true);
     }
 
-    private static boolean hasSeedEnergyPower(PlayerEntity player) {
-        try {
-            return PowerHolderComponent.KEY.get(player).getPowers().stream()
-                    .anyMatch(p -> p.getType().getIdentifier().equals(FormIdentifiers.BAT_PARASITIC_FRUIT_SEED_ENERGY));
-        } catch (Exception e) {
-            return false;
-        }
-    }
     /** Keep unexpired quotas across reconnects; discard only entries whose window has elapsed. */
     public static void pruneAll(long now) {
         for (UUID uuid : List.copyOf(RECENT_EATS.keySet())) {

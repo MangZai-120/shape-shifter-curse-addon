@@ -4,7 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.FormColorPreviewState;
@@ -36,7 +36,7 @@ public final class AllaySkinColor {
             @Override public Identifier getFabricId() { return new Identifier("ssc_addon", "allay_skin_color"); }
             @Override public void reload(ResourceManager manager) { clear(); }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
     }
 
     public static Identifier texture(AbstractClientPlayerEntity player, Identifier original) {

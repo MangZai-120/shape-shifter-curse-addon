@@ -10,8 +10,7 @@ import net.jackcooper.shapeShifterCurseAddon.compat.WindSpiritPerks;
 import net.jackcooper.shapeShifterCurseAddon.compat.NovaPerks;
 import net.jackcooper.shapeShifterCurseAddon.compat.AnubisWolfSpPerks;
 import net.jackcooper.shapeShifterCurseAddon.compat.GoldenSandstormPerks;
-import net.jackcooper.shapeShifterCurseAddon.compat.BatDesmodusPerks;
-import net.jackcooper.shapeShifterCurseAddon.compat.BatParasiticFruitPerks;
+import net.jackcooper.shapeShifterCurseAddon.compat.BatFormPerks;
 import net.jackcooper.shapeShifterCurseAddon.compat.SpiderMoonWeaverPerks;
 import net.jackcooper.shapeShifterCurseAddon.compat.SpiderSalticidaePerks;
 import net.minecraft.entity.player.PlayerEntity;
@@ -26,19 +25,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AxolotlSpPerkMixin {
     @Inject(method = "onLoad", at = @At("HEAD"), cancellable = true, remap = false)
     private void ssca$mapAxolotlSpPerk(PlayerEntity player, IForm form, CallbackInfo ci) {
-        if (AxolotlSpPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || UpgradeAxolotlPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || FluorescentAxolotlPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || FamiliarFoxSpPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || UpgradeFamiliarFoxPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || SnowFoxSpPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || WindSpiritPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || NovaPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || AnubisWolfSpPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || GoldenSandstormPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || BatDesmodusPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || BatParasiticFruitPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || SpiderMoonWeaverPerks.loadMapped((NormalPerk) (Object) this, player, form)
-                || SpiderSalticidaePerks.loadMapped((NormalPerk) (Object) this, player, form)) ci.cancel();
+        NormalPerk perk = (NormalPerk) (Object) this;
+        if (AxolotlSpPerks.loadMapped(perk, player, form)
+                || UpgradeAxolotlPerks.loadMapped(perk, player, form)
+                || FluorescentAxolotlPerks.loadMapped(perk, player, form)
+                || FamiliarFoxSpPerks.loadMapped(perk, player, form)
+                || UpgradeFamiliarFoxPerks.loadMapped(perk, player, form)
+                || SnowFoxSpPerks.loadMapped(perk, player, form)
+                || WindSpiritPerks.loadMapped(perk, player, form)
+                || NovaPerks.loadMapped(perk, player, form)
+                || AnubisWolfSpPerks.loadMapped(perk, player, form)
+                || GoldenSandstormPerks.loadMapped(perk, player, form)
+                || BatFormPerks.loadMapped(perk, player, form)
+                || SpiderMoonWeaverPerks.loadMapped(perk, player, form)
+                || SpiderSalticidaePerks.loadMapped(perk, player, form)) ci.cancel();
     }
 }

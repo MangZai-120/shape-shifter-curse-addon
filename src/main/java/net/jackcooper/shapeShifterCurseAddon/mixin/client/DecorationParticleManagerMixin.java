@@ -172,7 +172,15 @@ public abstract class DecorationParticleManagerMixin {
 
     // Keep the normal typed invocation for unaffected particles. Operation.call(Object...) here
     // used to allocate an argument array and box tickDelta for every particle in every pass.
-    @WrapWithCondition(method = "renderParticles", at = @At(value = "INVOKE",
+    // The Fabric compile classpath contains only the first selector. Connector beta.49
+    // invokes the exact Forge overload below. The runtime match is still required.
+    @SuppressWarnings("target")
+    @WrapWithCondition(method = {
+            "renderParticles",
+            "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
+                    + "Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F"
+                    + "Lnet/minecraft/client/renderer/culling/Frustum;)V"
+    }, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/particle/Particle;buildGeometry(Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/client/render/Camera;F)V"))
     private boolean ssca$drawWithOpacity(Particle particle, VertexConsumer vertices, Camera camera, float tickDelta) {
         if (ssca$frameParticles == null || !(particle instanceof OwnedDecoration decoration)

@@ -190,7 +190,6 @@ be.tickFeedback(world, pos, false);
 return;
 }
 // 推送路径：向相邻可接收储能主动插入；插多少、同 tick 从网络扣多少（实时结算，无缓冲）
-be.refreshTickBudget();
 long eBudget = MAX_E_PER_TICK - be.outputUsedThisTick;
 if (eBudget > 0) {
 List<EnergyNetworkMember> network = be.getEnergyNetwork();
@@ -272,7 +271,7 @@ public List<EnergyNetworkMember> getEnergyNetwork() {
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
         if (members == null) {
             members = EnergyNetwork.collectAdjacent(world, pos, null);
-            networkCache = new EnergyNetwork.Cache(world, members);
+            networkCache = new EnergyNetwork.Cache(world, pos, members);
         }
         return members;
     }

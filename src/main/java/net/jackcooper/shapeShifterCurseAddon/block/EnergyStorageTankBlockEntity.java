@@ -89,7 +89,7 @@ public class EnergyStorageTankBlockEntity extends BlockEntity implements EnergyN
         List<EnergyNetworkMember> members = networkCache == null ? null : networkCache.resolve(world);
         if (members == null) {
             members = EnergyNetwork.collect(this.world, this.pos);
-            networkCache = new EnergyNetwork.Cache(world, members);
+            networkCache = new EnergyNetwork.Cache(world, pos, members);
         }
         return members;
     }
