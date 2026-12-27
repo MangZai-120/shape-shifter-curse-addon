@@ -27,15 +27,17 @@ import org.jetbrains.annotations.Nullable;
 /** Reuse the dragon head's placement rules without picking up its vanilla skull model. */
 public class OrcafisHeadBlock extends BlockWithEntity {
     private final Block dragonHead;
+    private final String translationKey;
 
-    OrcafisHeadBlock() {
-        this(Blocks.DRAGON_HEAD);
+    OrcafisHeadBlock(String id) {
+        this(Blocks.DRAGON_HEAD, id);
     }
 
-    private OrcafisHeadBlock(Block dragonHead) {
-        super(FabricBlockSettings.copyOf(dragonHead).drops(new Identifier("ssc_addon", "blocks/orcafis_head"))
+    private OrcafisHeadBlock(Block dragonHead, String id) {
+        super(FabricBlockSettings.copyOf(dragonHead).drops(new Identifier("ssc_addon", "blocks/" + id))
                 .nonOpaque().pistonBehavior(PistonBehavior.DESTROY));
         this.dragonHead = dragonHead;
+        translationKey = "item.ssc_addon." + id;
         setDefaultState(getStateWithProperties(dragonHead.getDefaultState()));
     }
 
@@ -44,8 +46,8 @@ public class OrcafisHeadBlock extends BlockWithEntity {
     }
 
     static final class Wall extends OrcafisHeadBlock {
-        Wall() {
-            super(Blocks.DRAGON_WALL_HEAD);
+        Wall(String id) {
+            super(Blocks.DRAGON_WALL_HEAD, id);
         }
 
         @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
@@ -54,7 +56,7 @@ public class OrcafisHeadBlock extends BlockWithEntity {
     }
 
     @Override public String getTranslationKey() {
-        return "item.ssc_addon.orcafis_head";
+        return translationKey;
     }
 
     @Nullable @Override public BlockState getPlacementState(ItemPlacementContext context) {

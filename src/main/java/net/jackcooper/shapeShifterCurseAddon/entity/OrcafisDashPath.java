@@ -19,19 +19,36 @@ final class OrcafisDashPath {
 
     private static final Vec3d[] MOUTH = new Vec3d[50];
     private static final Vec3d[] LUNGE_MOUTH = new Vec3d[21];
+    private static final Vec3d[] FATHER_MOUTH = new Vec3d[MOUTH.length];
+    private static final Vec3d[] FATHER_LUNGE_MOUTH = new Vec3d[LUNGE_MOUTH.length];
+    // A full route can be tested at eight scales before a single dash. Its local curve never changes.
+    private static final Vec3d[] OFFSETS = new Vec3d[OrcafisEntity.Motion.DASH.ticks + OrcafisEntity.Motion.RETURN.ticks + 1];
 
-    static Vec3d mouth(int tick) {
-        if (MOUTH[tick] == null) MOUTH[tick] = OrcafisCollisionRig.local(OrcafisEntity.Motion.DASH,tick).mouth();
-        return MOUTH[tick];
+    static {
+        for (int tick = 0; tick < OFFSETS.length; tick++) OFFSETS[tick] = curve(tick);
     }
 
-    static Vec3d lungeMouth(int tick) {
-        if (LUNGE_MOUTH[tick] == null)
-            LUNGE_MOUTH[tick] = OrcafisCollisionRig.local(OrcafisEntity.Motion.WATER_LUNGE,tick).mouth();
-        return LUNGE_MOUTH[tick];
+    static Vec3d mouth(int tick, boolean father) {
+        return sample(OrcafisEntity.Motion.DASH, tick, MOUTH, father ? FATHER_MOUTH : null);
     }
 
-    static Vec3d offset(double tick) {
+    static Vec3d lungeMouth(int tick, boolean father) {
+        return sample(OrcafisEntity.Motion.WATER_LUNGE, tick, LUNGE_MOUTH, father ? FATHER_LUNGE_MOUTH : null);
+    }
+
+    private static Vec3d sample(OrcafisEntity.Motion motion, int tick, Vec3d[] base, Vec3d[] scaled) {
+        if (base[tick] == null) base[tick] = OrcafisCollisionRig.local(motion,tick).mouth();
+        if (scaled == null) return base[tick];
+        if (scaled[tick] == null) scaled[tick] = base[tick].multiply(OrcafisEntity.FATHER_SCALE);
+        return scaled[tick];
+    }
+
+    static Vec3d offset(int tick) {
+        // Older custom playback durations can outlast the authored return curve.
+        return tick < OFFSETS.length ? OFFSETS[tick] : Vec3d.ZERO;
+    }
+
+    private static Vec3d curve(double tick) {
         if (tick <= 12.6) return Vec3d.ZERO;
         if (tick <= 23) return new Vec3d(0, 0, 14.875 * (tick-12.6)/10.4);
         double start = 23, x = 0, z = 14.875;

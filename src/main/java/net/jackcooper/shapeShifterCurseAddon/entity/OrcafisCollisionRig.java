@@ -65,17 +65,18 @@ final class OrcafisCollisionRig {
     static Pose sample(OrcafisEntity boss, float delta) {
         float tick = boss.motionTick(delta);
         float yaw = boss.getWorld().isClient ? MathHelper.lerpAngleDegrees(delta, boss.prevBodyYaw, boss.bodyYaw) : boss.bodyYaw;
-        return SAMPLER.get().sample(boss.motion(), boss.getPos(), yaw,
+        OrcafisEntity.Motion clip = boss.isDowned() ? OrcafisEntity.Motion.RISE : boss.motion();
+        return SAMPLER.get().sample(clip, boss.getPos(), yaw, boss.bodyScale(),
                 boss.animationTick(tick, false), boss.animationTick(tick, true),
                 boss.jetElevation(), boss.undertowOffset(),boss.surfaceJet());
     }
 
     static Pose local(OrcafisEntity.Motion motion, int tick) {
-        return SAMPLER.get().sample(motion,Vec3d.ZERO,0,OrcafisEntity.animationTick(motion,tick,false,motion.ticks),
+        return SAMPLER.get().sample(motion,Vec3d.ZERO,0,1,OrcafisEntity.animationTick(motion,tick,false,motion.ticks),
                 OrcafisEntity.animationTick(motion,tick,true,motion.ticks),0,0,false);
     }
 
-    private Pose sample(OrcafisEntity.Motion motion, Vec3d origin, float yaw,
+    private Pose sample(OrcafisEntity.Motion motion, Vec3d origin, float yaw, float bodyScale,
                                double bodyTick, double turnTick, float neckPitch, float waterOffset, boolean surfaceJet) {
         var turn = switch (motion) {
             case WATER_LUNGE, DASH -> OrcafisEntity.Motion.DASH;
@@ -94,8 +95,10 @@ final class OrcafisCollisionRig {
             if (bone.name.equals("shore_neck_aim")) pose.rotation.x += neckPitch;
             if (bone.name.equals("shore_water_height")) pose.position.y += waterOffset;
             Matrix4f transform = matrices[index];
-            if (bone.parent < 0) transform.rotationY((180 - yaw)*MathHelper.RADIANS_PER_DEGREE);
-            else transform.set(matrices[bone.parent]);
+            if (bone.parent < 0) {
+                transform.rotationY((180 - yaw)*MathHelper.RADIANS_PER_DEGREE);
+                if (bodyScale != 1) transform.scale(bodyScale);
+            } else transform.set(matrices[bone.parent]);
             transform.translate(pose.position).translate(bone.pivot)
                     .rotateZYX(pose.rotation.z,pose.rotation.y,pose.rotation.x)
                     .scale(pose.scale).translate(-bone.pivot.x,-bone.pivot.y,-bone.pivot.z);

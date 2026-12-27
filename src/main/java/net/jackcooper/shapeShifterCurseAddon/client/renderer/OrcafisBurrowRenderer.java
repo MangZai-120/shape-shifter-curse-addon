@@ -32,7 +32,8 @@ final class OrcafisBurrowRenderer {
 
     static void render(OrcafisEntity boss, MatrixStack matrices, VertexConsumerProvider buffers,
                        Identifier wake, float age, float partial, float frame, int light) {
-        render(boss, matrices, buffers, wake, age, partial, frame, light, boss.burrowYaw(partial), boss.moundStrength(age), 1f);
+        render(boss, matrices, buffers, wake, age, partial, frame, light,
+                boss.burrowYaw(partial), boss.moundStrength(age), boss.bodyScale());
     }
 
     static void render(Entity entity, MatrixStack matrices, VertexConsumerProvider buffers,

@@ -51,7 +51,13 @@ public class WhitelistManageScreen extends Screen {
     private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/whitelist");
 
 	/** S2C 传过来的生物白名单条目。typeId 可能为 null（友军标记物品未写入物种信息时）。 */
-	public record MobEntry(UUID uuid, String typeId) {}
+	public record MobEntry(UUID uuid, String typeId, String parentKey) {
+		public MobEntry(UUID uuid, String typeId) { this(uuid, typeId, null); }
+		public MobEntry fixed(String role) {
+			return new MobEntry(uuid, typeId, "screen.ssc_addon.whitelist.orcafis." + role);
+		}
+		boolean locked() { return parentKey != null; }
+	}
 
 	private enum Tab { ALL_PLAYERS, PLAYER_WL, MOB }
 
@@ -116,7 +122,7 @@ public class WhitelistManageScreen extends Screen {
 
 	public void removeEntry(UUID id) {
 		boolean removed = whitelist.remove(id);
-		if (mobs.removeIf(entry -> entry.uuid().equals(id))) {
+		if (mobs.removeIf(entry -> !entry.locked() && entry.uuid().equals(id))) {
 			recomputeMobIndices();
 			removed = true;
 		}
@@ -133,6 +139,7 @@ public class WhitelistManageScreen extends Screen {
 		this.mobIndexInSpecies = new HashMap<>();
 		LinkedHashMap<String, List<MobEntry>> grouped = new LinkedHashMap<>();
 		for (MobEntry e : this.mobs) {
+			if (e.locked()) continue;
 			String k = e.typeId() != null ? e.typeId() : "";
 			grouped.computeIfAbsent(k, x -> new ArrayList<>()).add(e);
 		}
@@ -545,7 +552,7 @@ public class WhitelistManageScreen extends Screen {
 		// √ 标记（生物全是已加入）
 		ctx.drawTextWithShadow(this.textRenderer, Text.literal("§a✔"), this.listX + 24, rowY + 7, 0xFFFFFFFF);
 
-		Text speciesName = resolveSpeciesName(entry);
+		Text speciesName = entry.locked() ? Text.translatable(entry.parentKey()) : resolveSpeciesName(entry);
 		Integer idx = this.mobIndexInSpecies.get(entry.uuid());
 		String label = speciesName.getString() + (idx != null ? " #" + idx : "");
 		ctx.drawTextWithShadow(this.textRenderer, label, this.listX + 36, rowY + 4, 0xFF55FF55);
@@ -554,6 +561,11 @@ public class WhitelistManageScreen extends Screen {
 		ctx.drawTextWithShadow(this.textRenderer, Text.literal(shortUuid).formatted(Formatting.DARK_GRAY),
 				this.listX + 36, rowY + 13, 0xFF606060);
 
+		if (entry.locked()) {
+			ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("screen.ssc_addon.whitelist.fixed"),
+					this.listX + this.listW - 24, rowY + 7, 0xFF96E5F2);
+			return;
+		}
 		int btnX = this.listX + this.listW - 30;
 		int btnY = rowY + 3;
 		boolean btnHover = mouseX >= btnX && mouseX < btnX + 22 && mouseY >= btnY && mouseY < btnY + 16;
@@ -622,7 +634,8 @@ public class WhitelistManageScreen extends Screen {
 				}
 			} else {
 				if (row >= 0 && row < this.mobs.size() && hitBtn) {
-					sendMobRemove(this.mobs.get(row).uuid());
+					MobEntry entry = this.mobs.get(row);
+					if (!entry.locked()) sendMobRemove(entry.uuid());
 					return true;
 				}
 			}

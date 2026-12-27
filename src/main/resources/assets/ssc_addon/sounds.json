@@ -351,6 +351,22 @@
       }
     ]
   },
+  "orcafis.calf_cry": {
+    "subtitle": "subtitles.ssc_addon.orcafis.calf_cry",
+    "sounds": ["ssc_addon:orcafis/calf_cry"]
+  },
+  "orcafis.mourn": {
+    "subtitle": "subtitles.ssc_addon.orcafis.mourn",
+    "sounds": ["ssc_addon:orcafis/mourn"]
+  },
+  "orcafis.rage": {
+    "subtitle": "subtitles.ssc_addon.orcafis.rage",
+    "sounds": [{ "name": "ssc_addon:orcafis/rage", "attenuation_distance": 32 }]
+  },
+  "orcafis.reply": {
+    "subtitle": "subtitles.ssc_addon.orcafis.reply",
+    "sounds": [{ "name": "ssc_addon:orcafis/ambient_1", "pitch": 0.83, "attenuation_distance": 32 }]
+  },
   "orcafis.roar": {
     "subtitle": "subtitles.ssc_addon.orcafis.roar",
     "sounds": [

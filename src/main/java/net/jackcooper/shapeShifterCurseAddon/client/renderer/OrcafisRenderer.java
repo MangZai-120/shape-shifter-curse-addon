@@ -26,8 +26,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.Heightmap;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -48,6 +49,13 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
     public OrcafisRenderer(EntityRendererFactory.Context context) {
         super(context, new OrcafisModel());
         shadowRadius = 0;
+    }
+
+    @Override public void scaleModelForRender(float width, float height, MatrixStack matrices, OrcafisEntity entity,
+                                              BakedGeoModel model, boolean reRender, float partial, int light, int overlay) {
+        // Scale the skeleton and both lip anchors, leaving world-space attacks at their actual range.
+        float scale = entity.bodyScale();
+        super.scaleModelForRender(width * scale, height * scale, matrices, entity, model, reRender, partial, light, overlay);
     }
 
     @Override
@@ -163,6 +171,9 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
                                Identifier texture, float cx, float cz, float rx, float rz,
                                float facing, float v, int light, int alpha) {
         VertexConsumer buf = provider.getBuffer(RenderLayer.getEntityTranslucent(texture));
+        float scale = entity.bodyScale();
+        rx *= scale;
+        rz *= scale;
         float rads = facing * MathHelper.RADIANS_PER_DEGREE;
         float cos = MathHelper.cos(rads), sin = MathHelper.sin(rads);
         int nx = MathHelper.ceil(rx * 2), nz = MathHelper.ceil(rz * 2);

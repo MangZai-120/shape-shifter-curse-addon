@@ -1997,6 +1997,36 @@
       "icon": "ssc_addon:textures/gui/evolution/icons/spider.png",
       "focus": "SELF"
     },
+    "orca_family": {
+      "kind": "TRAIT",
+      "diagram": "CHAIN",
+      "focus": "ALLY",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_fins.png"
+    },
+    "orca_care": {
+      "kind": "TRAIT",
+      "diagram": "CHAIN",
+      "focus": "ALLY",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_tide.png"
+    },
+    "orca_basket": {
+      "kind": "TRAIT",
+      "diagram": "CHAIN",
+      "focus": "ALLY",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orcafis_baby_base.png"
+    },
+    "orca_rescue": {
+      "kind": "TRAIT",
+      "diagram": "CHAIN",
+      "focus": "ALLY",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_armor.png"
+    },
+    "orca_revenge": {
+      "kind": "TRAIT",
+      "diagram": "CHAIN",
+      "focus": "ALLY",
+      "icon": "ssc_addon:textures/gui/evolution/icons/orca_bite.png"
+    },
     "orca_egg": {
       "kind": "TRAIT",
       "diagram": "EVOLUTION",
@@ -2806,6 +2836,11 @@
       "orca_growth",
       "evolution",
       "orca_egg",
+      "orca_family",
+      "orca_care",
+      "orca_basket",
+      "orca_rescue",
+      "orca_revenge",
       "orca_rush",
       "orca_seat",
       "orca_fins",

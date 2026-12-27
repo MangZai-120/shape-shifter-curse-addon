@@ -10,6 +10,7 @@ import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.LineOfSightUtils;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.particle.BlockStateParticleEffect;
@@ -78,7 +79,9 @@ public final class OrcafisBabyCombat {
         }
         boolean strong = EvolutionTalents.isActive(p, "orca_bite");
         float before = target.getHealth() + target.getAbsorptionAmount();
-        if (!target.damage(p.getDamageSources().playerAttack(p), strong ? 7 : 4)) return false;
+        float damage = strong ? 7 : 4;
+        if (!(target instanceof PlayerEntity) && target.isTouchingWater() && p.hasStatusEffect(OrcafisFamily.HUNT)) damage += 2;
+        if (!target.damage(p.getDamageSources().playerAttack(p), damage)) return false;
         p.getServerWorld().spawnParticles(ParticleTypes.CRIT, point.x, point.y, point.z, 8, .2, .17, .2, .05);
         p.addExhaustion(.1f);
         return target.getHealth() + target.getAbsorptionAmount() < before;

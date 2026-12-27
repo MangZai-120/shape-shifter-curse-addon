@@ -107,6 +107,7 @@ public final class AddonItemGroups {
 		entries.add(RegAddonItems.ORCAFIS_SCALE);
 		entries.add(RegAddonItems.ORCAFIS_SCALE_UPGRADE_TEMPLATE);
 		entries.add(RegAddonItems.ORCAFIS_HEAD);
+		entries.add(RegAddonItems.ORCAFIS_FATHER_HEAD);
 		entries.add(RegAddonItems.ORCAFIS_SCALE_HELMET);
 		entries.add(RegAddonItems.ORCAFIS_SCALE_CHESTPLATE);
 		entries.add(RegAddonItems.ORCAFIS_SCALE_LEGGINGS);

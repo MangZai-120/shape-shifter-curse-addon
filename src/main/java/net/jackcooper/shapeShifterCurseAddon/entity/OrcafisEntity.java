@@ -1,14 +1,20 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import java.util.List;
 import java.util.Locale;
 
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaSunset;
 import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.anomaly.FrozenControl;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.jackcooper.shapeShifterCurseAddon.spell.DomainManager;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.ai.pathing.AmphibiousSwimNavigation;
@@ -33,6 +39,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -52,6 +59,8 @@ import org.joml.Vector3f;
 /** A coastal predator with authored locomotion and committed hunting attacks. */
 public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     private static final float MAX_HEALTH = 300;
+    public static final float FATHER_SCALE = 1.15f;
+    private static final Identifier FATHER_LOOT = new Identifier("ssc_addon", "entities/orcafis_father");
     private static final float PREVIOUS_MAX_HEALTH = 500;
     private static final double ARMOR = 12, ARMOR_TOUGHNESS = 6;
     public static final int UNDERTOW_DRAW_TICKS = 100;
@@ -96,6 +105,27 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
                 case BREACH, SWEEP, DASH, WAVE, POUNCE, PLOW, TIDE, LAND_BITE, WATER_BITE,
                         ROCK_TOSS, ROLL_LEFT, UNDERTOW, WATER_JET -> this;
                 default -> null;
+            };
+        }
+
+        // Only the part AFTER all damage, sounds and collision windows can run at double speed.
+        // A tidal wall is active through its final frame, so it recovers faster in the subsequent dive.
+        int recoveryStart() {
+            return switch (this) {
+                case BREACH -> OrcafisLandAttacks.IMPACT + 30;
+                case POUNCE -> OrcafisSplashWave.IMPACT + OrcafisSplashWave.MAIN.duration;
+                case TIDE -> OrcafisTidePulse.END;
+                case SWEEP -> 34;
+                case PLOW -> 52;
+                case ROLL_LEFT, ROLL_RIGHT -> OrcafisShoreAttack.ROLL_LAND;
+                case LAND_BITE, WATER_BITE -> OrcafisHuntingAttack.BITE_IMPACT;
+                case WATER_LUNGE -> 20;
+                case DASH -> 49;
+                case RETURN -> 12;
+                case ROCK_TOSS -> OrcafisRockEntity.RELEASE;
+                case UNDERTOW -> UNDERTOW_DRAW_TICKS;
+                case WATER_JET -> JET_END;
+                default -> ticks;
             };
         }
 
@@ -154,6 +184,8 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     private final OrcafisEncounter encounter = new OrcafisEncounter(this);
     private final OrcafisParts parts = new OrcafisParts();
     private OrcafisCollisionRig.Pose pose;
+    private PronePose prone;
+    private record PronePose(Vec3d position, float yaw, OrcafisCollisionRig.Pose pose) {}
     private OrcafisShoreAttack shoreAttack;
     private static final TrackedData<Float> JET_PITCH = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> JET_LENGTH = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.FLOAT);
@@ -162,7 +194,63 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     private static final TrackedData<Vector3f> JET_DIRECTION = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
     private static final TrackedData<Boolean> SURFACE_JET = DataTracker.registerData(OrcafisEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Byte> NEST_STATE = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.BYTE);
+    // Append family data so the existing motion and projectile tracker indices remain stable.
+    private static final TrackedData<Boolean> FAST_RECOVERY = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Boolean> FATHER = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Boolean> DOWNED = DataTracker.registerData(OrcafisEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private OrcafisNest nest;
+    private boolean offlinePlayerKill;
+    private boolean rescueRise;
+    private boolean guardStrike;
+    public final OrcafisFamily family = new OrcafisFamily(this);
+
+    public boolean isMotherTo(PlayerEntity player) { return family.isMotherTo(player); }
+    public boolean isFather() { return dataTracker.get(FATHER); }
+    public float bodyScale() { return isFather() ? FATHER_SCALE : 1; }
+    public boolean isDowned() { return dataTracker.get(DOWNED); }
+    boolean risingFromRescue() { return rescueRise; }
+
+    public void setFather(boolean value) {
+        if (value == isFather()) return;
+        float fraction = getHealth() / getMaxHealth();
+        dataTracker.set(FATHER, value);
+        getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(MAX_HEALTH * bodyScale());
+        setHealth(fraction * getMaxHealth());
+        bossBar.setName(getDisplayName());
+    }
+
+    public void setDowned(boolean value) {
+        if (value == isDowned()) return;
+        dataTracker.set(DOWNED, value);
+        dataTracker.set(PAUSED_TICK, -1);
+        if (value) setVelocity(Vec3d.ZERO);
+        if (nest != null) setNestState(OrcafisNest.GUARD);
+        begin(value ? Motion.LAY : Motion.RISE);
+        rescueRise = !value;
+    }
+
+    @Override public EntityDimensions getDimensions(EntityPose pose) {
+        EntityDimensions base = super.getDimensions(pose);
+        if (!isFather() && !isDowned()) return base;
+        // The registered dimensions are fixed, so EntityDimensions.scaled() would return them unchanged.
+        float scale = bodyScale();
+        return EntityDimensions.fixed(base.width * scale, (isDowned() ? 1.75f : base.height) * scale);
+    }
+
+    @Override protected Identifier getLootTableId() {
+        return isFather() ? FATHER_LOOT : super.getLootTableId();
+    }
+
+    @Override protected Text getDefaultName() {
+        return isFather() ? Text.translatable("entity.ssc_addon.orcafis.father") : super.getDefaultName();
+    }
+
+    public boolean attacking() {
+        return switch (motion()) {
+            case WALK, SWIM, BURROW, BURROW_ENTER, REST, LAY, SWALLOW -> false;
+            default -> true;
+        };
+    }
 
     public @Nullable OrcafisNest nest() { return nest; }
     public byte nestState() { return dataTracker.get(NEST_STATE); }
@@ -170,7 +258,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
 
     boolean surfaceJet() { return motion() == Motion.WATER_JET && dataTracker.get(SURFACE_JET); }
     boolean canReleaseJet() {
-        PlayerEntity target = attackPlayer();
+        LivingEntity target = attackTarget();
         return solo != null || target != null && encounter.rangedTarget(target,JET_RANGE_SQUARED);
     }
     void recoverJet() { dataTracker.set(START,getWorld().getTime()-JET_END); }
@@ -181,7 +269,14 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     }
 
     OrcafisCollisionRig.Pose bodyPose() {
-        if (pose == null) pose = OrcafisCollisionRig.sample(this);
+        if (pose != null) return pose;
+        // Only the held frame of the reversed rise is static. Movement or a rotation changes
+        // its world-space boxes. Switching scale or leaving the downed state clears the cache.
+        if (isDowned() && motion() == Motion.LAY && motionTick(0) >= Motion.RISE.ticks) {
+            if (prone == null || bodyYaw != prone.yaw || !getPos().equals(prone.position))
+                prone = new PronePose(getPos(), bodyYaw, OrcafisCollisionRig.sample(this));
+            pose = prone.pose;
+        } else pose = OrcafisCollisionRig.sample(this);
         return pose;
     }
 
@@ -200,7 +295,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         return motion() == Motion.UNDERTOW ? (float)Math.min(0, tideWaterline()-getY()-1.2) : 0;
     }
     void aimIntake(Vec3d target) {
-        Vec3d delta = target.subtract(getPos().add(0,.6+undertowOffset(),0));
+        Vec3d delta = target.subtract(getPos().add(0,(.6+undertowOffset())*bodyScale(),0));
         face(delta,15);
         float pitch = (float)Math.atan2(delta.y,Math.max(1,delta.horizontalLength()));
         float previous = dataTracker.get(JET_PITCH);
@@ -225,8 +320,8 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         trackMouth(offset,direction);
         jetLength(length);
     }
-    PlayerEntity attackPlayer() {
-        return getTarget() instanceof PlayerEntity p ? p : solo != null ? nearbyTarget() : null;
+    LivingEntity attackTarget() {
+        return getTarget() != null ? getTarget() : solo != null ? nearbyTarget() : null;
     }
     private double startY, targetY;
     private OrcafisHuntingAttack hunt;
@@ -237,11 +332,60 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
                 && !OrcafisIncubation.active(p);
     }
 
+    private boolean canHunt(PlayerEntity player) {
+        return !isFather() && isHuntTarget(player) && (nest == null || family.canHunt(player));
+    }
+
     boolean canPursue(PlayerEntity player) {
-        return isHuntTarget(player) && (nest == null || nest.inTerritory(player.getPos()))
-                && !player.hasStatusEffect(SscAddon.PLAYING_DEAD)
-                && !player.hasStatusEffect(SscAddon.TRUE_INVISIBILITY)
-                && NightmareFearManager.isMobAggroAllowed(this, player);
+        return canHunt(player) && (nest == null || nest.inTerritory(player.getPos())) && canTrack(player);
+    }
+
+    private boolean canTrack(LivingEntity target) {
+        return !target.hasStatusEffect(SscAddon.PLAYING_DEAD)
+                && !target.hasStatusEffect(SscAddon.TRUE_INVISIBILITY)
+                && !MancianimaSunset.isActive(this) && !DomainManager.blocksTargeting(this, target)
+                && NightmareFearManager.isMobAggroAllowed(this, target);
+    }
+
+    boolean canDefendAgainst(LivingEntity target) {
+        return target != this && target.isAlive() && !target.isSpectator() && target.getWorld() == getWorld()
+                && (!(target instanceof PlayerEntity p) || !p.isCreative() && !OrcafisIncubation.active(p))
+                && canTrack(target);
+    }
+
+    private boolean canHitThreat(LivingEntity target) {
+        return family.canHit(target) && canDefendAgainst(target);
+    }
+
+    // A mother can still capture an ordinary attacker in her nest. Keep that encounter
+    // on the hunting path, but give its attacks the same collateral protection as defence.
+    private boolean guardingAgainstPrey() {
+        LivingEntity prey = getTarget();
+        return nest != null && prey != null && family.canHit(prey);
+    }
+
+    boolean defendingFamily() {
+        return guardStrike || encounter.defending() || family.restrictCombat() || guardingAgainstPrey();
+    }
+
+    List<? extends LivingEntity> attackTargets(Box area) {
+        return attackTargets(area, defendingFamily());
+    }
+
+    List<? extends LivingEntity> attackTargets(Box area, boolean threatsOnly) {
+        // Keep the cheaper player-only query during ordinary hunts. A launched rock retains its
+        // defence restriction even if the family has already gone home when the rock lands.
+        if (threatsOnly) return getWorld().getEntitiesByClass(LivingEntity.class, area, this::canHitThreat);
+        if (nest == null && !isFather()) return getWorld().getEntitiesByClass(PlayerEntity.class, area, OrcafisEntity::isHuntTarget);
+        return getWorld().getEntitiesByClass(PlayerEntity.class, area, this::canHunt);
+    }
+
+    boolean hit(LivingEntity victim, float damage) {
+        return victim.damage(family.damageSource(victim, getDamageSources().mobAttack(this)), damage);
+    }
+
+    double travelSpeed(double speed) {
+        return family.enraged() ? speed * 1.35 : speed;
     }
 
     PlayerEntity nearbyTarget() {
@@ -279,11 +423,11 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     @Override protected SoundEvent getDeathSound() { return OrcafisSounds.DEATH; }
 
     boolean idleForBait() {
-        return nest == null && solo == null && !isAiDisabled() && !immobilizedByIce() && getTarget() == null && encounter.idle();
+        return nest == null && !isFather() && solo == null && !isAiDisabled() && !immobilizedByIce() && getTarget() == null && encounter.idle();
     }
 
     boolean followBait(PlayerEntity player, Vec3d bait) {
-        return nest == null && encounter.followBait(player, bait);
+        return nest == null && !isFather() && encounter.followBait(player, bait);
     }
 
     @Override
@@ -321,6 +465,23 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         bossBar.setName(getDisplayName());
     }
 
+    /** The thirty-second rescue window outlasts vanilla's five-second player credit. */
+    void succumb(DamageSource source, boolean killedByPlayer) {
+        if (!isAlive()) return;
+        if (killedByPlayer) {
+            playerHitTimer = 100;
+            if (source.getAttacker() instanceof PlayerEntity killer) attackingPlayer = killer;
+            // LAST_DAMAGE_PLAYER requires the actual entity. Only the egg pool needs an
+            // offline fallback, and only for this death, never for a subsequent rescued life.
+            offlinePlayerKill = attackingPlayer == null;
+        } else if (source.getAttacker() instanceof LivingEntity killer) {
+            setAttacker(killer);
+        }
+        setHealth(0);
+        onDeath(source);
+        offlinePlayerKill = false;
+    }
+
     @Override
     public void onDeath(DamageSource source) {
         super.onDeath(source);
@@ -344,6 +505,9 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         dataTracker.startTracking(SPLASH_POINTS, new NbtCompound());
         dataTracker.startTracking(DURATION, Motion.WALK.ticks);
         dataTracker.startTracking(PAUSED_TICK, -1);
+        dataTracker.startTracking(FAST_RECOVERY, false);
+        dataTracker.startTracking(FATHER, false);
+        dataTracker.startTracking(DOWNED, false);
         dataTracker.startTracking(BURROW_STATE, (byte)0);
         dataTracker.startTracking(BURROW_YAW, 0f);
     }
@@ -353,6 +517,12 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     }
 
     public float motionTick(float partialTick) {
+        float tick = elapsedTicks(partialTick);
+        if (dataTracker.get(FAST_RECOVERY)) tick += Math.max(0, tick - motion().recoveryStart());
+        return tick;
+    }
+
+    private float elapsedTicks(float partialTick) {
         int paused = dataTracker.get(PAUSED_TICK);
         if (paused >= 0) return paused;
         long start = dataTracker.get(START);
@@ -395,7 +565,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
                 motion = Motion.BURROW_ENTER;
             }
         }
-        PlayerEntity target = attackPlayer();
+        LivingEntity target = attackTarget();
         if (motion == Motion.WAVE && target != null) face(target.getPos().subtract(getPos()), 180);
         OrcafisHuntingAttack next = motion == Motion.RETURN && hunt != null ? hunt
                 : motion.huntingAttack() || motion == Motion.DASH || motion == Motion.RETURN
@@ -407,6 +577,9 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
             next = OrcafisHuntingAttack.lock(this, target, motion);
         }
         encounter.recordAttack(motion,getWorld().getTime());
+        // Persist the launch restriction even when a temporary threat expires mid-attack.
+        guardStrike = motion.attackSkill() != null && guardingAgainstPrey();
+        rescueRise = false;
         pose = null;
         shoreAttack = OrcafisShoreAttack.start(this,motion,target);
         if (motion == Motion.UNDERTOW) dataTracker.set(WATERLINE,(float)swimmingSurface());
@@ -430,7 +603,9 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         if (motion == Motion.DIVE || motion == Motion.SURFACE) {
             targetY = waterDestination(motion);
             duration = Math.max(duration, MathHelper.ceil(Math.abs(targetY - startY) * 4));
+            if (solo == null && family.enraged()) duration = MathHelper.ceil(duration / 1.35);
         }
+        dataTracker.set(FAST_RECOVERY, solo == null && motion.recoveryStart() < motion.ticks && family.enraged());
         dataTracker.set(DURATION, duration);
         dataTracker.set(ACTION, motion.ordinal());
         dataTracker.set(START, getWorld().getTime());
@@ -550,16 +725,14 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         updateMotionClock(frozen);
         pose = null;
         Vec3d beforeStep = getPos();
-        if (!isAiDisabled() || solo != null) tickBehavior(frozen, beforeStep);
+        if (rescueRise && motionTick(0) >= Motion.RISE.ticks) begin(Motion.REST);
+        if (!isAiDisabled() || solo != null || isDowned()) tickBehavior(frozen, beforeStep);
+        if (!isAlive()) { parts.remove(); return; }
         updateBurrow(beforeStep);
         parts.tick(this);
     }
 
     private void tickBehavior(boolean frozen, Vec3d beforeStep) {
-        if (solo == null && getTarget() instanceof SoulLanternEntity lamp) {
-            if (!frozen) attackLantern(lamp);
-            return;
-        }
         if (solo == null && encounter.tick(frozen)) return;
         if (frozen) return;
         if (dataTracker.get(START) < 0) startSequence();
@@ -586,15 +759,16 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         OrcafisSounds.tick(this, motion, elapsed, solo == Motion.WALK || beforeStep.squaredDistanceTo(getPos()) > .0001);
     }
 
-    private void attackLantern(SoulLanternEntity lamp) {
+    void attackLantern(SoulLanternEntity lamp) {
         Vec3d delta = lamp.getPos().subtract(getPos());
         boolean wet = waterAtFeet();
         Motion bite = wet ? Motion.WATER_BITE : Motion.LAND_BITE;
+        double reach = OrcafisHuntingAttack.BITE_REACH * bodyScale();
         face(delta, 24);
         if (motion() == bite && motionTick(0) < bite.ticks) {
             if ((int)motionTick(0) == OrcafisHuntingAttack.BITE_IMPACT && canSee(lamp)
-                    && delta.lengthSquared() <= OrcafisHuntingAttack.BITE_REACH * OrcafisHuntingAttack.BITE_REACH) {
-                lamp.damage(getDamageSources().mobAttack(this), 1);
+                    && delta.lengthSquared() <= reach * reach) {
+                hit(lamp, 1);
             }
         } else if (delta.lengthSquared() > 16) {
             idleMotion(wet ? Motion.SWIM : Motion.WALK);
@@ -658,7 +832,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
             float along = .35f + random.nextFloat()*2.25f;
             float lift = OrcafisBurrowProfile.lift(sideways,along,elapsed,strength);
             if (lift < .06f) continue;
-            Vec3d sample = getPos().add(right.multiply(sideways)).add(forward.multiply(along));
+            Vec3d sample = getPos().add(right.multiply(sideways*bodyScale())).add(forward.multiply(along*bodyScale()));
             var surface = OrcafisBurrowProfile.surface(getWorld(),sample.x,sample.z,sample.y);
             if (surface == null) continue;
             Vec3d velocity = forward.multiply(.09 + random.nextDouble()*.17)
@@ -671,13 +845,18 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
 
     @Override protected Box calculateBoundingBox() {
         if (dataTracker != null && hasBurrowMound())
-            return OrcafisBurrowProfile.collision(getPos(),dataTracker.get(BURROW_YAW),motionTick(0),moundStrength(motionTick(0)));
+            return OrcafisBurrowProfile.collision(getPos(),dataTracker.get(BURROW_YAW),motionTick(0),moundStrength(motionTick(0)),bodyScale());
         return super.calculateBoundingBox();
     }
 
     @Override public void onTrackedDataSet(TrackedData<?> data) {
         if (data.equals(ACTION)) trackedMotion = Motion.values()[dataTracker.get(ACTION)];
         super.onTrackedDataSet(data);
+        if (data.equals(FATHER) || data.equals(DOWNED)) {
+            pose = null;
+            prone = null;
+            calculateDimensions();
+        }
         if (data.equals(BURROW_STATE) || data.equals(BURROW_YAW)) setBoundingBox(calculateBoundingBox());
     }
 
@@ -704,7 +883,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     void burrowTowards(Vec3d goal, double speed) {
         Vec3d delta = goal.subtract(getPos()).multiply(1, 0, 1);
         face(delta, 14);
-        Vec3d step = getPos().add(delta.normalize().multiply(Math.min(delta.length(), speed)));
+        Vec3d step = getPos().add(delta.normalize().multiply(Math.min(delta.length(), travelSpeed(speed))));
         BlockPos column = BlockPos.ofFloored(step);
         if (!getWorld().isChunkLoaded(column.getX() >> 4, column.getZ() >> 4)) return;
         int surface = getWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
@@ -734,18 +913,22 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         super.takeKnockback(strength,x,z);
     }
     @Override public boolean damage(DamageSource source, float amount) {
-        if (source.isOf(DamageTypes.IN_WALL)) return false;
+        if (source.isOf(DamageTypes.IN_WALL) || !getWorld().isClient && family.blocks(source)) return false;
         if ((encounter.returning() || motion() == Motion.BURROW_ENTER || motion() == Motion.BURROW || (motion() == Motion.PLOW && motionTick(0) < 62) || (motion() == Motion.BREACH && motionTick(0)<19))
                 && !source.isOf(DamageTypes.OUT_OF_WORLD) && !source.isOf(DamageTypes.GENERIC_KILL)) return false;
+        float previous = getHealth() + getAbsorptionAmount();
+        boolean downed = isDowned();
         boolean hit = super.damage(source, amount);
         if (hit && isAlive() && !getWorld().isClient && solo == null) {
+            if (getHealth() + getAbsorptionAmount() < previous || !downed && isDowned()) family.hurt(source);
             if (nest != null) nest.disturbed();
-            if (source.getAttacker() instanceof PlayerEntity p) encounter.retaliate(p);
+            if (!isDowned() && !rescueRise && !defendingFamily() && source.getAttacker() instanceof PlayerEntity p) encounter.retaliate(p);
         }
         return hit;
     }
     @Override public boolean isPushedByFluids() { return false; }
     @Override public boolean canBreatheInWater() { return true; }
+    @Override public boolean canUsePortals() { return nest == null && !isFather() && super.canUsePortals(); }
     @Override public Box getVisibilityBoundingBox() {
         return super.getVisibilityBoundingBox().expand(26, 11, 26);
     }
@@ -754,6 +937,8 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("OrcafisBossAttributes", true);
+        if (isFather()) nbt.putBoolean("OrcafisFather", true);
+        if (offlinePlayerKill) nbt.putBoolean("OrcafisPlayerKill", true);
         if (nest != null) nest.write(nbt);
         nbt.putBoolean("OrcafisHealth300", true);
         nbt.put("OrcafisAttackUses",encounter.saveAttackUses());
@@ -762,7 +947,10 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         if (dataTracker.get(START) >= 0) {
             NbtCompound playback = new NbtCompound();
             playback.putString("Motion", motion().clip);
-            playback.putInt("Elapsed", (int) motionTick(0));
+            playback.putInt("Elapsed", (int) elapsedTicks(0));
+            if (dataTracker.get(FAST_RECOVERY)) playback.putBoolean("FastRecovery", true);
+            if (rescueRise) playback.putBoolean("RescueRise", true);
+            if (guardStrike) playback.putBoolean("GuardStrike", true);
             playback.putInt("Duration", dataTracker.get(DURATION));
             playback.putDouble("StartY", startY);
             playback.putDouble("TargetY", targetY);
@@ -771,10 +959,13 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
             if (shoreAttack != null) playback.put("ShoreAttack",shoreAttack.save());
             nbt.put("OrcafisPlayback", playback);
         }
+        family.write(nbt);
     }
 
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
+        // Establish the father's max health before vanilla restores the saved health.
+        setFather(nbt.getBoolean("OrcafisFather"));
         super.readCustomDataFromNbt(nbt);
         if (!nbt.getBoolean("OrcafisBossAttributes") && (nbt.contains("OrcafisEncounter") || nbt.contains("OrcafisPlayback"))) {
             migrateBossAttributes(nbt);
@@ -782,14 +973,17 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
             restore300Health(nbt);
         }
         solo = Motion.fromName(nbt.getString("OrcafisAction"));
-        nest = nbt.getBoolean("OrcafisNest") ? new OrcafisNest(this, nbt) : null;
+        nest = !isFather() && nbt.getBoolean("OrcafisNest") ? new OrcafisNest(this, nbt) : null;
         setNestState(nest == null ? 0 : OrcafisNest.GUARD);
         if (nest != null && !hasCustomName()) bossBar.setName(Text.translatable("entity.ssc_addon.orcafis.guardian"));
         encounter.load(nbt.getCompound("OrcafisEncounter"));
         encounter.loadAttackUses(nbt.getCompound("OrcafisAttackUses"));
         dataTracker.set(START, -1L);
         NbtCompound playback = nbt.getCompound("OrcafisPlayback");
+        dataTracker.set(FAST_RECOVERY, playback.getBoolean("FastRecovery"));
         Motion saved = Motion.fromName(playback.getString("Motion"));
+        rescueRise = saved == Motion.RISE && playback.getBoolean("RescueRise");
+        guardStrike = saved != null && saved.attackSkill() != null && playback.getBoolean("GuardStrike");
         if (saved != null && playback.getInt("Duration") > 0) {
             pose = null;
             shoreAttack = playback.contains("ShoreAttack") ? OrcafisShoreAttack.load(playback.getCompound("ShoreAttack")) : null;
@@ -842,6 +1036,12 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
                 else encounter.recordAttack(saved,start);
             }
         }
+        family.read(nbt);
+        if (isDowned() && saved == Motion.LAY) {
+            // Restoring the rescue sets LAY again. Keep a prone animal prone across reloads.
+            int elapsed = MathHelper.clamp(playback.getInt("Elapsed"), 0, Motion.LAY.ticks);
+            dataTracker.set(START, getWorld().getTime() - elapsed);
+        }
     }
 
     private void migrateBossAttributes(NbtCompound nbt) {
@@ -867,6 +1067,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
 
     private AnimationController<OrcafisEntity> motionController(boolean turnLayer) {
         return new AnimationController<OrcafisEntity>(this, turnLayer ? "water_turn" : "body", 0, state -> {
+            if (isDowned()) return turnLayer ? PlayState.STOP : state.setAndContinue(Motion.RISE.animation);
             Motion motion = motion();
             if (motion == Motion.DASH || motion == Motion.RETURN || motion == Motion.WATER_LUNGE) {
                 RawAnimation turn = motion == Motion.WATER_LUNGE ? Motion.DASH.animation : motion.animation;
@@ -884,6 +1085,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     }
 
     double animationTick(double elapsed, boolean turnLayer) {
+        if (isDowned()) return Math.max(0, Motion.RISE.ticks - .01 - elapsed);
         return animationTick(motion(),elapsed,turnLayer,dataTracker.get(DURATION));
     }
 

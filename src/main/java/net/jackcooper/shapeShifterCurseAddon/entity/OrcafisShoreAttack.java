@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
@@ -35,7 +35,7 @@ final class OrcafisShoreAttack {
     private OrcafisShoreAttack(Vec3d direction) { this.direction = direction; }
     Vec3d direction() { return direction; }
 
-    static OrcafisShoreAttack start(OrcafisEntity boss, Motion motion, PlayerEntity target) {
+    static OrcafisShoreAttack start(OrcafisEntity boss, Motion motion, LivingEntity target) {
         switch (motion) {
             case ROCK_TOSS -> {
                 if (target != null) boss.face(target.getPos().subtract(boss.getPos()),180);
@@ -53,12 +53,11 @@ final class OrcafisShoreAttack {
 
     static Motion afterProne(OrcafisEntity boss) {
         Vec3d f = Vec3d.fromPolar(0,boss.getYaw());
-        PlayerEntity nearest = null;
+        LivingEntity nearest = null;
         double best = 9;
-        for (PlayerEntity player : boss.getWorld().getPlayers()) {
-            if (!OrcafisEntity.isHuntTarget(player)) continue;
-            double d = OrcafisRollFootprint.distanceSquared(player.getBoundingBox(),boss.getPos(),f,0,0);
-            if (d <= best) { best = d; nearest = player; }
+        for (LivingEntity candidate : boss.attackTargets(boss.getBoundingBox().expand(12))) {
+            double d = OrcafisRollFootprint.distanceSquared(candidate.getBoundingBox(),boss.getPos(),f,0,0,boss.bodyScale());
+            if (d <= best) { best = d; nearest = candidate; }
         }
         if (nearest == null) return Motion.RISE;
         Vec3d offset = nearest.getPos().subtract(boss.getPos());
@@ -69,7 +68,7 @@ final class OrcafisShoreAttack {
         ServerWorld world = (ServerWorld)boss.getWorld();
         switch (motion) {
             case ROCK_TOSS -> {
-                PlayerEntity target = boss.attackPlayer();
+                LivingEntity target = boss.attackTarget();
                 if (target == null || released) return;
                 boss.face(target.getPos().subtract(boss.getPos()),20);
                 Vec3d mouth = boss.bodyPose().mouth();
@@ -102,10 +101,10 @@ final class OrcafisShoreAttack {
                 double previous = boss.getPos().subtract(rollOrigin).dotProduct(side);
                 boss.move(MovementType.SELF,side.multiply(step));
                 double current = boss.getPos().subtract(rollOrigin).dotProduct(side);
-                for (PlayerEntity p : world.getPlayers()) {
-                    if (!OrcafisEntity.isHuntTarget(p) || nextContact.containsKey(p.getUuid())) continue;
-                    if (OrcafisRollFootprint.distanceSquared(p.getBoundingBox(),rollOrigin,direction,previous,current) <= 1e-8
-                            && p.damage(boss.getDamageSources().mobAttack(boss),26))
+                for (LivingEntity p : boss.attackTargets(boss.getBoundingBox().expand(9))) {
+                    if (nextContact.containsKey(p.getUuid())) continue;
+                    if (OrcafisRollFootprint.distanceSquared(p.getBoundingBox(),rollOrigin,direction,previous,current,boss.bodyScale()) <= 1e-8
+                            && boss.hit(p,26))
                         nextContact.put(p.getUuid(),motion.ticks);
                 }
             }
@@ -118,7 +117,7 @@ final class OrcafisShoreAttack {
     private void undertow(OrcafisEntity boss, ServerWorld world, int t) {
         int end = OrcafisEntity.UNDERTOW_DRAW_TICKS;
         if (t > end) return;
-        PlayerEntity target = boss.attackPlayer();
+        LivingEntity target = boss.attackTarget();
         Vec3d aim = target == null ? null : wetTarget(world,target);
         if (aim != null) boss.aimIntake(aim);
         Vec3d mouth = boss.bodyPose().mouth();
@@ -150,14 +149,14 @@ final class OrcafisShoreAttack {
         } else {
             OrcafisSounds.mouthSound(boss,mouth,OrcafisSounds.UNDERTOW_BITE,1.35f);
         }
-        for (PlayerEntity p : world.getPlayers()) {
-            if (!OrcafisEntity.isHuntTarget(p)) continue;
+        double distance = t == end ? 2 * boss.bodyScale() : reach;
+        for (LivingEntity p : boss.attackTargets(new Box(mouth,mouth).expand(distance))) {
             Vec3d point = wetTarget(world,p);
             if (point == null) continue;
             Vec3d delta = point.subtract(mouth);
             double d = delta.length();
-            if (d > (t == end ? 2 : reach) || delta.dotProduct(direction) < CONE*d || !clear(boss,mouth,point)) continue;
-            if (t == end) p.damage(boss.getDamageSources().mobAttack(boss),26);
+            if (d > distance || delta.dotProduct(direction) < CONE*d || !clear(boss,mouth,point)) continue;
+            if (t == end) boss.hit(p,26);
             else if (d > .35) {
                 // Close the remaining distance during the draw, including players caught at the far end.
                 double inward = -p.getVelocity().dotProduct(delta)/d;
@@ -170,7 +169,7 @@ final class OrcafisShoreAttack {
         }
     }
 
-    static Vec3d wetTarget(World world, PlayerEntity p) {
+    static Vec3d wetTarget(World world, LivingEntity p) {
         Vec3d point = p.getBoundingBox().getCenter();
         if (inWater(world,point)) return point;
         point = p.getPos().add(0,.001,0);
@@ -210,7 +209,7 @@ final class OrcafisShoreAttack {
             boss.jetLength(0);
             return;
         }
-        PlayerEntity target = boss.attackPlayer();
+        LivingEntity target = boss.attackTarget();
         Vec3d mouth = boss.bodyPose().mouth();
         if (target != null && boss.squaredDistanceTo(target) <= OrcafisEntity.JET_RANGE_SQUARED) {
             direction = turnTowards(direction,target.getBoundingBox().getCenter().subtract(mouth));
@@ -226,12 +225,12 @@ final class OrcafisShoreAttack {
         Vec3d end = world.raycast(new RaycastContext(mouth,mouth.add(direction.multiply(length)),
                 RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,boss)).getPos();
         boss.jetRay(offset,direction,(float)mouth.distanceTo(end));
-        for (PlayerEntity p : world.getPlayers()) {
-            if (!OrcafisEntity.isHuntTarget(p) || boss.squaredDistanceTo(p) > OrcafisEntity.JET_RANGE_SQUARED || t < nextContact.getOrDefault(p.getUuid(),0)) continue;
+        for (LivingEntity p : boss.attackTargets(new Box(mouth,end).expand(.18))) {
+            if (boss.squaredDistanceTo(p) > OrcafisEntity.JET_RANGE_SQUARED || t < nextContact.getOrDefault(p.getUuid(),0)) continue;
             Box box = p.getBoundingBox().expand(.18);
             if (box.contains(mouth) || box.raycast(mouth,end).isPresent()) {
                 nextContact.put(p.getUuid(),t+10);
-                p.damage(boss.getDamageSources().mobAttack(boss),8);
+                boss.hit(p,8);
             }
         }
     }

@@ -1,5 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
+import net.jackcooper.shapeShifterCurseAddon.client.screen.OrcafisFamilyScreen;
+
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BloodSplash;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisEggRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
@@ -72,6 +74,7 @@ public class SscAddonClient implements ClientModInitializer {
 		OrcafisWallSound.register();
 		OrcafisBabyAnimation.register();
 		OrcafisBabyEffects.register();
+		OrcafisFamilyScreen.register();
 		WorldRenderEvents.AFTER_ENTITIES.register(OrcafisBabyDebugRenderer::render);
 		SoulLanternAmbience.register();
 		AbilityVisualLifecycle.onDisconnect((handler, client) -> DualAccessoryEquipment.clearCache());

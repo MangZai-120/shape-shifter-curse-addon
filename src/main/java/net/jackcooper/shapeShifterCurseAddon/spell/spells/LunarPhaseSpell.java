@@ -9,6 +9,7 @@ import net.jackcooper.shapeShifterCurseAddon.spell.Spell;
 import net.jackcooper.shapeShifterCurseAddon.spell.SpellRarity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
@@ -166,8 +167,14 @@ public class LunarPhaseSpell extends Spell {
 				bestDist = 0.0;
 			}
 		}
-		if (best == null) return null;
+		if (best == null || drainsParent(caster, best)) return null;
 		return best;
+	}
+
+	// This spell writes health directly. A child may donate health but cannot drain a parent.
+	private static boolean drainsParent(PlayerEntity caster, LivingEntity target) {
+		return target instanceof OrcafisEntity adult && adult.family.isParentOf(caster.getUuid())
+				&& (adult.isDowned() || caster.getHealth() * adult.getMaxHealth() < adult.getHealth() * caster.getMaxHealth());
 	}
 
 	/** 蓄力开始（目标已锁定）：登记目标表，起手音（附魔台轻响）。 */
@@ -187,7 +194,7 @@ public class LunarPhaseSpell extends Spell {
 		UUID targetId = CHANNEL_TARGETS.get(caster.getUuid());
 		if (targetId == null) return false;
 		Entity target = caster.getServerWorld().getEntity(targetId);
-		return target instanceof LivingEntity living && living.isAlive()
+		return target instanceof LivingEntity living && living.isAlive() && !drainsParent(caster, living)
 				&& !living.isSpectator() && !DomainManager.blocksTargeting(caster, living); // Distance is owned by the unified accepted-lock guard.
 	}
 
@@ -259,7 +266,7 @@ public class LunarPhaseSpell extends Spell {
 			}
 			if(entity==null){NeoLegacyCasting.miss();return;}
 		}
-		if (!(entity instanceof LivingEntity target) || !target.isAlive()) return; // 安全终止（不产生效果）
+		if (!(entity instanceof LivingEntity target) || !target.isAlive() || drainsParent(caster, target)) return;
 		// 百分比交换：各自按自身最大生命换算，单侧变动上限 ±50 点（2026-09-24 用户定稿），
 		// 保底 1 点不致死；50 = 25 颗心，防止对满血 Boss 一口吞掉大量生命
 		float selfMax = caster.getMaxHealth(), targetMax = target.getMaxHealth();

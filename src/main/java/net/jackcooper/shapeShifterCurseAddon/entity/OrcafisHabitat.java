@@ -67,7 +67,7 @@ final class OrcafisHabitat {
         return dx*dx+dz*dz;
     }
 
-    private static BlockPos openWater(ServerWorld world, int x, int z, boolean seaOnly) {
+    static BlockPos openWater(ServerWorld world, int x, int z, boolean seaOnly) {
         if (!world.isChunkLoaded(x>>4,z>>4)) return null;
         int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,x,z)-1;
         BlockPos.Mutable sample = new BlockPos.Mutable(x,y,z);
@@ -229,12 +229,13 @@ final class OrcafisHabitat {
     void chaseSwimmer(OrcafisEntity boss, Vec3d goal) {
         long now = boss.getWorld().getTime();
         if (pursuit != null && !pursuit.isFinished() && now < nextPursuitPath) {
-            followPath(boss,pursuit,.44);
+            followPath(boss,pursuit,boss.travelSpeed(.44));
             return;
         }
         pursuit = null;
         Vec3d before = boss.getPos();
-        boss.swimTowards(goal, PURSUIT_SPEED);
+        double speed = boss.travelSpeed(PURSUIT_SPEED);
+        boss.swimTowards(goal, speed);
         Vec3d after = boss.getPos();
         double moved = before.squaredDistanceTo(after);
         if (moved >= .025 || before.squaredDistanceTo(goal) <= 4) return;
@@ -242,7 +243,7 @@ final class OrcafisHabitat {
         // A rising seabed clips the horizontal step. Use the remaining swim distance to
         // clear the ledge in water before asking the amphibious navigator for a detour.
         if (boss.horizontalCollision && goal.y > after.y) {
-            double lift = Math.min(goal.y - after.y, PURSUIT_SPEED - Math.sqrt(moved));
+            double lift = Math.min(goal.y - after.y, speed - Math.sqrt(moved));
             if (water((ServerWorld)boss.getWorld(), BlockPos.ofFloored(after.x, after.y + lift, after.z))) {
                 boss.move(MovementType.SELF, new Vec3d(0, lift, 0));
                 if (boss.getY() > after.y) return;

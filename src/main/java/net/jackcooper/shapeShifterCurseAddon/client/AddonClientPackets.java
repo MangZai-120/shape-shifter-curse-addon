@@ -271,6 +271,13 @@ final class AddonClientPackets {
 				String typeId = buf.readString();
 				mobs.add(new WhitelistManageScreen.MobEntry(u, typeId.isEmpty() ? null : typeId));
 			}
+			if (buf.isReadable()) {
+				int fixed = buf.readUnsignedByte();
+				if (fixed > 3 || Integer.bitCount(fixed) > mobs.size() || buf.isReadable()) return;
+				if ((fixed & 1) != 0) mobs.set(0, mobs.get(0).fixed("mother"));
+				int fatherSlot = fixed & 1;
+				if ((fixed & 2) != 0) mobs.set(fatherSlot, mobs.get(fatherSlot).fixed("father"));
+			}
 			client.execute(() -> {
 				if (client.getNetworkHandler() != handler) return;
 				if (client.currentScreen instanceof WhitelistManageScreen screen) {

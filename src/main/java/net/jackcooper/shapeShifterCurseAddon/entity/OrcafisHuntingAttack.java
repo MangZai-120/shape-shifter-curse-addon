@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.nbt.NbtCompound;
@@ -70,7 +70,7 @@ final class OrcafisHuntingAttack {
         this.launch = new Vec3d(origin.x, focus.y, origin.z);
     }
 
-    static OrcafisHuntingAttack lock(OrcafisEntity boss, PlayerEntity target, Motion motion) {
+    static OrcafisHuntingAttack lock(OrcafisEntity boss, LivingEntity target, Motion motion) {
         Vec3d origin = boss.getPos();
         Vec3d bearing = Vec3d.fromPolar(0, boss.getYaw());
         Vec3d focus = target == null ? origin.add(bearing.multiply(7)) : target.getPos();
@@ -171,23 +171,25 @@ final class OrcafisHuntingAttack {
         BlockPos floor = water;
         while (floor.getY() > boss.getWorld().getBottomY()
                 && boss.getWorld().getFluidState(floor.down()).isIn(FluidTags.WATER)) floor = floor.down();
+        boolean father = boss.isFather();
+        double scale = boss.bodyScale();
         for (dashScale=1; dashScale>0; dashScale-=.125) {
             int hitTick = 13;
             Vec3d local = OrcafisDashPath.offset(hitTick).multiply(dashScale);
-            Vec3d contact = local.add(OrcafisDashPath.mouth(hitTick));
+            Vec3d contact = local.add(OrcafisDashPath.mouth(hitTick, father));
             while (contact.horizontalLength() < distance && hitTick < 49) {
                 local = OrcafisDashPath.offset(++hitTick).multiply(dashScale);
-                contact = local.add(OrcafisDashPath.mouth(hitTick));
+                contact = local.add(OrcafisDashPath.mouth(hitTick, father));
             }
-            if (contact.horizontalLength()+2 < distance && local.horizontalLength()+2 < distance) break;
+            if (contact.horizontalLength()+2*scale < distance && local.horizontalLength()+2*scale < distance) break;
             // Near the bed the snout cannot dive below the floor. Drive the body through the swimmer instead.
-            boolean useBody = aim.y-OrcafisDashPath.mouth(hitTick).y < floor.getY();
+            boolean useBody = aim.y-OrcafisDashPath.mouth(hitTick, father).y < floor.getY();
             if (useBody) {
                 hitTick = 13;
                 while (hitTick < 49 && OrcafisDashPath.offset(hitTick).horizontalLength()*dashScale < distance) hitTick++;
                 local = OrcafisDashPath.offset(hitTick).multiply(dashScale);
-                if (local.horizontalLength()+2 < distance) break;
-                contact = local.add(0,MathHelper.clamp(aim.y-origin.y,.55,2.35),0);
+                if (local.horizontalLength()+2*scale < distance) break;
+                contact = local.add(0,MathHelper.clamp(aim.y-origin.y,.55*scale,2.35*scale),0);
             }
             double angle = Math.atan2(target.x,target.z)-Math.atan2(contact.x,contact.z);
             forward = new Vec3d(Math.sin(angle),0,Math.cos(angle));
@@ -200,9 +202,9 @@ final class OrcafisHuntingAttack {
     }
 
     private void lockCharge(OrcafisEntity boss,Motion motion,int windup) {
-        PlayerEntity player = boss.attackPlayer();
-        if (player == null) return;
-        Vec3d now = player.getBoundingBox().getCenter();
+        LivingEntity target = boss.attackTarget();
+        if (target == null) return;
+        Vec3d now = target.getBoundingBox().getCenter();
         Vec3d velocity = now.subtract(focus).multiply(1d/windup);
         double travel = motion == Motion.DASH ? Math.max(1,(origin.distanceTo(now)-4)/(1.5*Math.max(.125,dashScale)))
                 : Math.min(12,origin.distanceTo(now)/.65);
@@ -219,7 +221,7 @@ final class OrcafisHuntingAttack {
             if (range < .01) return;
             forward = delta.multiply(1,0,1).normalize();
             for (int tick=8; tick<=20; tick++) {
-                Vec3d mouth = OrcafisDashPath.lungeMouth(tick);
+                Vec3d mouth = OrcafisDashPath.lungeMouth(tick, boss.isFather());
                 double angle = Math.atan2(delta.x,delta.z)-Math.asin(MathHelper.clamp(mouth.x/range,-1,1));
                 Vec3d facing = new Vec3d(Math.sin(angle),0,Math.cos(angle));
                 Vec3d side = new Vec3d(facing.z,0,-facing.x);
@@ -248,7 +250,7 @@ final class OrcafisHuntingAttack {
     }
 
     private boolean dashFits(OrcafisEntity boss) {
-        for (int t = 0; t <= 133; t++) {
+        for (int t = 0; t <= Motion.DASH.ticks + Motion.RETURN.ticks; t++) {
             Vec3d at = dashPosition(t);
             BlockPos p = BlockPos.ofFloored(at);
             if (!boss.getWorld().getFluidState(p).isIn(FluidTags.WATER)
@@ -331,28 +333,29 @@ final class OrcafisHuntingAttack {
             default -> false;
         };
         if (!contact) return;
+        double scale = boss.bodyScale();
         double height = switch (motion) {
-            case DASH, WATER_LUNGE -> MathHelper.clamp(focus.y - origin.y,.55,2.35);
-            case PLOW -> .55;
-            default -> 2;
+            case DASH, WATER_LUNGE -> MathHelper.clamp(focus.y - origin.y,.55*scale,2.35*scale);
+            case PLOW -> .55*scale;
+            default -> 2*scale;
         };
         Vec3d a = prev.add(0,height,0), b = pos.add(0,height,0);
-        double radius = dash ? 2.0 : motion == Motion.POUNCE ? 1.9 : 1.5;
-        double vertical = dash ? 1.5 : motion == Motion.PLOW ? .45 : 1.25;
+        double radius = (dash ? 2.0 : motion == Motion.POUNCE ? 1.9 : 1.5) * scale;
+        double vertical = (dash ? 1.5 : motion == Motion.PLOW ? .45 : 1.25) * scale;
         Box swept = new Box(a,b).expand(radius,vertical,radius);
         if (dash && lastMouth != null) swept = swept.union(new Box(lastMouth,priorMouth).expand(radius,vertical,radius));
-        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class,swept,OrcafisEntity::isHuntTarget)) {
-            Box body=player.getBoundingBox().expand(radius,vertical,radius);
+        for (LivingEntity candidate : boss.attackTargets(swept)) {
+            Box body=candidate.getBoundingBox().expand(radius,vertical,radius);
             boolean hit = body.contains(a) || body.contains(b) || body.raycast(a,b).isPresent();
             if (!hit && dash && lastMouth != null)
                 hit = body.contains(priorMouth) || body.contains(lastMouth) || body.raycast(lastMouth,priorMouth).isPresent();
-            if (!hit || !struck.add(player.getUuid())) continue;
+            if (!hit || !struck.add(candidate.getUuid())) continue;
             float damage = switch (motion) {
                 case POUNCE -> SLAM_DIRECT_DAMAGE;
                 case DASH -> 23;
                 default -> 22; // Shore plow or short water lunge.
             };
-            player.damage(world.getDamageSources().mobAttack(boss), damage);
+            boss.hit(candidate, damage);
         }
         if (motion == Motion.POUNCE) landingWaves(world,boss,t);
     }
@@ -364,13 +367,13 @@ final class OrcafisHuntingAttack {
         if (center == null) return;
         double reach = OrcafisSplashWave.MAIN.range;
         Box area = new Box(center,center).expand(reach,2,reach);
-        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class,area,OrcafisEntity::isHuntTarget)) {
-            if (struck.contains(player.getUuid()) || !world.getFluidState(
-                    BlockPos.ofFloored(player.getX(),center.y-.5,player.getZ())).isIn(FluidTags.WATER)) continue;
-            Box relative = player.getBoundingBox().offset(-center.x,-center.y,-center.z);
+        for (LivingEntity candidate : boss.attackTargets(area)) {
+            if (struck.contains(candidate.getUuid()) || !world.getFluidState(
+                    BlockPos.ofFloored(candidate.getX(),center.y-.5,candidate.getZ())).isIn(FluidTags.WATER)) continue;
+            Box relative = candidate.getBoundingBox().offset(-center.x,-center.y,-center.z);
             if (OrcafisSplashWave.MAIN.touches(age,relative) || OrcafisSplashWave.FOLLOW.touches(age,relative)) {
-                struck.add(player.getUuid());
-                player.damage(world.getDamageSources().mobAttack(boss),26);
+                struck.add(candidate.getUuid());
+                boss.hit(candidate,26);
             }
         }
     }
@@ -383,9 +386,10 @@ final class OrcafisHuntingAttack {
         }
         if (tick != BITE_IMPACT || strikeStarted) return;
         strikeStarted = true;
-        double height = MathHelper.clamp(focus.y+.55-boss.getY(),.4,aquatic ? 2.8 : 2);
+        double scale = boss.bodyScale();
+        double height = MathHelper.clamp(focus.y+.55-boss.getY(),.4*scale,(aquatic ? 2.8 : 2)*scale);
         Vec3d start = boss.getPos().add(0,height,0);
-        Vec3d intended = start.add(forward.multiply(BITE_REACH));
+        Vec3d intended = start.add(forward.multiply(BITE_REACH*scale));
         Vec3d end = world.raycast(new RaycastContext(start,intended,RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE,boss)).getPos();
         if (aquatic) {
@@ -393,22 +397,22 @@ final class OrcafisHuntingAttack {
             world.spawnParticles(ParticleTypes.BUBBLE,nose.x,nose.y,nose.z,14,.65,.23,.65,.08);
             world.spawnParticles(ParticleTypes.SPLASH,nose.x,nose.y,nose.z,7,.5,.12,.5,.1);
         }
-        PlayerEntity victim = null;
+        LivingEntity victim = null;
         double nearest = Double.POSITIVE_INFINITY;
-        Box reach = new Box(start,end).expand(1.05,.85,1.05);
-        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class,reach,OrcafisEntity::isHuntTarget)) {
-            Box body = player.getBoundingBox().expand(.8,.55,.8);
+        Box reach = new Box(start,end).expand(1.05*scale,.85*scale,1.05*scale);
+        for (LivingEntity candidate : boss.attackTargets(reach)) {
+            Box body = candidate.getBoundingBox().expand(.8*scale,.55*scale,.8*scale);
             Vec3d contact = body.contains(start) ? start : body.raycast(start,end).orElse(null);
             if (contact == null) continue;
-            if (world.raycast(new RaycastContext(start,player.getBoundingBox().getCenter(),RaycastContext.ShapeType.COLLIDER,
+            if (world.raycast(new RaycastContext(start,candidate.getBoundingBox().getCenter(),RaycastContext.ShapeType.COLLIDER,
                     RaycastContext.FluidHandling.NONE,boss)).getType() != HitResult.Type.MISS) continue;
             double distance = contact.squaredDistanceTo(start);
             if (distance < nearest) {
-                victim = player;
+                victim = candidate;
                 nearest = distance;
             }
         }
-        if (victim != null) victim.damage(world.getDamageSources().mobAttack(boss),25);
+        if (victim != null) boss.hit(victim,25);
     }
 
     private Vec3d shortLunge(ServerWorld world, OrcafisEntity boss, int t) {
@@ -427,14 +431,14 @@ final class OrcafisHuntingAttack {
         if (age < 0) return;
         Vec3d center = origin.add(forward.multiply(OrcafisSounds.wallDistance(age)));
         Box area = new Box(center,center).expand(8,5,8);
-        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class,area,OrcafisEntity::isHuntTarget)) {
-            if (tick < wallHits.getOrDefault(player.getUuid(),0)) continue;
-            Vec3d delta = player.getPos().subtract(origin);
-            double radius = player.getWidth()*.5*(Math.abs(forward.x)+Math.abs(forward.z));
-            if (!OrcafisWallProfile.touches(age,delta.dotProduct(right),delta.dotProduct(forward),radius,origin.y,player.getBoundingBox())) continue;
-            wallHits.put(player.getUuid(),tick+20);
-            player.damage(world.getDamageSources().mobAttack(boss),13);
-            player.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,40,0)));
+        for (LivingEntity candidate : boss.attackTargets(area)) {
+            if (tick < wallHits.getOrDefault(candidate.getUuid(),0)) continue;
+            Vec3d delta = candidate.getPos().subtract(origin);
+            double radius = candidate.getWidth()*.5*(Math.abs(forward.x)+Math.abs(forward.z));
+            if (!OrcafisWallProfile.touches(age,delta.dotProduct(right),delta.dotProduct(forward),radius,origin.y,candidate.getBoundingBox())) continue;
+            wallHits.put(candidate.getUuid(),tick+20);
+            boss.hit(candidate,13);
+            candidate.addStatusEffect(fromAbility(new StatusEffectInstance(StatusEffects.SLOWNESS,40,0)));
         }
     }
 
@@ -449,31 +453,32 @@ final class OrcafisHuntingAttack {
         }
         if (leap ? age<0 || age>30 : t<18 || t>34) return;
         Vec3d center = leap ? focus : origin;
-        double reach = leap ? OrcafisLandAttacks.SHOCK_RANGE+.6 : 6.8;
-        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class,new Box(center,center).expand(reach,4,reach),OrcafisEntity::isHuntTarget)) {
-            if (struck.contains(player.getUuid())) continue;
-            Vec3d delta=player.getPos().subtract(center);
+        double scale = boss.bodyScale();
+        double reach = leap ? OrcafisLandAttacks.SHOCK_RANGE+.6 : 6.8*scale;
+        for (LivingEntity candidate : boss.attackTargets(new Box(center,center).expand(reach,4*scale,reach))) {
+            if (struck.contains(candidate.getUuid())) continue;
+            Vec3d delta=candidate.getPos().subtract(center);
             float damage;
             if (leap) {
                 double distance=delta.horizontalLength();
-                if (age==0 && distance<=2.05 && delta.y<=2.8 && player.getBoundingBox().maxY>=center.y-.4) damage=SLAM_DIRECT_DAMAGE;
+                if (age==0 && distance<=2.05*scale && delta.y<=2.8*scale && candidate.getBoundingBox().maxY>=center.y-.4) damage=SLAM_DIRECT_DAMAGE;
                 else {
                     if (distance>OrcafisLandAttacks.SHOCK_RANGE || Math.abs(distance-OrcafisLandAttacks.shockRadius(age))>.65) continue;
-                    double ground=groundY(world,player.getX(),player.getZ(),center.y);
-                    if (player.getY()>ground+1.000001 || player.getBoundingBox().maxY<ground-.1) continue;
+                    double ground=groundY(world,candidate.getX(),candidate.getZ(),center.y);
+                    if (candidate.getY()>ground+1.000001 || candidate.getBoundingBox().maxY<ground-.1) continue;
                     damage=26;
                 }
             } else {
-                if (delta.y>3.6 || player.getBoundingBox().maxY<origin.y+.3 || !sweptByTail(delta,t)) continue;
+                if (delta.y>3.6*scale || candidate.getBoundingBox().maxY<origin.y+.3*scale || !sweptByTail(delta,t,scale)) continue;
                 damage=22;
             }
-            struck.add(player.getUuid());
-            player.damage(world.getDamageSources().mobAttack(boss),damage);
+            struck.add(candidate.getUuid());
+            boss.hit(candidate,damage);
         }
     }
 
-    private boolean sweptByTail(Vec3d delta, int tick) {
-        double x=delta.dotProduct(right),z=delta.dotProduct(forward);
+    private boolean sweptByTail(Vec3d delta, int tick, double scale) {
+        double x=delta.dotProduct(right)/scale,z=delta.dotProduct(forward)/scale;
         if (z<-.35) return false;
         for (int step=0;step<=4;step++) {
             float at=tick-1+step*.25f;
@@ -506,23 +511,25 @@ final class OrcafisHuntingAttack {
             double previous = OrcafisTidePulse.radius(phase-1);
             for (var listener : world.getPlayers()) {
                 if (Math.abs(listener.getEyeY()-focus.y) > 6) continue;
-                Vec3d offset = listener.getPos().subtract(focus).multiply(1,0,1);
-                double distance = offset.horizontalLength();
+                double dx = listener.getX() - focus.x, dz = listener.getZ() - focus.z;
+                if (Math.abs(dx) > crest || Math.abs(dz) > crest) continue;
+                double distance = Math.sqrt(dx*dx + dz*dz);
                 if (distance >= 5 && previous < distance && distance <= crest && heardCrest.add(listener.getUuid())) {
-                    OrcafisSounds.passingCrest(listener,boss,focus.add(offset.multiply(1-1.4/distance)),pulse);
+                    double fraction = 1 - 1.4/distance;
+                    OrcafisSounds.passingCrest(listener,boss,focus.add(dx*fraction,0,dz*fraction),pulse);
                 }
             }
         }
         double far = Math.min(OrcafisTidePulse.RANGE, crest + OrcafisTidePulse.HALF_WIDTH);
         double near = Math.max(0, crest - OrcafisTidePulse.HALF_WIDTH);
         Box band = new Box(focus.x - far, focus.y - 1, focus.z - far, focus.x + far, focus.y + .12, focus.z + far);
-        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class, band, OrcafisEntity::isHuntTarget)) {
-            double dx = player.getX() - focus.x, dz = player.getZ() - focus.z;
+        for (LivingEntity candidate : boss.attackTargets(band)) {
+            double dx = candidate.getX() - focus.x, dz = candidate.getZ() - focus.z;
             double distance = dx*dx + dz*dz;
-            if (distance < near*near || distance > far*far || !player.isTouchingWater()) continue;
-            BlockPos surface = BlockPos.ofFloored(player.getX(), focus.y - .5, player.getZ());
-            if (world.getFluidState(surface).isIn(FluidTags.WATER) && struck.add(player.getUuid()))
-                player.damage(world.getDamageSources().mobAttack(boss), 9);
+            if (distance < near*near || distance > far*far || !candidate.isTouchingWater()) continue;
+            BlockPos surface = BlockPos.ofFloored(candidate.getX(), focus.y - .5, candidate.getZ());
+            if (world.getFluidState(surface).isIn(FluidTags.WATER) && struck.add(candidate.getUuid()))
+                boss.hit(candidate,9);
         }
     }
 

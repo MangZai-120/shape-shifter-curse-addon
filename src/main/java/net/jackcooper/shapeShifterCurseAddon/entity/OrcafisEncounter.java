@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -21,15 +22,19 @@ import net.minecraft.world.RaycastContext;
 
 import static net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
 
-/** Only locomotion tracks the player. Each attack owns its aim until its recovery ends. */
+/** Only locomotion tracks the target. Each attack owns its aim until its recovery ends. */
 final class OrcafisEncounter {
     private static final double INLAND_RANGE_SQUARED = 72 * 72;
     private static final int ATTACK_COOLDOWN = 8 * 20;
+    private static final int ENRAGED_COOLDOWN = 5 * 20;
     private static final ChunkTicketType<UUID> APPROACH = ChunkTicketType.create("ssc_addon:orcafis_approach", UUID::compareTo, 60);
     private final EnumMap<Motion,Long> lastAttack = new EnumMap<>(Motion.class);
+    private final ArrayList<Motion> choices = new ArrayList<>(6);
+    private final Comparator<Motion> byLastUse = Comparator.comparingLong(this::lastUse);
     private final OrcafisEntity boss;
     private final OrcafisHabitat habitat = new OrcafisHabitat();
     private UUID opponent;
+    private UUID threat;
     private Vec3d creativeBait;
     private long approachUntil;
     private boolean retreat, inland, surfacingForJet, tideAfterUndertow;
@@ -38,9 +43,11 @@ final class OrcafisEncounter {
     OrcafisEncounter(OrcafisEntity boss) { this.boss = boss; }
 
     boolean returning() { return retreat; }
+    boolean defending() { return threat != null; }
+    UUID threatId() { return threat; }
 
     boolean idle() {
-        return !retreat && opponent == null && creativeBait == null;
+        return !retreat && opponent == null && threat == null && creativeBait == null;
     }
 
     boolean followBait(PlayerEntity player, Vec3d bait) {
@@ -61,18 +68,21 @@ final class OrcafisEncounter {
     // A loaded boss at the edge of the search radius can be outside simulation distance.
     private void keepApproaching(Vec3d goal) {
         if (boss.squaredDistanceTo(goal) <= 24 * 24) return;
-        ServerWorld world = (ServerWorld)boss.getWorld();
-        world.getChunkManager().addTicket(APPROACH, new ChunkPos(boss.getBlockPos()), 2, boss.getUuid());
+        keepActive((ServerWorld)boss.getWorld(), boss.getBlockPos(), boss.getUuid());
+    }
+
+    static void keepActive(ServerWorld world, BlockPos position, UUID adult) {
+        world.getChunkManager().addTicket(APPROACH, new ChunkPos(position), 2, adult);
     }
 
     private boolean onCoast(PlayerEntity player) {
         return habitat.withinCoast((ServerWorld)boss.getWorld(), player.getBlockPos());
     }
 
-    private static boolean isWaterTarget(PlayerEntity player) {
+    private static boolean isWaterTarget(LivingEntity target) {
         // Forms that stand on the water surface can have zero fluid intersection.
-        return player.isTouchingWater() || player.getWorld().getFluidState(
-                BlockPos.ofFloored(player.getX(),player.getY()-.25,player.getZ())).isIn(FluidTags.WATER);
+        return target.isTouchingWater() || target.getWorld().getFluidState(
+                BlockPos.ofFloored(target.getX(),target.getY()-.25,target.getZ())).isIn(FluidTags.WATER);
     }
 
     void retaliate(PlayerEntity player) {
@@ -105,12 +115,14 @@ final class OrcafisEncounter {
     }
 
     private long lastUse(Motion skill) {
-        return lastAttack.getOrDefault(skill,Long.MIN_VALUE);
+        Long used = lastAttack.get(skill);
+        return used == null ? Long.MIN_VALUE : used;
     }
 
     boolean ready(Motion motion) {
         Motion skill = motion.attackSkill();
-        return skill == null || lastUse(skill) <= boss.getWorld().getTime() - ATTACK_COOLDOWN;
+        return skill == null || lastUse(skill) <= boss.getWorld().getTime()
+                - (boss.family.enraged() ? ENRAGED_COOLDOWN : ATTACK_COOLDOWN);
     }
 
     void recordAttack(Motion motion,long start) {
@@ -132,27 +144,83 @@ final class OrcafisEncounter {
         }
     }
 
-    private Motion travel(PlayerEntity player) {
-        boolean wet = isWaterTarget(player);
-        if (boss.waterAtFeet() && (wet || !boss.approachingBank(player.getPos()))) return Motion.SWIM;
-        return !boss.waterAtFeet() && !wet && (boss.squaredDistanceTo(player) <= 49
-                || ready(Motion.ROCK_TOSS) && rockRange(player))
+    private Motion travel(LivingEntity target) {
+        boolean wet = isWaterTarget(target);
+        if (boss.waterAtFeet() && (wet || !boss.approachingBank(target.getPos()))) return Motion.SWIM;
+        return !boss.waterAtFeet() && !wet && (boss.squaredDistanceTo(target) <= 49
+                || ready(Motion.ROCK_TOSS) && rockRange(target))
                 ? Motion.WALK : Motion.BURROW;
     }
 
-    private void disengage() {
+    private void leaveCombat() {
         approachUntil = 0;
         tideAfterUndertow = false;
         surfacingForJet = false;
+        creativeBait = null;
         opponent = null;
+        threat = null;
         boss.setTarget(null);
+        retreat = false;
+        habitat.clearRoute();
+    }
+
+    private void disengage() {
+        leaveCombat();
         retreat = true;
         healIn = 0;
         habitat.startRetreat();
     }
 
+    // A threat has already passed the family's range and priority checks. No coastal search,
+    // egg capture, invulnerable retreat or reset healing applies to this part of the encounter.
+    private boolean defend(LivingEntity enemy, boolean frozen) {
+        if (frozen) return true;
+        if (!enemy.getUuid().equals(threat)) {
+            if (!idle()) leaveCombat();
+            threat = enemy.getUuid();
+            if (boss.nest() != null) boss.setNestState(OrcafisNest.GUARD);
+            boss.begin(travel(enemy));
+        }
+        if (boss.getTarget() != enemy) boss.setTarget(enemy);
+        if (boss.getTarget() != enemy) {
+            leaveCombat();
+            boss.idleMotion(Motion.REST);
+            return true;
+        }
+        return fight(enemy);
+    }
+
+    private boolean fight(LivingEntity target) {
+        Motion motion = boss.motion();
+        if (motion == Motion.WALK || motion == Motion.BURROW || motion == Motion.SWIM) pursue(target, motion);
+        return false;
+    }
+
     /** Returns true when idle/retreat owns this tick, including its animation and footsteps. */
     boolean tick(boolean frozen) {
+        // The other parent can finish the same enemy mid-leap. Let the airborne parent land
+        // on its locked course before a new target or the interrupted family task takes over.
+        boolean landing = defending() && (boss.motion() == Motion.BREACH || boss.motion() == Motion.POUNCE)
+                && boss.motionTick(0) > OrcafisLandAttacks.LIFT && boss.motionTick(0) <= OrcafisLandAttacks.IMPACT;
+        boolean familyBusy = boss.family.tick(this, frozen || landing || boss.risingFromRescue());
+        // Delay movement only. Incoming damage, threat attribution and rescue timers remain live.
+        if (boss.risingFromRescue()) return true;
+        if (landing && !boss.isDowned()) return frozen;
+        if (familyBusy || boss.isDowned()) {
+            if (!idle()) leaveCombat();
+            if (boss.attacking()) boss.idleMotion(Motion.REST);
+            return true;
+        }
+        if (boss.getTarget() instanceof SoulLanternEntity lamp) {
+            if (!frozen) boss.attackLantern(lamp);
+            return true;
+        }
+        LivingEntity enemy = boss.family.target();
+        if (enemy != null && boss.canDefendAgainst(enemy)) return defend(enemy, frozen);
+        if (defending()) {
+            leaveCombat();
+            boss.begin(Motion.REST);
+        }
         OrcafisNest nest = boss.nest();
         if (nest != null) {
             ServerPlayerEntity prey = nest.prey();
@@ -225,9 +293,7 @@ final class OrcafisEncounter {
             disengage();
             return reset(false);
         }
-        Motion motion = boss.motion();
-        if (motion == Motion.WALK || motion == Motion.BURROW || motion == Motion.SWIM) pursue(target, motion);
-        return false;
+        return fight(target);
     }
 
     private boolean reset(boolean frozen) {
@@ -260,12 +326,12 @@ final class OrcafisEncounter {
         return true;
     }
 
-    private void pursue(PlayerEntity target, Motion motion) {
+    private void pursue(LivingEntity target, Motion motion) {
         Vec3d goal = target.getPos(), delta = goal.subtract(boss.getPos());
         double range = delta.horizontalLength();
         boolean wet = isWaterTarget(target), swimming = motion == Motion.SWIM && boss.waterAtFeet();
         boolean visible = range <= 24 && clearAttackLine(target);
-        ArrayList<Motion> choices = availableAttacks(target,swimming,wet,visible,range,Math.abs(delta.y));
+        findAttacks(target,swimming,wet,visible,range,Math.abs(delta.y));
         // Reserve the second offensive cast before movement or another ranged skill can consume this window.
         int tideSlot = choices.indexOf(Motion.TIDE);
         if (tideSlot >= 0 && tideSlot < 2 && rangedTarget(target,OrcafisTidePulse.RANGE * OrcafisTidePulse.RANGE)
@@ -281,7 +347,7 @@ final class OrcafisEncounter {
         if (visible && range < 8 && Math.abs(delta.y) < 4 && age < 32 && wantsRange
                 && makeSpace(delta,motion)) return;
 
-        // Approach a firing window before committing to a longer charge as the player comes into view.
+        // Approach a firing window before committing to a longer charge as the target comes into view.
         if (visible && Math.abs(delta.y) < 4 && age < 32) {
             Motion ranged = swimming && wet && range > 12 && range <= 18 && target.isTouchingWater()
                     ? Motion.UNDERTOW : swimming ? Motion.WATER_JET : Motion.ROCK_TOSS;
@@ -318,16 +384,17 @@ final class OrcafisEncounter {
         }
     }
 
-    private ArrayList<Motion> availableAttacks(PlayerEntity target,boolean swimming,boolean wet,
-                                               boolean visible,double range,double height) {
+    private void findAttacks(LivingEntity target,boolean swimming,boolean wet,
+                             boolean visible,double range,double height) {
         // Narrow firing windows win ties. A used skill goes behind every older eligible skill.
-        ArrayList<Motion> choices = new ArrayList<>(6);
+        choices.clear();
+        double scale = boss.bodyScale();
         if (swimming && visible) {
             boolean surfaceTarget = wet && target.getWorld().getFluidState(target.getBlockPos().up(2)).isEmpty();
             if (!surfaceTarget && rangedTarget(target,12*12) && OrcafisShoreAttack.wetTarget(boss.getWorld(),target) != null)
                 choices.add(Motion.UNDERTOW);
             if (rangedTarget(target,OrcafisEntity.JET_RANGE_SQUARED)) choices.add(Motion.WATER_JET);
-            if (range <= OrcafisHuntingAttack.BITE_REACH && height <= 2.8) choices.add(Motion.WATER_BITE);
+            if (range <= OrcafisHuntingAttack.BITE_REACH * scale && height <= 2.8 * scale) choices.add(Motion.WATER_BITE);
             if (wet && height < 12) {
                 if (surfaceTarget) {
                     if (range >= 8) choices.add(Motion.TIDE);
@@ -339,19 +406,20 @@ final class OrcafisEncounter {
             }
         } else if (!boss.waterAtFeet()) {
             if (!wet && visible && rockRange(target)) choices.add(Motion.ROCK_TOSS);
-            if (!wet && visible && range <= OrcafisHuntingAttack.BITE_REACH && height <= 2.2) choices.add(Motion.LAND_BITE);
-            if (range <= 6.5 && height < 4) choices.add(Motion.SWEEP);
+            if (!wet && visible && range <= OrcafisHuntingAttack.BITE_REACH * scale && height <= 2.2 * scale) choices.add(Motion.LAND_BITE);
+            if (range <= 6.5 * scale && height < 4 * scale) choices.add(Motion.SWEEP);
             if (!wet && range <= 19) {
                 choices.add(Motion.BREACH);
                 choices.add(Motion.PLOW);
             }
         }
-        choices.removeIf(skill -> !ready(skill));
-        choices.sort(Comparator.comparingLong(this::lastUse));
-        return choices;
+        for (int i = choices.size() - 1; i >= 0; i--) {
+            if (!ready(choices.get(i))) choices.remove(i);
+        }
+        choices.sort(byLastUse);
     }
 
-    private boolean rockRange(PlayerEntity target) {
+    private boolean rockRange(LivingEntity target) {
         double distance = boss.squaredDistanceTo(target);
         return distance >= 8*8 && distance <= 18*18;
     }
@@ -365,7 +433,7 @@ final class OrcafisEncounter {
                 : delta.multiply(-1,0,-1).normalize();
         Vec3d before = boss.getPos();
         if (motion == Motion.SWIM) {
-            Vec3d step = away.multiply(.4);
+            Vec3d step = away.multiply(boss.travelSpeed(.4));
             BlockPos feet = BlockPos.ofFloored(before.add(step).add(0,-.1,0));
             if (!boss.getWorld().getFluidState(feet).isIn(FluidTags.WATER)) return false;
             boss.face(delta,12);
@@ -379,28 +447,32 @@ final class OrcafisEncounter {
     }
 
     void walk(Vec3d delta,double speed) {
-        Vec3d step = delta.multiply(1,0,1).normalize().multiply(speed);
+        Vec3d step = delta.multiply(1,0,1).normalize().multiply(boss.travelSpeed(speed));
         double y = OrcafisLandAttacks.groundY(boss.getWorld(),boss.getX()+step.x,boss.getZ()+step.z,boss.getY());
         boss.move(MovementType.SELF,step.add(0,Math.max(-.4,Math.min(.4,y-boss.getY())),0));
     }
 
-    private void chaseFromWater(PlayerEntity target,Vec3d goal,boolean wet) {
+    void swimTo(Vec3d goal) {
+        habitat.chaseSwimmer(boss,goal);
+    }
+
+    private void chaseFromWater(LivingEntity target,Vec3d goal,boolean wet) {
         if (!wet) {
-            habitat.chaseSwimmer(boss,new Vec3d(goal.x,Math.min(goal.y-.25,boss.swimmingSurface()-.25),goal.z));
+            swimTo(new Vec3d(goal.x,Math.min(goal.y-.25,boss.swimmingSurface()-.25),goal.z));
         } else {
             // Keep the pursuit point above the seabed. A one-block pool has no place to dive.
             double bottom = OrcafisLandAttacks.groundY(boss.getWorld(),goal.x,goal.z,goal.y);
             double depth = Math.min(goal.y,Math.max(bottom+.04,goal.y-(target.isSubmergedInWater() ? 0 : 1.35)));
-            habitat.chaseSwimmer(boss,new Vec3d(goal.x,depth,goal.z));
+            swimTo(new Vec3d(goal.x,depth,goal.z));
         }
     }
 
-    boolean rangedTarget(PlayerEntity target,double maxSquared) {
+    boolean rangedTarget(LivingEntity target,double maxSquared) {
         Vec3d delta = target.getPos().subtract(boss.getPos());
         return delta.horizontalLengthSquared() >= 64 && delta.lengthSquared() <= maxSquared;
     }
 
-    private boolean clearAttackLine(PlayerEntity target) {
+    private boolean clearAttackLine(LivingEntity target) {
         Vec3d end = target.getBoundingBox().getCenter();
         return clearAttackLine(boss.getPos().add(0,.65,0),end) || clearAttackLine(boss.getPos().add(0,1.45,0),end);
     }
@@ -411,7 +483,13 @@ final class OrcafisEncounter {
     }
 
     Motion after(Motion motion) {
-        if (!(boss.getTarget() instanceof PlayerEntity target) || !boss.canPursue(target)) {
+        LivingEntity target = boss.getTarget();
+        if (defending()) {
+            if (target == null || !target.isAlive() || !boss.family.canHit(target)) {
+                leaveCombat();
+                return Motion.REST;
+            }
+        } else if (!(target instanceof PlayerEntity player) || !boss.canPursue(player)) {
             disengage();
             return boss.waterAtFeet() ? Motion.SWIM : Motion.REST;
         }
@@ -443,6 +521,7 @@ final class OrcafisEncounter {
     NbtCompound save() {
         NbtCompound nbt = new NbtCompound();
         if (opponent != null) nbt.putUuid("Opponent",opponent);
+        if (threat != null) nbt.putUuid("Threat",threat);
         nbt.putBoolean("Retreat",retreat);
         nbt.putBoolean("Inland",inland);
         nbt.putBoolean("SurfacingForJet",surfacingForJet);
@@ -454,6 +533,7 @@ final class OrcafisEncounter {
 
     void load(NbtCompound nbt) {
         opponent = nbt.containsUuid("Opponent") ? nbt.getUuid("Opponent") : null;
+        threat = nbt.containsUuid("Threat") ? nbt.getUuid("Threat") : null;
         retreat = nbt.getBoolean("Retreat");
         inland = nbt.getBoolean("Inland");
         surfacingForJet = nbt.getBoolean("SurfacingForJet");

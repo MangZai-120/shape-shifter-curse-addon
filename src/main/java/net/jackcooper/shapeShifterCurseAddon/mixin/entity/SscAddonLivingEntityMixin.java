@@ -9,6 +9,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaRescue;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaHunt;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaBackstab;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.BanishmentInteractions;
@@ -1200,6 +1201,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 		// 在护甲、抗性和吸收结算后，原版图腾判定前，检查本次实际损失。
 		if (!(victim instanceof ServerPlayerEntity player) || before <= player.getHealth() + player.getAbsorptionAmount()) return;
 		NovaHunt.recordHit(player, source);
+		OrcafisFamily.childHurt(player, source);
 		if (player.getHealth() > 0 || player.isRemoved() || source.isOf(DamageTypes.OUT_OF_WORLD)
 				|| source.isOf(DamageTypes.GENERIC_KILL)) return;
 		if (NovaRescue.saveAlly(player)) return;

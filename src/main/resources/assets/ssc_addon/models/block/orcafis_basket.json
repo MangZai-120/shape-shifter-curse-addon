@@ -1,0 +1,118 @@
+{
+  "textures": {
+    "particle": "#weave",
+    "weave": "minecraft:block/bamboo_mosaic",
+    "wood": "minecraft:block/spruce_planks",
+    "rim": "minecraft:block/dark_prismarine",
+    "rope": "minecraft:block/stripped_bamboo_block"
+  },
+  "elements": [
+    {
+      "name": "Base",
+      "from": [1,0,2],
+      "to": [15,1,14],
+      "faces": {
+        "down": {"texture":"#wood","uv":[1,2,15,14]},
+        "north": {"texture":"#wood","uv":[1,15,15,16]},
+        "south": {"texture":"#wood","uv":[1,15,15,16]},
+        "west": {"texture":"#wood","uv":[2,15,14,16]},
+        "east": {"texture":"#wood","uv":[2,15,14,16]}
+      }
+    },
+    {
+      "name": "Weave",
+      "from": [1,1,2],
+      "to": [15,6,14],
+      "faces": {
+        "up": {"texture":"#wood","uv":[1,2,15,14]},
+        "north": {"texture":"#weave","uv":[1,10,15,15]},
+        "south": {"texture":"#weave","uv":[1,10,15,15]},
+        "west": {"texture":"#weave","uv":[2,10,14,15]},
+        "east": {"texture":"#weave","uv":[2,10,14,15]}
+      }
+    },
+    {
+      "name": "Front binding",
+      "from": [0,6,1],
+      "to": [16,8,3],
+      "faces": {
+        "down": {"texture":"#rim","uv":[0,13,16,15]},
+        "up": {"texture":"#rim","uv":[0,1,16,3]},
+        "north": {"texture":"#rim","uv":[0,8,16,10]},
+        "south": {"texture":"#rim","uv":[0,8,16,10]},
+        "west": {"texture":"#rim","uv":[1,8,3,10]},
+        "east": {"texture":"#rim","uv":[13,8,15,10]}
+      }
+    },
+    {
+      "name": "Back binding",
+      "from": [0,6,13],
+      "to": [16,8,15],
+      "faces": {
+        "down": {"texture":"#rim","uv":[0,1,16,3]},
+        "up": {"texture":"#rim","uv":[0,13,16,15]},
+        "north": {"texture":"#rim","uv":[0,8,16,10]},
+        "south": {"texture":"#rim","uv":[0,8,16,10]},
+        "west": {"texture":"#rim","uv":[13,8,15,10]},
+        "east": {"texture":"#rim","uv":[1,8,3,10]}
+      }
+    },
+    {
+      "name": "Left binding",
+      "from": [0,6,3],
+      "to": [2,8,13],
+      "faces": {
+        "down": {"texture":"#rim","uv":[0,3,2,13]},
+        "up": {"texture":"#rim","uv":[0,3,2,13]},
+        "west": {"texture":"#rim","uv":[3,8,13,10]},
+        "east": {"texture":"#rim","uv":[3,8,13,10]}
+      }
+    },
+    {
+      "name": "Right binding",
+      "from": [14,6,3],
+      "to": [16,8,13],
+      "faces": {
+        "down": {"texture":"#rim","uv":[14,3,16,13]},
+        "up": {"texture":"#rim","uv":[14,3,16,13]},
+        "west": {"texture":"#rim","uv":[3,8,13,10]},
+        "east": {"texture":"#rim","uv":[3,8,13,10]}
+      }
+    },
+    {
+      "name": "Left grip",
+      "from": [0,8,7],
+      "to": [2,11,9],
+      "faces": {
+        "north": {"texture":"#rope","uv":[14,5,16,8]},
+        "south": {"texture":"#rope","uv":[0,5,2,8]},
+        "west": {"texture":"#rope","uv":[7,5,9,8]},
+        "east": {"texture":"#rope","uv":[7,5,9,8]}
+      }
+    },
+    {
+      "name": "Right grip",
+      "from": [14,8,7],
+      "to": [16,11,9],
+      "faces": {
+        "north": {"texture":"#rope","uv":[0,5,2,8]},
+        "south": {"texture":"#rope","uv":[14,5,16,8]},
+        "west": {"texture":"#rope","uv":[7,5,9,8]},
+        "east": {"texture":"#rope","uv":[7,5,9,8]}
+      }
+    },
+    {
+      "name": "Grip",
+      "from": [0,11,7],
+      "to": [16,12,9],
+      "faces": {
+        "down": {"texture":"#rope","uv":[0,7,16,9]},
+        "up": {"texture":"#rope","uv":[0,7,16,9]},
+        "north": {"texture":"#rope","uv":[0,4,16,5]},
+        "south": {"texture":"#rope","uv":[0,4,16,5]},
+        "west": {"texture":"#rope","uv":[7,4,9,5]},
+        "east": {"texture":"#rope","uv":[7,4,9,5]}
+      }
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
 import net.jackcooper.shapeShifterCurseAddon.entity.BrainFruitEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily.Parents;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.Angerable;
 import net.minecraft.entity.mob.HostileEntity;
@@ -55,7 +58,16 @@ public class WhitelistUtils {
         return player.getCommandTags().remove(CUSTOM_MODE_TAG);
     }
 
-    /** 读取玩家身上记录的生物白名单 UUID 列表（按 UUID 字符串排序，保证稳定）。 */
+    // Fixed parents never count as manually marked mobs. Otherwise a child's empty whitelist
+    // would silently stop protecting the other players it protects by default.
+    public static Parents fixedParents(ServerPlayerEntity owner) {
+        return SSCAddonConfig.server().whitelistEnabled ? OrcafisFamily.parentsOf(owner) : Parents.NONE;
+    }
+
+    private static boolean parent(UUID owner, LivingEntity target) {
+        return target instanceof OrcafisEntity adult && adult.family.isParentOf(owner);
+    }
+
     public static List<UUID> getWhitelistedMobUuids(ServerPlayerEntity player) {
         List<UUID> result = new ArrayList<>();
         for (String tag : player.getCommandTags()) {
@@ -71,6 +83,12 @@ public class WhitelistUtils {
             }
         }
         result.sort(Comparator.comparing(UUID::toString));
+        Parents parents = fixedParents(player);
+        if (parents != Parents.NONE) {
+            result.removeIf(parents::includes);
+            if (parents.father() != null) result.add(0, parents.father());
+            if (parents.mother() != null) result.add(0, parents.mother());
+        }
         return result;
     }
 
@@ -87,6 +105,7 @@ public class WhitelistUtils {
 
     /** 移除某个生物白名单条目（不论有无 typeId 后缀），返回是否真的发生了变化。 */
     public static boolean removeMobFromWhitelist(ServerPlayerEntity player, UUID mobUuid) {
+        if (fixedParents(player).includes(mobUuid)) return false;
         String base = WHITELIST_MOB_TAG_PREFIX + mobUuid.toString();
         String prefix = base + ":";
         Set<String> tags = player.getCommandTags();
@@ -104,6 +123,10 @@ public class WhitelistUtils {
 
     /** 判断某生物 UUID 是否在玩家的生物白名单内（兼容带 typeId 后缀的格式）。 */
     public static boolean isMobWhitelisted(ServerPlayerEntity player, UUID mobUuid) {
+        return fixedParents(player).includes(mobUuid) || markedMob(player, mobUuid);
+    }
+
+    private static boolean markedMob(ServerPlayerEntity player, UUID mobUuid) {
         String base = WHITELIST_MOB_TAG_PREFIX + mobUuid.toString();
         String prefix = base + ":";
         for (String tag : player.getCommandTags()) {
@@ -128,8 +151,9 @@ public class WhitelistUtils {
     /** Empty lists do not make every player friendly for placed traps. */
     public static boolean explicitFriend(ServerPlayerEntity owner, LivingEntity target) {
         return target == owner || ownedBy(owner, target)
+                || parent(owner.getUuid(), target) && SSCAddonConfig.server().whitelistEnabled
                 || owner.getCommandTags().contains(AllaySPGroupHeal.WHITELIST_TAG_PREFIX + target.getUuidAsString())
-                || isMobWhitelisted(owner, target.getUuid());
+                || markedMob(owner, target.getUuid());
     }
 
     public static boolean ownedBy(ServerPlayerEntity owner, LivingEntity target) {
@@ -143,13 +167,14 @@ public class WhitelistUtils {
     /** The familiar's combat orders always use its owner's friendly list. */
     public static boolean isProtectedByOwner(ServerPlayerEntity attacker, LivingEntity target) {
         if (NightmareSpookManager.isIllusion(target)) return true;
+        if (parent(attacker.getUuid(), target) && SSCAddonConfig.server().whitelistEnabled) return true;
         if (target == attacker || target instanceof BrainFruitEntity fruit && attacker.getUuid().equals(fruit.owner())) return true;
         Set<String> tags = attacker.getCommandTags();
         // 默认白名单语义：名单空 → 保护玩家/宠物/召唤物；名单非空 → 仅名单内对象受保护。
         // 注意：生物白名单可能只写入 WHITELIST_MOB_TAG_PREFIX，因此必须一起计入“非空”。
         boolean whitelistEmpty = !hasAnyWhitelistEntry(tags);
 
-        if (!whitelistEmpty && isMobWhitelisted(attacker, target.getUuid())) {
+        if (!whitelistEmpty && markedMob(attacker, target.getUuid())) {
             return true;
         }
 
@@ -187,6 +212,7 @@ public class WhitelistUtils {
      */
     public static boolean isProtected(UUID ownerUuid, ServerWorld world, LivingEntity target) {
         if (ownerUuid == null) return false;
+        if (parent(ownerUuid, target) && SSCAddonConfig.server().whitelistEnabled) return true;
         // 跨维度查找：使用 server.getPlayerManager 而非 world.getPlayerByUuid
         // 关服瞬间或客户端世界，getServer() 可能返回 null —— 防御性判空，避免 NPE
         var server = world.getServer();
@@ -215,11 +241,12 @@ public class WhitelistUtils {
             return !isHostileOrMonster(target);
         }
 
+        if (parent(caster.getUuid(), target)) return true;
         Set<String> tags = caster.getCommandTags();
         // 与攻击保护判定保持一致：名单空时按默认友方集合；名单非空时仅名单内对象吃 buff。
         boolean whitelistEmpty = !hasAnyWhitelistEntry(tags);
 
-        if (!whitelistEmpty && isMobWhitelisted(caster, target.getUuid())) {
+        if (!whitelistEmpty && markedMob(caster, target.getUuid())) {
             return true;
         }
 

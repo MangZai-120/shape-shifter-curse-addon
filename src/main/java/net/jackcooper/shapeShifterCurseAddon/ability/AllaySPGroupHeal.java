@@ -195,6 +195,7 @@ public class AllaySPGroupHeal {
 	 * 将目标实体的所有者（如果是宠物）或实体本身（如果是普通生物/玩家）加入白名单
 	 */
 	public static void addToWhitelist(ServerPlayerEntity allayPlayer, LivingEntity target) {
+		if (WhitelistUtils.fixedParents(allayPlayer).includes(target.getUuid())) return;
 		if (target instanceof PlayerEntity) {
 			// 玩家：只写 player 前缀
 			allayPlayer.getCommandTags().add(WHITELIST_TAG_PREFIX + target.getUuid().toString());
@@ -254,6 +255,7 @@ public class AllaySPGroupHeal {
 	 * 从白名单按UUID移除
 	 */
 	public static boolean removeFromWhitelistByUuid(ServerPlayerEntity allayPlayer, UUID targetUuid) {
+		if (WhitelistUtils.fixedParents(allayPlayer).includes(targetUuid)) return false;
 		String tag = WHITELIST_TAG_PREFIX + targetUuid.toString();
 		return allayPlayer.getCommandTags().remove(tag);
 	}

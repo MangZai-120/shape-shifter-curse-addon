@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon;
 
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.jackcooper.shapeShifterCurseAddon.worldgen.OrcafisCaveNestStructure;
 import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilkManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
@@ -440,6 +441,7 @@ public class SscAddon implements ModInitializer {
 		BoughStance.register();
 		OrcafisBabySkills.register();
 		OrcafisIncubation.register();
+		OrcafisFamily.register();
 		BrainFruitLife.register();
 		SnowFoxMotion.register();
 		SnowMemorySkills.register();

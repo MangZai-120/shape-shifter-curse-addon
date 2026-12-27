@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
@@ -49,6 +50,13 @@ public final class OrcafisBabyEffects {
 
     public static void register() {
         OrcafisImpact.register();
+        ClientPlayNetworking.registerGlobalReceiver(OrcafisFamily.KINSHIP, (client, handler, buf, response) -> {
+            if (buf.readableBytes() != 0 && buf.readableBytes() != 16) return;
+            var mother = buf.isReadable() ? buf.readUuid() : null;
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler) OrcafisFamily.setLocalMother(mother);
+            });
+        });
         ClientPlayNetworking.registerGlobalReceiver(OrcafisBabySkills.BRAKE, (client, handler, buf, response) -> {
             if (buf.readableBytes() != Long.BYTES) return;
             long start = buf.readLong();
@@ -58,6 +66,7 @@ public final class OrcafisBabyEffects {
             });
         });
         AbilityVisualLifecycle.onDisconnect((handler, client) -> {
+            OrcafisFamily.setLocalMother(null);
             CARRIED.clear();
             OrcafisImpact.clear();
             OrcafisSlideSound.clear();

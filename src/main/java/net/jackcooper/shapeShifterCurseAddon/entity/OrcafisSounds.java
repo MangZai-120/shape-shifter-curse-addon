@@ -20,7 +20,11 @@ public final class OrcafisSounds {
     static final SoundEvent ROCK_IMPACT = event("rock_impact");
     private static final SoundEvent SWEEP = event("sweep");
     private static final SoundEvent PLOW = event("plow");
-    private static final SoundEvent RUSH = event("rush");
+    static final SoundEvent RUSH = event("rush");
+    static final SoundEvent CALF_CRY = event("calf_cry");
+    static final SoundEvent MOURN = event("mourn");
+    static final SoundEvent RAGE = event("rage");
+    static final SoundEvent REPLY = event("reply");
     static final SoundEvent ROAR = event("roar");
     static final SoundEvent AMBIENT = event("ambient");
     static final SoundEvent HURT = event("hurt");
@@ -55,7 +59,7 @@ public final class OrcafisSounds {
     public static List<SoundEvent> events() {
         List<SoundEvent> events = new ArrayList<>(List.of(STEP, GATHER, BREAK_GROUND, LAND, ROCK_IMPACT, SWEEP, PLOW, RUSH,
                 ROAR, BREACH, SPLASH, TIDE_PULL, CREST_PASS, BACKWASH, SETTLE, WALL, UNDERTOW_DRAW, UNDERTOW_BITE,
-                JET_CHARGE, JET_STREAM, JET_RELEASE, AMBIENT, HURT, DEATH, SNORE));
+                JET_CHARGE, JET_STREAM, JET_RELEASE, AMBIENT, HURT, DEATH, SNORE, CALF_CRY, MOURN, RAGE, REPLY));
         events.addAll(List.of(TIDE_BEATS));
         return events;
     }

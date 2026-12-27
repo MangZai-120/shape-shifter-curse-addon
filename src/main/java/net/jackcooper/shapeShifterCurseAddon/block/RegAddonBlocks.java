@@ -131,8 +131,10 @@ public final class RegAddonBlocks {
     public static final SoulLanternLightBlock SOUL_LANTERN_LIGHT = new SoulLanternLightBlock();
 	public static final Block ORCAFIS_BAIT = new OrcafisBaitBlock();
 	public static final OrcafisBedBlock ORCAFIS_BED = new OrcafisBedBlock();
-	public static final Block ORCAFIS_HEAD = new OrcafisHeadBlock();
-	public static final Block ORCAFIS_WALL_HEAD = new OrcafisHeadBlock.Wall();
+	public static final Block ORCAFIS_HEAD = new OrcafisHeadBlock("orcafis_head");
+	public static final Block ORCAFIS_WALL_HEAD = new OrcafisHeadBlock.Wall("orcafis_head");
+	public static final Block ORCAFIS_FATHER_HEAD = new OrcafisHeadBlock("orcafis_father_head");
+	public static final Block ORCAFIS_FATHER_WALL_HEAD = new OrcafisHeadBlock.Wall("orcafis_father_head");
 	public static final FormFigurineBlock FORM_FIGURINE = new FormFigurineBlock();
 
 	public static void init() {
@@ -169,9 +171,11 @@ public final class RegAddonBlocks {
 		Registry.register(Registries.BLOCK, bedId, ORCAFIS_BED);
 		Registry.register(Registries.ITEM, bedId, new BlockItem(ORCAFIS_BED, new Item.Settings().maxCount(1)));
 		ORCAFIS_BED.registerSleepEvents();
-		// 两种摆法共用 RegAddonItems 中原有的蛇鲸龙头物品。
+		// 每种头的落地、挂墙摆法共用一个物品。普通个体和母龙沿用原 ID。
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_head"), ORCAFIS_HEAD);
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_wall_head"), ORCAFIS_WALL_HEAD);
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_father_head"), ORCAFIS_FATHER_HEAD);
+		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "orcafis_father_wall_head"), ORCAFIS_FATHER_WALL_HEAD);
 		Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, "form_figurine"), FORM_FIGURINE);
 		RegAddonBlockEntities.register();
 		// 加入 SSCA 创造物品栏

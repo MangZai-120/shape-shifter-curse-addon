@@ -3,7 +3,9 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.jackcooper.shapeShifterCurseAddon.block.OrcafisHeadBlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlockEntities;
+import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
 import net.jackcooper.shapeShifterCurseAddon.client.model.OrcafisModel;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.SkullBlock;
@@ -32,29 +34,44 @@ public final class OrcafisHeadRenderer implements BlockEntityRenderer<OrcafisHea
     public static void register() {
         var renderer = new OrcafisHeadRenderer();
         BlockEntityRendererFactories.register(RegAddonBlockEntities.ORCAFIS_HEAD, context -> renderer);
-        BuiltinItemRendererRegistry.INSTANCE.register(RegAddonItems.ORCAFIS_HEAD,
-                (stack, mode, matrices, vertices, light, overlay) -> {
-                    matrices.push();
-                    matrices.translate(0.5, 0.5 - 101.72 / 16, 0.5 - 12.88 / 16);
-                    renderer.draw(matrices, vertices, light, overlay, OPEN, OPEN);
-                    matrices.pop();
-                });
+        BuiltinItemRendererRegistry.DynamicItemRenderer itemRenderer = (stack, mode, matrices, vertices, light, overlay) -> {
+            boolean father = stack.isOf(RegAddonItems.ORCAFIS_FATHER_HEAD);
+            matrices.push();
+            matrices.translate(0.5, 0.5, 0.5);
+            if (father) scaleFather(matrices);
+            matrices.translate(0, -101.72 / 16, -12.88 / 16);
+            renderer.draw(matrices, vertices, light, overlay, OPEN, OPEN, father);
+            matrices.pop();
+        };
+        BuiltinItemRendererRegistry.INSTANCE.register(RegAddonItems.ORCAFIS_HEAD, itemRenderer);
+        BuiltinItemRendererRegistry.INSTANCE.register(RegAddonItems.ORCAFIS_FATHER_HEAD, itemRenderer);
+    }
+
+    private static void scaleFather(MatrixStack matrices) {
+        float scale = OrcafisEntity.FATHER_SCALE;
+        matrices.scale(scale, scale, scale);
     }
 
     @Override public void render(OrcafisHeadBlockEntity head, float tickDelta, MatrixStack matrices,
                                  VertexConsumerProvider vertices, int light, int overlay) {
         BlockState state = head.getCachedState();
         boolean wall = state.contains(WallSkullBlock.FACING);
+        boolean father = state.isOf(RegAddonBlocks.ORCAFIS_FATHER_HEAD) || state.isOf(RegAddonBlocks.ORCAFIS_FATHER_WALL_HEAD);
         int rotation = wall ? RotationPropertyHelper.fromDirection(state.get(WallSkullBlock.FACING).getOpposite())
                 : state.get(SkullBlock.ROTATION);
         float opening = (1 - MathHelper.cos(head.poweredTicks(tickDelta) * MathHelper.TAU / 10)) * (OPEN / 2);
         float tilt = wall ? opening : floorTilt(opening);
         double height = wall ? 8.32 : DEPTH * Math.cos(tilt) + CHIN * Math.sin(tilt);
         matrices.push();
-        matrices.translate(0.5, (height - 100.79703) / 16, 0.5);
+        matrices.translate(0.5, 0, 0.5);
         matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(RotationPropertyHelper.toDegrees(rotation)));
-        matrices.translate(0, 0, -11.28202 / 16);
-        draw(matrices, vertices, light, overlay, opening, tilt);
+        if (father) {
+            // Keep the back of the skull on its support when the snout projects farther out.
+            if (wall) matrices.translate(0, 0, (1 - OrcafisEntity.FATHER_SCALE) * .5);
+            scaleFather(matrices);
+        }
+        matrices.translate(0, (height - 100.79703) / 16, -11.28202 / 16);
+        draw(matrices, vertices, light, overlay, opening, tilt, father);
         matrices.pop();
     }
 
@@ -66,7 +83,7 @@ public final class OrcafisHeadRenderer implements BlockEntityRenderer<OrcafisHea
     }
 
     private void draw(MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay,
-                      float opening, float tilt) {
+                      float opening, float tilt, boolean father) {
         // A resource reload replaces the baked model. Ignore the living boss's current animation.
         BakedGeoModel current = GeckoLibCache.getBakedModels().get(OrcafisModel.GEO);
         if (current == null) throw new IllegalStateException("Missing " + OrcafisModel.GEO);
@@ -77,7 +94,9 @@ public final class OrcafisHeadRenderer implements BlockEntityRenderer<OrcafisHea
             fin = bone(current, "dorsal_fin");
             baked = current;
         }
-        VertexConsumer buffer = vertices.getBuffer(RenderLayer.getEntityCutout(OrcafisModel.LAND_SKIN));
+        // Kin markings belong to the living mother only. Old and wild heads retain the ordinary skin.
+        VertexConsumer buffer = vertices.getBuffer(RenderLayer.getEntityCutout(
+                father ? OrcafisModel.FATHER_LAND : OrcafisModel.LAND_SKIN));
         hinge(matrices, -tilt);
         geometry.draw(matrices, jaw, buffer, light, overlay, 1, 1, 1, 1);
         geometry.draw(matrices, tongue, buffer, light, overlay, 1, 1, 1, 1);

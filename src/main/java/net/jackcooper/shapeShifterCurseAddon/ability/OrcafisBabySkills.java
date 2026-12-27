@@ -18,6 +18,7 @@ import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.jackcooper.shapeShifterCurseAddon.item.OrcafisScaleArmorItem;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.network.SkillBarSync;
@@ -339,6 +340,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
             if (TrinketUtils.isWearing(player, RegAddonItems.WAVECHASER_RING)) rushDuration += 40;
             rushStart = world.getTime();
             rush = new OrcafisBabyRush(player);
+            if (OrcafisBabyRush.inWater(player)) OrcafisFamily.rushing(player);
             SkillCooldowns.released(player, RUSH, rushId);
             SkillBarSync.countdown(player, RUSH, rushDuration);
             if (OrcafisBabyRush.inWater(player)) OrcafisEscort.start(player);

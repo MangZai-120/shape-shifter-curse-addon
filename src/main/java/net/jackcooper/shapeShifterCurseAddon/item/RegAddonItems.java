@@ -66,6 +66,8 @@ public final class RegAddonItems {
 	static final OrcafisScaleUpgradeTemplateItem ORCAFIS_SCALE_UPGRADE_TEMPLATE = new OrcafisScaleUpgradeTemplateItem();
 	public static final Item ORCAFIS_HEAD = new VerticallyAttachableBlockItem(
 			RegAddonBlocks.ORCAFIS_HEAD, RegAddonBlocks.ORCAFIS_WALL_HEAD, new Item.Settings(), Direction.DOWN);
+	public static final Item ORCAFIS_FATHER_HEAD = new VerticallyAttachableBlockItem(
+			RegAddonBlocks.ORCAFIS_FATHER_HEAD, RegAddonBlocks.ORCAFIS_FATHER_WALL_HEAD, new Item.Settings(), Direction.DOWN);
 	public static final Item ORCAFIS_SCALE_HELMET = new OrcafisScaleArmorItem(ArmorItem.Type.HELMET);
 	public static final Item ORCAFIS_SCALE_CHESTPLATE = new OrcafisScaleArmorItem(ArmorItem.Type.CHESTPLATE);
 	public static final Item ORCAFIS_SCALE_LEGGINGS = new OrcafisScaleArmorItem(ArmorItem.Type.LEGGINGS);
@@ -309,6 +311,7 @@ public final class RegAddonItems {
 		registerItem("orcafis_scale_upgrade_smithing_template", ORCAFIS_SCALE_UPGRADE_TEMPLATE);
 		ORCAFIS_SCALE_UPGRADE_TEMPLATE.registerBuriedTreasureLoot();
 		registerItem("orcafis_head", ORCAFIS_HEAD);
+		registerItem("orcafis_father_head", ORCAFIS_FATHER_HEAD);
 		registerItem("orcafis_scale_helmet", ORCAFIS_SCALE_HELMET);
 		registerItem("orcafis_scale_chestplate", ORCAFIS_SCALE_CHESTPLATE);
 		registerItem("orcafis_scale_leggings", ORCAFIS_SCALE_LEGGINGS);

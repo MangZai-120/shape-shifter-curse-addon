@@ -604,7 +604,7 @@ public class SscAddonNetworking {
 			UUID target = buf.readUuid();
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return; // 防 spam
-				if (target.equals(player.getUuid())) return; // 不允许把自己加入自己的白名单
+				if (target.equals(player.getUuid()) || WhitelistUtils.fixedParents(player).includes(target)) return;
 				// 限制单玩家白名单总容量，防恶意客户端纯增加坚持性 tag 撑爆服务端存储
 				String tag = AllaySPGroupHeal.WHITELIST_TAG_PREFIX + target.toString();
 				long existing = player.getCommandTags().stream()
@@ -620,8 +620,7 @@ public class SscAddonNetworking {
 			UUID target = buf.readUuid();
 			ServerPacketExecutor.execute(server, player, handler, () -> {
 				if (isRateLimited(player)) return;
-				String tag = AllaySPGroupHeal.WHITELIST_TAG_PREFIX + target.toString();
-				player.getCommandTags().remove(tag);
+				AllaySPGroupHeal.removeFromWhitelistByUuid(player, target);
 				sendWhitelistSync(player);
 			});
 		});
@@ -1231,6 +1230,7 @@ public class SscAddonNetworking {
 	public static void sendWhitelistSync(ServerPlayerEntity player) {
 		List<UUID> uuids = AllaySPGroupHeal.getWhitelistUuids(player);
 		List<UUID> mobs = WhitelistUtils.getWhitelistedMobUuids(player);
+		var parents = WhitelistUtils.fixedParents(player);
 		// 去重：生物 UUID 同时存于玩家前缀时（双写机制产生），不要出现在玩家 tab
 		Set<UUID> mobSet = new HashSet<>(mobs);
 		List<UUID> filteredPlayers = new ArrayList<>();
@@ -1243,9 +1243,12 @@ public class SscAddonNetworking {
 		buf.writeInt(mobs.size());
 		for (UUID u : mobs) {
 			buf.writeUuid(u);
-			String typeId = WhitelistUtils.getMobTypeId(player, u);
+			String typeId = parents.includes(u) ? "ssc_addon:orcafis" : WhitelistUtils.getMobTypeId(player, u);
 			buf.writeString(typeId != null ? typeId : "");
 		}
+		// Optional trailer. Fixed parents precede manual entries, mother first.
+		int fixed = (parents.mother() == null ? 0 : 1) | (parents.father() == null ? 0 : 2);
+		if (fixed != 0) buf.writeByte(fixed);
 		ServerPlayNetworking.send(player, PACKET_WHITELIST_GUI_SYNC, buf);
 	}
 }

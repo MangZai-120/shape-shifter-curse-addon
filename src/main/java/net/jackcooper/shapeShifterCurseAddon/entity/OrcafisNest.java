@@ -64,6 +64,8 @@ public final class OrcafisNest {
 
     boolean biting() { return biteTarget != null; }
 
+    boolean caringForEgg() { return biting() || !captives.isEmpty() || brooding(); }
+
     public void remember(ServerPlayerEntity p) {
         captives.add(p.getUuid());
         OrcafisIncubation state = OrcafisIncubation.KEY.get(p);
@@ -86,7 +88,7 @@ public final class OrcafisNest {
     }
 
     public boolean laying() {
-        return mother.motion() == Motion.LAY && mother.getWorld().getTime() >= safeAt;
+        return !mother.isDowned() && mother.motion() == Motion.LAY && mother.getWorld().getTime() >= safeAt;
     }
 
     ServerPlayerEntity prey() {
@@ -187,7 +189,8 @@ public final class OrcafisNest {
         if (t < GRIP) {
             mother.face(player.getPos().subtract(mother.getPos()), 14);
         } else if (!state.heldBy(mother)) {
-            if (t != GRIP || !canCapture(player) || !OrcafisIncubation.eligible(player)
+            // The target can become a protected passenger, friend or enemy during the wind-up.
+            if (t != GRIP || !canCapture(player) || !mother.canPursue(player) || !OrcafisIncubation.eligible(player)
                     || mother.squaredDistanceTo(player) > 25 || !mother.canSee(player)) {
                 finishBite();
                 return;

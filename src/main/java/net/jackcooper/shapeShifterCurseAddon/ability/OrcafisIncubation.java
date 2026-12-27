@@ -12,6 +12,7 @@ import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisNest;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -119,7 +120,8 @@ public final class OrcafisIncubation implements AutoSyncedComponent, ServerTicki
 
     public static float limitDamage(ServerPlayerEntity p, DamageSource source, float damage) {
         if (damage < p.getHealth() - 1 || !(source.getAttacker() instanceof OrcafisEntity mother)
-                || !mother.isAlive() || mother.nest() == null || !mother.nest().canCapture(p) || !eligible(p)) return damage;
+                || !mother.isAlive() || mother.nest() == null || !mother.family.canHunt(p)
+                || !mother.nest().canCapture(p) || !eligible(p)) return damage;
         KEY.get(p).weaken(mother);
         return Math.max(0, p.getHealth() - 1);
     }
@@ -305,6 +307,7 @@ public final class OrcafisIncubation implements AutoSyncedComponent, ServerTicki
         if (progress == HATCH) {
             if (OrcafisBabyForm.is(p)) {
                 EvolutionManager.completeGuardedHatch(p);
+                OrcafisFamily.hatch(p, parent);
                 feedback(p, SoundEvents.ENTITY_TURTLE_EGG_HATCH, 1.12f);
                 clear(p);
             } else if (RegPlayerFormComponent.PLAYER_FORM.get(p).transformTargetForm == null) {

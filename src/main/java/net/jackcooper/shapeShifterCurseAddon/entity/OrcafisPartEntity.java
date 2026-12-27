@@ -58,7 +58,7 @@ public final class OrcafisPartEntity extends Entity {
         if (key.equals(WIDTH) || key.equals(HEIGHT) || key.equals(DEPTH)) setBoundingBox(calculateBoundingBox());
     }
 
-    private OrcafisEntity owner() {
+    OrcafisEntity owner() {
         if (owner != null) return owner;
         if (getWorld().getEntityById(dataTracker.get(OWNER)) instanceof OrcafisEntity boss) return boss;
         return null;

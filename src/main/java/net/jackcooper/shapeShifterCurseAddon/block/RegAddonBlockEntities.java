@@ -102,6 +102,7 @@ public final class RegAddonBlockEntities {
 				FabricBlockEntityTypeBuilder.create(OrcafisBaitBlockEntity::new, RegAddonBlocks.ORCAFIS_BAIT).build());
 		ORCAFIS_HEAD = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "orcafis_head"),
 				FabricBlockEntityTypeBuilder.create(OrcafisHeadBlockEntity::new,
-						RegAddonBlocks.ORCAFIS_HEAD, RegAddonBlocks.ORCAFIS_WALL_HEAD).build());
+						RegAddonBlocks.ORCAFIS_HEAD, RegAddonBlocks.ORCAFIS_WALL_HEAD,
+						RegAddonBlocks.ORCAFIS_FATHER_HEAD, RegAddonBlocks.ORCAFIS_FATHER_WALL_HEAD).build());
 	}
 }

@@ -44,6 +44,7 @@ final class OrcafisAttackWaves {
         float age = tick + (boss.motion() == OrcafisEntity.Motion.RETURN ? OrcafisEntity.Motion.DASH.ticks : 0);
         if (age < 13 || age >= 130) return;
         Vec3d current = boss.getLerpedPos(partial);
+        float scale = boss.bodyScale();
         VertexConsumer buf = buffers.getBuffer(RenderLayer.getEntityTranslucent(OrcafisRenderer.WALL));
         Vec3d previous = null, oldTangent = null;
         for (int i=0; i<=14 && i<=age-13; i++) {
@@ -52,14 +53,14 @@ final class OrcafisAttackWaves {
             Vec3d delta = point.subtract(before).multiply(1,0,1);
             if (delta.lengthSquared() < .0025) break;
             Vec3d tangent = delta.normalize();
-            point = point.subtract(current).add(0,2.25,0);
+            point = point.subtract(current).add(0,2.25*scale,0);
             if (previous != null) {
                 for (int side=-1; side<=1; side+=2) {
                     for (int band=0; band<2; band++) {
-                        wakeVertex(buf,m,previous,oldTangent,i-1,side,band,frame,light);
-                        wakeVertex(buf,m,point,tangent,i,side,band,frame,light);
-                        wakeVertex(buf,m,point,tangent,i,side,band+1,frame,light);
-                        wakeVertex(buf,m,previous,oldTangent,i-1,side,band+1,frame,light);
+                        wakeVertex(buf,m,previous,oldTangent,i-1,side,band,frame,light,scale);
+                        wakeVertex(buf,m,point,tangent,i,side,band,frame,light,scale);
+                        wakeVertex(buf,m,point,tangent,i,side,band+1,frame,light,scale);
+                        wakeVertex(buf,m,previous,oldTangent,i-1,side,band+1,frame,light,scale);
                     }
                 }
             }
@@ -69,11 +70,11 @@ final class OrcafisAttackWaves {
     }
 
     private static void wakeVertex(VertexConsumer buf, MatrixStack m, Vec3d p, Vec3d tangent, int age,
-                                  int side, int band, float frame, int light) {
+                                  int side, int band, float frame, int light, float scale) {
         float u=age/14f, strength=1-u;
-        float span=.36f+3.25f*u + (band-1)*(.10f+.58f*u);
-        double x=p.x+tangent.x*2.2 + tangent.z*side*span;
-        double z=p.z+tangent.z*2.2 - tangent.x*side*span;
+        float span=(.36f+3.25f*u + (band-1)*(.10f+.58f*u))*scale;
+        double x=p.x+tangent.x*2.2*scale + tangent.z*side*span;
+        double z=p.z+tangent.z*2.2*scale - tangent.x*side*span;
         double y=p.y + (band==1 ? .43 : -.05)*strength + .13*Math.sin(9*u);
         OrcafisRenderer.vertex(buf,m,(float)x,(float)y,(float)z,u*1.8f,frame+(band==1?.07f:.87f)/12,
                 light,Math.round((band==1?225:135)*strength));
@@ -83,22 +84,22 @@ final class OrcafisAttackWaves {
                                  float tick, float partial, float frame, int light) {
         if (tick <= 18 || tick >= 42) return;
         float yaw=MathHelper.lerpAngleDegrees(partial,boss.prevBodyYaw,boss.bodyYaw)*MathHelper.RADIANS_PER_DEGREE;
-        float start=Math.max(18,tick-8), stop=Math.min(tick,34);
+        float start=Math.max(18,tick-8), stop=Math.min(tick,34), scale=boss.bodyScale();
         VertexConsumer buf=buffers.getBuffer(RenderLayer.getEntityTranslucent(OrcafisRenderer.WALL));
         for (float t=start;t<stop;t+=.5f) {
             float t2=Math.min(stop,t+.5f);
             for (int band=0;band<2;band++) {
-                tailVertex(boss,buf,m,yaw,t,tick,band,frame,light);
-                tailVertex(boss,buf,m,yaw,t2,tick,band,frame,light);
-                tailVertex(boss,buf,m,yaw,t2,tick,band+1,frame,light);
-                tailVertex(boss,buf,m,yaw,t,tick,band+1,frame,light);
+                tailVertex(boss,buf,m,yaw,t,tick,band,frame,light,scale);
+                tailVertex(boss,buf,m,yaw,t2,tick,band,frame,light,scale);
+                tailVertex(boss,buf,m,yaw,t2,tick,band+1,frame,light,scale);
+                tailVertex(boss,buf,m,yaw,t,tick,band+1,frame,light,scale);
             }
         }
     }
 
     private static void tailVertex(OrcafisEntity boss, VertexConsumer buf, MatrixStack m, float yaw,
-                                   float t, float tick, int band, float frame, int light) {
-        float key=(t-18)/2, radius=.67f+.18f*band;
+                                   float t, float tick, int band, float frame, int light, float scale) {
+        float key=(t-18)/2, radius=(.67f+.18f*band)*scale;
         float lx=OrcafisLandAttacks.tailX(t)*radius;
         float lz=OrcafisLandAttacks.tailZ(t)*radius;
         float x=lx*MathHelper.cos(yaw)-lz*MathHelper.sin(yaw), z=lx*MathHelper.sin(yaw)+lz*MathHelper.cos(yaw);
