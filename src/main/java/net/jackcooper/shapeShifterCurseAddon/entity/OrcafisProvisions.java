@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.block.OrcafisBasketBlock;
 import net.jackcooper.shapeShifterCurseAddon.block.OrcafisBasketBlockEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisDens.Den;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -28,6 +29,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.Util;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -144,7 +146,7 @@ public final class OrcafisProvisions {
         return catchList;
     }
 
-    /** One bounded search when a nest is first visited or its basket is lost. Never force a chunk load. */
+    /** Furnish a nest once. Its last known basket position also records that it was furnished. */
     public static @Nullable BlockPos ensureBasket(ServerWorld world, BlockPos home, UUID mother) {
         BlockPos place = null;
         int priority = -1;
@@ -181,15 +183,50 @@ public final class OrcafisProvisions {
         return place;
     }
 
-    /** Resolve the basket before rolling. A deferred homecoming has no loot or map generation side effects. */
-    public static boolean deliver(ServerWorld world, BlockPos pos, UUID mother) {
-        if (!world.isChunkLoaded(pos) || !(world.getBlockEntity(pos) instanceof OrcafisBasketBlockEntity basket)
-                || !basket.belongsTo(mother)) return false;
+    // Only search on delivery. An owner may have moved the basket since the last visit.
+    private static @Nullable OrcafisBasketBlockEntity basket(ServerWorld world, Den den) {
+        BlockPos home = den.home;
+        int range = OrcafisNest.RANGE;
+        if (den.basket != null && home.getSquaredDistance(den.basket) <= range * range && world.isChunkLoaded(den.basket)
+                && world.getBlockEntity(den.basket) instanceof OrcafisBasketBlockEntity saved && saved.belongsTo(den.id))
+            return saved;
+        for (int x = (home.getX() - range) >> 4; x <= (home.getX() + range) >> 4; x++) {
+            for (int z = (home.getZ() - range) >> 4; z <= (home.getZ() + range) >> 4; z++) {
+                var chunk = world.getChunkManager().getWorldChunk(x, z);
+                if (chunk == null) continue;
+                for (var block : chunk.getBlockEntities().values()) {
+                    if (block instanceof OrcafisBasketBlockEntity found && !found.isRemoved() && found.belongsTo(den.id)
+                            && home.getSquaredDistance(found.getPos()) <= range * range) {
+                        den.basket = found.getPos();
+                        return found;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static BlockPos dropSite(ServerWorld world, BlockPos home) {
+        // Dad may be in the water when he reaches the delivery radius.
+        for (BlockPos pos : BlockPos.iterateOutwards(home, 5, 2, 5)) {
+            if (!world.isChunkLoaded(pos) || !world.getWorldBorder().contains(pos)
+                    || !world.getBlockState(pos).isAir()) continue;
+            BlockPos floor = pos.down();
+            if (world.getBlockState(floor).isSideSolidFullSquare(world, floor, Direction.UP)) return pos.toImmutable();
+        }
+        return home;
+    }
+
+    static void deliver(ServerWorld world, Den den) {
+        OrcafisBasketBlockEntity basket = basket(world, den);
+        BlockPos pos = basket == null ? dropSite(world, den.home) : basket.getPos();
         Random random = world.getRandom();
         List<ItemStack> cargo = catchFish(random, random.nextBetween(28, 52));
         if (random.nextInt(4) == 0) addTreasure(world, pos, cargo, random.nextBetween(1, 3));
-        for (ItemStack stack : cargo) basket.deposit(world, stack);
-        return true;
+        for (ItemStack stack : cargo) {
+            if (basket == null) ItemScatterer.spawn(world, pos.getX(), pos.getY(), pos.getZ(), stack);
+            else basket.deposit(world, stack);
+        }
     }
 
     private static void addTreasure(ServerWorld world, BlockPos pos, List<ItemStack> cargo, int kinds) {

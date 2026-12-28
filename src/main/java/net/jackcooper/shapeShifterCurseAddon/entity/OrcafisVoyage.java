@@ -1,13 +1,13 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisDens.Calf;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisDens.Den;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisDens.Duty;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -15,15 +15,15 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
-/** At sea the father retains his UUID, health, cooldowns and equipment without ticking an ocean chunk. */
+/** Parents at sea keep their identity, health, cooldowns and equipment without ticking an ocean chunk. */
 final class OrcafisVoyage {
-    // Two blocks inside the surveyed 11x11 swim area, with room for the father's full width.
-    private static final int SURFACING_DISTANCE = OrcafisNest.SEA_EXIT_DISTANCE - 4;
+    static final int VISIT = 90 * 20;
 
     private OrcafisVoyage() {}
 
@@ -59,7 +59,7 @@ final class OrcafisVoyage {
     static void summon(ServerWorld world, Den den, BlockPos destination) {
         if (den.fatherDead || world.getRegistryKey() != den.dimension) return;
         if (den.arrival != 0) {
-            if (den.rescueAt != null && !world.shouldTickEntity(den.rescueAt) && world.shouldTickEntity(destination)) {
+            if (den.rescueAt == null || !world.shouldTickEntity(den.rescueAt) && world.shouldTickEntity(destination)) {
                 den.rescueAt = destination.toImmutable();
                 den.dirty();
             }
@@ -67,7 +67,7 @@ final class OrcafisVoyage {
         }
         long now = world.getTime();
         if (den.father != null) {
-            den.leaveAt = now + 600;
+            den.leaveAt = now + VISIT;
             if (den.father.isDowned() || den.father.risingFromRescue()
                     || destination.isWithinDistance(den.father.getPos(), 64)
                     && world.shouldTickEntity(den.father.getBlockPos())) return;
@@ -90,15 +90,13 @@ final class OrcafisVoyage {
                 } else if (!mother.attacking() && !mother.risingFromRescue()
                         && mother.family.target() == null && world.shouldTickEntity(den.home)) {
                     den.motherTicketUntil = 0;
-                    Vec3d at = landing(world, mother, den.home, den.home);
-                    if (at != null) {
-                        mother.refreshPositionAndAngles(at.x, at.y, at.z, mother.getYaw(), 0);
-                        mother.playSound(OrcafisSounds.AMBIENT, 1f, 1f);
-                    }
+                    if (!watched(world, mother.getPos(), horizon(world)))
+                        approach(world, den, mother, den.home, false);
                 }
             }
         }
         if (!den.threats.isEmpty()) den.threats.values().removeIf(end -> end <= now);
+        fishing(world, den);
         if (den.cryAt > 0 && now >= den.cryAt && (!den.reply || den.arrival == 0)) {
             OrcafisEntity responder = den.motherDead ? den.father : den.mother;
             if (responder != null && responder.isAlive() && !responder.isDowned()
@@ -164,28 +162,196 @@ final class OrcafisVoyage {
         if (den.arrival != 0) return;
         boolean delivery = due(world, den);
         if (den.father == null || !world.shouldTickEntity(den.father.getBlockPos())) {
-            if (delivery && world.shouldTickEntity(den.home)) summon(world, den, den.home);
+            if (delivery && world.shouldTickEntity(den.home)) {
+                if (!den.offshore) summon(world, den, den.home);
+                else {
+                    den.arrival = now + 100;
+                    den.rescueAt = null;
+                    den.dirty();
+                }
+            }
             return;
         }
         if (den.father.family.target() != null || den.father.attacking()) return;
-        if (delivery && den.basket != null && den.home.isWithinDistance(den.father.getPos(), 12)
-                && world.isChunkLoaded(den.basket)) {
-            if (OrcafisProvisions.deliver(world, den.basket, den.id)) {
-                den.father.playSound(OrcafisSounds.REPLY, 1.8f, 1f);
-                den.schedule(world);
-                den.leaveAt = now + 600;
-            } else den.basket = null;
+        if (delivery && den.home.isWithinDistance(den.father.getPos(), 12) && world.shouldTickEntity(den.home)) {
+            OrcafisProvisions.deliver(world, den);
+            den.father.playSound(OrcafisSounds.REPLY, 1.8f, 1f);
+            den.schedule(world);
+            den.leaveAt = now + VISIT;
         }
         if (den.motherDead || !den.threats.isEmpty() || delivery || den.leaveAt > now) return;
-        // At a broad beach the old 16-block cutoff could remove him while still on dry
-        // sand. Keep a land fallback beyond the channel if terrain was rebuilt later.
-        int departure = den.seaward == null ? 16 : den.father.waterAtFeet() ? SURFACING_DISTANCE : SURFACING_DISTANCE + 2;
-        if (!den.home.isWithinDistance(den.father.getPos(), departure) && den.father.getTarget() == null) {
-            den.atSea = den.father.writeNbt(new NbtCompound());
-            den.offshore = true;
-            den.father.discard();
-            den.dirty();
+        depart(world, den, den.father);
+    }
+
+    static void finishCatch(ServerWorld world, Den den, Calf calf) {
+        calf.fishing = 0;
+        calf.catchOfDay.addAll(OrcafisProvisions.catchFish(world));
+        calf.meal = Den.day(world);
+        den.returning = true;
+        den.dirty();
+    }
+
+    // Keep the crossing inside the simulation distance. The outer eight blocks
+    // are already fully faded on the client, even with increased entity range.
+    static int horizon(ServerWorld world) {
+        var players = world.getServer().getPlayerManager();
+        return MathHelper.clamp((Math.min(players.getSimulationDistance(), players.getViewDistance()) - 1) * 16, 48, 112);
+    }
+
+    static boolean inSight(ServerPlayerEntity player, Vec3d point, int radius) {
+        var camera = player.getCameraEntity();
+        double dx = camera.getX() - point.x, dz = camera.getZ() - point.z;
+        return dx * dx + dz * dz <= radius * radius;
+    }
+
+    private static boolean watched(ServerWorld world, Vec3d point, int radius) {
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            if (inSight(player, point, radius)) return true;
         }
+        return false;
+    }
+
+    private static void depart(ServerWorld world, Den den, OrcafisEntity parent) {
+        int horizon = parent.seaHorizon();
+        if (horizon == 0 || !parent.isAlive() || parent.isDowned() || parent.risingFromRescue()
+                || parent.attacking() || parent.getTarget() != null || parent.family.target() != null
+                || parent.hasPassengers() || parent.hasVehicle() || !parent.waterAtFeet()
+                || parent.nest() != null && parent.nest().caringForEgg()
+                || den.home.isWithinDistance(parent.getPos(), horizon)
+                || watched(world, parent.getPos(), horizon + 2)) return;
+        // The unload callback must see the saved parent before discard. This is not a death.
+        NbtCompound saved = parent.writeNbt(new NbtCompound());
+        if (parent.isFather()) {
+            den.atSea = saved;
+            den.offshore = true;
+        } else {
+            den.motherAtSea = saved;
+        }
+        parent.discard();
+        den.dirty();
+    }
+
+    private static void fishing(ServerWorld world, Den den) {
+        boolean dad = den.motherDead;
+        OrcafisEntity fisher = dad ? den.father : den.mother;
+        boolean fishing = den.duty == Duty.FISH && !den.returning;
+        if (fisher != null) {
+            if (fishing && den.threats.isEmpty()) depart(world, den, fisher);
+            return;
+        }
+        if (dad ? den.fatherDead || !den.offshore || den.arrival != 0 : den.motherAtSea == null) return;
+        // The den ticks once per ten game ticks while the fisher is off the map.
+        // Keep the same calf's saved countdown through reloads and interruptions.
+        if (fishing && den.threats.isEmpty()) {
+            Calf calf = den.calves.get(den.requester);
+            calf.fishing = Math.max(0, calf.fishing - 10);
+            den.dirty();
+            if (calf.fishing > 0) return;
+            finishCatch(world, den, calf);
+        }
+        if (world.getTime() < den.nextSeaSearch || !world.shouldTickEntity(den.home)) return;
+        if (!returnFromSea(world, den, dad, den.home)) den.nextSeaSearch = world.getTime() + 60;
+    }
+
+    private static boolean returnFromSea(ServerWorld world, Den den, boolean father, BlockPos destination) {
+        UUID id = father ? den.fatherId : den.id;
+        if (world.getEntity(id) != null) return false;
+        OrcafisEntity parent = RegAddonEntities.ORCAFIS.create(world);
+        if (parent == null) return false;
+        NbtCompound saved = father ? den.atSea : den.motherAtSea;
+        if (saved != null) parent.readNbt(saved.copy());
+        parent.setFather(father);
+        parent.setUuid(id);
+        parent.family.join(den);
+        boolean urgent = father && den.rescueAt != null || !den.threats.isEmpty();
+        if (!approach(world, den, parent, destination, urgent) || !world.spawnEntity(parent)) return false;
+        den.dirty();
+        return true;
+    }
+
+    private static boolean approach(ServerWorld world, Den den, OrcafisEntity parent,
+                                    BlockPos destination, boolean urgent) {
+        int horizon = urgent ? 48 : horizon(world);
+        Vec3d point = entry(world, den, parent, destination, horizon);
+        // A coastline with a small bay may not have room for the full crossing.
+        if (point == null && horizon > 48) {
+            horizon = 48;
+            point = entry(world, den, parent, destination, horizon);
+        }
+        if (point == null) return false;
+        parent.setSeaHorizon(horizon);
+        parent.refreshPositionAndAngles(point.x, point.y, point.z, 0, 0);
+        parent.face(Vec3d.ofCenter(destination).subtract(point), 180);
+        parent.begin(parent.waterAtFeet() ? Motion.SWIM : Motion.WALK);
+        return true;
+    }
+
+    // Start in the direction of the nest's entrance. In an inland emergency or a
+    // rebuilt bay, keep a safe, unseen overland approach as the last resort.
+    private static @Nullable Vec3d entry(ServerWorld world, Den den, OrcafisEntity parent,
+                                         BlockPos destination, int horizon) {
+        Direction front = den.seaward == null ? Direction.SOUTH : den.seaward;
+        double start = Math.atan2(front.getOffsetZ(), front.getOffsetX());
+        Vec3d land = null;
+        for (int step = 0; step < 16; step++) {
+            double angle = start + (step % 2 == 0 ? step / 2 : -(step + 1) / 2) * Math.PI / 8;
+            for (int distance = horizon + 6; distance <= horizon + 54; distance += 16) {
+                BlockPos pos = destination.add((int)Math.round(distance * Math.cos(angle)), 0,
+                        (int)Math.round(distance * Math.sin(angle)));
+                if (!world.shouldTickEntity(pos) || !world.isChunkLoaded(pos)
+                        || watched(world, Vec3d.ofCenter(pos), horizon + 2)) continue;
+                BlockPos deep = deepWater(world, destination, pos);
+                if (deep != null) {
+                    Vec3d at = clearLanding(world, parent, deep);
+                    if (at != null) return at;
+                } else if (horizon == 48 && land == null) {
+                    land = clearLanding(world, parent, pos);
+                }
+            }
+        }
+        return land;
+    }
+
+    private static @Nullable BlockPos deepWater(ServerWorld world, BlockPos origin, BlockPos pos) {
+        if (!world.isChunkLoaded(pos) || !world.getWorldBorder().contains(pos)) return null;
+        int top = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) - 1;
+        if (Math.abs(top - origin.getY()) > 8 || !OrcafisHabitat.water(world, pos.withY(top))) return null;
+        // Dive below the surface as the parent clears the shallows.
+        for (int depth = 8; depth >= 2; depth -= 3) {
+            if (OrcafisHabitat.clearWater(world, pos.getX(), top, pos.getZ(), 2, depth + 1))
+                return pos.withY(top - depth);
+        }
+        return null;
+    }
+
+    static @Nullable BlockPos outward(ServerWorld world, Den den, OrcafisEntity parent) {
+        BlockPos here = parent.getBlockPos();
+        double dx = here.getX() - den.home.getX(), dz = here.getZ() - den.home.getZ();
+        double start = dx * dx + dz * dz > 4 ? Math.atan2(dz, dx) : Math.toRadians(parent.getYaw() + 90);
+        double fromHome = Math.sqrt(dx * dx + dz * dz);
+        int step = parent.waterAtFeet() ? 18 : 28;
+        BlockPos best = null;
+        double bestScore = -Double.MAX_VALUE;
+        for (int i = 0; i < 8; i++) {
+            double angle = start + i * Math.PI / 4;
+            BlockPos pos = here.add((int)Math.round(Math.cos(angle) * step), 0, (int)Math.round(Math.sin(angle) * step));
+            double progress = Math.hypot(pos.getX() - den.home.getX(), pos.getZ() - den.home.getZ()) - fromHome;
+            if (progress < 0) continue;
+            double nearestSquared = 144 * 144;
+            for (ServerPlayerEntity viewer : world.getPlayers()) {
+                var camera = viewer.getCameraEntity();
+                double x = pos.getX() + .5 - camera.getX(), z = pos.getZ() + .5 - camera.getZ();
+                nearestSquared = Math.min(nearestSquared, x * x + z * z);
+            }
+            double score = Math.sqrt(nearestSquared) + progress * .6;
+            if (score <= bestScore) continue;
+            BlockPos water = deepWater(world, den.home, pos);
+            if (water != null) {
+                bestScore = score;
+                best = water;
+            }
+        }
+        return best;
     }
 
     private static boolean due(ServerWorld world, Den den) {
@@ -193,61 +359,23 @@ final class OrcafisVoyage {
     }
 
     private static boolean arrive(ServerWorld world, Den den) {
-        BlockPos destination = den.rescueAt == null ? den.home : den.rescueAt;
-        if (!world.shouldTickEntity(destination)) destination = den.home;
+        BlockPos destination = den.rescueAt != null && world.shouldTickEntity(den.rescueAt)
+                ? den.rescueAt : den.home;
         if (!world.shouldTickEntity(destination)) return false;
-        OrcafisEntity father = den.father;
-        if (father == null && (!den.offshore || world.getEntity(den.fatherId) != null)) return false;
-        if (father != null && (father.isDowned() || father.risingFromRescue())) return false;
-        BlockPos shore = den.seaward != null && destination.equals(den.home)
-                ? den.home.offset(den.seaward, SURFACING_DISTANCE).withY(world.getSeaLevel() - 2)
-                : sea(world, destination, 9, 17);
-        if (father == null) {
-            father = RegAddonEntities.ORCAFIS.create(world);
-            if (father == null) return false;
-            if (den.atSea != null) father.readNbt(den.atSea.copy());
-            father.setFather(true);
-            father.setUuid(den.fatherId);
-            father.family.join(den);
+        if (den.father == null) {
+            if (!den.offshore || !returnFromSea(world, den, true, destination)) return false;
+        } else {
+            OrcafisEntity father = den.father;
+            if (father.isDowned() || father.risingFromRescue()) return false;
+            // A visible father can simply turn around. Only reposition a distant, unseen adult.
+            if (!destination.isWithinDistance(father.getPos(), 64) && !watched(world, father.getPos(), horizon(world))
+                    && !approach(world, den, father, destination, true)) return false;
         }
-        Vec3d point = landing(world, father, shore == null ? destination : shore, destination);
-        if (point == null && !destination.equals(den.home) && world.shouldTickEntity(den.home)) {
-            point = landing(world, father, den.home, den.home);
-        }
-        if (point == null) return false;
-        father.refreshPositionAndAngles(point.x, point.y, point.z, father.getYaw(), 0);
-        father.face(Vec3d.ofCenter(destination).subtract(point), 180);
-        if (den.father == null && !world.spawnEntity(father)) return false;
-        father.begin(father.waterAtFeet() ? Motion.SWIM : Motion.WALK);
-        father.playSound(father.waterAtFeet() ? SoundEvents.ENTITY_GENERIC_SPLASH : SoundEvents.ENTITY_RAVAGER_STEP, 1.8f, .7f);
-        if (father.waterAtFeet()) world.spawnParticles(ParticleTypes.SPLASH, point.x, point.y+2, point.z, 50, 2, .8, 2, .2);
-        den.leaveAt = world.getTime() + 600;
+        den.leaveAt = world.getTime() + VISIT;
         den.arrival = den.fatherTicketUntil = 0;
         den.rescueAt = null;
         den.dirty();
         return true;
-    }
-
-    private static @Nullable Vec3d landing(ServerWorld world, OrcafisEntity parent, BlockPos shore, BlockPos near) {
-        if (!shore.equals(near)) {
-            Vec3d point = clearLanding(world, parent, shore);
-            if (point != null) return point;
-            // A fishing mother can have her tail across the middle of the channel.
-            // Its eleven-block width leaves room for the father on either side.
-            Direction side = Math.abs(shore.getX() - near.getX()) > Math.abs(shore.getZ() - near.getZ())
-                    ? Direction.SOUTH : Direction.EAST;
-            point = clearLanding(world, parent, shore.offset(side, 4));
-            if (point == null) point = clearLanding(world, parent, shore.offset(side, -4));
-            if (point != null) return point;
-        }
-        for (int i = 1; i <= 24; i++) {
-            double angle = i * Math.PI / 6;
-            int r = i <= 12 ? 11 : 7;
-            BlockPos p = near.add((int) Math.round(Math.cos(angle)*r), 0, (int) Math.round(Math.sin(angle)*r));
-            Vec3d point = clearLanding(world, parent, p);
-            if (point != null) return point;
-        }
-        return null;
     }
 
     // Don't place a 6.67-block-tall parent inside the roof of a wreck or over its eggs.
@@ -269,67 +397,30 @@ final class OrcafisVoyage {
         return null;
     }
 
-    static @Nullable BlockPos fishingWater(ServerWorld world, Den den) {
-        Direction front = den.seaward;
-        if (front != null) {
-            // Each open-water patch is 11 wide. Overlap patches on the way out so a
-            // school on the far side of a headland cannot pull the parent into the rock.
-            BlockPos start = den.home.offset(front, OrcafisNest.SEA_EXIT_DISTANCE);
-            BlockPos water = openPatch(world, start);
-            if (water != null) {
-                int steps = world.random.nextBetween(1, 4);
-                for (int i = 0; i < steps; i++) {
-                    BlockPos next = openPatch(world, water.offset(front, 6)
-                            .offset(front.rotateYClockwise(), world.random.nextBetween(-4, 4)));
-                    if (next == null) break;
-                    water = next;
-                }
-                return water;
-            }
-        }
-        // Pre-existing dens have no recorded entrance.
-        BlockPos water = sea(world, den.home, 28, 52);
-        return water != null ? water : sea(world, den.home, 9, OrcafisNest.SEA_EXIT_DISTANCE);
-    }
-
-    private static @Nullable BlockPos openPatch(ServerWorld world, BlockPos column) {
-        if (!world.shouldTickEntity(column)) return null;
-        BlockPos water = OrcafisHabitat.openWater(world, column.getX(), column.getZ(), false);
-        return water != null && water.getY() == world.getSeaLevel() - 3 ? water : null;
-    }
-
-    private static @Nullable BlockPos sea(ServerWorld world, BlockPos home, int min, int max) {
-        double angle = world.random.nextDouble() * Math.PI * 2;
-        BlockPos fallback = null;
-        BlockPos.Mutable surface = new BlockPos.Mutable();
-        for (int i = 0; i < 24; i++) {
-            int distance = world.random.nextBetween(min, max);
-            int x = home.getX() + (int) Math.round(Math.cos(angle)*distance);
-            int z = home.getZ() + (int) Math.round(Math.sin(angle)*distance);
-            angle += Math.PI * 2 / 24;
-            surface.set(x, world.getSeaLevel(), z);
-            if (!world.shouldTickEntity(surface)) continue;
-            // Check the column once. After the first fallback only ocean candidates matter.
-            BlockPos water = OrcafisHabitat.openWater(world, x, z, fallback != null);
-            // The heightmap can see an ocean on the other side of a cave ceiling. Keep
-            // fishing and emergency arrivals on the same level as the family.
-            if (water == null || Math.abs(water.getY() - home.getY()) > 8) continue;
-            if (fallback != null || world.getBiome(surface).isIn(BiomeTags.IS_OCEAN)) return water;
-            fallback = water;
-        }
-        return fallback;
-    }
-
     static void guard(ServerWorld world, OrcafisEntity father, Den den, OrcafisEncounter movement) {
         Vec3d home = Vec3d.ofBottomCenter(den.home);
         if (den.motherDead || den.leaveAt > world.getTime() || due(world, den)) {
+            // Leave the mouth of the swim channel clear for a patrolling mother.
+            if (den.seaward != null && den.home.isWithinDistance(father.getPos(), 14)) {
+                if (den.fatherRest == null) {
+                    Direction side = den.seaward.rotateYClockwise();
+                    BlockPos bank = den.home.offset(den.seaward, 3);
+                    if (den.basket != null && bank.offset(side, 6).getSquaredDistance(den.basket) < 25)
+                        side = side.getOpposite();
+                    den.fatherRest = clearLanding(world, father, bank.offset(side, 6));
+                    if (den.fatherRest == null) den.fatherRest = clearLanding(world, father, bank.offset(side, -6));
+                    if (den.fatherRest == null) den.fatherRest = home;
+                }
+                if (!den.fatherRest.equals(home)) {
+                    if (father.family.follow(movement, den.fatherRest, 1.5))
+                        father.face(Vec3d.of(den.seaward.getVector()), 6);
+                    return;
+                }
+            }
             father.family.followHome(movement, home, 7);
-        } else if (den.seaward != null) {
-            father.family.follow(movement, channel(world, den), 1);
         } else {
-            Vec3d away = father.getPos().subtract(home).multiply(1,0,1);
-            if (away.lengthSquared() < .1) away = Vec3d.fromPolar(0, father.getYaw());
-            father.family.follow(movement, home.add(away.normalize().multiply(22)), 1);
+            den.fatherRest = null;
+            father.family.sail(world, movement);
         }
     }
 

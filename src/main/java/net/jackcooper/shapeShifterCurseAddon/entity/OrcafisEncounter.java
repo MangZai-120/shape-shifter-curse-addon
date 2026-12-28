@@ -86,7 +86,8 @@ final class OrcafisEncounter {
     }
 
     void retaliate(PlayerEntity player) {
-        if (retreat || opponent != null || (boss.nest() != null && boss.nest().biting()) || !boss.canPursue(player)) return;
+        if (retreat || opponent != null || (boss.nest() != null && boss.nest().biting())
+                || boss.nestState() == OrcafisNest.RETRIEVING || !boss.canPursue(player)) return;
         if (onCoast(player)) {
             engage(player, false);
         } else if (withinInlandRange(player)) {
@@ -458,6 +459,14 @@ final class OrcafisEncounter {
         habitat.approach(boss, goal, delta, boss.travelSpeed(speed), wet);
     }
 
+    Vec3d planEggRoute(Vec3d destination, boolean returning) {
+        habitat.clearRoute();
+        // The jaws are several blocks ahead of the feet. Plan before reaching a wall or a wreck.
+        if (!boss.waterAtFeet() && !clearPathTo(destination.add(0, 1, 0)))
+            return habitat.findEggRoute(boss, destination, returning);
+        return destination.subtract(boss.getPos());
+    }
+
     private void chaseFromWater(LivingEntity target,Vec3d goal,boolean wet) {
         if (!wet) {
             swimTo(new Vec3d(goal.x,Math.min(goal.y-.25,boss.swimmingSurface()-.25),goal.z));
@@ -475,11 +484,14 @@ final class OrcafisEncounter {
     }
 
     private boolean clearAttackLine(LivingEntity target) {
-        Vec3d end = target.getBoundingBox().getCenter();
+        return clearPathTo(target.getBoundingBox().getCenter());
+    }
+
+    boolean clearPathTo(Vec3d end) {
         return clearAttackLine(boss.getPos().add(0,.65,0),end) || clearAttackLine(boss.getPos().add(0,1.45,0),end);
     }
 
-    private boolean clearAttackLine(Vec3d start, Vec3d end) {
+    boolean clearAttackLine(Vec3d start, Vec3d end) {
         return boss.getWorld().raycast(new RaycastContext(start,end,RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE,boss)).getType() == HitResult.Type.MISS;
     }

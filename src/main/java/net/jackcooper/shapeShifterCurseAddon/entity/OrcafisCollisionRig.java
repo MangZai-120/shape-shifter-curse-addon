@@ -68,12 +68,16 @@ final class OrcafisCollisionRig {
         OrcafisEntity.Motion clip = boss.isDowned() ? OrcafisEntity.Motion.RISE : boss.motion();
         return SAMPLER.get().sample(clip, boss.getPos(), yaw, boss.bodyScale(),
                 boss.animationTick(tick, false), boss.animationTick(tick, true),
-                boss.jetElevation(), boss.undertowOffset(),boss.surfaceJet());
+                boss.neckElevation(delta), boss.undertowOffset(),boss.surfaceJet());
     }
 
     static Pose local(OrcafisEntity.Motion motion, int tick) {
+        return local(motion, tick, 0);
+    }
+
+    static Pose local(OrcafisEntity.Motion motion, int tick, float neckPitch) {
         return SAMPLER.get().sample(motion,Vec3d.ZERO,0,1,OrcafisEntity.animationTick(motion,tick,false,motion.ticks),
-                OrcafisEntity.animationTick(motion,tick,true,motion.ticks),0,0,false);
+                OrcafisEntity.animationTick(motion,tick,true,motion.ticks),neckPitch,0,false);
     }
 
     private Pose sample(OrcafisEntity.Motion motion, Vec3d origin, float yaw, float bodyScale,

@@ -34,7 +34,7 @@ abstract class OrcafisBabyViewMixin {
         if (!OrcafisIncubation.active(player)) return;
         OrcafisIncubation state = OrcafisIncubation.KEY.get(player);
         if (state.inJaws()) return;
-        if (!state.held()) OrcafisEggRenderer.draw(player, state, matrices, buffers, light, delta);
+        if (!state.held() && !state.carried()) OrcafisEggRenderer.draw(player, state, matrices, buffers, light, delta);
         ci.cancel();
     }
 

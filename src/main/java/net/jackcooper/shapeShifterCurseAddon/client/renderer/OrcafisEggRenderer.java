@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
+import net.jackcooper.shapeShifterCurseAddon.mixin.client.BossBarHudAccessor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.model.ModelData;
@@ -12,6 +14,7 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.boss.BossBar;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -21,6 +24,8 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtil
 
 /** The three supplied egg models share one roll axis. Box UVs are in the original texture atlases. */
 public final class OrcafisEggRenderer {
+    private static final Identifier BARS = new Identifier("minecraft", "textures/gui/bars.png");
+    private static final int BAR_WIDTH = 182, BAR_HEIGHT = 5;
     private record Shell(ModelPart part, RenderLayer skin, float radius, float tremor, float shakeAt) {}
 
     private static final Shell[] STAGES = {
@@ -53,18 +58,25 @@ public final class OrcafisEggRenderer {
         float time = player.age + delta;
         float tilt = shell.tremor * Math.max(0, 1 - Math.abs(time % 60 - shell.shakeAt) / 2);
         if (!player.isOnGround()) tilt = 3 * MathHelper.cos(time * (egg.stage() == 0 ? .628f : .314f));
-        matrices.push();
-        float growth = egg.growth(delta) * 3;
-        float radius = switch (egg.stage()) {
-            case 0 -> MathHelper.lerp(Math.min(1, growth), .5f, shell.radius);
-            case 1 -> MathHelper.lerp(MathHelper.clamp(growth - 1, 0, 1), STAGES[0].radius, shell.radius);
-            default -> MathHelper.lerp(MathHelper.clamp(growth - 2, 0, 1), STAGES[1].radius, shell.radius);
-        };
+        drawShell(egg, matrices, buffers, light, delta, tilt, false);
+    }
+
+    static void drawShell(OrcafisIncubation egg, MatrixStack matrices, VertexConsumerProvider buffers,
+                          int light, float delta, float tilt, boolean carried) {
+        int stage = egg.stage();
+        Shell shell = STAGES[stage];
+        float growth = MathHelper.clamp(egg.growth(delta) * 3 - stage, 0, 1);
+        float radius = MathHelper.lerp(growth, stage == 0 ? .5f : STAGES[stage - 1].radius, shell.radius);
         float scale = radius / shell.radius;
-        matrices.translate(0, radius + .015f, 0);
+        matrices.push();
+        float roll = egg.roll(delta);
+        if (!carried) {
+            float height = radius * (Math.abs(MathHelper.cos(roll)) + Math.abs(MathHelper.sin(roll)));
+            matrices.translate(0, height + .015f, 0);
+        }
         matrices.scale(scale, scale, scale);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw)));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotation(egg.roll(delta)));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-egg.shellYaw(delta)));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation(roll));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(90 + tilt));
         shell.part.render(matrices, buffers.getBuffer(shell.skin), light, OverlayTexture.DEFAULT_UV);
         matrices.pop();
@@ -82,22 +94,55 @@ public final class OrcafisEggRenderer {
             return;
         }
         if (client.options.hudHidden || egg.held()) return;
-        int x = w / 2, y = Math.max(34, h / 6);
-        String state = egg.progress() == OrcafisIncubation.HATCH ? "hatching"
-                : egg.locked() ? "return" : egg.blocked() ? "space" : !egg.warm() ? "outside"
-                : egg.listening() ? "quiet" : "sleep";
-        int color = egg.locked() || egg.listening() || egg.blocked() ? 0xffffad66 : egg.warm() ? 0xff9eeaff : 0xffe8d2ac;
-        int percent = (int)(egg.growth(delta) * 100);
+        // Follow BossBarHud's row spacing and its one-third-screen cutoff.
+        int x = w / 2, y = 12;
+        int bars = ((BossBarHudAccessor)client.inGameHud.getBossBarHud()).ssca$bossBars().size();
+        for (int i = 0; i < bars && y < h / 3; i++) y += client.textRenderer.fontHeight + 10;
+
+        Hint hint = egg.progress() == OrcafisIncubation.HATCH ? Hint.HATCHING
+                : egg.carried() ? Hint.RETURNING : egg.pursued() ? Hint.PURSUED
+                : egg.blocked() ? Hint.BLOCKED : !egg.warm() ? Hint.OUTSIDE
+                : egg.listening() ? Hint.QUIET : Hint.SLEEP;
+        float growth = egg.growth(delta);
         Text title = Text.translatable("hud.ssc_addon.egg.progress",
-                Text.translatable("hud.ssc_addon.egg.stage." + egg.stage()), egg.shell(), OrcafisIncubation.SHELL, percent);
-        Text tip = Text.translatable("message.ssc_addon.egg." + state);
-        int half = Math.min(w / 2 - 4, Math.max(90, Math.max(client.textRenderer.getWidth(title), client.textRenderer.getWidth(tip)) / 2 + 6));
-        ctx.fill(x-half, y-4, x+half, y+29, 0xb0111b26);
-        ctx.drawCenteredTextWithShadow(client.textRenderer, title, x, y, 0xfff8f3df);
-        ctx.fill(x-80, y+11, x+80, y+14, 0xff39495c);
-        ctx.fill(x-80, y+11, x-80 + (int)(160 * egg.growth(delta)), y+14, color);
-        ctx.fill(x-27, y+10, x-26, y+15, 0xffeee6cb);
-        ctx.fill(x+26, y+10, x+27, y+15, 0xffeee6cb);
-        ctx.drawCenteredTextWithShadow(client.textRenderer, tip, x, y+17, color);
+                Text.translatable("hud.ssc_addon.egg.stage." + egg.stage()), egg.shell(), OrcafisIncubation.SHELL, (int)(growth * 100));
+        drawGrowth(ctx, x - BAR_WIDTH / 2, y, growth, hint.bar);
+        ctx.drawCenteredTextWithShadow(client.textRenderer, title, x, y - client.textRenderer.fontHeight, 0xffffff);
+        ctx.drawCenteredTextWithShadow(client.textRenderer, hint.text, x, y + BAR_HEIGHT + 3, hint.color);
+    }
+
+    private static void drawGrowth(DrawContext ctx, int x, int y, float growth, BossBar.Color color) {
+        int v = color.ordinal() * BAR_HEIGHT * 2;
+        int filled = Math.min(BAR_WIDTH, (int)(growth * (BAR_WIDTH + 1)));
+        ctx.drawTexture(BARS, x, y, 0, v, BAR_WIDTH, BAR_HEIGHT);
+        if (filled > 0) ctx.drawTexture(BARS, x, y, 0, v + BAR_HEIGHT, filled, BAR_HEIGHT);
+        // The vanilla six-notch overlay has separators at both growth thresholds.
+        // Draw just those two, keeping the three actual shell stages legible.
+        RenderSystem.enableBlend();
+        for (int i = 1; i < STAGES.length; i++) {
+            int u = i * BAR_WIDTH / STAGES.length - 2;
+            ctx.drawTexture(BARS, x + u, y, u, filled > u + 2 ? 85 : 80, 5, BAR_HEIGHT);
+        }
+        RenderSystem.disableBlend();
+    }
+
+    private enum Hint {
+        SLEEP("sleep", BossBar.Color.GREEN, 0x55ffff),
+        QUIET("quiet", BossBar.Color.YELLOW, 0xffaa00),
+        PURSUED("pursued", BossBar.Color.RED, 0xffff55),
+        RETURNING("return", BossBar.Color.RED, 0xff5555),
+        OUTSIDE("outside", BossBar.Color.RED, 0xffff55),
+        BLOCKED("space", BossBar.Color.YELLOW, 0xffff55),
+        HATCHING("hatching", BossBar.Color.GREEN, 0x55ff55);
+
+        final Text text;
+        final BossBar.Color bar;
+        final int color;
+
+        Hint(String key, BossBar.Color bar, int color) {
+            this.text = Text.translatable("message.ssc_addon.egg." + key);
+            this.bar = bar;
+            this.color = color;
+        }
     }
 }

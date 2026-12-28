@@ -44,6 +44,8 @@ public final class OrcafisBasketBlockEntity extends BlockEntity {
 
     public boolean belongsTo(UUID family) { return family.equals(mother); }
 
+    boolean bound() { return mother != null; }
+
     boolean allows(ServerPlayerEntity child) {
         return mother != null && child.getWorld() == world && child.isAlive() && !child.isSpectator()
                 && Inventory.canPlayerUse(this, child) && OrcafisFamily.canUseBasket(child, mother);

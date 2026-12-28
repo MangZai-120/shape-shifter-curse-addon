@@ -9,7 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.util.UuidStringList;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -22,6 +25,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 
@@ -154,6 +158,7 @@ final class OrcafisDens extends PersistentState {
         final BlockPos home;
         Direction seaward;
         BlockPos basket, lastMother, lastFather;
+        Vec3d fatherRest;
         final Map<UUID, Calf> calves = new LinkedHashMap<>();
         // Access to belongings left in the old nest must survive adoption into a new family.
         final Set<UUID> formerCalves = new HashSet<>();
@@ -164,7 +169,8 @@ final class OrcafisDens extends PersistentState {
         UUID attackedMother, attackedFather;
         OrcafisEntity mother, father;
         boolean motherDead, fatherDead, reply, offshore = true;
-        NbtCompound atSea;
+        NbtCompound atSea, motherAtSea;
+        long nextSeaSearch;
         long deliveryDay = -1, arrival, leaveAt, cryAt, roarAt;
         BlockPos rescueAt;
         Duty duty = Duty.REST;
@@ -183,8 +189,21 @@ final class OrcafisDens extends PersistentState {
         }
 
         void dirty() { state.markDirty(); }
+        // Membership survives a form change. Its privileges only apply to an actual calf.
+        boolean isCalf(LivingEntity entity) {
+            return entity instanceof PlayerEntity player && calves.containsKey(player.getUuid()) && OrcafisBabyForm.is(player);
+        }
+
+        boolean isCalf(MinecraftServer server, UUID player) {
+            if (!calves.containsKey(player)) return false;
+            ServerPlayerEntity online = server.getPlayerManager().getPlayer(player);
+            return online != null && OrcafisBabyForm.is(online);
+        }
         boolean orphaned() { return motherDead && fatherDead; }
-        boolean waiting() { return (!fatherDead && arrival > 0) || motherTicketUntil > 0; }
+        boolean waiting() {
+            return motherAtSea != null || (!fatherDead && (arrival > 0 || motherDead && offshore))
+                    || motherTicketUntil > 0;
+        }
 
         void adopt(ServerPlayerEntity player) {
             UUID child = player.getUuid();
@@ -237,11 +256,13 @@ final class OrcafisDens extends PersistentState {
             if (prior != null || mob != null) dirty();
         }
 
-        void enemy(UUID uuid, boolean player, long now) {
-            if (calves.containsKey(uuid) || id.equals(uuid) || fatherId.equals(uuid) || !foes.add(uuid)) return;
+        void enemy(UUID uuid, boolean player, ServerWorld world) {
+            if (id.equals(uuid) || fatherId.equals(uuid)
+                    || player && isCalf(world.getServer(), uuid)
+                    || !foes.add(uuid)) return;
             if (player) playerFoes.add(uuid);
             else state.huntedMobs.computeIfAbsent(uuid, k -> new HashSet<>()).add(this);
-            roarAt = now + 60;
+            roarAt = world.getTime() + 60;
             dirty();
         }
 
@@ -259,6 +280,8 @@ final class OrcafisDens extends PersistentState {
             fatherDead = tag.getBoolean("FatherDead");
             offshore = tag.getBoolean("Offshore");
             if (tag.contains("AtSea", NbtElement.COMPOUND_TYPE)) atSea = tag.getCompound("AtSea");
+            if (!motherDead && tag.contains("MotherAtSea", NbtElement.COMPOUND_TYPE))
+                motherAtSea = tag.getCompound("MotherAtSea");
             if (tag.contains("Basket")) basket = BlockPos.fromLong(tag.getLong("Basket"));
             if (tag.contains("MotherAt")) lastMother = BlockPos.fromLong(tag.getLong("MotherAt"));
             if (tag.contains("FatherAt")) lastFather = BlockPos.fromLong(tag.getLong("FatherAt"));
@@ -315,6 +338,7 @@ final class OrcafisDens extends PersistentState {
             tag.putBoolean("FatherDead", fatherDead);
             tag.putBoolean("Offshore", offshore);
             if (atSea != null) tag.put("AtSea", atSea);
+            if (motherAtSea != null) tag.put("MotherAtSea", motherAtSea);
             tag.putLong("DeliveryDay", deliveryDay);
             tag.putLong("Arrival", arrival);
             tag.putLong("Leave", leaveAt);

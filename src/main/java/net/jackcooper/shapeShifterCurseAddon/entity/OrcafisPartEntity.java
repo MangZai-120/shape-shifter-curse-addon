@@ -3,13 +3,17 @@ package net.jackcooper.shapeShifterCurseAddon.entity;
 import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /** Independently tracked collision and projectile target, with health and damage handled by its owner. */
@@ -62,13 +66,35 @@ public final class OrcafisPartEntity extends Entity {
         setBoundingBox(calculateBoundingBox());
     }
 
-    OrcafisEntity owner() {
+    public OrcafisEntity owner() {
         if (owner != null) return owner;
         if (getWorld().getEntityById(dataTracker.get(OWNER)) instanceof OrcafisEntity boss) return boss;
         return null;
     }
 
     public boolean belongsTo(OrcafisEntity boss) { return owner() == boss; }
+
+    // The transient head, not the persistent adult, is the vehicle. Logging out must leave Mum in the world.
+    @Override protected void updatePassengerPosition(Entity passenger, PositionUpdater updater) {
+        OrcafisEntity mother = owner();
+        if (!(passenger instanceof PlayerEntity egg) || mother == null || !mother.retrieving(egg)) {
+            super.updatePassengerPosition(passenger, updater);
+            return;
+        }
+        Vec3d mouth = getWorld().isClient ? mother.animatedMouth(1) : mother.bodyPose().mouth();
+        Vec3d center = OrcafisNest.carriedCenter(mouth, mother.bodyYaw, egg.getWidth());
+        updater.accept(egg, center.x, center.y - egg.getHeight() * .5, center.z);
+    }
+
+    @Override public Vec3d updatePassengerForDismount(LivingEntity passenger) {
+        if (passenger instanceof PlayerEntity egg && owner() != null && owner().retrieving(egg)) return egg.getPos();
+        return super.updatePassengerForDismount(passenger);
+    }
+
+    @Override public boolean canBeSpectated(ServerPlayerEntity viewer) {
+        OrcafisEntity parent = owner();
+        return parent != null && parent.canBeSpectated(viewer);
+    }
 
     @Override public void tick() {
         super.tick();

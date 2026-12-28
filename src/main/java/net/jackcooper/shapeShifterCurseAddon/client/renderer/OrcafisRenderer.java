@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisSounds;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisWallProfile;
 
@@ -28,6 +29,7 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.Heightmap;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -38,6 +40,7 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
     private final Matrix4f renderInverse = new Matrix4f();
     private Vec3d upperLip, lowerLip;
     private boolean captureMouth, finsOnly;
+    private float seaAlpha = 1;
     static final Identifier WAKE = texture("ground_wake");
     private static final Identifier RING = texture("impact_ring");
     static final Identifier WALL = texture("tidal_wall");
@@ -69,18 +72,49 @@ public final class OrcafisRenderer extends GeoEntityRenderer<OrcafisEntity> {
     }
 
     @Override
+    public RenderLayer getRenderType(OrcafisEntity entity, Identifier texture, VertexConsumerProvider buffers, float delta) {
+        return seaAlpha < 1 ? RenderLayer.getEntityTranslucent(texture) : super.getRenderType(entity, texture, buffers, delta);
+    }
+
+    @Override public Color getRenderColor(OrcafisEntity entity, float partial, int light) {
+        return seaAlpha < 1 ? Color.ofRGBA(1f, 1f, 1f, seaAlpha) : super.getRenderColor(entity, partial, light);
+    }
+
+    // Fade underwater before tracking ends. Inbound swimmers follow the same distance curve in reverse.
+    private static float visibility(OrcafisEntity entity, float partial) {
+        int horizon = entity.seaHorizon();
+        if (horizon == 0) return 1;
+        var viewer = MinecraftClient.getInstance().getCameraEntity();
+        if (viewer == null) return 1;
+        Vec3d delta = entity.getLerpedPos(partial).subtract(viewer.getLerpedPos(partial));
+        float visibility = MathHelper.clamp((horizon - 8 - (float)delta.horizontalLength()) / 16, 0, 1);
+        return Math.min(visibility, (entity.age + partial) / 10f);
+    }
+
+    @Override
     public void render(OrcafisEntity entity, float yaw, float partial, MatrixStack matrices,
                        VertexConsumerProvider buffers, int light) {
+        seaAlpha = visibility(entity, partial);
+        if (seaAlpha <= 0) return;
         Motion motion = entity.motion();
         boolean waterAttack = motion == Motion.UNDERTOW || motion == Motion.WATER_JET;
         upperLip = lowerLip = null;
         boolean tossing = motion == Motion.ROCK_TOSS;
         boolean snoring = entity.nestState() == OrcafisNest.ASLEEP;
-        captureMouth = waterAttack || tossing || snoring;
+        var carried = entity.carriedEgg();
+        captureMouth = waterAttack || tossing || snoring || carried != null;
         finsOnly = motion == Motion.PLOW && entity.motionTick(0) < 62;
         if (captureMouth) renderInverse.set(matrices.peek().getPositionMatrix()).invert();
         if (motion != Motion.BURROW) super.render(entity, yaw, partial, matrices, buffers, light);
         float tick = entity.motionTick(partial);
+        if (carried != null && upperLip != null && lowerLip != null && OrcafisIncubation.active(carried)) {
+            float bearing = MathHelper.lerpAngleDegrees(partial, entity.prevBodyYaw, entity.bodyYaw);
+            Vec3d center = OrcafisNest.carriedCenter(upperLip.lerp(lowerLip, .5), bearing, carried.getWidth());
+            matrices.push();
+            matrices.translate(center.x, center.y, center.z);
+            OrcafisEggRenderer.drawShell(OrcafisIncubation.KEY.get(carried), matrices, buffers, light, partial, 0, true);
+            matrices.pop();
+        }
         if (snoring && upperLip != null) {
             float rise = ((entity.age % 50) + partial) / 50;
             matrices.push();

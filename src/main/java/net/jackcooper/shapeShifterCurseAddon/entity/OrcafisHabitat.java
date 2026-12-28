@@ -28,6 +28,7 @@ final class OrcafisHabitat {
     private BlockPos lastInlandCheck;
     private long retryAt, retryInlandAt, retryBlockedAt;
     private Path path, pursuit;
+    private Vec3d eggGoal, eggStand;
     private long nextPursuitPath, nodeDeadline;
     private int stuck, searchOffset;
 
@@ -109,6 +110,7 @@ final class OrcafisHabitat {
     void clearRoute() {
         path = null;
         pursuit = null;
+        eggGoal = eggStand = null;
         nextPursuitPath = 0;
         destination = null;
         stuck = 0;
@@ -259,45 +261,89 @@ final class OrcafisHabitat {
     private boolean continueDetour(OrcafisEntity boss, Vec3d goal, double speed) {
         if (pursuit == null) return false;
         long now = boss.getWorld().getTime();
-        if (pursuit.isFinished() || now >= nodeDeadline || !pursuit.getTarget().isWithinDistance(goal, 4)) {
+        boolean changed = eggGoal == null ? !pursuit.getTarget().isWithinDistance(goal, 4)
+                : boss.nestState() != OrcafisNest.RETRIEVING || eggGoal.squaredDistanceTo(goal) > 2 * 2;
+        if (pursuit.isFinished() || now >= nodeDeadline || changed) {
             pursuit = null;
+            eggGoal = eggStand = null;
             return false;
         }
         Vec3d before = boss.getPos();
         int index = pursuit.getCurrentNodeIndex();
         followPath(boss, pursuit, speed);
-        if (index != pursuit.getCurrentNodeIndex()) nodeDeadline = now + 40;
+        if (index != pursuit.getCurrentNodeIndex() || eggGoal != null && boss.getY() > before.y + .005)
+            nodeDeadline = now + 40;
         // A newly placed wall can make the next node unusable. Don't march into it for
         // another two seconds. A glancing collision while rounding a corner still advances.
         else if (boss.horizontalCollision && boss.squaredDistanceTo(before) < .00001) pursuit = null;
         return true;
     }
 
+    Vec3d findEggRoute(OrcafisEntity boss, Vec3d goal, boolean returning) {
+        long now = boss.getWorld().getTime();
+        Vec3d delta = goal.subtract(boss.getPos());
+        if (now < nextPursuitPath) return delta;
+        nextPursuitPath = now + 25;
+        OrcafisNestPath.Route route = OrcafisNestPath.find(boss, goal, returning);
+        pursuit = route == null ? null : route.path();
+        eggStand = route == null ? null : route.end();
+        eggGoal = pursuit == null ? null : goal;
+        nodeDeadline = now + 40;
+        return pursuit != null && pursuit.getLength() > 1 ? pursuit.getNodePosition(boss, 1).subtract(boss.getPos()) : delta;
+    }
+
     private void findDetour(OrcafisEntity boss, Vec3d goal, boolean familyTravel) {
+        if (familyTravel && !boss.waterAtFeet() && boss.nestState() == OrcafisNest.RETRIEVING) {
+            findEggRoute(boss, goal, boss.carriedEgg() != null);
+            return;
+        }
         long now = boss.getWorld().getTime();
         if (now < nextPursuitPath) return;
         nextPursuitPath = now + 25;
+        eggGoal = eggStand = null;
         BlockPos target = BlockPos.ofFloored(goal);
         // Keep the real target even if the route initially leads away from it. Family
         // trips can resume direct movement after making some progress towards the goal.
         int tolerance = familyTravel ? Math.max(1, boss.getBlockPos().getManhattanDistance(target) - 24) : 1;
-        pursuit = familyTravel && boss.waterAtFeet() ? new LevelSwim(boss).findPathTo(target, tolerance) : null;
-        // A submerged passage or a climb needs the normal three-dimensional search.
-        if (pursuit == null || !pursuit.reachesTarget() && pursuit.getLength() < 4)
-            pursuit = boss.getNavigation().findPathTo(target, tolerance);
+        pursuit = familyTravel && boss.waterAtFeet() ? new SwimDetour(boss).around(target, tolerance)
+                : boss.getNavigation().findPathTo(target, tolerance);
         if (pursuit != null && pursuit.getLength() < 2) pursuit = null;
         nodeDeadline = now + 40;
     }
 
     // In a deep inlet the amphibious search can exhaust its nodes exploring the same
     // cul-de-sac at every depth. Try one slice first, with vanilla footprint checks.
-    private static final class LevelSwim extends AmphibiousSwimNavigation {
-        LevelSwim(OrcafisEntity boss) { super(boss, boss.getWorld()); }
+    private static final class SwimDetour extends AmphibiousSwimNavigation {
+        private boolean levelOnly;
+        private float levelBudget;
+
+        SwimDetour(OrcafisEntity boss) { super(boss, boss.getWorld()); }
+
+        Path around(BlockPos target, int tolerance) {
+            levelOnly = true;
+            setRangeMultiplier(levelBudget);
+            Path route = findPathTo(target, tolerance);
+            if (route != null && (route.reachesTarget() || route.getLength() >= 4)) return route;
+            // A submerged passage or a climb needs a full three-dimensional search.
+            levelOnly = false;
+            resetRangeMultiplier();
+            return findPathTo(target, tolerance);
+        }
 
         @Override protected PathNodeNavigator createPathNodeNavigator(int range) {
+            levelBudget = Math.min(1, 256f / range);
             nodeMaker = new AmphibiousPathNodeMaker(false) {
+                @Override public PathNode getStart() {
+                    if (entity.isTouchingWater()) return super.getStart();
+                    // A swimmer resting exactly on the surface still has water at its feet.
+                    // The land pathfinder would start at the seabed below that column.
+                    Box body = entity.getBoundingBox();
+                    return getStart(BlockPos.ofFloored(body.minX, body.minY - .1, body.minZ));
+                }
+
                 @Override public int getSuccessors(PathNode[] nodes, PathNode from) {
                     int count = super.getSuccessors(nodes, from);
+                    if (!levelOnly) return count;
                     int kept = 0;
                     for (int i = 0; i < count; i++) {
                         if (nodes[i].y == from.y) nodes[kept++] = nodes[i];
@@ -306,7 +352,7 @@ final class OrcafisHabitat {
                 }
             };
             nodeMaker.setCanEnterOpenDoors(true);
-            return new PathNodeNavigator(nodeMaker, Math.min(256, range));
+            return new PathNodeNavigator(nodeMaker, range);
         }
     }
 
@@ -341,7 +387,7 @@ final class OrcafisHabitat {
     // A wide body touches the bank before the block under its centre changes. Lift over
     // a low ledge only when the whole body will fit; never phase through a wall or roof.
     private static boolean climbBank(OrcafisEntity boss, Vec3d direction, double speed) {
-        Box body = boss.getBoundingBox().contract(.0001);
+        Box body = boss.getBoundingBox().contract(.0001, 0, .0001);
         Vec3d forward = direction.multiply(1, 0, 1).normalize();
         Box ahead = body.stretch(forward.multiply(Math.max(.12, speed)));
         double top = boss.getY();
@@ -349,7 +395,7 @@ final class OrcafisHabitat {
             top = Math.max(top, shape.getMax(Direction.Axis.Y));
         }
         double lift = top - boss.getY();
-        if (lift <= .0001) return false;
+        if (lift <= 1e-7) return false;
         boolean crest = lift <= .35;
         if (lift > 2.001) {
             if (!boss.waterAtFeet() || direction.y <= 0) return false;
@@ -363,12 +409,30 @@ final class OrcafisHabitat {
         // Clear the lip in the same move as the last lift. Otherwise a swimmer aimed
         // downwards can sink back to the same face every tick, even at a low slab.
         Vec3d step = crest ? forward.multiply(Math.min(.08, speed)) : Vec3d.ZERO;
-        boss.move(MovementType.SELF, step.add(0, Math.min(.35, lift), 0));
-        return boss.getY() > oldY + .001;
+        boss.move(MovementType.SELF, step.add(0, boss.climbStroke(lift), 0));
+        return boss.getY() > oldY + 1e-7;
     }
 
     private void followPath(OrcafisEntity boss, Path path, double speed) {
         Vec3d position = boss.getPos();
+        if (boss.nestState() == OrcafisNest.RETRIEVING && !boss.waterAtFeet()) {
+            while (!path.isFinished()) {
+                boolean last = path.getCurrentNodeIndex() == path.getLength() - 1;
+                Vec3d next = last && eggStand != null ? eggStand : path.getNodePosition(boss);
+                Vec3d step = next.subtract(position);
+                if (step.horizontalLengthSquared() > (last ? .04 * .04 : .30 * .30)) {
+                    boss.face(step, 12);
+                    walk(boss, step, speed);
+                    return;
+                }
+                if (last && step.y < -.08 && !boss.isOnGround()) {
+                    settle(boss);
+                    return;
+                }
+                path.next();
+            }
+            return;
+        }
         while (!path.isFinished() && position.squaredDistanceTo(path.getNodePosition(boss))<.55*.55) path.next();
         if (path.isFinished()) return;
         Vec3d step = path.getNodePosition(boss).subtract(position);

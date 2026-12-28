@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.WeakHashMap;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisNest;
 import net.minecraft.util.math.MathHelper;
 import software.bernie.geckolib.cache.object.GeoBone;
 
@@ -56,11 +57,13 @@ final class OrcafisWaterPoseBlend {
         float step = (float)(now - h.lastFrame);
         float tick = entity.motionTick(partial);
         boolean seek = tick - h.lastMotionTick > step + 2 || tick < h.lastMotionTick - 1;
-        boolean travelChange = motion != h.motion && travel(motion) && travel(h.motion);
+        boolean tending = entity.nestState() == OrcafisNest.RETRIEVING;
+        boolean travelChange = motion != h.motion && (travel(motion) || tending && motion == Motion.SWALLOW)
+                && (travel(h.motion) || tending && h.motion == Motion.SWALLOW);
         if (h.motion == null || step < 0 || step > TICKS) {
             h.elapsed = TICKS;
             h.travelBlend = false;
-        } else if (h.travelBlend && !travel(motion) && !waterSkill(motion)) {
+        } else if (h.travelBlend && !travel(motion) && !waterSkill(motion) && !(tending && motion == Motion.SWALLOW)) {
             // Never delay attack telegraphs, the prone pose or a committed dive.
             h.elapsed = TICKS;
             h.travelBlend = false;

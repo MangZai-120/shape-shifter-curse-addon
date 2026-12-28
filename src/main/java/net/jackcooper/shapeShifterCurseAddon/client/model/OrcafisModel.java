@@ -88,7 +88,7 @@ public final class OrcafisModel extends GeoModel<OrcafisEntity> {
         // These two unanimated helper bones are common to the render and collision rigs.
         var neck = getAnimationProcessor().getBone("shore_neck_aim");
         var height = getAnimationProcessor().getBone("shore_water_height");
-        if (neck != null) neck.setRotX(entity.jetElevation());
+        if (neck != null) neck.setRotX(entity.neckElevation(state.getPartialTick()));
         if (height != null) height.setPosY(16 * entity.undertowOffset());
     }
 }

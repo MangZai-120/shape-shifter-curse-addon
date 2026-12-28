@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
@@ -25,12 +26,14 @@ public final class OrcafisNest {
     private final OrcafisEntity mother;
     private final boolean cave;
     private BlockPos home;
-    private long broodUntil, retrieveUntil;
-    private Vec3d retrieveFrom;
+    private long broodUntil;
+    private OrcafisEggRetrieval retrieval;
     private final Set<UUID> captives = new HashSet<>();
     private UUID biteTarget;
     private boolean pursuing;
     private long safeAt;
+    private Vec3d patrol;
+    private long patrolUntil, nextPatrol, lastIdle;
     private int stuckTicks;
 
     OrcafisNest(OrcafisEntity mother, NbtCompound tag) {
@@ -59,13 +62,15 @@ public final class OrcafisNest {
 
     public OrcafisEntity guardian() { return mother; }
 
+    OrcafisEggRetrieval retrieval() { return retrieval; }
+
     public boolean canCapture(ServerPlayerEntity p) {
         return p.getWorld() == mother.getWorld() && home().isWithinDistance(p.getPos(), RANGE);
     }
 
     boolean biting() { return biteTarget != null; }
 
-    boolean caringForEgg() { return biting() || !captives.isEmpty() || brooding(); }
+    boolean caringForEgg() { return retrieval != null || biting() || !captives.isEmpty() || brooding(); }
 
     public void remember(ServerPlayerEntity p) {
         captives.add(p.getUuid());
@@ -74,6 +79,7 @@ public final class OrcafisNest {
     }
 
     public void releaseAll() {
+        cancelRetrieval();
         for (UUID id : captives) {
             if (mother.getWorld().getPlayerByUuid(id) instanceof ServerPlayerEntity p) {
                 OrcafisIncubation state = OrcafisIncubation.KEY.get(p);
@@ -93,7 +99,7 @@ public final class OrcafisNest {
     }
 
     ServerPlayerEntity prey() {
-        if (biteTarget != null || !pursuing && captives.isEmpty() && mother.age != 1 && mother.age % 5 != 0) return null;
+        if (retrieval != null || biteTarget != null || !pursuing && captives.isEmpty() && mother.age != 1 && mother.age % 5 != 0) return null;
         ServerPlayerEntity best = null;
         boolean ready = false;
         double score = Double.MAX_VALUE;
@@ -112,6 +118,13 @@ public final class OrcafisNest {
     }
 
     boolean tick(ServerPlayerEntity prey, OrcafisEncounter encounter, boolean frozen) {
+        if (retrieval != null) {
+            if (!retrieval.tick(encounter, frozen)) {
+                cancelRetrieval();
+                mother.idleMotion(mother.waterAtFeet() ? Motion.SWIM : Motion.REST);
+            }
+            return true;
+        }
         if (biteTarget != null) {
             if (!frozen) swallow();
             return true;
@@ -216,17 +229,28 @@ public final class OrcafisNest {
     }
 
     public boolean inRange(Vec3d pos) {
-        return mother.squaredDistanceTo(pos) <= RANGE * RANGE;
+        // Chasing one shell must not move the escape boundary or cool the other eggs in the nest.
+        return home().isWithinDistance(pos, RANGE) && (retrieval != null || mother.squaredDistanceTo(pos) <= RANGE * RANGE);
     }
 
     public void brood() {
         broodUntil = mother.getWorld().getTime() + 5;
     }
 
-    public void retrieve(Vec3d pos) {
-        retrieveFrom = pos;
-        retrieveUntil = mother.getWorld().getTime() + 22;
-        mother.playSound(SoundEvents.ENTITY_FOX_BITE, 1.5f, .55f);
+    public void retrieve(ServerPlayerEntity egg) {
+        if (!listening() || retrieval != null || biting() || !captives.isEmpty() || mother.isDowned()
+                || mother.isAiDisabled() || !canCapture(egg)) return;
+        retrieval = new OrcafisEggRetrieval(this, egg);
+        mother.retrieveEgg(egg);
+        mother.setNestState(RETRIEVING);
+    }
+
+    public void cancelRetrieval() {
+        if (retrieval == null) return;
+        retrieval.release();
+        retrieval = null;
+        mother.retrieveEgg(null);
+        mother.setNestState(GUARD);
     }
 
     boolean brooding() {
@@ -237,7 +261,11 @@ public final class OrcafisNest {
         return mother.nestState() == LISTENING;
     }
 
-    public Vec3d mouth() { return mother.bodyPose().mouth(); }
+    static double eggOffset(float width) { return .30 * width; }
+
+    public static Vec3d carriedCenter(Vec3d mouth, float yaw, float width) {
+        return mouth.add(Vec3d.fromPolar(0, yaw).multiply(eggOffset(width))).add(0, Math.max(-.28, width * .5 - 1), 0);
+    }
 
     /** Recheck the ground and headroom in case terrain or player builds changed the nest. */
     public Vec3d bed(ServerPlayerEntity player) {
@@ -288,26 +316,58 @@ public final class OrcafisNest {
         return false;
     }
 
+    // Use the nest floor as the reference, including in caves where the heightmap is the roof.
+    private Vec3d patrolPoint() {
+        ServerWorld world = (ServerWorld)mother.getWorld();
+        var random = mother.getRandom();
+        double start = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 8; i++) {
+            double angle = start + i * Math.PI / 4;
+            int distance = random.nextBetween(6, 12);
+            BlockPos column = home().add((int)Math.round(Math.cos(angle) * distance), 0,
+                    (int)Math.round(Math.sin(angle) * distance));
+            if (!world.shouldTickEntity(column)) continue;
+            for (int dy = 2; dy >= -2; dy--) {
+                BlockPos pos = column.up(dy);
+                var state = world.getBlockState(pos);
+                if (!state.isAir() && !state.getFluidState().isIn(FluidTags.WATER)) continue;
+                if (state.isAir() && !world.getBlockState(pos.down()).isSolidBlock(world, pos.down())) continue;
+                Vec3d point = Vec3d.ofBottomCenter(pos);
+                Box body = mother.getDimensions(mother.getPose()).getBoxAt(point);
+                if (world.getWorldBorder().contains(body) && world.isSpaceEmpty(mother, body)) return point;
+            }
+        }
+        return null;
+    }
+
     boolean rest(OrcafisEncounter movement, boolean frozen) {
         long now = mother.getWorld().getTime();
         Vec3d center = Vec3d.ofBottomCenter(home());
         boolean homeward = !OrcafisFamily.reached(mother.squaredDistanceTo(center), 2.5);
-        boolean retrieving = now < retrieveUntil && retrieveFrom != null;
-        boolean asleep = brooding() && !homeward && !retrieving && now % 200 < 145;
-        mother.setNestState(retrieving ? RETRIEVING : asleep ? ASLEEP
-                : brooding() && !homeward ? LISTENING : GUARD);
+        boolean asleep = brooding() && !homeward && now % 200 < 145;
+        mother.setNestState(asleep ? ASLEEP : brooding() && !homeward ? LISTENING : GUARD);
+        if (lastIdle + 1 != now || caringForEgg() || frozen || movement.returning()) {
+            patrol = null;
+            nextPatrol = now + 60;
+        }
+        lastIdle = now;
         if (frozen) return !homeward;
+        if (patrol == null && !homeward && now >= nextPatrol) {
+            patrol = patrolPoint();
+            patrolUntil = now + 150;
+            nextPatrol = now + 100;
+        }
+        if (patrol != null) {
+            if (now < patrolUntil && mother.squaredDistanceTo(center) < 14 * 14
+                    && !mother.family.patrol(movement, patrol)) return false;
+            patrol = null;
+            nextPatrol = now + mother.getRandom().nextBetween(140, 240);
+        }
         if (homeward || mother.motion() == Motion.BURROW_EXIT || mother.motion() == Motion.BURROW) {
             mother.family.followHome(movement, center, 2.5);
             return false;
         }
-        if (retrieving) {
-            mother.face(retrieveFrom.subtract(mother.getPos()), 20);
-            // Only play the bite pose. Encounter.tick owns this tick and skips all hit logic.
-            if (mother.motion() != Motion.LAND_BITE) mother.begin(Motion.LAND_BITE);
-        } else {
-            mother.idleMotion(mother.waterAtFeet() && !brooding() ? Motion.SWIM : Motion.REST);
-        }
+        mother.idleMotion(mother.waterAtFeet() && !brooding() ? Motion.SWIM : Motion.REST);
         if (asleep && now >= safeAt && now % 50 == 12) mother.playSound(OrcafisSounds.SNORE, 1.15f, 1f);
         return true;
     }

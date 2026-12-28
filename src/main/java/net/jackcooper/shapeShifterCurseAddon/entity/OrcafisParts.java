@@ -1,11 +1,18 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisCollisionRig.Section;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 
 final class OrcafisParts {
-    private final OrcafisPartEntity[] parts = new OrcafisPartEntity[OrcafisCollisionRig.Section.values().length];
+    private final OrcafisPartEntity[] parts = new OrcafisPartEntity[Section.values().length];
+
+    OrcafisPartEntity head() { return parts[Section.HEAD.ordinal()]; }
+
+    boolean tailTip(OrcafisPartEntity part) {
+        return parts[Section.TAIL_TIP.ordinal()] == part || parts[Section.FLUKE.ordinal()] == part;
+    }
 
     void tick(OrcafisEntity boss) {
         if (boss.belowGround()) {
