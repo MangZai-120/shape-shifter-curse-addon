@@ -211,5 +211,5 @@ body.watching{overflow:hidden}
  :lang(zh-CN) footer{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  :lang(zh-CN) footer .control{font-size:14px;padding-inline:2px}
 }
-/* Anchor the platform's fixed version menu below the lesson controls. */
-readthedocs-flyout:defined{display:block;position:relative;transform:translateZ(0);max-width:1336px;height:108px;margin:0 auto}
+/* Keep the platform's version tab out of the player and its footer. */
+readthedocs-flyout{display:none!important}
