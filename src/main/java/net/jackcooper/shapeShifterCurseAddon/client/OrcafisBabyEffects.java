@@ -69,7 +69,7 @@ public final class OrcafisBabyEffects {
                 }
                 trip = new OrcafisHomeSwim(client.player, mother, home);
                 OrcafisBabySkills.STATE.get(client.player).followHome(trip);
-                OrcafisHomeCamera.start(client, mother, home);
+                OrcafisHomeCamera.start(client, trip);
                 client.player.sendMessage(Text.translatable("orcafis_family.ssc_addon.on_way",
                         client.options.sneakKey.getBoundKeyLocalizedText()), true);
             });

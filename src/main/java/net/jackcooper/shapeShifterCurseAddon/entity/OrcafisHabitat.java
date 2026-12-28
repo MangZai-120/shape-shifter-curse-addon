@@ -321,6 +321,10 @@ final class OrcafisHabitat {
         boolean crest = lift <= .35;
         if (lift > 2.001) {
             if (!boss.waterAtFeet() || direction.y <= 0) return false;
+            // Request the detour while the swimmer is still in water. If we lift it into
+            // air against a tall wall, the land navigator starts on the seabed instead.
+            if (top > boss.getBlockY() + 3 && !boss.getWorld().getFluidState(boss.getBlockPos().up()).isIn(FluidTags.WATER))
+                return false;
             lift = .3;
         } else if (!boss.getWorld().isSpaceEmpty(boss, ahead.offset(0, lift, 0))) return false;
         double oldY = boss.getY();

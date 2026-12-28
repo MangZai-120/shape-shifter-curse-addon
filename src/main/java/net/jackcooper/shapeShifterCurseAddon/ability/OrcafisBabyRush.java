@@ -243,6 +243,14 @@ final class OrcafisBabyRush {
         return Vec3d.ZERO;
     }
 
+    static double bankTop(PlayerEntity p, Box body, Vec3d forward) {
+        double top = body.minY;
+        for (var obstacle : p.getWorld().getBlockCollisions(p, body.stretch(forward))) {
+            top = Math.max(top, obstacle.getMax(Direction.Axis.Y));
+        }
+        return top;
+    }
+
     private Vec3d approachBank(PlayerEntity p, Vec3d velocity, double line) {
         Box body = p.getBoundingBox();
         Vec3d forward = velocity.multiply(1, 0, 1);
@@ -251,10 +259,7 @@ final class OrcafisBabyRush {
 
         // The feet ride slightly below the surface. Measure the bank against the waterline.
         if (line - body.minY <= .9) {
-            double top = body.minY;
-            for (var obstacle : p.getWorld().getBlockCollisions(p, body.stretch(forward))) {
-                top = Math.max(top, obstacle.getMax(Direction.Axis.Y));
-            }
+            double top = bankTop(p, body, forward);
             double rise = top - body.minY;
             if (rise > 0 && rise <= 1 && top - line < 1
                     && p.getWorld().isSpaceEmpty(p, body.offset(0, rise, 0).stretch(forward))) {
