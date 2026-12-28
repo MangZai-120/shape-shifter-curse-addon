@@ -186,6 +186,13 @@ article tr[id]:target{background:#e0e8c8;outline:2px solid #40682a;outline-offse
 .atlas b{font-size:20px;color:#ffe585;font-weight:400}
 .atlas span{font-size:16px;line-height:1.44}
 .guide-list a{display:flex;align-items:center;gap:10px;padding:12px}
+.guide-list img,.action .pixel,.tree .pixel{flex:none;object-fit:contain}
+article .guide-list.evolution img{image-rendering:auto;filter:brightness(0) invert(1)}
+@media(max-width:620px){
+ article .guide-list.evolution img{filter:brightness(0) invert(1) drop-shadow(0 0 .4px white)}
+}
+.pixel[data-icon="skills"]{filter:drop-shadow(1px 2px #29241e)}
+.pixel[data-icon="recipes"],.pixel[data-icon="magic"]{filter:brightness(1.22)}
 @media(max-width:1080px){.guide-list{grid-template-columns:repeat(2,minmax(0,1fr))}.atlas{gap:7px}}
 @media(max-width:620px){.atlas{grid-template-columns:auto}.atlas a{display:grid;grid-template-columns:36% 1fr;column-gap:4px}.atlas img{grid-row:span 2;height:100%}.atlas b,.atlas span{margin:4px}.atlas span{font-size:15px}.guide-list{gap:6px}.guide-list a{padding:8px;font-size:16px;gap:6px}.guide-list a img{width:28px;height:28px}}
 

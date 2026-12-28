@@ -25,16 +25,16 @@ markdown_extensions:
   - md_in_html
 extra:
   icons:
-  - ssca
-  - evolution_stone
-  - blue_fire_amulet
-  - mistbound_bell
-  - moon_crystal_grimoire
-  - diamond_tail_blade
-  - frost_amulet
-  - orcafis_egg
-  - moonmarrow_memory_ring
-  - analyzed_spell_diagram
+    home: wiki/ssca.png
+    start: wiki/controls/grass_block.png
+    videos: wiki/controls/play.svg
+    skills: wiki/controls/form_skills_switch.png
+    magic: reference/item/moon_dust_spellbook.png
+    recipes: wiki/controls/crafting_table.png
+    effects: wiki/controls/experience_bottle.png
+    entities: wiki/orcafis_egg.png
+    stories: wiki/controls/stories.svg
+    commands: wiki/controls/command_block.png
 nav:
 - 中文:
   - 首页: index.md

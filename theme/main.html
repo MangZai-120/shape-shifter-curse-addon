@@ -9,7 +9,7 @@
 {% set url=page.url if page else '' %}
 {% set mirror=url[3:] if en else 'en/' ~ url %}
 {% set ui=root ~ 'assets/wiki/' %}
-{% macro icon(id) %}<img class="pixel" width="32" height="32" aria-hidden="true" alt="" src="{{ ui }}{{ id }}.png">{% endmacro %}
+{% macro icon(id) %}<img class="pixel" width="32" height="32" aria-hidden="true" alt="" data-icon="{{ id }}" src="{{ root }}assets/{{ config.extra.icons[id] }}">{% endmacro %}
 {% macro button(path, id, text) %}<a href="{{ root }}{{ prefix }}{{ path }}" class="mc-button action">{{ icon(id) }}<span>{{ text }}</span></a>{% endmacro %}
 <!doctype html>
 <html lang="{{ lang }}">
@@ -33,7 +33,7 @@
 <a class="skip" href="#main">{{ 'Skip to article' if en else '跳到正文' }}</a>
 <div class="desk">
 <header class="top frame">
-  <a class="brand" href="{{ root }}{{ prefix }}">{{ icon('ssca') }}<b>SSCA <span>Wiki</span></b></a>
+  <a class="brand" href="{{ root }}{{ prefix }}">{{ icon('home') }}<b>SSCA <span>Wiki</span></b></a>
   <button class="mc-button mobile" type="button" id="menu" aria-expanded="false" aria-controls="nav">{{ 'Menu' if en else '目录' }}</button>
   <button class="search-open inset" type="button" id="wiki-search" aria-haspopup="dialog"><i aria-hidden="true"></i><span>{{ 'Find forms, items, spells…' if en else '搜索形态、物品、法术…' }}</span><kbd>/</kbd></button>
   <a class="mc-button" id="language" href="{{ root }}{{ mirror }}" hreflang="{{ 'zh-CN' if en else 'en' }}">{{ '中文' if en else 'English' }}</a>
@@ -44,7 +44,7 @@
   <div class="inset tree">
     {% set groups=nav.items[1].children if en else nav.items[0].children %}
     {% for group in groups %}
-      {% set sprite=config.extra.icons[loop.index0] %}
+      {% set sprite=(config.extra.icons|list)[loop.index0] %}
       {% if group.is_section %}
       <details {% if group.active %}open{% endif %}>
         <summary>{{ icon(sprite) }}<span>{{ group.title|e }}</span></summary>
@@ -70,11 +70,11 @@
     </div>
   </section>
   <section class="tasks" aria-label="{{ 'Quick links' if en else '快速入口' }}">
-    {{ button('sp_forms/skills/', 'diamond_tail_blade','Skills' if en else '换技能') }}
-    {{ button('items/recipes/', 'evolution_stone','Recipes' if en else '查合成') }}
-    {{ button('spells/guide/', 'moon_crystal_grimoire','Magic' if en else '学法术') }}
-    {{ button('videos/', 'blue_fire_amulet','Videos' if en else '看演示') }}
-    {{ button('lore/', 'blank_formation_paper','Stories' if en else '读故事') }}
+    {{ button('sp_forms/skills/', 'skills','Skills' if en else '换技能') }}
+    {{ button('items/recipes/', 'recipes','Recipes' if en else '查合成') }}
+    {{ button('spells/guide/', 'magic','Magic' if en else '学法术') }}
+    {{ button('videos/', 'videos','Videos' if en else '看演示') }}
+    {{ button('lore/', 'stories','Stories' if en else '读故事') }}
   </section>
 {% elif page %}
   <div class="crumb"><a href="{{ root }}{{ prefix }}">{{ 'Home' if en else '首页' }}</a>{% if page.parent and page.parent.parent %}<span>›</span>{{ page.parent.title|e }}{% endif %}<span class="build">8.2.0-dev.92</span></div>
