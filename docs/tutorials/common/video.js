@@ -30,6 +30,8 @@
     jump:['跳跃','jump'], attack:['攻击','attack'], use:['使用','use']
   };
   const sizes = [...quality.options].map(o=>o.value);
+  const hdBase = document.querySelector('meta[name="ssca-hd"]')?.content;
+  let startupTimer;
   let preference;
   try { preference = localStorage.getItem('ssca.quality'); } catch {}
   const defaultSize = navigator.connection?.saveData ? '480p' : innerWidth<=690 ? '720p' : '1080p';
@@ -64,7 +66,11 @@
   function loadVideo(preserve=false, fallback=false) {
     if (!current().media) return;
     const request = ++revision;
-    const src=sourceFor(quality.value)+'.mp4';
+    clearTimeout(startupTimer);
+    const level=quality.value;
+    const hd=hdBase && ['4k','2k','1080p'].includes(level);
+    const local=sourceFor(level)+'.mp4';
+    const src=hd ? new URL(local,hdBase).href : local;
     $('retry').hidden=true;
     if (!fallback) {
       if (!preserve) resume = {at:0,playing:params.get('autoplay')!=='0',speed:video.playbackRate};
@@ -75,6 +81,7 @@
     video.poster=sourceFor('4k')+'.jpg';
     video.onloadedmetadata=()=>{
       if (request!==revision) return;
+      clearTimeout(startupTimer);
       $('duration').textContent=Number.isFinite(video.duration) ? Math.round(video.duration)+' s' : '';
       const intent=resume;
       resume=null;
@@ -84,18 +91,23 @@
         if (intent.playing) play();
       }
     };
-    video.onerror=()=>{
-      if (request!==revision || !video.error) return;
-      const next=sizes.indexOf(quality.value)+1;
+    function lowerQuality(timeout=false) {
+      if (request!==revision) return;
+      clearTimeout(startupTimer);
+      // A network failure at the HD host should go straight to the local copy.
+      const networkError=timeout || video.error?.code===2;
+      const next=hd && networkError ? sizes.indexOf('720p') : sizes.indexOf(level)+1;
       if (next<sizes.length) {
-        if (!resume) resume={at:video.currentTime,playing:true,speed:video.playbackRate};
+        if (!resume) resume={at:video.currentTime,playing:!video.paused&&!video.ended,speed:video.playbackRate};
         quality.value=sizes[next];
         loadVideo(true,true);
       } else {
         label('retry','载入失败，点击重试','Could not load video. Retry');
         $('retry').hidden=false;
       }
-    };
+    }
+    video.onerror=()=>{ if(video.error) lowerQuality(); };
+    if (hd) startupTimer=setTimeout(()=>lowerQuality(true),15000);
     video.src=src;
     video.load();
   }

@@ -12,6 +12,7 @@ theme:
 plugins: []
 hooks:
   - tools/search.py
+  - tools/hosted_media.py
 markdown_extensions:
   - toc:
       permalink: false
