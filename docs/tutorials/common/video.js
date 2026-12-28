@@ -40,7 +40,8 @@
   const everyPageHasVideo=data.lessons.every(lesson=>lesson.media);
   const matchesFilter=lesson=>everyPageHasVideo ? lesson.kind==='ACTIVE' : Boolean(lesson.media);
   const matchingCount=data.lessons.filter(matchesFilter).length;
-  const hasFilter=matchingCount>0 && matchingCount<data.lessons.length;
+  const hasFilter=!data.kind && data.form!=='ssc_addon:progression' &&
+    matchingCount>0 && matchingCount<data.lessons.length;
   document.querySelector('.filters').hidden=!hasFilter;
   const hashId=()=>{
     try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }

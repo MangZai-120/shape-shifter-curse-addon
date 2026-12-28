@@ -230,3 +230,5 @@ article .jump{clear:both;margin:0 0 20px;font-size:16px}
 }
 .table-hint{display:none}
 @media (max-width:810px){.table-hint:not([hidden]){display:block}}
+/* Keep the version menu available without covering the book or its page slider. */
+readthedocs-flyout:defined{display:block;position:relative;transform:translateZ(0);max-width:1350px;height:108px;margin:0 auto}
