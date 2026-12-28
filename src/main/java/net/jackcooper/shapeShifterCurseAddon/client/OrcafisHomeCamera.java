@@ -9,6 +9,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
 
 /** A local rear view for the swim home. The player remains the camera entity and keeps mouse control. */
 public final class OrcafisHomeCamera {
@@ -38,15 +39,18 @@ public final class OrcafisHomeCamera {
         begin(client, false);
     }
 
-    public static void start(MinecraftClient client, OrcafisHomeSwim trip) {
-        if (client.player != trip.calf || client.getCameraEntity() != client.player || trip.mother.getWorld() != client.world) return;
-        if (active != null && !active.returning && active.trip == trip) return;
+    // Movement ends immediately. The view can outlive it for the blend back to the player's camera.
+    @Nullable static OrcafisHomeSwim currentTrip() {
+        return active != null && !active.returning ? active.trip : null;
+    }
+
+    static void start(MinecraftClient client, OrcafisHomeSwim trip) {
         clear(client);
         active = new OrcafisHomeCamera(client, trip);
     }
 
-    public static void stop(MinecraftClient client) {
-        if (active != null && !active.returning) active.begin(client, true);
+    static void stop(MinecraftClient client) {
+        active.begin(client, true);
     }
 
     private void begin(MinecraftClient client, boolean exit) {
@@ -62,23 +66,21 @@ public final class OrcafisHomeCamera {
         client.options.setPerspective(exit ? previous : Perspective.THIRD_PERSON_BACK);
     }
 
-    public static void clear(MinecraftClient client) {
+    static void clear(MinecraftClient client) {
         if (active == null) return;
         client.options.setPerspective(active.previous);
         active = null;
     }
 
-    public static void tick(MinecraftClient client) {
+    static void tick(MinecraftClient client) {
         OrcafisHomeCamera view = active;
         if (view == null) return;
-        if (view.player != client.player || client.world != view.trip.mother.getWorld()
-                || client.getCameraEntity() != view.player || !view.player.isAlive() || view.player.isSpectator()
-                || !OrcafisBabyForm.is(view.player) || view.returning && view.progress(0) >= 1) {
-            clear(client);
+        if (view.returning) {
+            if (view.player != client.player || client.world != view.player.getWorld()
+                    || client.getCameraEntity() != view.player || !view.player.isAlive() || view.player.isSpectator()
+                    || !OrcafisBabyForm.is(view.player) || view.progress(0) >= 1) clear(client);
             return;
         }
-        if (!view.trip.mother.isAlive() || view.trip.mother.isDowned()) stop(client);
-        if (view.returning) return;
         if (client.options.getPerspective() != Perspective.THIRD_PERSON_BACK)
             client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         view.lastOffset = view.offset;
@@ -106,9 +108,10 @@ public final class OrcafisHomeCamera {
     }
 
     private Vec3d framing() {
-        Vec3d delta = trip.mother.getPos().add(0, 2.7, 0).subtract(player.getEyePos());
-        double share = 2.25 / Math.max(5, delta.horizontalLength());
-        return new Vec3d(delta.x * share, MathHelper.clamp(delta.y * .45, -.6, 1.2), delta.z * share);
+        double dx = trip.mother.getX() - player.getX(), dz = trip.mother.getZ() - player.getZ();
+        double dy = trip.mother.getY() + 2.7 - player.getEyeY();
+        double share = 2.25 / Math.max(5, Math.sqrt(dx * dx + dz * dz));
+        return new Vec3d(dx * share, MathHelper.clamp(dy * .45, -.6, 1.2), dz * share);
     }
 
     private float progress(float delta) {
@@ -154,7 +157,7 @@ public final class OrcafisHomeCamera {
         arc += MathHelper.wrapDegrees(target.yaw - from.yaw - arc);
         float yaw = from.yaw + t * arc;
         float pitch = MathHelper.lerp(t, from.pitch, target.pitch);
-        Vec3d centre = from.centre.lerp(target.centre, t);
+        Vec3d centre = t >= 1 ? target.centre : from.centre.lerp(target.centre, t);
         Vec3d ray = centre.subtract(Vec3d.fromPolar(pitch, yaw).multiply(MathHelper.lerp(t, from.distance, target.distance)));
         return new Shot(eye, ray, yaw, pitch, previous == Perspective.FIRST_PERSON);
     }

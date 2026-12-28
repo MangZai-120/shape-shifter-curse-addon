@@ -3,7 +3,11 @@ package net.jackcooper.shapeShifterCurseAddon.entity;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.entity.MovementType;
+import net.minecraft.entity.ai.pathing.AmphibiousPathNodeMaker;
+import net.minecraft.entity.ai.pathing.AmphibiousSwimNavigation;
 import net.minecraft.entity.ai.pathing.Path;
+import net.minecraft.entity.ai.pathing.PathNode;
+import net.minecraft.entity.ai.pathing.PathNodeNavigator;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.registry.tag.FluidTags;
@@ -247,7 +251,7 @@ final class OrcafisHabitat {
                 if (boss.getY() > after.y) return;
             }
         }
-        findDetour(boss, goal);
+        findDetour(boss, goal, false);
     }
 
     // A route can lead away from the goal for several seconds to exit a wreck. The retry
@@ -269,13 +273,41 @@ final class OrcafisHabitat {
         return true;
     }
 
-    private void findDetour(OrcafisEntity boss, Vec3d goal) {
+    private void findDetour(OrcafisEntity boss, Vec3d goal, boolean familyTravel) {
         long now = boss.getWorld().getTime();
         if (now < nextPursuitPath) return;
         nextPursuitPath = now + 25;
-        pursuit = boss.getNavigation().findPathTo(BlockPos.ofFloored(goal), 1);
+        BlockPos target = BlockPos.ofFloored(goal);
+        // Keep the real target even if the route initially leads away from it. Family
+        // trips can resume direct movement after making some progress towards the goal.
+        int tolerance = familyTravel ? Math.max(1, boss.getBlockPos().getManhattanDistance(target) - 24) : 1;
+        pursuit = familyTravel && boss.waterAtFeet() ? new LevelSwim(boss).findPathTo(target, tolerance) : null;
+        // A submerged passage or a climb needs the normal three-dimensional search.
+        if (pursuit == null || !pursuit.reachesTarget() && pursuit.getLength() < 4)
+            pursuit = boss.getNavigation().findPathTo(target, tolerance);
         if (pursuit != null && pursuit.getLength() < 2) pursuit = null;
         nodeDeadline = now + 40;
+    }
+
+    // In a deep inlet the amphibious search can exhaust its nodes exploring the same
+    // cul-de-sac at every depth. Try one slice first, with vanilla footprint checks.
+    private static final class LevelSwim extends AmphibiousSwimNavigation {
+        LevelSwim(OrcafisEntity boss) { super(boss, boss.getWorld()); }
+
+        @Override protected PathNodeNavigator createPathNodeNavigator(int range) {
+            nodeMaker = new AmphibiousPathNodeMaker(false) {
+                @Override public int getSuccessors(PathNode[] nodes, PathNode from) {
+                    int count = super.getSuccessors(nodes, from);
+                    int kept = 0;
+                    for (int i = 0; i < count; i++) {
+                        if (nodes[i].y == from.y) nodes[kept++] = nodes[i];
+                    }
+                    return kept;
+                }
+            };
+            nodeMaker.setCanEnterOpenDoors(true);
+            return new PathNodeNavigator(nodeMaker, Math.min(256, range));
+        }
     }
 
     void approach(OrcafisEntity boss, Vec3d goal, Vec3d delta, double speed, boolean wet) {
@@ -289,7 +321,7 @@ final class OrcafisHabitat {
             boss.face(delta, 12);
             if (walk(boss, delta, speed)) return;
         }
-        findDetour(boss, goal);
+        findDetour(boss, goal, true);
     }
 
     static boolean walk(OrcafisEntity boss, Vec3d delta, double speed) {

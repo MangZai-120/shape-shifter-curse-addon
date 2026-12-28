@@ -5,10 +5,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.core.animation.Animation;
 import software.bernie.geckolib.core.keyframe.BoneAnimation;
 
-/** Fruit animation files can group bones with "|" and inherit one clip's tracks with "@clip": {}. */
+/** Cache a derived animation until GeckoLib replaces its source. Fruit clips can also use "|" and "@clip". */
 public final class SharedBoneAnimations {
     private record Cached(Animation source, Animation resolved) {}
 
@@ -23,12 +24,17 @@ public final class SharedBoneAnimations {
         this.compose = compose;
     }
 
-    public Animation resolve(Animation source, Function<String, Animation> lookup) {
+    /** Plain clips need no expansion or cross-clip lookup. */
+    public Animation resolve(Animation source) {
+        return resolve(source, null);
+    }
+
+    public Animation resolve(Animation source, @Nullable Function<String, Animation> lookup) {
         if (source == null) return null;
         // GeckoLib replaces the baked clips on resource reload. The same name can then have new tracks.
         Cached cached = clips.get(source.name());
         if (cached != null && cached.source == source) return cached.resolved;
-        Animation resolved = expand(source, lookup);
+        Animation resolved = lookup == null ? compose.apply(source) : expand(source, lookup);
         clips.put(source.name(), new Cached(source, resolved));
         return resolved;
     }

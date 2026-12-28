@@ -31,7 +31,6 @@ import virtuoel.pehkui.util.ScaleUtils;
 /** The wake and spray follow the rendered rig once per game tick. */
 public final class OrcafisBabyEffects {
     private static final Map<MobEntity, PlayerEntity> CARRIED = new IdentityHashMap<>();
-    private static OrcafisHomeSwim trip;
 
     private OrcafisBabyEffects() {}
 
@@ -63,11 +62,12 @@ public final class OrcafisBabyEffects {
                 if (client.getNetworkHandler() != handler) return;
                 stopTrip(client, false);
                 if (home == null || client.player == null || client.world == null) return;
-                if (!(client.world.getEntityById(id) instanceof OrcafisEntity mother) || !mother.isMotherTo(client.player)) {
+                if (client.getCameraEntity() != client.player
+                        || !(client.world.getEntityById(id) instanceof OrcafisEntity mother) || !mother.isMotherTo(client.player)) {
                     cancelTrip();
                     return;
                 }
-                trip = new OrcafisHomeSwim(client.player, mother, home);
+                var trip = new OrcafisHomeSwim(client.player, mother, home);
                 OrcafisBabySkills.STATE.get(client.player).followHome(trip);
                 OrcafisHomeCamera.start(client, trip);
                 client.player.sendMessage(Text.translatable("orcafis_family.ssc_addon.on_way",
@@ -75,7 +75,9 @@ public final class OrcafisBabyEffects {
             });
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (trip != null && (client.player != trip.calf || client.options.sneakKey.isPressed() || trip.finished())) {
+            var trip = OrcafisHomeCamera.currentTrip();
+            if (trip != null && (client.player != trip.calf || client.getCameraEntity() != trip.calf
+                    || client.world != trip.calf.getWorld() || client.options.sneakKey.isPressed() || trip.finished())) {
                 stopTrip(client, true);
             }
             OrcafisHomeCamera.tick(client);
@@ -145,9 +147,9 @@ public final class OrcafisBabyEffects {
     }
 
     private static void stopTrip(MinecraftClient client, boolean notifyServer) {
+        var trip = OrcafisHomeCamera.currentTrip();
         if (trip == null) return;
         OrcafisBabySkills.STATE.get(trip.calf).followHome(null);
-        trip = null;
         OrcafisHomeCamera.stop(client);
         if (notifyServer && client.getNetworkHandler() != null) cancelTrip();
     }

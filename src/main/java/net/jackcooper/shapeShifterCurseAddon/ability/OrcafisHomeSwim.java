@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
-import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -10,7 +9,9 @@ import net.minecraft.util.math.Vec3d;
 
 /** Local travel prediction for the one calf invited by its mother. Vanilla still resolves collisions. */
 public final class OrcafisHomeSwim {
-    private static final double FLANK = 4.5, TRAILING = 7.5;
+    // Leave room for the raised fluke and the calf's half-width when cresting a bank.
+    // Stay inside the nine-block gap at which a waiting mother starts swimming again.
+    private static final double FLANK = 4.5, TRAILING = 8.5;
     public final PlayerEntity calf;
     public final OrcafisEntity mother;
     private final BlockPos home;
@@ -42,16 +43,22 @@ public final class OrcafisHomeSwim {
         return calf.squaredDistanceTo(home.getX() + .5, home.getY(), home.getZ() + .5) <= 32 * 32;
     }
 
+    // The server escorts the calf while its client predicts swimming. Both must release
+    // the player at the same distance and on the same changes in movement mode.
+    public static boolean shouldStop(PlayerEntity calf, BlockPos home, double squaredGap) {
+        return calf.isSneaking() || calf.hasVehicle() || calf.isFallFlying() || calf.isSleeping()
+                || squaredGap > 24 * 24 || arrived(calf, home) || OrcafisBabySkills.rushing(calf);
+    }
+
     public float bearing() {
         return bearing;
     }
 
     public boolean finished() {
-        return !calf.isAlive() || !mother.isAlive() || mother.isDowned() || !mother.isMotherTo(calf)
-                || mother.getWorld() != calf.getWorld() || calf.isSpectator() || calf.isSleeping()
-                || calf.isSneaking() || calf.hasVehicle() || calf.isFallFlying() || blocked >= 60
-                || calf.squaredDistanceTo(mother) > 24 * 24 || arrived(calf, home)
-                || OrcafisBabySkills.rushing(calf) || !OrcafisBabyForm.is(calf) || AbilityUseGuard.blocked(calf);
+        return !calf.isAlive() || calf.isSpectator() || !mother.isAlive() || mother.isDowned()
+                || mother.getWorld() != calf.getWorld() || blocked >= 60
+                || shouldStop(calf, home, calf.squaredDistanceTo(mother))
+                || !mother.isMotherTo(calf) || AbilityUseGuard.blocked(calf);
     }
 
     // Store only this trip's recent positions. Sample by distance so that pauses,
@@ -86,22 +93,27 @@ public final class OrcafisHomeSwim {
 
     void steer() {
         Vec3d lead = mother.getPos(), here = calf.getPos();
+        float previousBearing = bearing;
         recordCourse(lead);
         Vec3d advance = lead.subtract(lastMother);
-        Vec3d flank = lead.add(-forward.z * FLANK * side, 0, forward.x * FLANK * side);
-        if (narrow > 0) narrow--;
-        // The mother's fluke has its own collision box. Only a blocked lane in the
-        // terrain should send the calf behind her or keep it there.
+        double flankX = -forward.z * FLANK * side, flankZ = forward.x * FLANK * side;
+        // Stay in the wake through a sharp turn. Otherwise the outer lane swings
+        // faster than the calf can swim and the mother's tail sweeps across it.
+        if (spacing < 1 && Math.abs(bearing - previousBearing) > 8) narrow = 30;
+        else if (narrow > 0) narrow--;
+        // Only the terrain can force a calf swimming alongside to fall behind.
         if (narrow == 0 && (calf.horizontalCollision || calf.age % 4 == 0)) {
-            var lane = calf.getBoundingBox().contract(.01).stretch(forward.multiply(2.5))
-                    .stretch(flank.x - here.x, 0, flank.z - here.z);
+            var lane = calf.getBoundingBox().contract(.01).stretch(forward.x * 2.5, 0, forward.z * 2.5)
+                    .stretch(lead.x + flankX - here.x, 0, lead.z + flankZ - here.z);
             if (calf.getWorld().getBlockCollisions(calf, lane).iterator().hasNext()) narrow = 20;
         }
         spacing = MathHelper.stepTowards(spacing, narrow > 0 ? 0 : 1, .085f);
         cruise = MathHelper.lerp(.25, cruise, MathHelper.clamp(advance.dotProduct(forward), 0, .45));
-        Vec3d goal = flank.subtract(forward);
-        if (spacing < 1) goal = behind(lead).lerp(goal, spacing);
-        Vec3d delta = goal.subtract(here);
+        // Curve around the fluke: move sideways first, then catch up with the shoulder.
+        Vec3d goal = lead.subtract(forward);
+        if (spacing < 1) goal = behind(lead).lerp(goal, spacing * spacing);
+        double across = spacing * (2 - spacing);
+        Vec3d delta = goal.add(flankX * across, 0, flankZ * across).subtract(here);
         boolean swimming = calf.isTouchingWater() || calf.getAbilities().flying;
         double dx = forward.x * cruise * spacing + delta.x * .22;
         double dz = forward.z * cruise * spacing + delta.z * .22;
