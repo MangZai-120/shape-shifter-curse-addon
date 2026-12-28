@@ -9,8 +9,13 @@
 {% set url=page.url if page else '' %}
 {% set mirror=url[3:] if en else 'en/' ~ url %}
 {% set ui=root ~ 'assets/wiki/' %}
+{% set sections={
+  'index.md':'home', 'getting_started':'start', 'videos':'videos', 'sp_forms':'skills',
+  'spells':'magic', 'items':'recipes', 'effects':'effects', 'entities':'entities',
+  'lore':'stories', 'commands':'commands', 'dev':'commands', 'update_log':'commands'
+} %}
 {% macro icon(id) %}<img class="pixel" width="32" height="32" aria-hidden="true" alt="" data-icon="{{ id }}" src="{{ root }}assets/{{ config.extra.icons[id] }}">{% endmacro %}
-{% macro button(path, id, text) %}<a href="{{ root }}{{ prefix }}{{ path }}" class="mc-button action">{{ icon(id) }}<span>{{ text }}</span></a>{% endmacro %}
+{% macro button(path, text) %}<a href="{{ root }}{{ prefix }}{{ path }}" class="mc-button action">{{ icon(sections[path.split('/')[0]]) }}<span>{{ text }}</span></a>{% endmacro %}
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
@@ -44,7 +49,8 @@
   <div class="inset tree">
     {% set groups=nav.items[1].children if en else nav.items[0].children %}
     {% for group in groups %}
-      {% set sprite=(config.extra.icons|list)[loop.index0] %}
+      {% set target=group.children[0] if group.is_section else group %}
+      {% set sprite=sections[target.file.src_uri.removeprefix('en/').split('/')[0]] %}
       {% if group.is_section %}
       <details {% if group.active %}open{% endif %}>
         <summary>{{ icon(sprite) }}<span>{{ group.title|e }}</span></summary>
@@ -70,11 +76,11 @@
     </div>
   </section>
   <section class="tasks" aria-label="{{ 'Quick links' if en else '快速入口' }}">
-    {{ button('sp_forms/skills/', 'skills','Skills' if en else '换技能') }}
-    {{ button('items/recipes/', 'recipes','Recipes' if en else '查合成') }}
-    {{ button('spells/guide/', 'magic','Magic' if en else '学法术') }}
-    {{ button('videos/', 'videos','Videos' if en else '看演示') }}
-    {{ button('lore/', 'stories','Stories' if en else '读故事') }}
+    {{ button('sp_forms/skills/', 'Skills' if en else '换技能') }}
+    {{ button('items/recipes/', 'Recipes' if en else '查合成') }}
+    {{ button('spells/guide/', 'Magic' if en else '学法术') }}
+    {{ button('videos/', 'Videos' if en else '看演示') }}
+    {{ button('lore/', 'Stories' if en else '读故事') }}
   </section>
 {% elif page %}
   <div class="crumb"><a href="{{ root }}{{ prefix }}">{{ 'Home' if en else '首页' }}</a>{% if page.parent and page.parent.parent %}<span>›</span>{{ page.parent.title|e }}{% endif %}<span class="build">8.2.0-dev.92</span></div>
