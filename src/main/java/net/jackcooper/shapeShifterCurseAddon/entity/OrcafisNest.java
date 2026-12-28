@@ -17,6 +17,7 @@ import static net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity.Motion;
 
 /** Only adults placed by a wreck or cave nest template own a nursery. */
 public final class OrcafisNest {
+    public static final int SHALLOWS_DISTANCE = 18, SEA_EXIT_DISTANCE = 27;
     public static final int RANGE = 24;
     public static final int GRIP = 14, GULP = 29;
     private static final int QUIET = 60, LAY_FADE = 12;
@@ -151,13 +152,13 @@ public final class OrcafisNest {
     }
 
     private void walk(OrcafisEncounter encounter, Vec3d delta) {
-        mother.face(delta, 16);
-        mother.idleMotion(Motion.WALK);
+        boolean wet = mother.waterAtFeet();
+        mother.idleMotion(wet ? Motion.SWIM : Motion.WALK);
         Vec3d old = mother.getPos();
-        encounter.walk(delta, Math.min(.27, delta.horizontalLength()));
+        encounter.followFamily(old.add(delta), delta, Math.min(.27, delta.length()), wet);
         stuckTicks = mother.squaredDistanceTo(old) < .001 ? stuckTicks + 1 : 0;
-        if (stuckTicks >= 12) mother.burrowTowards(old.add(delta), .25);
-        OrcafisSounds.tick(mother, Motion.WALK, (int)mother.motionTick(0), true);
+        if (stuckTicks >= 40) mother.burrowTowards(old.add(delta), .25);
+        if (!wet) OrcafisSounds.tick(mother, Motion.WALK, (int)mother.motionTick(0), stuckTicks == 0);
     }
 
     private void approach(ServerPlayerEntity prey, OrcafisEncounter encounter) {
@@ -287,18 +288,17 @@ public final class OrcafisNest {
         return false;
     }
 
-    boolean rest(boolean frozen) {
+    boolean rest(OrcafisEncounter movement, boolean frozen) {
         long now = mother.getWorld().getTime();
         Vec3d center = Vec3d.ofBottomCenter(home());
-        boolean homeward = mother.squaredDistanceTo(center) > 6.25;
+        boolean homeward = !OrcafisFamily.reached(mother.squaredDistanceTo(center), 2.5);
         boolean retrieving = now < retrieveUntil && retrieveFrom != null;
         boolean asleep = brooding() && !homeward && !retrieving && now % 200 < 145;
         mother.setNestState(retrieving ? RETRIEVING : asleep ? ASLEEP
                 : brooding() && !homeward ? LISTENING : GUARD);
         if (frozen) return !homeward;
-        if (homeward) {
-            mother.idleMotion(Motion.BURROW);
-            if (mother.motion() == Motion.BURROW) mother.burrowTowards(center, .62);
+        if (homeward || mother.motion() == Motion.BURROW_EXIT || mother.motion() == Motion.BURROW) {
+            mother.family.followHome(movement, center, 2.5);
             return false;
         }
         if (retrieving) {
@@ -306,7 +306,7 @@ public final class OrcafisNest {
             // Only play the bite pose. Encounter.tick owns this tick and skips all hit logic.
             if (mother.motion() != Motion.LAND_BITE) mother.begin(Motion.LAND_BITE);
         } else {
-            mother.idleMotion(Motion.REST);
+            mother.idleMotion(mother.waterAtFeet() && !brooding() ? Motion.SWIM : Motion.REST);
         }
         if (asleep && now >= safeAt && now % 50 == 12) mother.playSound(OrcafisSounds.SNORE, 1.15f, 1f);
         return true;

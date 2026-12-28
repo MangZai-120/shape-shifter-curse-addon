@@ -9,8 +9,11 @@ import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.Heightmap;
 
 /** The encounter boundary follows ocean biomes. Idle destinations depend on actual navigable water. */
@@ -21,7 +24,7 @@ final class OrcafisHabitat {
     private BlockPos lastInlandCheck;
     private long retryAt, retryInlandAt, retryBlockedAt;
     private Path path, pursuit;
-    private long nextPursuitPath;
+    private long nextPursuitPath, nodeDeadline;
     private int stuck, searchOffset;
 
     boolean withinCoast(ServerWorld world, BlockPos pos) {
@@ -227,12 +230,7 @@ final class OrcafisHabitat {
     }
 
     void chaseSwimmer(OrcafisEntity boss, Vec3d goal) {
-        long now = boss.getWorld().getTime();
-        if (pursuit != null && !pursuit.isFinished() && now < nextPursuitPath) {
-            followPath(boss,pursuit,boss.travelSpeed(.44));
-            return;
-        }
-        pursuit = null;
+        if (continueDetour(boss, goal, boss.travelSpeed(.44))) return;
         Vec3d before = boss.getPos();
         double speed = boss.travelSpeed(PURSUIT_SPEED);
         boss.swimTowards(goal, speed);
@@ -249,10 +247,88 @@ final class OrcafisHabitat {
                 if (boss.getY() > after.y) return;
             }
         }
-        if (now >= nextPursuitPath) {
-            pursuit = boss.getNavigation().findPathTo(BlockPos.ofFloored(goal),1);
-            nextPursuitPath = now + 25;
+        findDetour(boss, goal);
+    }
+
+    // A route can lead away from the goal for several seconds to exit a wreck. The retry
+    // cooldown only throttles new searches. A moving goal or a blocked node invalidates a path.
+    private boolean continueDetour(OrcafisEntity boss, Vec3d goal, double speed) {
+        if (pursuit == null) return false;
+        long now = boss.getWorld().getTime();
+        if (pursuit.isFinished() || now >= nodeDeadline || !pursuit.getTarget().isWithinDistance(goal, 4)) {
+            pursuit = null;
+            return false;
         }
+        Vec3d before = boss.getPos();
+        int index = pursuit.getCurrentNodeIndex();
+        followPath(boss, pursuit, speed);
+        if (index != pursuit.getCurrentNodeIndex()) nodeDeadline = now + 40;
+        // A newly placed wall can make the next node unusable. Don't march into it for
+        // another two seconds. A glancing collision while rounding a corner still advances.
+        else if (boss.horizontalCollision && boss.squaredDistanceTo(before) < .00001) pursuit = null;
+        return true;
+    }
+
+    private void findDetour(OrcafisEntity boss, Vec3d goal) {
+        long now = boss.getWorld().getTime();
+        if (now < nextPursuitPath) return;
+        nextPursuitPath = now + 25;
+        pursuit = boss.getNavigation().findPathTo(BlockPos.ofFloored(goal), 1);
+        if (pursuit != null && pursuit.getLength() < 2) pursuit = null;
+        nodeDeadline = now + 40;
+    }
+
+    void approach(OrcafisEntity boss, Vec3d goal, Vec3d delta, double speed, boolean wet) {
+        if (continueDetour(boss, goal, speed)) return;
+        if (wet) {
+            Vec3d before = boss.getPos();
+            boss.swimTowards(goal, speed);
+            if (!boss.horizontalCollision) return;
+            if (climbBank(boss, delta, speed) && boss.squaredDistanceTo(before) > .00001) return;
+        } else {
+            boss.face(delta, 12);
+            if (walk(boss, delta, speed)) return;
+        }
+        findDetour(boss, goal);
+    }
+
+    static boolean walk(OrcafisEntity boss, Vec3d delta, double speed) {
+        double distance = delta.horizontalLength();
+        double scale = distance > speed ? speed / distance : 1;
+        boss.move(MovementType.SELF, new Vec3d(delta.x * scale, 0, delta.z * scale));
+        if (boss.horizontalCollision) return climbBank(boss, delta, speed);
+        settle(boss);
+        return true;
+    }
+
+    // Adults have no vanilla gravity. Only descend once the whole footprint clears the edge.
+    static void settle(OrcafisEntity boss) {
+        boss.move(MovementType.SELF, new Vec3d(0, -.35, 0));
+    }
+
+    // A wide body touches the bank before the block under its centre changes. Lift over
+    // a low ledge only when the whole body will fit; never phase through a wall or roof.
+    private static boolean climbBank(OrcafisEntity boss, Vec3d direction, double speed) {
+        Box body = boss.getBoundingBox().contract(.0001);
+        Vec3d forward = direction.multiply(1, 0, 1).normalize();
+        Box ahead = body.stretch(forward.multiply(Math.max(.12, speed)));
+        double top = boss.getY();
+        for (VoxelShape shape : boss.getWorld().getBlockCollisions(boss, ahead)) {
+            top = Math.max(top, shape.getMax(Direction.Axis.Y));
+        }
+        double lift = top - boss.getY();
+        if (lift <= .0001) return false;
+        boolean crest = lift <= .35;
+        if (lift > 2.001) {
+            if (!boss.waterAtFeet() || direction.y <= 0) return false;
+            lift = .3;
+        } else if (!boss.getWorld().isSpaceEmpty(boss, ahead.offset(0, lift, 0))) return false;
+        double oldY = boss.getY();
+        // Clear the lip in the same move as the last lift. Otherwise a swimmer aimed
+        // downwards can sink back to the same face every tick, even at a low slab.
+        Vec3d step = crest ? forward.multiply(Math.min(.08, speed)) : Vec3d.ZERO;
+        boss.move(MovementType.SELF, step.add(0, Math.min(.35, lift), 0));
+        return boss.getY() > oldY + .001;
     }
 
     private void followPath(OrcafisEntity boss, Path path, double speed) {
@@ -265,6 +341,7 @@ final class OrcafisHabitat {
             boss.move(MovementType.SELF,new Vec3d(0,Math.min(.22,step.y),0));
         } else {
             boss.move(MovementType.SELF,step.normalize().multiply(Math.min(speed,step.length())));
+            if (boss.horizontalCollision) climbBank(boss, step, speed);
         }
     }
 

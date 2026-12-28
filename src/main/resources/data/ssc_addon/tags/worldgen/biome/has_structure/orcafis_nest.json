@@ -1,6 +1,5 @@
 {
   "values": [
-    "#minecraft:is_beach",
-    "minecraft:stony_shore"
+    "#minecraft:is_overworld"
   ]
 }

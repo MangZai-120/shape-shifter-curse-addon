@@ -81,7 +81,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         BURROW_ENTER("burrow_enter", 24), ROCK_TOSS("rock_toss", 56),
         ROLL_LEFT("roll_left", 46), ROLL_RIGHT("roll_right", 46),
         UNDERTOW("undertow", UNDERTOW_DRAW_TICKS + 10), WATER_JET("water_jet", JET_END + 16),
-        SWALLOW("swallow", 56), LAY("lay", 42);
+        SWALLOW("swallow", 56), LAY("lay", 42), BURROW_EXIT("burrow_enter", 24);
 
         public final String clip;
         public final int ticks;
@@ -130,6 +130,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         }
 
         static Motion fromName(String value) {
+            if ("burrow_exit".equalsIgnoreCase(value)) return BURROW_EXIT;
             if ("cruise".equalsIgnoreCase(value)) return SWIM;
             if ("bubble_hunt".equalsIgnoreCase(value) || "water_vortex".equalsIgnoreCase(value)) return TIDE;
             for (Motion motion : values()) {
@@ -247,7 +248,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
 
     public boolean attacking() {
         return switch (motion()) {
-            case WALK, SWIM, BURROW, BURROW_ENTER, REST, LAY, SWALLOW -> false;
+            case WALK, SWIM, BURROW, BURROW_ENTER, BURROW_EXIT, REST, LAY, SWALLOW -> false;
             default -> true;
         };
     }
@@ -792,6 +793,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
     public float moundStrength(float elapsed) {
         return switch (motion()) {
             case BURROW_ENTER -> MathHelper.clamp((elapsed - 16) / 8, 0, 1);
+            case BURROW_EXIT -> MathHelper.clamp(1 - elapsed / 8, 0, 1);
             case BURROW -> 1;
             case BREACH -> MathHelper.clamp((OrcafisLandAttacks.LIFT - elapsed) / 6, 0, 1);
             case PLOW -> MathHelper.clamp((Motion.PLOW.ticks - elapsed) / (Motion.PLOW.ticks - 62), 0, 1);
@@ -946,7 +948,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         else nbt.put("OrcafisEncounter", encounter.save());
         if (dataTracker.get(START) >= 0) {
             NbtCompound playback = new NbtCompound();
-            playback.putString("Motion", motion().clip);
+            playback.putString("Motion", motion() == Motion.BURROW_EXIT ? "burrow_exit" : motion().clip);
             playback.putInt("Elapsed", (int) elapsedTicks(0));
             if (dataTracker.get(FAST_RECOVERY)) playback.putBoolean("FastRecovery", true);
             if (rescueRise) playback.putBoolean("RescueRise", true);
@@ -1095,6 +1097,7 @@ public final class OrcafisEntity extends PathAwareEntity implements GeoEntity {
         if (turnLayer) return elapsed;
         return switch (motion) {
             case BURROW -> elapsed % 40;
+            case BURROW_EXIT -> Math.max(0, Motion.BURROW_ENTER.ticks - .01 - elapsed);
             case WALK -> elapsed % 60;
             case DIVE, SURFACE -> Math.min(motion.ticks, elapsed * motion.ticks / duration);
             case DASH, RETURN -> (elapsed + (motion == Motion.RETURN ? Motion.DASH.ticks : 0))

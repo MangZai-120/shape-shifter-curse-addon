@@ -239,7 +239,7 @@ final class OrcafisEncounter {
                 && (!(boss.getTarget() instanceof PlayerEntity current) || !boss.canPursue(current))) {
             if (opponent != null) disengage();
             retreat = false;
-            nest.rest(frozen);
+            nest.rest(this, frozen);
             return true;
         }
         if (retreat) return reset(frozen);
@@ -273,7 +273,7 @@ final class OrcafisEncounter {
             if ((boss.age == 1 || boss.age % 5 == 0) && (target = boss.nearbyTarget()) != null) engage(target, !onCoast(target));
             else {
                 if (nest != null) {
-                    nest.rest(false);
+                    nest.rest(this, false);
                     return true;
                 }
                 boolean moved = habitat.move(boss, false);
@@ -303,7 +303,7 @@ final class OrcafisEncounter {
         }
         if (frozen || (boss.motion() == Motion.BREACH && boss.motionTick(0) >= 66 && boss.motionTick(0) < 166)) return true;
         if (boss.nest() != null) {
-            if (boss.nest().rest(false) && boss.getHealth() >= boss.getMaxHealth()) retreat = false;
+            if (boss.nest().rest(this, false) && boss.getHealth() >= boss.getMaxHealth()) retreat = false;
             return true;
         }
         if (inland) {
@@ -447,13 +447,15 @@ final class OrcafisEncounter {
     }
 
     void walk(Vec3d delta,double speed) {
-        Vec3d step = delta.multiply(1,0,1).normalize().multiply(boss.travelSpeed(speed));
-        double y = OrcafisLandAttacks.groundY(boss.getWorld(),boss.getX()+step.x,boss.getZ()+step.z,boss.getY());
-        boss.move(MovementType.SELF,step.add(0,Math.max(-.4,Math.min(.4,y-boss.getY())),0));
+        OrcafisHabitat.walk(boss, delta, boss.travelSpeed(speed));
     }
 
     void swimTo(Vec3d goal) {
         habitat.chaseSwimmer(boss,goal);
+    }
+
+    void followFamily(Vec3d goal, Vec3d delta, double speed, boolean wet) {
+        habitat.approach(boss, goal, delta, boss.travelSpeed(speed), wet);
     }
 
     private void chaseFromWater(LivingEntity target,Vec3d goal,boolean wet) {

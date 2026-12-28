@@ -88,6 +88,11 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     private UUID heldUuid;
     private OrcafisBabyCombat.Sweep sweep;
     private OrcafisBabyTargets targets;
+    private OrcafisHomeSwim homeSwim;
+
+    public void followHome(@Nullable OrcafisHomeSwim swim) {
+        homeSwim = swim;
+    }
 
     public OrcafisBabySkills(PlayerEntity owner) {
         this.owner = owner;
@@ -490,6 +495,10 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     public static Vec3d travel(PlayerEntity player, Vec3d input, boolean jumping) {
         OrcafisBabySkills state = STATE.get(player);
+        if (state.homeSwim != null && !state.homeSwim.finished()) {
+            state.homeSwim.steer();
+            return Vec3d.ZERO;
+        }
         if (state.rushDuration == 0 && !player.isTouchingWater()) return input;
         if (player.hasVehicle() || player.isFallFlying() || player.getAbilities().flying
                 || !OrcafisBabyForm.is(player) || AbilityUseGuard.blocked(player)) return input;

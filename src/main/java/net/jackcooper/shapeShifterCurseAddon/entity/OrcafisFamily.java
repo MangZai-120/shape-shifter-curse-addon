@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisHomeSwim;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisDens.Calf;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisDens.Den;
@@ -58,6 +60,10 @@ public final class OrcafisFamily {
     private OrcafisRescue rescue;
     private long lastRescueDay = -1;
     private int stuck;
+    private boolean following;
+    private boolean waitingForCalf;
+    private double followSpeed;
+    private int lastFollowTick = -2;
     private BlockPos fishingGround;
     private long nextGroundSearch;
     private int waitingForWater;
@@ -85,6 +91,7 @@ public final class OrcafisFamily {
             }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leaveReturnTrip(handler.player));
         SSCEvent.FORM_CHANGE_END.register((player, previous, current) -> {
             if (player instanceof ServerPlayerEntity p && previous instanceof OrcafisBabyForm
                     && !(current instanceof OrcafisBabyForm)) {
@@ -136,6 +143,7 @@ public final class OrcafisFamily {
             den.awaitingRescue(adult.isFather(), null);
         }
         if (den.mother == adult) {
+            if (den.duty == Duty.HOMEWARD) den.finish();
             den.lastMother = adult.getBlockPos();
             den.mother = null;
         }
@@ -247,7 +255,7 @@ public final class OrcafisFamily {
         else {
             if (!child.catchOfDay.isEmpty()) OrcafisVoyage.giveFish(p, den, child);
             OrcafisFamilyMenu.open(p, adult, grown(p), p.getUuid().equals(den.requester), busy(),
-                    brooding(), child.meal >= Den.day(p.getWorld()));
+                    brooding(), child.meal >= Den.day(p.getWorld()), canReturnTogether(p));
         }
         return true;
     }
@@ -265,7 +273,11 @@ public final class OrcafisFamily {
             return;
         }
         if (adult.isFather()) return;
-        if (action == Action.HOME && p.getUuid().equals(den.requester)) {
+        if (action == Action.TOGETHER && canReturnTogether(p)) {
+            waitingForCalf = false;
+            den.assign(p, Duty.HOMEWARD);
+            OrcafisFamilyMenu.startReturn(p, adult, den.home);
+        } else if (action == Action.HOME && p.getUuid().equals(den.requester)) {
             den.finish();
             tell(p, "returning");
         } else if (action == Action.FEED && adult.getHealth() < adult.getMaxHealth() && OrcafisProvisions.payFish(p, 1)) {
@@ -274,6 +286,22 @@ public final class OrcafisFamily {
         } else if (!busy() && !brooding()) {
             if (action == Action.PROTECT) den.assign(p, Duty.ESCORT);
             if (action == Action.FOOD) askForFood(p, den, child);
+        }
+    }
+
+    private boolean canReturnTogether(ServerPlayerEntity child) {
+        return den.duty != Duty.HOMEWARD && (den.duty == Duty.REST || child.getUuid().equals(den.requester))
+                && target == null && !adult.attacking() && !brooding() && !child.hasVehicle()
+                && !child.isFallFlying() && !OrcafisBabySkills.rushing(child)
+                && (adult.waterAtFeet() || child.isTouchingWater() || den.duty == Duty.ESCORT)
+                && !OrcafisHomeSwim.arrived(child, den.home)
+                && ServerPlayNetworking.canSend(child, OrcafisFamilyMenu.HOMEWARD);
+    }
+
+    static void leaveReturnTrip(ServerPlayerEntity child) {
+        Den family = OrcafisDens.get(child.server).child(child.getUuid());
+        if (family != null && family.duty == Duty.HOMEWARD && child.getUuid().equals(family.requester)) {
+            family.finish();
         }
     }
 
@@ -515,7 +543,7 @@ public final class OrcafisFamily {
         if (den.threats.getOrDefault(enemy.getUuid(), 0L) <= adult.getWorld().getTime()
                 || adult.squaredDistanceTo(enemy) > 96 * 96) return false;
         if (den.home.isWithinDistance(enemy.getPos(), 96)) return true;
-        if (den.duty != Duty.ESCORT) return false;
+        if (den.duty != Duty.ESCORT && den.duty != Duty.HOMEWARD) return false;
         ServerPlayerEntity escorted = adult.getServer().getPlayerManager().getPlayer(den.requester);
         return escorted != null && escorted.getWorld() == adult.getWorld() && escorted.squaredDistanceTo(enemy) <= 64*64;
     }
@@ -523,6 +551,7 @@ public final class OrcafisFamily {
     boolean tick(OrcafisEncounter movement, boolean frozen) {
         if (den == null) return false;
         ServerWorld world = (ServerWorld) adult.getWorld();
+        if (!adult.isFather() && den.duty == Duty.HOMEWARD && (rescue != null || brooding() || frozen)) den.finish();
         if (rescue != null) {
             if (rescue.tick(world, adult, den)) {
                 den.awaitingRescue(adult.isFather(), null);
@@ -539,6 +568,7 @@ public final class OrcafisFamily {
                 && world.getEntity(movement.threatId()) instanceof LivingEntity previous) target = previous;
         target = opponent(world);
         if (target != null) {
+            if (!adult.isFather() && den.duty == Duty.HOMEWARD) den.finish();
             if (!adult.isFather()) OrcafisVoyage.summon(world, den, target.getBlockPos());
             return false;
         }
@@ -562,8 +592,7 @@ public final class OrcafisFamily {
                     boolean search = fishingGround == null || !world.shouldTickEntity(fishingGround)
                             || !OrcafisHabitat.water(world, fishingGround);
                     if (search || calf.fishing > 240 && fishingGround.isWithinDistance(adult.getPos(), 3)) {
-                        BlockPos found = OrcafisVoyage.sea(world, den.home, 28, 52);
-                        if (found == null && search) found = OrcafisVoyage.sea(world, den.home, 9, 27);
+                        BlockPos found = OrcafisVoyage.fishingWater(world, den);
                         if (found != null || search) fishingGround = found;
                     }
                     nextGroundSearch = world.getTime() + 200;
@@ -575,7 +604,9 @@ public final class OrcafisFamily {
                     waitingForWater = 0;
                     return;
                 }
-                follow(movement, Vec3d.ofBottomCenter(fishingGround), 2);
+                Vec3d goal = Vec3d.ofBottomCenter(fishingGround);
+                if (den.seaward != null && distanceOut() < 20) goal = OrcafisVoyage.channel(world, den);
+                follow(movement, goal, 2);
                 if (calf.fishing > 1) {
                     calf.fishing--;
                     if (calf.fishing % 20 == 0) den.dirty();
@@ -599,7 +630,7 @@ public final class OrcafisFamily {
                 den.dirty();
             }
             Vec3d home = Vec3d.ofBottomCenter(den.home);
-            if (follow(movement, home, 4)) {
+            if (followHome(movement, home, 4)) {
                 if (present && adult.squaredDistanceTo(child) <= 16 * 16) OrcafisVoyage.giveFish(child, den, calf);
                 else if (present) tell(child, "waiting");
                 adult.playSound(OrcafisSounds.AMBIENT, 1.4f, 1f);
@@ -608,6 +639,19 @@ public final class OrcafisFamily {
             return;
         }
         if (!present) { den.finish(); return; }
+        if (den.duty == Duty.HOMEWARD) {
+            double gap = adult.squaredDistanceTo(child);
+            if (child.isSneaking() || child.hasVehicle() || child.isFallFlying() || child.isSleeping()
+                    || OrcafisBabySkills.rushing(child) || gap > 24 * 24 || OrcafisHomeSwim.arrived(child, den.home)) {
+                den.finish();
+                return;
+            }
+            // Let a calf negotiate a corner before continuing. Rejoin without towing or teleporting it.
+            waitingForCalf = gap > (waitingForCalf ? 9 * 9 : 12 * 12);
+            if (waitingForCalf) adult.idleMotion(adult.waterAtFeet() ? Motion.SWIM : Motion.REST);
+            else followHome(movement, Vec3d.ofBottomCenter(den.home), 2.5);
+            return;
+        }
         if (den.duty == Duty.ESCORT) {
             follow(movement, child.getPos(), 5);
             return;
@@ -630,29 +674,90 @@ public final class OrcafisFamily {
                 movement.swimTo(ahead);
             }
             world.spawnParticles(ParticleTypes.SPLASH, adult.getX(), adult.getY() + .5, adult.getZ(), 14, 1.2, .3, 1.2, .16);
-        } else adult.idleMotion(Motion.REST);
+        } else adult.idleMotion(adult.waterAtFeet() ? Motion.SWIM : Motion.REST);
+    }
+
+    private double distanceOut() {
+        return (adult.getX() - den.home.getX() - .5) * den.seaward.getOffsetX()
+                + (adult.getZ() - den.home.getZ() - .5) * den.seaward.getOffsetZ();
+    }
+
+    boolean followHome(OrcafisEncounter movement, Vec3d home, double radius) {
+        if (den != null && den.seaward != null && distanceOut() >= 17) {
+            double side = den.seaward.getOffsetX() == 0 ? adult.getX() - home.x : adult.getZ() - home.z;
+            if (Math.abs(side) > 1) {
+                // A parent surfacing beside the channel should merge towards shore,
+                // without turning back into the other parent's fishing ground.
+                Vec3d waypoint = distanceOut() < OrcafisNest.SEA_EXIT_DISTANCE
+                        ? Vec3d.ofCenter(den.home.offset(den.seaward, OrcafisNest.SHALLOWS_DISTANCE)
+                                .withY(adult.getWorld().getSeaLevel() - 1))
+                        : OrcafisVoyage.channel(adult.getWorld(), den);
+                follow(movement, waypoint, .5);
+                return false;
+            }
+        }
+        return follow(movement, home, radius);
+    }
+
+    static boolean reached(double squaredDistance, double radius) {
+        double stop = radius + .04;
+        return squaredDistance <= stop * stop;
     }
 
     boolean follow(OrcafisEncounter movement, Vec3d goal, double radius) {
-        Vec3d delta = goal.subtract(adult.getPos());
-        if (delta.lengthSquared() <= radius * radius) {
+        if (lastFollowTick != adult.age - 1) {
+            following = false;
+            followSpeed = 0;
             stuck = 0;
-            adult.idleMotion(Motion.REST);
-            return true;
         }
-        Vec3d before = adult.getPos();
-        if (adult.waterAtFeet() && !adult.approachingBank(goal) && stuck < 24) {
-            adult.idleMotion(Motion.SWIM);
-            movement.swimTo(goal);
-        } else if (delta.horizontalLengthSquared() > 100 || stuck > 15 || Math.abs(delta.y) > 2) {
+        lastFollowTick = adult.age;
+        Vec3d delta = goal.subtract(adult.getPos());
+        double distance = delta.length();
+        boolean wet = adult.waterAtFeet();
+        boolean escort = den != null && den.duty == Duty.ESCORT && !adult.isFather();
+        Motion current = adult.motion();
+        if (current == Motion.BURROW_EXIT && adult.motionTick(0) < current.ticks) return false;
+        boolean underground = current == Motion.BURROW || current == Motion.BURROW_ENTER;
+        boolean longChase = escort && distance > 22 && delta.horizontalLengthSquared() > 100;
+        if (!wet && ((underground || longChase) && distance > radius + 2.5
+                || stuck >= 40 && !reached(delta.lengthSquared(), radius))) {
             adult.idleMotion(Motion.BURROW);
             if (adult.motion() == Motion.BURROW) adult.burrowTowards(goal, .56);
-        } else {
-            adult.face(delta, 14);
-            adult.idleMotion(Motion.WALK);
-            movement.walk(delta, .23);
+            stuck = 0;
+            following = true;
+            followSpeed = 0;
+            return false;
         }
-        if (adult.squaredDistanceTo(before) < .001) stuck++;
+        if (!wet && underground) {
+            if (current == Motion.BURROW_ENTER && adult.motionTick(0) < current.ticks) return false;
+            adult.begin(Motion.BURROW_EXIT);
+            return false;
+        }
+        // A stopped mother only starts walking again at seven blocks. Approach the child's
+        // speed before reaching five instead of alternating a full step with an idle tick.
+        if (reached(delta.lengthSquared(), radius) || escort && !following && distance < radius + 2) {
+            if (!wet && !adult.isOnGround() && delta.y < 0) {
+                OrcafisHabitat.settle(adult);
+                if (!adult.isOnGround()) return false;
+            }
+            following = false;
+            followSpeed = 0;
+            stuck = 0;
+            adult.idleMotion(wet ? Motion.SWIM : Motion.REST);
+            return true;
+        }
+        following = true;
+        boolean homeward = den != null && den.duty == Duty.HOMEWARD && !adult.isFather();
+        double maxSpeed = wet ? (homeward ? .34 : .48) : escort ? .33 : .23;
+        double desired = Math.min(maxSpeed, (distance - radius) * .24);
+        followSpeed += (desired - followSpeed) * .35;
+        double speed = Math.min(distance - radius, Math.max(.04, followSpeed));
+        Vec3d before = adult.getPos();
+        adult.idleMotion(wet ? Motion.SWIM : Motion.WALK);
+        movement.followFamily(goal, delta, speed, wet);
+        boolean moved = adult.squaredDistanceTo(before) > .0001;
+        if (!wet && moved) OrcafisSounds.tick(adult, Motion.WALK, (int)adult.motionTick(0), true);
+        if (!moved) stuck++;
         else stuck = 0;
         return false;
     }

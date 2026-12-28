@@ -20,8 +20,10 @@ import net.minecraft.loot.context.LootContextParameterSet;
 import net.minecraft.loot.context.LootContextParameters;
 import net.minecraft.loot.context.LootContextTypes;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntryList.Named;
 import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
@@ -40,6 +42,9 @@ public final class OrcafisProvisions {
     };
     private static final List<Item> VANILLA_FISH = List.of(Items.COD, Items.SALMON, Items.TROPICAL_FISH,
             Items.PUFFERFISH, Items.COOKED_COD, Items.COOKED_SALMON);
+    private static final List<Item> RAW_CATCH = List.of(Items.COD, Items.SALMON, Items.TROPICAL_FISH);
+    private static final TagKey<Item> RAW_FISH = TagKey.of(RegistryKeys.ITEM,
+            new Identifier("shape-shifter-curse", "raw_fish"));
     private static boolean warnedAboutFish;
 
     private OrcafisProvisions() {}
@@ -55,7 +60,7 @@ public final class OrcafisProvisions {
         }
         if (!warnedAboutFish) {
             LoggerFactory.getLogger(OrcafisProvisions.class).warn(
-                    "Empty #minecraft:fishes tag. Orcafis will catch and accept the six vanilla fish.");
+                    "Empty #minecraft:fishes tag. Orcafis use vanilla fish for feeding and raw fish for hunting.");
             warnedAboutFish = true;
         }
         return null;
@@ -101,13 +106,31 @@ public final class OrcafisProvisions {
         return catchFish(world.getRandom(), world.getRandom().nextBetween(4, 12));
     }
 
+    // Feeding is deliberately more permissive. SSC's raw tag alone includes pufferfish and
+    // prepared ingredients; the general fish tag alone also contains cooked fish.
+    private static List<Item> preyFish() {
+        var fish = species();
+        if (fish == null) return RAW_CATCH;
+        List<Item> eligible = new ArrayList<>();
+        for (var entry : fish) {
+            Item item = entry.value();
+            if (RAW_CATCH.contains(item) || !VANILLA_FISH.contains(item) && entry.isIn(RAW_FISH)) eligible.add(item);
+        }
+        return eligible.isEmpty() ? RAW_CATCH : eligible;
+    }
+
+    /** Only old, unclaimed catches are migrated. Never change player inventories or basket contents. */
+    static ItemStack unclaimedFish(ItemStack stack) {
+        if (stack.isEmpty() || RAW_CATCH.contains(stack.getItem())
+                || !VANILLA_FISH.contains(stack.getItem()) && stack.isIn(RAW_FISH) && stack.isIn(ItemTags.FISHES)) return stack;
+        return new ItemStack(stack.isOf(Items.COOKED_SALMON) ? Items.SALMON : Items.COD, stack.getCount());
+    }
+
     private static List<ItemStack> catchFish(Random random, int count) {
-        var species = species();
-        int size = species == null ? VANILLA_FISH.size() : species.size();
-        List<ItemStack> catchList = new ArrayList<>(Math.min(size, count));
+        List<Item> prey = preyFish();
+        List<ItemStack> catchList = new ArrayList<>(Math.min(prey.size(), count));
         for (int i = 0; i < count; i++) {
-            int index = random.nextInt(size);
-            Item item = species == null ? VANILLA_FISH.get(index) : species.get(index).value();
+            Item item = prey.get(random.nextInt(prey.size()));
             ItemStack target = null;
             for (ItemStack stack : catchList) {
                 if (stack.isOf(item) && stack.getCount() < stack.getMaxCount()) {
@@ -124,28 +147,32 @@ public final class OrcafisProvisions {
     /** One bounded search when a nest is first visited or its basket is lost. Never force a chunk load. */
     public static @Nullable BlockPos ensureBasket(ServerWorld world, BlockPos home, UUID mother) {
         BlockPos place = null;
-        boolean submerged = false;
+        int priority = -1;
         for (BlockPos pos : BlockPos.iterateOutwards(home, 6, 1, 6)) {
-            if (Math.max(Math.abs(pos.getX() - home.getX()), Math.abs(pos.getZ() - home.getZ())) < 4
-                    || !world.isChunkLoaded(pos) || !world.getWorldBorder().contains(pos)) continue;
+            int dx = Math.abs(pos.getX() - home.getX()), dz = Math.abs(pos.getZ() - home.getZ());
+            if (Math.max(dx, dz) < 4 || !world.isChunkLoaded(pos) || !world.getWorldBorder().contains(pos)) continue;
             BlockState state = world.getBlockState(pos);
             if (state.isOf(OrcafisBasketBlock.BASKET)
                     && world.getBlockEntity(pos) instanceof OrcafisBasketBlockEntity existing && existing.belongsTo(mother)) {
                 return pos.toImmutable();
             }
-            if (place != null && !submerged) continue;
+            if (priority == 3) continue;
             boolean water = state.isOf(Blocks.WATER) && state.getFluidState().isStill();
-            if (!state.isAir() && (!water || place != null)) continue;
+            if (!state.isAir() && !water) continue;
+            // Keep the five-block entrance clear in every template rotation. If space is
+            // limited, retain the old placement fallback and always reuse an existing basket.
+            int score = (water ? 0 : 2) + (Math.min(dx, dz) >= 3 ? 1 : 0);
+            if (score <= priority) continue;
             BlockPos floor = pos.down();
             BlockState support = world.getBlockState(floor);
             if (support.hasBlockEntity() || !support.isSideSolidFullSquare(world, floor, Direction.UP)
                     || !world.getBlockState(pos.up()).getCollisionShape(world, pos.up()).isEmpty()
                     || !world.canPlace(OrcafisBasketBlock.BASKET.getDefaultState(), pos, ShapeContext.absent())) continue;
             place = pos.toImmutable();
-            submerged = water;
+            priority = score;
         }
         if (place == null) return null;
-        BlockState state = OrcafisBasketBlock.BASKET.getDefaultState().with(Properties.WATERLOGGED, submerged);
+        BlockState state = OrcafisBasketBlock.BASKET.getDefaultState().with(Properties.WATERLOGGED, priority < 2);
         if (!world.setBlockState(place, state, Block.NOTIFY_ALL)) return null;
         if (!(world.getBlockEntity(place) instanceof OrcafisBasketBlockEntity basket)) {
             throw new IllegalStateException("Missing Orcafis basket block entity at " + place);

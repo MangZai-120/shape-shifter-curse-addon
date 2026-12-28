@@ -4,6 +4,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
 import net.jackcooper.shapeShifterCurseAddon.worldgen.OrcafisCaveNestStructure;
+import net.jackcooper.shapeShifterCurseAddon.worldgen.OrcafisShoreNestStructure;
 import net.jackcooper.shapeShifterCurseAddon.ability.silk.MoonSilkManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.FruitGarden;
 import net.jackcooper.shapeShifterCurseAddon.entity.FruitTurret;
@@ -465,6 +466,7 @@ public class SscAddon implements ModInitializer {
 		// 附属实体注册（月织蛛蓄力蛛丝弹，jackcooper）
 		RegAddonEntities.init();
 		OrcafisCaveNestStructure.register();
+		OrcafisShoreNestStructure.register();
 		SummonStoneGolemSpell.register();
 		// 附属状态效果注册（蜘网缠身，jackcooper）
 		RegAddonEffects.init();

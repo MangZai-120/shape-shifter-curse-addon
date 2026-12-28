@@ -16,6 +16,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NineLivesManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NovaSkillManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager;
+import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 
@@ -41,6 +42,8 @@ public final class SscaDamageVetoHandler {
 
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (source.isOf(DamageTypes.IN_WALL) && entity instanceof ServerPlayerEntity player
+                    && OrcafisBabyForm.is(player)) return false;
             if (source.getAttacker() instanceof MobEntity mob && GrudgeVines.bound(mob) && FrostArmorManager.isMeleeHit(source)) return false;
             if (entity instanceof ServerPlayerEntity player && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
                     && BatHuntPower.isSwooping(player)) return false;

@@ -19,7 +19,7 @@ public final class OrcafisModel extends GeoModel<OrcafisEntity> {
     @Override public Identifier getModelResource(OrcafisEntity entity) { return GEO; }
     @Override public Identifier getTextureResource(OrcafisEntity entity) {
         boolean onLand = switch (entity.motion()) {
-            case WALK, BURROW_ENTER, BURROW, BREACH, RISE, SWEEP, PLOW, LAND_BITE, ROCK_TOSS, ROLL_LEFT, ROLL_RIGHT -> true;
+            case WALK, BURROW_ENTER, BURROW_EXIT, BURROW, BREACH, RISE, SWEEP, PLOW, LAND_BITE, ROCK_TOSS, ROLL_LEFT, ROLL_RIGHT -> true;
             case REST, SWALLOW, LAY -> !entity.isTouchingWater();
             default -> false;
         };

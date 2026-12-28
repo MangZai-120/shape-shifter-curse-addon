@@ -21,6 +21,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 
@@ -43,6 +44,11 @@ final class OrcafisDens extends PersistentState {
         Den den = nests.get(adult.getUuid());
         if (den == null) {
             den = new Den(this, adult.getUuid(), UUID.randomUUID(), adult.getWorld().getRegistryKey(), adult.nest().home());
+            // Both templates spawn the guardian facing the surveyed channel. Remember that
+            // direction once, before she turns around to follow a calf or fight.
+            if (Math.abs(den.home.getY() - adult.getWorld().getSeaLevel()) <= 2) {
+                den.seaward = adult.getHorizontalFacing();
+            }
             nests.put(den.id, den);
             markDirty();
         }
@@ -110,7 +116,7 @@ final class OrcafisDens extends PersistentState {
         return nbt;
     }
 
-    enum Duty { REST, FISH, LESSON, ESCORT }
+    enum Duty { REST, FISH, LESSON, ESCORT, HOMEWARD }
 
     static final class Calf {
         long meal = -1;
@@ -136,7 +142,7 @@ final class OrcafisDens extends PersistentState {
             NbtList stacks = tag.getList("Catch", NbtElement.COMPOUND_TYPE);
             for (int i = 0; i < stacks.size(); i++) {
                 ItemStack stack = ItemStack.fromNbt(stacks.getCompound(i));
-                if (!stack.isEmpty()) catchOfDay.add(stack);
+                if (!stack.isEmpty()) catchOfDay.add(OrcafisProvisions.unclaimedFish(stack));
             }
         }
     }
@@ -146,6 +152,7 @@ final class OrcafisDens extends PersistentState {
         final UUID id, fatherId;
         final RegistryKey<World> dimension;
         final BlockPos home;
+        Direction seaward;
         BlockPos basket, lastMother, lastFather;
         final Map<UUID, Calf> calves = new LinkedHashMap<>();
         // Access to belongings left in the old nest must survive adoption into a new family.
@@ -205,6 +212,9 @@ final class OrcafisDens extends PersistentState {
         }
 
         void finish() {
+            if (duty == Duty.HOMEWARD && mother != null) {
+                OrcafisFamilyMenu.stopReturn(mother.getServer().getPlayerManager().getPlayer(requester));
+            }
             duty = Duty.REST;
             requester = null;
             requestAt = 0;
@@ -243,6 +253,8 @@ final class OrcafisDens extends PersistentState {
         }
 
         void load(NbtCompound tag) {
+            Direction exit = Direction.byName(tag.getString("SeaExit"));
+            if (exit != null && exit.getAxis().isHorizontal()) seaward = exit;
             motherDead = tag.getBoolean("MotherDead");
             fatherDead = tag.getBoolean("FatherDead");
             offshore = tag.getBoolean("Offshore");
@@ -277,7 +289,7 @@ final class OrcafisDens extends PersistentState {
             }
             if (tag.containsUuid("Requester") && calves.containsKey(tag.getUuid("Requester"))) {
                 for (Duty value : Duty.values()) {
-                    if (value == Duty.REST || !value.name().equals(tag.getString("Duty"))) continue;
+                    if (value == Duty.REST || value == Duty.HOMEWARD || !value.name().equals(tag.getString("Duty"))) continue;
                     duty = value;
                     requester = tag.getUuid("Requester");
                     requestAt = tag.getLong("RequestAt");
@@ -293,6 +305,7 @@ final class OrcafisDens extends PersistentState {
             tag.putUuid("Father", fatherId);
             tag.putString("Dimension", dimension.getValue().toString());
             tag.putLong("Home", home.asLong());
+            if (seaward != null) tag.putString("SeaExit", seaward.asString());
             if (basket != null) tag.putLong("Basket", basket.asLong());
             BlockPos motherPos = mother != null ? mother.getBlockPos() : lastMother;
             BlockPos fatherPos = father != null ? father.getBlockPos() : lastFather;
@@ -312,7 +325,8 @@ final class OrcafisDens extends PersistentState {
             if (rescueAt != null) tag.putLong("RescueAt", rescueAt.asLong());
             if (attackedMother != null) tag.putUuid("AttackedMother", attackedMother);
             if (attackedFather != null) tag.putUuid("AttackedFather", attackedFather);
-            if (requester != null) {
+            // Automatic movement is a live opt-in. Never resume it after reconnect or reload.
+            if (requester != null && duty != Duty.HOMEWARD) {
                 tag.putUuid("Requester", requester);
                 tag.putString("Duty", duty.name());
                 tag.putLong("RequestAt", requestAt);

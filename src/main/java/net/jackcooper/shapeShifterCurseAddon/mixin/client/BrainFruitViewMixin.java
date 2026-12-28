@@ -10,6 +10,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitView;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughTransformView;
 import net.jackcooper.shapeShifterCurseAddon.client.BrainFruitCamera;
+import net.jackcooper.shapeShifterCurseAddon.client.OrcafisHomeCamera;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
@@ -49,6 +50,8 @@ abstract class BrainFruitViewMixin {
             }
         }
         original.call(camera, x, y, z);
+        if (OrcafisHomeCamera.watching(focusedEntity) && camera == client.gameRenderer.getCamera())
+            OrcafisHomeCamera.captureEye(camera.getPos());
     }
 
     @ModifyExpressionValue(method = "update", at = @At(value = "INVOKE",
@@ -111,6 +114,19 @@ abstract class BrainFruitViewMixin {
             return;
         }
         if (!BrainFruitView.update(client, camera)) {
+            if (OrcafisHomeCamera.watching(focus)) {
+                original.call(world, focus, third, inverse, delta);
+                var shot = OrcafisHomeCamera.camera(camera, delta);
+                // Clip the entire offset from the real eye, including the sideways pan towards Mum.
+                Vec3d ray = shot.offset();
+                setPos(shot.eye());
+                setRotation((float)Math.toDegrees(Math.atan2(ray.x, -ray.z)),
+                        (float)Math.toDegrees(Math.atan2(ray.y, ray.horizontalLength())));
+                moveBy(-clipToSpace(ray.length()), 0, 0);
+                setRotation(shot.yaw(), shot.pitch());
+                thirdPerson = !shot.fromFirstPerson() || camera.getPos().squaredDistanceTo(shot.eye()) > .16;
+                return;
+            }
             float t = BrainFruitView.settleProgress(client, delta);
             if (t == 1) {
                 original.call(world, focus, third, inverse, delta);

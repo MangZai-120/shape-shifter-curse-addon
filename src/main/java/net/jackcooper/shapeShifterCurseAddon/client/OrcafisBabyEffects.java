@@ -9,7 +9,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisBabySkills;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisHomeSwim;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
+import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamilyMenu;
 import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.minecraft.client.MinecraftClient;
@@ -21,12 +24,14 @@ import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import virtuoel.pehkui.util.ScaleUtils;
 
 /** The wake and spray follow the rendered rig once per game tick. */
 public final class OrcafisBabyEffects {
     private static final Map<MobEntity, PlayerEntity> CARRIED = new IdentityHashMap<>();
+    private static OrcafisHomeSwim trip;
 
     private OrcafisBabyEffects() {}
 
@@ -50,6 +55,31 @@ public final class OrcafisBabyEffects {
 
     public static void register() {
         OrcafisImpact.register();
+        ClientPlayNetworking.registerGlobalReceiver(OrcafisFamilyMenu.HOMEWARD, (client, handler, buf, sender) -> {
+            if (buf.readableBytes() != 0 && buf.readableBytes() != Integer.BYTES + Long.BYTES) return;
+            int id = buf.isReadable() ? buf.readInt() : -1;
+            var home = buf.isReadable() ? buf.readBlockPos() : null;
+            client.execute(() -> {
+                if (client.getNetworkHandler() != handler) return;
+                stopTrip(client, false);
+                if (home == null || client.player == null || client.world == null) return;
+                if (!(client.world.getEntityById(id) instanceof OrcafisEntity mother) || !mother.isMotherTo(client.player)) {
+                    cancelTrip();
+                    return;
+                }
+                trip = new OrcafisHomeSwim(client.player, mother, home);
+                OrcafisBabySkills.STATE.get(client.player).followHome(trip);
+                OrcafisHomeCamera.start(client, mother, home);
+                client.player.sendMessage(Text.translatable("orcafis_family.ssc_addon.on_way",
+                        client.options.sneakKey.getBoundKeyLocalizedText()), true);
+            });
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (trip != null && (client.player != trip.calf || client.options.sneakKey.isPressed() || trip.finished())) {
+                stopTrip(client, true);
+            }
+            OrcafisHomeCamera.tick(client);
+        });
         ClientPlayNetworking.registerGlobalReceiver(OrcafisFamily.KINSHIP, (client, handler, buf, response) -> {
             if (buf.readableBytes() != 0 && buf.readableBytes() != 16) return;
             var mother = buf.isReadable() ? buf.readUuid() : null;
@@ -66,6 +96,8 @@ public final class OrcafisBabyEffects {
             });
         });
         AbilityVisualLifecycle.onDisconnect((handler, client) -> {
+            stopTrip(client, false);
+            OrcafisHomeCamera.clear(client);
             OrcafisFamily.setLocalMother(null);
             CARRIED.clear();
             OrcafisImpact.clear();
@@ -110,6 +142,19 @@ public final class OrcafisBabyEffects {
             }
             OrcafisSlideSound.finishTick();
         });
+    }
+
+    private static void stopTrip(MinecraftClient client, boolean notifyServer) {
+        if (trip == null) return;
+        OrcafisBabySkills.STATE.get(trip.calf).followHome(null);
+        trip = null;
+        OrcafisHomeCamera.stop(client);
+        if (notifyServer && client.getNetworkHandler() != null) cancelTrip();
+    }
+
+    private static void cancelTrip() {
+        if (ClientPlayNetworking.canSend(OrcafisFamilyMenu.HOMEWARD))
+            ClientPlayNetworking.send(OrcafisFamilyMenu.HOMEWARD, PacketByteBufs.empty());
     }
 
     /** Correct the display lag of a separately interpolated mob without changing its physical location. */

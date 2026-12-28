@@ -18,6 +18,7 @@ final class OrcafisWaterPoseBlend {
 
     private static final class History {
         Motion motion;
+        boolean travelBlend;
         double lastFrame;
         float lastMotionTick, elapsed = TICKS;
         float[] displayed, source;
@@ -37,6 +38,10 @@ final class OrcafisWaterPoseBlend {
         return motion == Motion.WATER_JET || motion == Motion.UNDERTOW;
     }
 
+    private static boolean travel(Motion motion) {
+        return motion == Motion.WALK || motion == Motion.SWIM || motion == Motion.REST;
+    }
+
     boolean apply(OrcafisEntity entity, GeoBone root, float partial) {
         if (bones.isEmpty() || bones.get(0) != root) {
             bones.clear();
@@ -51,16 +56,25 @@ final class OrcafisWaterPoseBlend {
         float step = (float)(now - h.lastFrame);
         float tick = entity.motionTick(partial);
         boolean seek = tick - h.lastMotionTick > step + 2 || tick < h.lastMotionTick - 1;
+        boolean travelChange = motion != h.motion && travel(motion) && travel(h.motion);
         if (h.motion == null || step < 0 || step > TICKS) {
             h.elapsed = TICKS;
-        } else if ((motion != h.motion || seek) && (waterSkill(motion) || waterSkill(h.motion) || h.elapsed < TICKS)) {
+            h.travelBlend = false;
+        } else if (h.travelBlend && !travel(motion) && !waterSkill(motion)) {
+            // Never delay attack telegraphs, the prone pose or a committed dive.
+            h.elapsed = TICKS;
+            h.travelBlend = false;
+        } else if (travelChange || (motion != h.motion || seek)
+                && (waterSkill(motion) || waterSkill(h.motion) || !h.travelBlend && h.elapsed < TICKS)) {
             // A one-tick swim between attacks must hand off the pose just drawn.
             float[] swap = h.source;
             h.source = h.displayed;
             h.displayed = swap;
             h.elapsed = 0;
+            h.travelBlend = travelChange;
         } else if (!entity.isMotionPaused()) {
             h.elapsed = Math.min(TICKS, h.elapsed + step);
+            if (h.elapsed >= TICKS) h.travelBlend = false;
         }
         h.motion = motion;
         h.lastFrame = now;

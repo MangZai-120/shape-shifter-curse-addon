@@ -26,7 +26,7 @@ public final class OrcafisFamilyScreen extends Screen {
         this.flags = flags;
         this.fish = fish;
         boolean single = has(OrcafisFamilyMenu.ADOPTION | OrcafisFamilyMenu.RESCUE);
-        panelHeight = single ? 52 : 76;
+        panelHeight = single ? 52 : has(OrcafisFamilyMenu.AT_SEA) ? 100 : 76;
         supplies = label(single ? "cost" : "fish", fish);
     }
 
@@ -69,6 +69,9 @@ public final class OrcafisFamilyScreen extends Screen {
                 away ? null : busy, away ? "home_hint" : "protect_hint");
         button(x, y + 24, WIDTH - 16, Action.FEED, "feed",
                 has(OrcafisFamilyMenu.FULL_HEALTH) ? "healthy" : fish < 1 ? "need_one" : null, "feed_hint");
+        if (has(OrcafisFamilyMenu.AT_SEA)) {
+            button(x, y + 48, WIDTH - 16, Action.TOGETHER, "together", null, "together_hint");
+        }
     }
 
     private void button(int x, int y, int w, Action action, String text, @Nullable String blocked, String hint) {
@@ -80,7 +83,10 @@ public final class OrcafisFamilyScreen extends Screen {
             close();
         }).dimensions(x, y, w, 20).build());
         button.active = blocked == null;
-        button.setTooltip(Tooltip.of(label(blocked == null ? hint : blocked)));
+        Text description = action == Action.TOGETHER
+                ? label(hint, client.options.sneakKey.getBoundKeyLocalizedText())
+                : label(blocked == null ? hint : blocked);
+        button.setTooltip(Tooltip.of(description));
     }
 
     @Override public void tick() {

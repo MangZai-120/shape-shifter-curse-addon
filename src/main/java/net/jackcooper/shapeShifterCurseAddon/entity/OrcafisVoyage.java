@@ -14,12 +14,17 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Heightmap;
+import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 /** At sea the father retains his UUID, health, cooldowns and equipment without ticking an ocean chunk. */
 final class OrcafisVoyage {
+    // Two blocks inside the surveyed 11x11 swim area, with room for the father's full width.
+    private static final int SURFACING_DISTANCE = OrcafisNest.SEA_EXIT_DISTANCE - 4;
+
     private OrcafisVoyage() {}
 
     static void giveFish(ServerPlayerEntity child, Den den, Calf calf) {
@@ -172,7 +177,10 @@ final class OrcafisVoyage {
             } else den.basket = null;
         }
         if (den.motherDead || !den.threats.isEmpty() || delivery || den.leaveAt > now) return;
-        if (!den.home.isWithinDistance(den.father.getPos(), 16) && den.father.getTarget() == null) {
+        // At a broad beach the old 16-block cutoff could remove him while still on dry
+        // sand. Keep a land fallback beyond the channel if terrain was rebuilt later.
+        int departure = den.seaward == null ? 16 : den.father.waterAtFeet() ? SURFACING_DISTANCE : SURFACING_DISTANCE + 2;
+        if (!den.home.isWithinDistance(den.father.getPos(), departure) && den.father.getTarget() == null) {
             den.atSea = den.father.writeNbt(new NbtCompound());
             den.offshore = true;
             den.father.discard();
@@ -191,7 +199,9 @@ final class OrcafisVoyage {
         OrcafisEntity father = den.father;
         if (father == null && (!den.offshore || world.getEntity(den.fatherId) != null)) return false;
         if (father != null && (father.isDowned() || father.risingFromRescue())) return false;
-        BlockPos shore = sea(world, destination, 9, 17);
+        BlockPos shore = den.seaward != null && destination.equals(den.home)
+                ? den.home.offset(den.seaward, SURFACING_DISTANCE).withY(world.getSeaLevel() - 2)
+                : sea(world, destination, 9, 17);
         if (father == null) {
             father = RegAddonEntities.ORCAFIS.create(world);
             if (father == null) return false;
@@ -218,34 +228,77 @@ final class OrcafisVoyage {
         return true;
     }
 
-    // Don't place a 6.67-block-tall parent inside the roof of a wreck or over its eggs.
-    private static Vec3d landing(ServerWorld world, OrcafisEntity father, BlockPos shore, BlockPos near) {
-        for (int i = shore.equals(near) ? 1 : 0; i <= 24; i++) {
-            BlockPos p = shore;
-            if (i != 0) {
-                double angle = i * Math.PI / 6;
-                int r = i <= 12 ? 11 : 7;
-                p = near.add((int) Math.round(Math.cos(angle)*r),0,(int) Math.round(Math.sin(angle)*r));
-            }
-            if (!world.shouldTickEntity(p) || !world.isChunkLoaded(p.add(-2,0,-2)) || !world.isChunkLoaded(p.add(2,0,2))
-                    || !world.isChunkLoaded(p.add(-2,0,2)) || !world.isChunkLoaded(p.add(2,0,-2))) continue;
-            // The distress call may come from the apex of a leap. Check the actual surface
-            // below that column without sending a cave resident to the roof above it.
-            int surface = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
-            if (surface < p.getY() - 3 && surface >= p.getY() - 24) p = p.withY(surface);
-            for (int dy = 0; dy <= 6; dy++) {
-                BlockPos floor = p.up((dy%2==0 ? 1 : -1) * ((dy+1)/2));
-                if (!world.getBlockState(floor.down()).isSolidBlock(world, floor.down()) && !OrcafisHabitat.water(world,floor)) continue;
-                Vec3d at = Vec3d.ofBottomCenter(floor);
-                Box bounds = father.getDimensions(father.getPose()).getBoxAt(at);
-                if (world.getWorldBorder().contains(bounds) && world.isSpaceEmpty(father, bounds)
-                        && world.getOtherEntities(father, bounds, e -> e instanceof LivingEntity).isEmpty()) return at;
-            }
+    private static @Nullable Vec3d landing(ServerWorld world, OrcafisEntity parent, BlockPos shore, BlockPos near) {
+        if (!shore.equals(near)) {
+            Vec3d point = clearLanding(world, parent, shore);
+            if (point != null) return point;
+            // A fishing mother can have her tail across the middle of the channel.
+            // Its eleven-block width leaves room for the father on either side.
+            Direction side = Math.abs(shore.getX() - near.getX()) > Math.abs(shore.getZ() - near.getZ())
+                    ? Direction.SOUTH : Direction.EAST;
+            point = clearLanding(world, parent, shore.offset(side, 4));
+            if (point == null) point = clearLanding(world, parent, shore.offset(side, -4));
+            if (point != null) return point;
+        }
+        for (int i = 1; i <= 24; i++) {
+            double angle = i * Math.PI / 6;
+            int r = i <= 12 ? 11 : 7;
+            BlockPos p = near.add((int) Math.round(Math.cos(angle)*r), 0, (int) Math.round(Math.sin(angle)*r));
+            Vec3d point = clearLanding(world, parent, p);
+            if (point != null) return point;
         }
         return null;
     }
 
-    static @Nullable BlockPos sea(ServerWorld world, BlockPos home, int min, int max) {
+    // Don't place a 6.67-block-tall parent inside the roof of a wreck or over its eggs.
+    private static @Nullable Vec3d clearLanding(ServerWorld world, OrcafisEntity parent, BlockPos p) {
+        if (!world.shouldTickEntity(p) || !world.isChunkLoaded(p.add(-2,0,-2)) || !world.isChunkLoaded(p.add(2,0,2))
+                || !world.isChunkLoaded(p.add(-2,0,2)) || !world.isChunkLoaded(p.add(2,0,-2))) return null;
+        // The distress call may come from the apex of a leap. Check the actual surface
+        // below that column without sending a cave resident to the roof above it.
+        int surface = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
+        if (surface < p.getY() - 3 && surface >= p.getY() - 24) p = p.withY(surface);
+        for (int dy = 0; dy <= 6; dy++) {
+            BlockPos floor = p.up((dy%2==0 ? 1 : -1) * ((dy+1)/2));
+            if (!world.getBlockState(floor.down()).isSolidBlock(world, floor.down()) && !OrcafisHabitat.water(world,floor)) continue;
+            Vec3d at = Vec3d.ofBottomCenter(floor);
+            Box bounds = parent.getDimensions(parent.getPose()).getBoxAt(at);
+            if (world.getWorldBorder().contains(bounds) && world.isSpaceEmpty(parent, bounds)
+                    && world.getOtherEntities(parent, bounds, e -> e instanceof LivingEntity).isEmpty()) return at;
+        }
+        return null;
+    }
+
+    static @Nullable BlockPos fishingWater(ServerWorld world, Den den) {
+        Direction front = den.seaward;
+        if (front != null) {
+            // Each open-water patch is 11 wide. Overlap patches on the way out so a
+            // school on the far side of a headland cannot pull the parent into the rock.
+            BlockPos start = den.home.offset(front, OrcafisNest.SEA_EXIT_DISTANCE);
+            BlockPos water = openPatch(world, start);
+            if (water != null) {
+                int steps = world.random.nextBetween(1, 4);
+                for (int i = 0; i < steps; i++) {
+                    BlockPos next = openPatch(world, water.offset(front, 6)
+                            .offset(front.rotateYClockwise(), world.random.nextBetween(-4, 4)));
+                    if (next == null) break;
+                    water = next;
+                }
+                return water;
+            }
+        }
+        // Pre-existing dens have no recorded entrance.
+        BlockPos water = sea(world, den.home, 28, 52);
+        return water != null ? water : sea(world, den.home, 9, OrcafisNest.SEA_EXIT_DISTANCE);
+    }
+
+    private static @Nullable BlockPos openPatch(ServerWorld world, BlockPos column) {
+        if (!world.shouldTickEntity(column)) return null;
+        BlockPos water = OrcafisHabitat.openWater(world, column.getX(), column.getZ(), false);
+        return water != null && water.getY() == world.getSeaLevel() - 3 ? water : null;
+    }
+
+    private static @Nullable BlockPos sea(ServerWorld world, BlockPos home, int min, int max) {
         double angle = world.random.nextDouble() * Math.PI * 2;
         BlockPos fallback = null;
         BlockPos.Mutable surface = new BlockPos.Mutable();
@@ -258,7 +311,9 @@ final class OrcafisVoyage {
             if (!world.shouldTickEntity(surface)) continue;
             // Check the column once. After the first fallback only ocean candidates matter.
             BlockPos water = OrcafisHabitat.openWater(world, x, z, fallback != null);
-            if (water == null) continue;
+            // The heightmap can see an ocean on the other side of a cave ceiling. Keep
+            // fishing and emergency arrivals on the same level as the family.
+            if (water == null || Math.abs(water.getY() - home.getY()) > 8) continue;
             if (fallback != null || world.getBiome(surface).isIn(BiomeTags.IS_OCEAN)) return water;
             fallback = water;
         }
@@ -268,11 +323,17 @@ final class OrcafisVoyage {
     static void guard(ServerWorld world, OrcafisEntity father, Den den, OrcafisEncounter movement) {
         Vec3d home = Vec3d.ofBottomCenter(den.home);
         if (den.motherDead || den.leaveAt > world.getTime() || due(world, den)) {
-            father.family.follow(movement, home, 7);
+            father.family.followHome(movement, home, 7);
+        } else if (den.seaward != null) {
+            father.family.follow(movement, channel(world, den), 1);
         } else {
             Vec3d away = father.getPos().subtract(home).multiply(1,0,1);
             if (away.lengthSquared() < .1) away = Vec3d.fromPolar(0, father.getYaw());
             father.family.follow(movement, home.add(away.normalize().multiply(22)), 1);
         }
+    }
+
+    static Vec3d channel(World world, Den den) {
+        return Vec3d.ofCenter(den.home.offset(den.seaward, OrcafisNest.SEA_EXIT_DISTANCE).withY(world.getSeaLevel() - 3));
     }
 }

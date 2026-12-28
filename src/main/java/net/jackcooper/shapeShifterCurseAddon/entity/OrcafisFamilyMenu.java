@@ -4,22 +4,28 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /** The client receives a snapshot for presentation. The family checks every request against live state. */
 public final class OrcafisFamilyMenu {
-    public enum Action { ADOPT, FOOD, PROTECT, HOME, FEED, RESCUE }
+    public enum Action { ADOPT, FOOD, PROTECT, HOME, FEED, RESCUE, TOGETHER }
     private static final Action[] ACTIONS = Action.values();
     public static final Identifier MENU = new Identifier("ssc_addon", "orcafis_family_menu");
     public static final Identifier ACTION = new Identifier("ssc_addon", "orcafis_family_action");
+    public static final Identifier HOMEWARD = new Identifier("ssc_addon", "orcafis_homeward");
 
     public static final int ADOPTION = 1, RESCUE = 2, FATHER = 4, GROWN = 8, AWAY = 16,
-            BUSY = 32, BROODING = 64, FED_TODAY = 128, FULL_HEALTH = 256;
+            BUSY = 32, BROODING = 64, FED_TODAY = 128, FULL_HEALTH = 256, AT_SEA = 512;
 
     private OrcafisFamilyMenu() {}
 
     public static void register() {
+        // The only request on this channel is to release the sender. No client-supplied destination.
+        ServerPlayNetworking.registerGlobalReceiver(HOMEWARD, (server, player, handler, buf, sender) -> {
+            if (!buf.isReadable()) server.execute(() -> OrcafisFamily.leaveReturnTrip(player));
+        });
         ServerPlayNetworking.registerGlobalReceiver(ACTION, (server, player, handler, buf, sender) -> {
             if (buf.readableBytes() != 5) return;
             int id = buf.readInt();
@@ -31,6 +37,18 @@ public final class OrcafisFamilyMenu {
                 }
             });
         });
+    }
+
+    static void startReturn(ServerPlayerEntity child, OrcafisEntity mother, BlockPos home) {
+        var buf = PacketByteBufs.create();
+        buf.writeInt(mother.getId());
+        buf.writeBlockPos(home);
+        ServerPlayNetworking.send(child, HOMEWARD, buf);
+    }
+
+    static void stopReturn(ServerPlayerEntity child) {
+        if (child != null && !child.isDisconnected() && ServerPlayNetworking.canSend(child, HOMEWARD))
+            ServerPlayNetworking.send(child, HOMEWARD, PacketByteBufs.empty());
     }
 
     // A calf can be right next to the head or fluke and still be far from the adult's origin.
@@ -55,10 +73,10 @@ public final class OrcafisFamilyMenu {
     }
 
     public static void open(ServerPlayerEntity player, OrcafisEntity mother, boolean grown, boolean away,
-                            boolean busy, boolean brooding, boolean fedToday) {
+                            boolean busy, boolean brooding, boolean fedToday, boolean atSea) {
         int flags = (grown ? GROWN : 0) | (away ? AWAY : 0) | (busy ? BUSY : 0)
                 | (brooding ? BROODING : 0) | (fedToday ? FED_TODAY : 0)
-                | (mother.getHealth() >= mother.getMaxHealth() ? FULL_HEALTH : 0);
+                | (mother.getHealth() >= mother.getMaxHealth() ? FULL_HEALTH : 0) | (atSea ? AT_SEA : 0);
         send(player, mother, flags);
     }
 
