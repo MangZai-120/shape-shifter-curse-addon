@@ -31,6 +31,6 @@ All three blocks generate with the room. They have no ordinary inventory item.
 
 ## If you misplace the scroll
 
-Every 100 ticks the server checks online players’ inventories, scrolls inside books and loaded item drops. Chests, offline players’ inventories and unloaded drops can fall outside that check. **Missing a scan does not start a five-minute room wipe.** This applies to Fabric 1.20.1 builds 8.1.1, 8.2.0-dev.39 and .91.
+Every 100 ticks the server checks online players’ inventories, scrolls inside books and loaded item drops. Chests, offline players’ inventories and unloaded drops can fall outside that check. **Missing a scan does not start a five-minute room wipe.** This applies to Fabric 1.20.1 builds 8.1.1, 8.2.0-dev.39 and .92.
 
 Check your original book, storage and anyone who borrowed the scroll. A second scroll of the same spell cannot inherit the original room automatically. Keep the bound scroll and a world backup before relying on the room for valuables.

@@ -12,7 +12,7 @@ Above the threshold, spells can fail, deviate or cause backlash. Random failure 
 
 ## Default penalties
 
-These are the 8.2.0-dev.91 defaults. Each upper endpoint belongs to its row. Two health points equal one heart.
+These are the 8.2.0-dev.92 defaults. Each upper endpoint belongs to its row. Two health points equal one heart.
 
 | Current load | If N = 100 | Speed loss | Direct health drain | Visual effects |
 | --- | --- | --- | --- | --- |

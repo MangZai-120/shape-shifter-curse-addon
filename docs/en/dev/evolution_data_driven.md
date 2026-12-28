@@ -1,6 +1,6 @@
 # Editing evolution routes with data packs
 
-This guide targets pack authors and developers using SSCA 8.2.0-dev.91 on Fabric 1.20.1. For gameplay, see the [player route guide](../sp_forms/overview.md).
+This guide targets pack authors and developers using SSCA 8.2.0-dev.92 on Fabric 1.20.1. For gameplay, see the [player route guide](../sp_forms/overview.md).
 
 ## Start by moving one node
 

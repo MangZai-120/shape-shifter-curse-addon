@@ -14,7 +14,7 @@ Default primary **True Invisibility**, secondary **Dread Dash**. Swap their orde
 
 As the SSC special Feral Cat form (`shape-shifter-curse:feral_cat_sp`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

@@ -2,7 +2,7 @@
 
 **Start with your current form.** Before enabling the curse, choose a [starting form](#starts) in the book. If you have a permanent or special SSC form, check the [branch table](#branches). To change moves, see [skills and loadouts](skills.md).
 
-This guide uses the defaults for Minecraft 1.20.1 Fabric, SSC 1.10.4 and SSCA 8.2.0-dev.91. The 32 forms include 10 starting forms, 20 item branches and two story forms. Temporary spell transformations such as sheep belong in the [spell catalog](../spells/catalog.md).
+This guide uses the defaults for Minecraft 1.20.1 Fabric, SSC 1.10.4 and SSCA 8.2.0-dev.92. The 32 forms include 10 starting forms, 20 item branches and two story forms. Temporary spell transformations such as sheep belong in the [spell catalog](../spells/catalog.md).
 
 ## Which forms are in my version? { #versions }
 
@@ -14,6 +14,7 @@ This guide uses the defaults for Minecraft 1.20.1 Fabric, SSC 1.10.4 and SSCA 8.
 | 8.2.0-dev.89 | 32 | 10 | Adds lessons for Bough and Evolved Snow Fox. The Shifter’s Book can now open web tutorials for all 32 forms. |
 | 8.2.0-dev.90 | 32 | 10 | [Orcafis families](../entities/orcafis_nest.md) add nest interactions to the existing calf path. |
 | 8.2.0-dev.91 | 32 | 10 | A calf’s living parents become [fixed whitelist entries](../entities/orcafis_nest.md#parents). After losing Mom, call from the nest to ask Dad to continue caring for you. |
+| 8.2.0-dev.92 | 32 | 10 | Calves can [follow Mom home](../entities/orcafis_nest.md#return-home) and are immune to suffocation inside blocks. New nests are coastal. Parents catch only raw fish and exclude pufferfish. |
 
 The two direct deer evolutions arrived in dev.40, followed by the independent starting route in dev.45. The server also needs an SSC build with Sika Deer. If a page is missing, check the version and whether the server has enabled that route.
 
@@ -84,7 +85,7 @@ Permanent SSC forms can use the corresponding item directly. From an independent
 
 ## Change your starting route { #change }
 
-While still in a starting form, earn at least 3 points and hold Use with a [Psionic Orb](../items/evolution_items.md) to choose a different route. Two spent points and one unspent point qualify. Survival consumes one orb. For an Orcafis Calf, holding an Orcafis Egg in water for 3 seconds can substitute for the orb.
+While still in a starting form, earn at least 3 points and hold Use with a [Psionic Orb](../items/evolution_items.md) to choose a different route. Two spent points and one unspent point qualify. Survival consumes one orb. To switch to Orcafis Calf, hold Use with an [Orcafis Egg](../entities/orcafis.md#egg) instead for 60 consecutive ticks (about 3 seconds). Stay in contact with water without riding or carrying passengers.
 
 A transfer rolls back three ordinary milestones on the old route and recalculates points at the retained level on the new route. A level 30 Evolved Snow Fox has crossed six ordinary milestones. Subtract three and it keeps level 15, granting three points on the Familiar route. This transfer is unavailable on SSC’s original curse path or after transforming into a final branch.
 

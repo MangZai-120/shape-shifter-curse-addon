@@ -1,6 +1,6 @@
 # 用数据包调整进化路线
 
-本文面向 Minecraft 1.20.1 Fabric、SSCA 8.2.0-dev.91 的整合包作者和开发者。要了解怎样加点，请先看[玩家路线表](../sp_forms/overview.md)。
+本文面向 Minecraft 1.20.1 Fabric、SSCA 8.2.0-dev.92 的整合包作者和开发者。要了解怎样加点，请先看[玩家路线表](../sp_forms/overview.md)。
 
 ## 第一次改动只移动一个节点
 

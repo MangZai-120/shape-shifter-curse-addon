@@ -24,4 +24,4 @@
 
 ## 旧资料中的进化碎片
 
-[幽匿碎片](https://www.mcmod.cn/item/921028.html)、[猎杀碎片](https://www.mcmod.cn/item/921029.html)、[暗影碎片](https://www.mcmod.cn/item/921030.html)、[夜视碎片](https://www.mcmod.cn/item/921031.html)和[终幕碎片](https://www.mcmod.cn/item/921032.html)属于早期设计。主线 8.2.0-dev.91 没有这五种可收集的材料。制作进化石用原版回声碎片，换招才使用忆形残片。
+[幽匿碎片](https://www.mcmod.cn/item/921028.html)、[猎杀碎片](https://www.mcmod.cn/item/921029.html)、[暗影碎片](https://www.mcmod.cn/item/921030.html)、[夜视碎片](https://www.mcmod.cn/item/921031.html)和[终幕碎片](https://www.mcmod.cn/item/921032.html)属于早期设计。主线 8.2.0-dev.92 没有这五种可收集的材料。制作进化石用原版回声碎片，换招才使用忆形残片。

@@ -4,7 +4,7 @@
 
 **认亲与变身**　dev.90 起，守巢母龙孵出的幼龙会自动认亲。通过其他途径变成幼龙的玩家，可以带 8 条鱼找守巢母龙认养。从 dev.91 起，启用白名单时，在世父母会出现在[生物名单](../entities/orcafis_nest.md#parents)里。
 
-[巢穴与家庭](../entities/orcafis_nest.md) · 守巢孵化、认养与救援
+[巢穴与家庭](../entities/orcafis_nest.md) · [一起回巢](../entities/orcafis_nest.md#return-home) · [父母带回哪些鱼](../entities/orcafis_nest.md#catch)
 
 ![](../assets/forms/orca_rush.png){ width="30" height="30" } **稳住深度，把同伴带到安全岸边**
 
@@ -18,15 +18,17 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 
 诅咒尚未启用时，打开幻形者之书，选「进入 SSCA 进化路线」，翻到**幼年蛇鲸龙**并确认。已经在其他 SSCA 起点且累计获得至少 3 点时，可用[灵能宝珠转职](overview.md#change)。已花的点也算。直接从书里选不需要蛋或水域。
 
-8.1.1 已有蛇鲸龙生物。8.2.0-dev.39 已可扮演幼年蛇鲸龙。数值采用 8.2.0-dev.91 默认配置。
+8.1.1 已有蛇鲸龙生物。8.2.0-dev.39 已可扮演幼年蛇鲸龙。数值采用 8.2.0-dev.92 默认配置。
 
 ## 蛋、守巢与孵化 { #hatch }
 
-玩家击杀[普通成年蛇鲸龙或守巢母龙](../entities/orcafis.md)默认获得一枚蛇鲸龙蛋，抢夺不会增加掉落。**父龙不掉蛋。**接触水并长按使用 3 秒，期间不能骑乘或载人。提前松开或离水会中断。尚未启用诅咒的玩家可以直接使用，有其他起点时蛋可以代替宝珠，转职条件和里程碑扣除照常。
+玩家击杀[普通成年蛇鲸龙或守巢母龙](../entities/orcafis.md)默认获得一枚蛇鲸龙蛋，抢夺不会增加掉落。**父龙不掉蛋。**连续按住使用键 **60 刻（约 3 秒）**，全程接触水，不能骑乘或载人。提前松开或离水会中断。尚未启用诅咒时可以直接开始。还在其他 SSCA 起点形态时，累计获得至少 3 个进化点才能转职，花过的点也算。蛋代替宝珠，仍要退回 3 个普通里程碑。
 
 守巢母龙另有孵化事件。默认人形玩家在巢心 24 格内可能被吞下。同伴在产卵前击败母龙可以救人。变成蛋后留在母龙附近约 60 秒会孵化。想保留原形态可趁它打鼾时滚到 24 格以外，摔破蛋壳或等蛋壳缩小。诱饵引来的蛇鲸龙不会吞人。
 
 ## 实战要点 { #play }
+
+幼龙的基础生命上限为 60 点（30 颗心），天生免疫击退。**从 dev.92 起，卡进方块时不再受到墙内窒息伤害。** 实体挤压、摔落等其他伤害仍会生效。
 
 可穿护甲，主要吃肉，生鱼有额外收益。站立时宽 1.5 格、高 3 格，蹲下时高 1.5 格，游姿高 0.6 格。不能自己乘坐其他生物或载具。三张任意颜色的床横排可合成专用大床。
 
@@ -64,7 +66,7 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 
 | 分项教程 | 触发条件与结果 |
 | --- | --- |
-| ![](../assets/forms/node-orcafis_baby.png){ width="24" height="24" } [蛇鲸龙蛋](../tutorials/orcafis-baby/index.html#orca_egg) | 玩家击杀普通成年龙或母龙可获得蛋。在水中长按使用 3 秒，期间不能骑乘或载人。尚未启用诅咒时可直接变身。从其他 SSCA 起点转职时，蛋代替宝珠，仍要退回 3 个普通里程碑。 |
+| ![](../assets/forms/node-orcafis_baby.png){ width="24" height="24" } [蛇鲸龙蛋](../tutorials/orcafis-baby/index.html#orca_egg) | 玩家击杀普通成年龙或守巢母龙默认获得 1 枚蛋。父龙不掉蛋。连续按住使用键 60 刻（约 3 秒），全程接触水，不能骑乘或载人。尚未启用诅咒时可直接开始。其他 SSCA 起点转职需累计获得至少 3 点，已用点数也算。 |
 | ![](../assets/forms/node-orcafis_baby_base.png){ width="24" height="24" } [背上的座位](../tutorials/orcafis-baby/index.html#orca_seat) | 按住潜行键，让同伴空手对你按使用键。背上可坐一人。松开潜行后由你控制方向和技能。戴上同息螺坠，背上的同伴也能在水下呼吸。乘客潜行即可下来。自己的冲撞和甩尾不会伤到乘客。 |
 | ![](../assets/forms/node-orca_ram.png){ width="24" height="24" } [当心头顶](../tutorials/orcafis-baby/index.html#orca_crush) | 从至少五格高处落到敌人身旁。落地后若自己还活着，就像铁砧一样压伤脚边的敌人。仍会受到摔落伤害。落进水里或熔岩里无法压击。 |
 
@@ -88,13 +90,14 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 | 缓落 | Ⅱ | 200 经验 | 水中按住后退主动收势，自己和此刻的乘客获得4秒缓降。独行也能触发，无需定浪。 |
 | 择岸 | Ⅲ | 1 微光棱柱 | 乘客主动下背时，优先落在2格内可见且安全的干地，没有合适位置则正常下背。独行减速停靠时，自己的缓降延长到6秒。 |
 
-## 一起生活 · dev.91 { #family-guide }
+## 一起生活 · dev.92 { #family-guide }
 
 | 分项教程 | 观察要点 |
 | --- | --- |
 | [认妈妈](../tutorials/orcafis-baby/index.html#orca_family) | 孵出你的母龙会认得你。认养能混用生熟鱼。认亲后，只有仍是幼龙的孩子能看见母亲颈侧和尾侧的深蓝斑纹。 |
-| [一起捕猎](../tutorials/orcafis-baby/index.html#orca_care) | 累计获得第 5 点前，母亲捕鱼约 2 分钟，带回 4～12 条鱼。之后改为陪猎，等她发出信号，再在她 24 格内按主技能键破浪。 |
-| [爸爸回来了](../tutorials/orcafis-baby/index.html#orca_basket) | 父亲通常每 3～5 个游戏日带回 28～52 条鱼，另有 25% 概率带回 1～3 种沉船物品。紧急回援不额外送货。 |
+| [一起回巢](../tutorials/orcafis-nest/index.html#return_home) | 离巢心超过 32 格时，对自己的母龙选择「妈，带我一起回巢吧」。到巢心 32 格内恢复控制。按潜行键可提前退出。[按钮出现条件](../entities/orcafis_nest.md#return-home) |
+| [一起捕猎](../tutorials/orcafis-baby/index.html#orca_care) | 累计获得第 5 点前，母亲捕鱼约 2 分钟，带回 4～12 条生鱼，不含河豚。之后改为陪猎，等她发出信号，再在她 24 格内按主技能键破浪。 |
+| [爸爸回来了](../tutorials/orcafis-baby/index.html#orca_basket) | 父亲通常每 3～5 个游戏日带回 28～52 条生鱼，不含河豚，另有 25% 概率带回 1～3 种沉船物品。紧急回援不额外送货。 |
 | [守在身边](../tutorials/orcafis-baby/index.html#orca_rescue) | 在 30 秒内带 8 条鱼靠近并守满 5 秒，成功后才扣鱼，亲代恢复至最大生命的 30%。每位家长每个游戏日有一次机会。 |
 | [复仇的巨浪](../tutorials/orcafis-baby/index.html#orca_revenge) | 母亲会加快追击和出招。父母记住每名凶手，直到最后一笔仇清算完。仇人离开领地或所在区块卸载，都不会清账。 |
 

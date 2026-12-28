@@ -14,7 +14,7 @@ Fluorescent Axolotl · `ssc_addon:axolotl_fluorescent`
 
 SSC 的美西螈永久形态（`shape-shifter-curse:axolotl_3`）可在任意时间长按使用[进化石](../items/evolution_items.md) 1.6 秒。从[进化美西螈](upgrade_axolotl.md)出发时，先点满主干，在进化 50 级选定荧光幼灵，再按相同条件使用道具。
 
-8.1.1 正式版和 8.2.0-dev.39 公开测试版均有此形态。数值采用 8.2.0-dev.91 默认配置。
+8.1.1 正式版和 8.2.0-dev.39 公开测试版均有此形态。数值采用 8.2.0-dev.92 默认配置。
 
 ## 如何成为阿澪 { #aling }
 

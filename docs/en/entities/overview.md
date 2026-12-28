@@ -8,7 +8,7 @@ For wildlife, check the habitat. For a missing companion, check its owner and di
 | --- | --- | --- |
 | [Witch Familiar](https://www.mcmod.cn/item/969699.html) | With raid witches or in suitable dark areas of the Overworld. | A raider that fights with a blue fire ring. An unbound individual can bond with a visible witch. For [taming](familiar.md), check for the absence of a purple collar. |
 | [Wild Axolotl Shifter](https://www.mcmod.cn/item/987007.html) | Water in lush caves and sometimes near vanilla axolotls. | Neutral. Moisture affects maximum health. It seeks water when dry and can use a water burst in combat. |
-| [Orcafis](orcafis.md) | Use bait near the coast for ordinary adults. Look for nesting mothers at coastal wrecks or in underground caves. | Ordinary adults throw boulders on land. Only a nesting mother can start [guarded hatching](orcafis.md#egg). See [nests and families](orcafis_nest.md#family) for adoption, the food basket and rescue. |
+| [Orcafis](orcafis.md) | Use bait near the coast for ordinary adults. Look for nesting mothers at [coastal wrecks and sea caves](orcafis_nest.md#where). | Ordinary adults throw boulders on land. Only a nesting mother can start [guarded hatching](orcafis.md#egg). See [nests and families](orcafis_nest.md#family) for adoption, the food basket and rescue. |
 
 Creative mode offers spawn eggs for [Witch Familiar](https://www.mcmod.cn/item/987030.html), [Wild Axolotl Shifter](https://www.mcmod.cn/item/987031.html) and [Orcafis](https://www.mcmod.cn/item/1065799.html). To transform using an egg, look for an [Orcafis Egg](orcafis.md#egg). Fathers do not drop one.
 

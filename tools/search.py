@@ -8,6 +8,20 @@ from pathlib import Path
 from posixpath import relpath
 
 
+KEY_LABELS = {
+    "primary": ("主技能键", "the primary skill key"),
+    "secondary": ("副技能键", "the secondary skill key"),
+    "tertiary": ("主动能力 3", "the third skill key"),
+    "use": ("使用键", "Use"),
+    "sneak": ("潜行键", "Sneak"),
+    "sprint": ("疾跑键", "Sprint"),
+    "jump": ("跳跃键", "Jump"),
+    "attack": ("攻击键", "Attack"),
+    "cast": ("施法键", "the cast key"),
+    "switch": ("切换法术键", "the spell switch key"),
+}
+
+
 class Article(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -42,9 +56,12 @@ def on_config(config, **kwargs):
                 if not lesson.get("media"):
                     continue
                 fields = lesson["text"][lang]
-                # Key names depend on each player's bindings, so the preview uses
-                # the outcome. The player supplies the live controls on arrival.
-                summary = re.sub(r"\{[a-z]+\}", "", fields["effect"])
+                # Search has no access to the current player's key bindings.
+                summary = re.sub(
+                    r"\{([a-z]+)\}",
+                    lambda match: KEY_LABELS[match[1]][int(en)],
+                    fields["effect"],
+                )
                 config.extra["search_targets"].append([
                     url + "#" + lesson["id"], fields["title"], summary, int(en),
                     data["title"][lang], lesson["id"], None,

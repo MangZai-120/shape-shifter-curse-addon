@@ -2,7 +2,7 @@
 
 [Watch a skill swap](../../tutorials/progression/index.html?lang=en_us#skills) · Learn Soul Lantern and equip it in the secondary slot.
 
-Transform into the right form before learning a move. Sixteen forms use fourteen learning groups with **30 additional moves**. These moves are available in 8.1.1, 8.2.0-dev.39 and the current development build. Values below use dev.91 defaults.
+Transform into the right form before learning a move. Sixteen forms use fourteen learning groups with **30 additional moves**. These moves are available in 8.1.1, 8.2.0-dev.39 and the current development build. Values below use dev.92 defaults.
 
 1. Find your memory item below. Use it in hand to open Learn Form Skills, select an unlearned move and confirm. Each move costs one item in Survival and is free in Creative.
 2. Choose the primary or secondary slot, then select a learned move. Revisit Form Skills in the book to change it without paying again. Learned moves and loadouts survive respawning.

@@ -1,6 +1,6 @@
 # Buffs, preparation and instant effects
 
-Open your inventory to check an ongoing charge. **An effect can appear in the inventory without a HUD icon.** Instant effects resolve on impact or use. The icons come from 8.2.0-dev.91. Use the IDs to distinguish potions with identical names.
+Open your inventory to check an ongoing charge. **An effect can appear in the inventory without a HUD icon.** Instant effects resolve on impact or use. The icons come from 8.2.0-dev.92. Use the IDs to distinguish potions with identical names.
 
 [Debuffs and control](debuffs.md) · [Energy and potions](../items/energy.md) · [Disintegration](../spells/collapse.md)
 
@@ -100,6 +100,6 @@ One tube removes 20 disintegration, a third of the full 60-point bottle. This ef
 
 ## Hunting Together { #orca-hunting }
 
-![](../../assets/reference/orca_hunting.png){ width="28" } **Since 8.2.0-dev.90.** After earning the fifth evolution point, an [Orcafis Calf](../sp_forms/orcafis_baby.md#family-guide) can [rush with Mom or a father who has taken over her duties](../entities/orcafis_nest.md#hunting). Swim speed increases **15% for 10 minutes**. Against non-player targets touching water, an empty-handed bite deals 6 base damage instead of 4, or 9 instead of 7 with Serrated Teeth. Changing out of calf form clears the effect.
+![](../../assets/reference/orca_hunting.png){ width="28" } **Added in dev.90. Icon updated in dev.92.** After earning the fifth evolution point, an [Orcafis Calf](../sp_forms/orcafis_baby.md#family-guide) can [rush with Mom or a father who has taken over her duties](../entities/orcafis_nest.md#hunting). Swim speed increases **15% for 10 minutes**. Against non-player targets touching water, an empty-handed bite deals 6 base damage instead of 4, or 9 instead of 7 with Serrated Teeth. Changing out of calf form clears the effect.
 
 `ssc_addon:orca_hunting`

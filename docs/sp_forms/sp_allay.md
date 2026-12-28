@@ -14,7 +14,7 @@ Crystal Sound · `ssc_addon:allay_crystal_sound`
 
 SSC 的悦灵特殊形态（`shape-shifter-curse:allay_sp`）可在任意时间长按使用[进化石](../items/evolution_items.md) 1.6 秒。
 
-8.1.1 正式版和 8.2.0-dev.39 公开测试版均有此形态。数值采用 8.2.0-dev.91 默认配置。
+8.1.1 正式版和 8.2.0-dev.39 公开测试版均有此形态。数值采用 8.2.0-dev.92 默认配置。
 
 ## 实战要点 { #play }
 

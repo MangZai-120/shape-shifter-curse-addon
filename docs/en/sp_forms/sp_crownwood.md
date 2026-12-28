@@ -12,7 +12,7 @@ Keep allies behind the barrier and face incoming attacks. Reposition if enemies 
 
 As the SSC permanent Sika Deer form (`shape-shifter-curse:sika_deer_3`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time. Starting from [Evolved Sika Deer](upgrade_sika_deer.md), finish every core node and select Crownwood Deer at evolution level 50 before using the item under the same conditions.
 
-Absent from 8.1.1 and 8.2.0-dev.39. Permanent SSC deer can evolve here from dev.40. The Evolved Sika Deer route arrived in dev.45. Use an SSC build with Sika Deer. Values use 8.2.0-dev.91 defaults.
+Absent from 8.1.1 and 8.2.0-dev.39. Permanent SSC deer can evolve here from dev.40. The Evolved Sika Deer route arrived in dev.45. Use an SSC build with Sika Deer. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

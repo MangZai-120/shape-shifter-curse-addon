@@ -16,7 +16,7 @@ As the SSC permanent Ocelot form (`shape-shifter-curse:ocelot_3`), hold Use with
 
 **Put the cross away after evolving.** Using it at the wrong time with the correct branch consumes it. Using it again as Wind Spirit on a cursed moon night causes a lethal explosion.
 
-8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.91 defaults.
+8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

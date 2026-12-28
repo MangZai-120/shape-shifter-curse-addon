@@ -14,7 +14,7 @@ Melee defaults to **Blink Strike** and **Frost Dash**. Ranged defaults to **Ice 
 
 As the SSC permanent Snow Fox form (`shape-shifter-curse:snow_fox_3`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time. Starting from [Evolved Snow Fox](upgrade_snow_fox.md), finish every core node and select Frost Spirit at evolution level 50 before using the item under the same conditions.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

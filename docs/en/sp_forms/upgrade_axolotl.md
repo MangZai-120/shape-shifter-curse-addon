@@ -12,7 +12,7 @@ Line up with the shore, double-tap Sprint in water and use the separate land das
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Upgrade Axolotl** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

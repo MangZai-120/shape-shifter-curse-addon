@@ -12,7 +12,7 @@ Find light and plant food early. Learn to sprint out of pursuit, then scan from 
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Evolved Sika Deer** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count.
 
-This starting route arrived in 8.2.0-dev.45. It is absent from 8.1.1 and the public dev.39 build. Values use 8.2.0-dev.91 defaults.
+This starting route arrived in 8.2.0-dev.45. It is absent from 8.1.1 and the public dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

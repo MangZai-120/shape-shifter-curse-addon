@@ -1,6 +1,6 @@
 # Debuffs, control and anomalies
 
-Check whether you can move, then identify the source. **Frost Fall slows movement, Frost Freeze also changes attack speed and incoming damage, and Frozen comes from frost buildup.** Some markers show only in the inventory. Different skills can display the same effect differently. These icons match the 8.2.0-dev.91 build.
+Check whether you can move, then identify the source. **Frost Fall slows movement, Frost Freeze also changes attack speed and incoming damage, and Frozen comes from frost buildup.** Some markers show only in the inventory. Different skills can display the same effect differently. These icons match the 8.2.0-dev.92 build.
 
 [Buffs and instant effects](buffs.md) · [All reactions](../spells/anomalies.md) · [Overload penalties](../spells/collapse.md)
 

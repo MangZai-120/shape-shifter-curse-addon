@@ -1,6 +1,6 @@
 # 增益、准备与瞬时效果
 
-想确认自己是否还在蓄力，先打开物品栏。**右上角没有图标时，背包侧栏仍可能显示状态。** 即时效果则在命中或饮用时结算。下列图片使用 8.2.0-dev.91 的原图，注册名可用于区分同名药剂。
+想确认自己是否还在蓄力，先打开物品栏。**右上角没有图标时，背包侧栏仍可能显示状态。** 即时效果则在命中或饮用时结算。下列图片使用 8.2.0-dev.92 的原图，注册名可用于区分同名药剂。
 
 [减益与控制](debuffs.md) · [能量与药剂](../items/energy.md) · [崩解度](../spells/collapse.md)
 
@@ -100,6 +100,6 @@
 
 ## 同游狩猎 { #orca-hunting }
 
-![](../assets/reference/orca_hunting.png){ width="28" } **自 8.2.0-dev.90 起。** [幼年蛇鲸龙](../sp_forms/orcafis_baby.md#family-guide)累计获得第 5 个进化点后，可[跟随母亲或接手照料的父亲破浪](../entities/orcafis_nest.md#hunting)。成功后 **10 分钟内水下游速提高 15%**。空手撕咬接触水的非玩家目标时，基础伤害由 4 提至 6，学会锯齿后由 7 提至 9。离开幼龙形态会清除效果。
+![](../assets/reference/orca_hunting.png){ width="28" } **dev.90 加入，dev.92 更换图标。** [幼年蛇鲸龙](../sp_forms/orcafis_baby.md#family-guide)累计获得第 5 个进化点后，可[跟随母亲或接手照料的父亲破浪](../entities/orcafis_nest.md#hunting)。成功后 **10 分钟内水下游速提高 15%**。空手撕咬接触水的非玩家目标时，基础伤害由 4 提至 6，学会锯齿后由 7 提至 9。离开幼龙形态会清除效果。
 
 `ssc_addon:orca_hunting`

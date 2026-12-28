@@ -18,7 +18,7 @@ Stay in that form and sleep continuously for 100 ticks (5 seconds) on a cursed m
 
 Use the Moon Essence Cross at any time to return without consuming it. Repeat the sleep sequence to become Aling again.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

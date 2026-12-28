@@ -1,6 +1,6 @@
 # 安装与第一次进入世界
 
-先在启动器里确认**游戏版本和加载器**。本指南的主线玩法使用 Minecraft Java 1.20.1、Fabric 和 SSCA 8.2.0-dev.91。只需要稳定版时，可选 [1.20.1 Fabric 正式版 8.1.1](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj)，再按[版本对照](../update_log/update_log.md)识别新增内容。
+先在启动器里确认**游戏版本和加载器**。本指南的主线玩法使用 Minecraft Java 1.20.1、Fabric 和 SSCA 8.2.0-dev.92。只需要稳定版时，可选 [1.20.1 Fabric 正式版 8.1.1](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj)，再按[版本对照](../update_log/update_log.md)识别新增内容。
 
 ## 选对文件
 

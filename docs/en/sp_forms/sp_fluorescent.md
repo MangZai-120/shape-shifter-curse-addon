@@ -14,7 +14,7 @@ Default primary **Sigil Laser**, secondary **Tidal Wave**. Use the [Evolution Me
 
 As the SSC permanent Axolotl form (`shape-shifter-curse:axolotl_3`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time. Starting from [Upgrade Axolotl](upgrade_axolotl.md), finish every core node and select Fluorescent Axolotl at evolution level 50 before using the item under the same conditions.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## Becoming Aling { #aling }
 

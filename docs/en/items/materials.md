@@ -24,4 +24,4 @@ For an [Evolution Stone](evolution_items.md#evolution-stone), bring two amethyst
 
 ## Shards mentioned in older guides
 
-The [Sculk](https://www.mcmod.cn/item/921028.html), [Hunting](https://www.mcmod.cn/item/921029.html), [Shadow](https://www.mcmod.cn/item/921030.html), [Night Vision](https://www.mcmod.cn/item/921031.html) and [Finale](https://www.mcmod.cn/item/921032.html) shards are early concepts. Mainline 8.2.0-dev.91 has no collectible versions of these five. Use vanilla echo shards for the Evolution Stone and Form Memory Shards for extra moves.
+The [Sculk](https://www.mcmod.cn/item/921028.html), [Hunting](https://www.mcmod.cn/item/921029.html), [Shadow](https://www.mcmod.cn/item/921030.html), [Night Vision](https://www.mcmod.cn/item/921031.html) and [Finale](https://www.mcmod.cn/item/921032.html) shards are early concepts. Mainline 8.2.0-dev.92 has no collectible versions of these five. Use vanilla echo shards for the Evolution Stone and Form Memory Shards for extra moves.

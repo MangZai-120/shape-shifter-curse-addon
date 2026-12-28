@@ -14,7 +14,7 @@ Default primary **Group Purify**, secondary **Group Heal**. Swap their order in 
 
 As the SSC special Allay form (`shape-shifter-curse:allay_sp`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

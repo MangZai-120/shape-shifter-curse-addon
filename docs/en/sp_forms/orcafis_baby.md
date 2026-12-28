@@ -4,7 +4,7 @@
 
 **Joining a family**　Since dev.90, a calf hatched by a nesting mother joins her family automatically. Other calves can seek adoption with 8 fish. From dev.91, your living parents appear as [fixed entries](../entities/orcafis_nest.md#parents) when the server enables the whitelist.
 
-[Nests and families](../entities/orcafis_nest.md) · Hatching, adoption and rescue
+[Nests and families](../entities/orcafis_nest.md) · [Follow Mom home](../entities/orcafis_nest.md#return-home) · [What parents catch](../entities/orcafis_nest.md#catch)
 
 ![](../../assets/forms/orca_rush.png){ width="30" height="30" } **Hold depth and bring your passenger ashore**
 
@@ -18,15 +18,17 @@ Breathe and hover underwater. Jump to rise, sneak to dive and release both to ho
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Orcafis Calf** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count. The book option requires neither an egg nor water.
 
-The creature exists in 8.1.1. The calf is playable in 8.2.0-dev.39. Values use 8.2.0-dev.91 defaults.
+The creature exists in 8.1.1. The calf is playable in 8.2.0-dev.39. Values use 8.2.0-dev.92 defaults.
 
 ## Eggs, nests and hatching { #hatch }
 
-A player kill on a [regular adult or mother](../entities/orcafis.md) normally yields one egg regardless of Looting. **Fathers never drop eggs.** Stay in water and hold Use for 3 seconds without riding or carrying anyone. Releasing early or leaving water interrupts it. An unbound player can start with the egg. On another starting route the egg substitutes for the orb, with the usual transfer conditions and milestone cost.
+A player kill on a [regular adult or mother](../entities/orcafis.md) normally yields one egg regardless of Looting. **Fathers never drop eggs.** Hold Use for **60 consecutive ticks** (about 3 seconds). Stay in contact with water without riding or carrying passengers. Releasing early or leaving water interrupts the attempt. Before the curse is enabled, use the egg to start the route. From another SSCA starting form, you need at least 3 points earned in total, including spent points. The egg replaces the orb and the transfer still costs 3 ordinary milestones.
 
 A nesting mother can swallow a human player within 24 blocks of the nest center under default rules. Allies can defeat her before laying to rescue the player. Once inside an egg, stay near her for about 60 seconds to hatch. To keep your form, roll beyond 24 blocks while she snores and break the shell by falling or let it shrink. Lured Orcafis do not swallow players.
 
 ## In practice { #play }
+
+You have 60 base health (30 hearts) and immunity to knockback. **From dev.92, being stuck inside a solid block causes no suffocation damage.** Entity cramming, falling and other damage sources still apply.
 
 Wear armor and eat meat, with a bonus for raw fish. The calf is 1.5 blocks wide and 3 high when standing, 1.5 high crouched and 0.6 high swimming. It cannot ride another creature or vehicle. Place three beds of any colors in one row for its large bed.
 
@@ -64,7 +66,7 @@ Spend the level 50 point on the final tide node. You remain a calf and do not ch
 
 | Guide | Trigger and result |
 | --- | --- |
-| ![](../../assets/forms/node-orcafis_baby.png){ width="24" height="24" } [Orcafis Egg](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_egg) | A player kill on an ordinary adult or mother can yield an egg. Hold Use for 3 seconds in water without riding or carrying passengers. An unbound player can transform directly. On another SSCA starting route, the egg replaces the orb. The usual three-milestone cost still applies. |
+| ![](../../assets/forms/node-orcafis_baby.png){ width="24" height="24" } [Orcafis Egg](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_egg) | A regular adult or mother drops 1 egg on a player kill. Fathers drop none. Stay in contact with water and hold Use for 60 ticks (about 3 seconds) without riding or carrying passengers. Before enabling the curse you can start directly. To transfer from another SSCA starting form, earn at least 3 points, including spent points. |
 | ![](../../assets/forms/node-orcafis_baby_base.png){ width="24" height="24" } [Climb Aboard](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_seat) | Hold Sneak while a friend presses Use on you with an empty hand. Carry one rider. Release Sneak to set off. You control the course and skills. Wear the Tidebreath Pendant so your rider can breathe underwater too. The rider can sneak to dismount. Your ram and tail cannot hurt your passenger. |
 | ![](../../assets/forms/node-orca_ram.png){ width="24" height="24" } [Heads Up](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_crush) | Fall at least five blocks and land next to an enemy. If you survive landing, crush enemies at your feet like a falling anvil. You still take fall damage. Landing in water or lava prevents the impact. |
 
@@ -88,13 +90,14 @@ All three paths can be completed. Buy each path in order. The full tree costs **
 | Soft Landing | Ⅱ | 200 XP | Hold Back and end your rush in water to give yourself and your current rider Slow Falling for 4 seconds. Works solo and does not require Drop Anchor. |
 | Landfall | Ⅲ | 1 Glint Prism | When your rider dismounts, favor visible, safe dry ground within 2 blocks. If none is available, dismount normally. Braking to a stop alone extends your Slow Falling to 6 seconds. |
 
-## Life in a nest · dev.91 { #family-guide }
+## Life in a nest · dev.92 { #family-guide }
 
 | Lesson | What to look for |
 | --- | --- |
 | [Meeting Mom](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_family) | The mother who hatched you knows you. Raw and cooked fish can be mixed for adoption. Only her children in calf form see the dark blue markings along her neck and tail. |
-| [Learning to Hunt](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_care) | Before your fifth point, Mom fishes for about 2 minutes and brings back 4–12 fish. After that, wait for her hunting signal and use your primary skill to rush within 24 blocks of her. |
-| [Dad Is Home](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_basket) | Dad normally brings 28–52 fish every 3–5 game days, with a 25% chance of 1–3 kinds of shipwreck loot. Emergency trips bring no extra supplies. |
+| [Follow Mom home](../../tutorials/orcafis-nest/index.html?lang=en_us#return_home) | When you are more than 32 blocks from the nest center, choose “Mom, take me home” in her menu. You follow automatically until you are within 32 blocks of home. Press Sneak to stop early. [Button requirements](../entities/orcafis_nest.md#return-home) |
+| [Learning to Hunt](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_care) | Before your fifth point, Mom fishes for about 2 minutes and brings back 4–12 raw fish, excluding pufferfish. After that, wait for her hunting signal and use your primary skill to rush within 24 blocks of her. |
+| [Dad Is Home](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_basket) | Every 3–5 game days, Dad normally brings 28–52 raw fish, excluding pufferfish. He also has a 25% chance of bringing 1–3 kinds of shipwreck loot. Emergency trips bring no extra supplies. |
 | [Stay Close](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_rescue) | Bring 8 fish and stay close for 5 seconds before the 30-second deadline. Success spends the fish and restores the parent to 30% of maximum health. Each parent gets one chance per game day. |
 | [Vengeful Waves](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_revenge) | Mom chases and attacks faster. Parents remember every killer until the final grudge is settled, even across unloaded chunks or a retreat beyond their territory. |
 

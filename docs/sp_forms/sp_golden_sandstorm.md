@@ -14,7 +14,7 @@ Golden Sandstorm · `ssc_addon:anubis_wolf_golden_sandstorm`
 
 SSC 的胡狼永久形态（`shape-shifter-curse:anubis_wolf_3`）可在任意时间长按使用[进化石](../items/evolution_items.md) 1.6 秒。从[进化胡狼](upgrade_anubis_wolf.md)出发时，先点满主干，在进化 50 级选定金沙岚，再按相同条件使用道具。
 
-8.1.1 已可从 SSC 永久形态直接进化。8.2.0-dev.39 另有这里列出的 SSCA 独立起点。数值采用 8.2.0-dev.91 默认配置。
+8.1.1 已可从 SSC 永久形态直接进化。8.2.0-dev.39 另有这里列出的 SSCA 独立起点。数值采用 8.2.0-dev.92 默认配置。
 
 ## 实战要点 { #play }
 

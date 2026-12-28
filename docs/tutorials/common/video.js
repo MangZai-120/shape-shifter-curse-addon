@@ -200,7 +200,10 @@
       tag.textContent=tr('实测','In this clip');
       observation.append(tag,document.createTextNode(measured));
     }
-    $('view').textContent=has ? (lesson.angle==='water'? (otherView?tr('水下','Dive'):tr('岸边','Shore')) : (otherView||lesson.view==='self'?tr('本人视角','Player view'):tr('旁观视角','Observer view'))) : tr('图文说明','Field notes');
+    const camera = lesson.angle==='water' ? (otherView?tr('水下','Dive'):tr('岸边','Shore')) :
+      lesson.view==='follow' ? tr('跟随视角','Follow camera') :
+      otherView||lesson.view==='self' ? tr('本人视角','Player view') : tr('旁观视角','Observer view');
+    $('view').textContent=has ? camera : tr('图文说明','Field notes');
     $('pick').hidden=$('enlarge').hidden=video.hidden=!has;
     $('graphic').hidden=has;
     if (!has) {

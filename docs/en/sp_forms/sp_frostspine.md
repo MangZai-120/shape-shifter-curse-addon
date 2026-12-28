@@ -16,7 +16,7 @@ As the SSC permanent Snow Fox form (`shape-shifter-curse:snow_fox_3`), hold Use 
 
 **Put the cross away after evolving.** Using it at the wrong time with the correct branch consumes it. Using it again as Frostspine on a cursed moon night causes a lethal explosion.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

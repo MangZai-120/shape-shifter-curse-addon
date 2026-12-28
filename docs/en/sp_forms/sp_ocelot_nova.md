@@ -14,7 +14,7 @@ Default primary **Nova Burst**, secondary **Spirit Leap**. Use the [Evolution Me
 
 As the SSC permanent Ocelot form (`shape-shifter-curse:ocelot_3`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time. Starting from [Evolved Ocelot](upgrade_ocelot.md), finish every core node and select Nova at evolution level 50 before using the item under the same conditions.
 
-8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.91 defaults.
+8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

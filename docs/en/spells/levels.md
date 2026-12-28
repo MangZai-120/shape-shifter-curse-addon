@@ -1,6 +1,6 @@
 # Spell levels and base values
 
-These 169 entries use the 8.2.0-dev.91 defaults. Click a spell title to return to the [casting guide](catalog.md). The code beneath each name is its command path, for example `/ssc_addon give_unanalyzed_scroll fire_bolt 2`.
+These 169 entries use the 8.2.0-dev.92 defaults. Click a spell title to return to the [casting guide](catalog.md). The code beneath each name is its command path, for example `/ssc_addon give_unanalyzed_scroll fire_bolt 2`.
 
 - **Cooldown** assumes a full-use scroll in a book and rounds to game ticks. Remaining uses, formations and affinity can change it. Level 2 Lunar Phase takes 367 ticks, or 18.35 s.
 - **Base load** is disintegration before mastery, inscriptions, equipment and form effects. Interrupted channels keep the portion paid.

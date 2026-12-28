@@ -14,6 +14,7 @@ Check the full **SSCA version** in your mod list. This comparison covers Minecra
 | 8.2.0-dev.89 | Adds [MR-A-007](../lore/familiar_research.md#book-38) as volume 38 of the [story library](../lore/index.md) and repaginates both languages. The Shifter’s Book now opens web tutorials for all [32 forms](../sp_forms/overview.md#versions). |
 | 8.2.0-dev.90 · development build | [Orcafis nests and families](../entities/orcafis_nest.md) add adoption, fishing, shared hunts, a food basket, rescue and revenge. |
 | 8.2.0-dev.91 · development build | [Parents have distinct markings](../entities/orcafis_nest.md#parents) and receive automatic protection when the whitelist is enabled. Fishing needs accessible water. A full inventory leaves the remaining fish available. Calves can still retrieve items from their old basket after adoption into a new family. |
+| 8.2.0-dev.92 · development build | [New nests form near the ocean](../entities/orcafis_nest.md#where). Calves can [follow Mom home](../entities/orcafis_nest.md#return-home) and are immune to suffocation inside blocks. [The catch](../entities/orcafis_nest.md#catch) contains only raw fish and excludes pufferfish. The food basket has its own texture and Hunting Together has a new icon. |
 
 These are defaults. Casting method, scroll condition and other multipliers also affect spell outcomes. See [spell levels](../spells/levels.md). Back up existing worlds before upgrading and keep the base mod, add-on and required dependencies in sync for multiplayer.
 

@@ -57,7 +57,7 @@
       {% endif %}
     {% endfor %}
   </div>
-  <a class="version" href="{{ root }}{{ prefix }}update_log/update_log/">Fabric 1.20.1 · 8.2.0-dev.91</a>
+  <a class="version" href="{{ root }}{{ prefix }}update_log/update_log/">Fabric 1.20.1 · 8.2.0-dev.92</a>
 </nav>
 <main id="main" class="frame" tabindex="-1">
 {% if home %}
@@ -77,7 +77,7 @@
     {{ button('lore/', 'blank_formation_paper','Stories' if en else '读故事') }}
   </section>
 {% elif page %}
-  <div class="crumb"><a href="{{ root }}{{ prefix }}">{{ 'Home' if en else '首页' }}</a>{% if page.parent and page.parent.parent %}<span>›</span>{{ page.parent.title|e }}{% endif %}<span class="build">8.2.0-dev.91</span></div>
+  <div class="crumb"><a href="{{ root }}{{ prefix }}">{{ 'Home' if en else '首页' }}</a>{% if page.parent and page.parent.parent %}<span>›</span>{{ page.parent.title|e }}{% endif %}<span class="build">8.2.0-dev.92</span></div>
 {% endif %}
 <article{% if page and page.meta.old_anchors %} data-anchors="{{ page.meta.old_anchors|e }}"{% endif %}>
 {% if page %}

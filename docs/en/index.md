@@ -17,11 +17,11 @@ Read the [installation guide](getting_started/installation.md). Before activatin
 - **Found a scroll?** Follow the [research table walkthrough](../tutorials/spell-research/index.html?lang=en_us), then check [spell levels](spells/levels.md) and [disintegration](spells/collapse.md).
 - **Looking for a companion?** Prepare [food and a nest for a familiar](entities/familiar.md) or go to sea in search of an [adult Orcafis](entities/orcafis.md).
 - **Unfamiliar status icon?** Check [buffs](effects/buffs.md), [debuffs](effects/debuffs.md) and [elemental reactions](spells/anomalies.md).
-- **Raising a calf?** Read about [nest guardians and hatching](entities/orcafis_nest.md), then see the [family guide](entities/orcafis_nest.md#family).
+- **Raising a calf?** Read about [nest guardians and hatching](entities/orcafis_nest.md), then see the [family guide](entities/orcafis_nest.md#family). Lost at sea? [Swim home with Mom](entities/orcafis_nest.md#return-home).
 - **Found a book?** Go to the [bookshelf](lore/index.md) and find the matching title and chapter.
 
 ## Check your version
 
-This guide covers **Fabric 1.20.1 · SSCA 8.2.0-dev.91** with default settings. [Orcafis families](entities/orcafis_nest.md#family) arrived in dev.90. On dev.91 both parents have fixed entries when the whitelist is on. On the **8.1.1 release** or **8.2.0-dev.39 public beta**, check [version differences](update_log/update_log.md) first.
+This guide covers **Fabric 1.20.1 · SSCA 8.2.0-dev.92** with default settings. [Orcafis families](entities/orcafis_nest.md#family) arrived in dev.90. Dev.91 added fixed whitelist entries for both parents. Dev.92 lets calves [swim home with Mom](../tutorials/orcafis-nest/index.html?lang=en_us#return_home). On the **8.1.1 release** or **8.2.0-dev.39 public beta**, check [version differences](update_log/update_log.md) first.
 
 The mod is free and includes AI-generated content. Download it from [Modrinth](https://modrinth.com/mod/shape-shifter-curse-addon/versions) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/shape-shifter-curse-addon). Do not pay for a copy.

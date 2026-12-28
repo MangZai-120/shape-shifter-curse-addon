@@ -17,11 +17,11 @@ Prefix every subcommand in the tables with `/ssc_addon`. Replace required argume
 
 ### Who is protected? { #whitelist }
 
-With the whitelist enabled on dev.91, [Orcafis parents](../entities/orcafis_nest.md#parents) appear as fixed entries.
+Since dev.91, when the server enables the whitelist, [Orcafis parents](../entities/orcafis_nest.md#parents) appear as fixed entries. They take no manual slots. If only fixed entries are present, the empty-list protections still apply.
 
 1. When the server or single-player host enables this system, attacks that use it treat an **empty list** as protection for other players, eligible tamed animals, owned summons and owned Brain Fruits.
-2. Add a teammate in the menu or throw a [Friend Marker](../items/tools.md#friend-marker) at a target. **The first entry changes the rule**, even if that entry is a mob. Protection now checks the actual list, including relevant owners of pets and summons.
-3. If only Alex is listed, Steve loses the automatic protection for players. Each caster has a separate list. Use a [Clear Friend Marker](../items/tools.md#clear-friend-marker) or the menu to remove a target. Removing the final entry restores the empty-list rule.
+2. Add a teammate in the menu or throw a [Friend Marker](../items/tools.md#friend-marker) at a target. **The first entry you add changes the rule**, even if that entry is a mob. Protection now checks the actual list, including relevant owners of pets and summons.
+3. If only Alex is listed, Steve loses the automatic protection for players. Each caster has a separate list. Use a [Clear Friend Marker](../items/tools.md#clear-friend-marker) or the menu to remove a target. Removing the last entry you added restores the empty-list rule.
 
 The menu replaces the old `whitelist add/remove/list/clear` commands. Buffs and healing have their own conditions. Placed traps may check explicit allies only, and Lunar Phase uses its own targeting rules. Server PvP settings still apply.
 

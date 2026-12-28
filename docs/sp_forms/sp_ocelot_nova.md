@@ -14,7 +14,7 @@ Nova · `ssc_addon:ocelot_nova`
 
 SSC 的豹猫永久形态（`shape-shifter-curse:ocelot_3`）可在任意时间长按使用[进化石](../items/evolution_items.md) 1.6 秒。从[进化豹猫](upgrade_ocelot.md)出发时，先点满主干，在进化 50 级选定朔望，再按相同条件使用道具。
 
-8.1.1 已可从 SSC 永久形态直接进化。8.2.0-dev.39 另有这里列出的 SSCA 独立起点。数值采用 8.2.0-dev.91 默认配置。
+8.1.1 已可从 SSC 永久形态直接进化。8.2.0-dev.39 另有这里列出的 SSCA 独立起点。数值采用 8.2.0-dev.92 默认配置。
 
 ## 实战要点 { #play }
 

@@ -66,7 +66,7 @@
 
 ![](../assets/reference/item/figurine_blind_box.png){ width="30" } [幻形手办盲盒](https://www.mcmod.cn/item/1065806.html)在箱子、运输矿车和运输船生成战利品时有 25% 概率额外出现，开局奖励箱除外。重新打开同一箱子不会再抽一次。箱内没有多余空间时，注意检查旁边的掉落物。
 
-长按使用键 1.6 秒拆盒，可用 Esc 或空格跳过动画。主线 8.2.0-dev.91 的[形态摆件](https://www.mcmod.cn/item/1065776.html)共有 **62 款可抽**，包括 SSC 的 33 款和 SSCA 的 29 款，等概率且允许重复。挖下后保留款式。旧存档中启用诅咒前的人形仍可读取，但已退出抽取池。
+长按使用键 1.6 秒拆盒，可用 Esc 或空格跳过动画。主线 8.2.0-dev.92 的[形态摆件](https://www.mcmod.cn/item/1065776.html)共有 **62 款可抽**，包括 SSC 的 33 款和 SSCA 的 29 款，等概率且允许重复。挖下后保留款式。旧存档中启用诅咒前的人形仍可读取，但已退出抽取池。
 
 创造模式的刷怪蛋见[生物与召唤物](../entities/overview.md)。另见[使魔复生](../entities/familiar.md)、[蛇鲸龙诱饵](../entities/orcafis.md)和[脑果收纳](../sp_forms/bough.md#brain-fruit)。
 

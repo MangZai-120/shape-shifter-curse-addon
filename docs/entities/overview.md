@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [女巫使魔](https://www.mcmod.cn/item/969699.html) | 随袭击中的女巫出现，也可在主世界合适的黑暗区域生成。 | 属于劫掠阵营，会使用蓝色火环。无主个体可能跟随附近可见的女巫。想[驯服使魔](familiar.md)，先确认没有紫色项圈。 |
 | [野生美西螈幻形者](https://www.mcmod.cn/item/987007.html) | 繁茂洞穴的水域，也可能在原版美西螈附近伴生。 | 中立，湿润度影响生命上限。离水后会主动寻找水源，受激时可用水流爆破。 |
-| [蛇鲸龙](orcafis.md) | 在海边用诱饵引来普通成年龙。找守巢母龙则去海岸沉船或地下洞穴。 | 普通成年龙在陆上会抛出土石。只有守巢母龙能触发[幼龙孵化](orcafis.md#egg)。想认亲、找食篮或营救双亲，请看[巢穴与家庭](orcafis_nest.md#family)。 |
+| [蛇鲸龙](orcafis.md) | 在海边用诱饵引来普通成年龙。去[海岸沉船或滨海洞穴](orcafis_nest.md#where)找守巢母龙。 | 普通成年龙在陆上会抛出土石。只有守巢母龙能触发[幼龙孵化](orcafis.md#egg)。想认亲、找食篮或营救双亲，请看[巢穴与家庭](orcafis_nest.md#family)。 |
 
 创造模式可用[女巫使魔蛋](https://www.mcmod.cn/item/987030.html)、[野生美西螈幻形者蛋](https://www.mcmod.cn/item/987031.html)和[蛇鲸龙刷怪蛋](https://www.mcmod.cn/item/1065799.html)。要用蛋变成幼龙，请找[蛇鲸龙蛋](orcafis.md#egg)。父龙不掉蛋。
 

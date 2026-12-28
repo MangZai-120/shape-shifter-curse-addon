@@ -14,7 +14,7 @@ As the SSC permanent Sika Deer form (`shape-shifter-curse:sika_deer_3`), hold Us
 
 **Put the cross away after evolving.** Using it at the wrong time with the correct branch consumes it. Using it again as Mistveil Deer on a cursed moon night causes a lethal explosion.
 
-Absent from 8.1.1 and 8.2.0-dev.39. Permanent SSC deer can evolve here from dev.40. The Evolved Sika Deer route arrived in dev.45. Use an SSC build with Sika Deer. Values use 8.2.0-dev.91 defaults.
+Absent from 8.1.1 and 8.2.0-dev.39. Permanent SSC deer can evolve here from dev.40. The Evolved Sika Deer route arrived in dev.45. Use an SSC build with Sika Deer. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

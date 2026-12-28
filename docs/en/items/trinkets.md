@@ -2,7 +2,7 @@
 
 Check your form and slot before comparing bonuses and drawbacks. Slots below follow the Fabric Trinkets tags. Use [evolution items](evolution_items.md) to change form first.
 
-**Versions.** The six deer and Orcafis Calf accessories have recipes in 8.2.0-dev.84 and .91. These six recipes are absent from stable 8.1.1 and public test .39.
+**Versions.** The six deer and Orcafis Calf accessories have recipes in 8.2.0-dev.84 and .92. These six recipes are absent from stable 8.1.1 and public test .39.
 
 [Altar layouts](recipes.md#altar) · [Crafting table](recipes.md#bench) · [Upgrades and refills](recipes.md#special)
 

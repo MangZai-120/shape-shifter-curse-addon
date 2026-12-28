@@ -14,7 +14,7 @@ Default primary **Spirit Brand**, secondary **Soul Leap**. Use the [Evolution Me
 
 As the SSC permanent Familiar Fox form (`shape-shifter-curse:familiar_fox_3`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time. Starting from [Upgrade Familiar](upgrade_familiar_fox.md), finish every core node and select Mancianima at evolution level 50 before using the item under the same conditions.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

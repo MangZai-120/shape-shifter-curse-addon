@@ -2,10 +2,10 @@
 
 [Find a nest, escape or hatch](orcafis_nest.md) · [Family guide](orcafis_nest.md#family)
 
-**Version note**　The [father and food basket](orcafis_nest.md#basket) arrived in dev.90. See [recognizing parents and fixed whitelist entries](orcafis_nest.md#parents) for the dev.91 changes. Fathers drop their own head and no egg.
+**Version note**　The [father and food basket](orcafis_nest.md#basket) arrived in dev.90. See [recognizing parents and fixed whitelist entries](orcafis_nest.md#parents) for the dev.91 changes. From dev.92, calves can [follow Mom home](orcafis_nest.md#return-home). Fathers drop their own head and no egg.
 
 - **Hunting the boss for gear?** Take bait to deep coastal water. Ordinary Orcafis drawn by bait do not swallow players.
-- **Looking for the Orcafis Calf route?** Collect an egg from a player kill on a regular adult or mother or find a nesting adult. Eggs and nests are present in 8.2.0-dev.39 and the dev.91 build covered here.
+- **Looking for the Orcafis Calf route?** Collect an egg from a player kill on a regular adult or mother or find a nesting adult. Eggs and nests are present in 8.2.0-dev.39 and the dev.92 build covered here.
 - **Already a calf?** See [skills](../sp_forms/orcafis_baby.md), [accessories](../items/trinkets.md) and the [oversized bed](#bed).
 
 ## Bringing an Orcafis to shore
@@ -24,13 +24,13 @@
 
 ![](../../assets/reference/item/orcafis_egg.png){ width="30" } Orcafis Egg transforms the user. A regular adult or mother drops one if a player gets credit for the kill. Fathers never drop eggs. It occupies its own slot and Looting does not add more. The creative [Orcafis Spawn Egg](https://www.mcmod.cn/item/1065799.html) spawns a creature.
 
-1. Enter water without a mount or passengers. Hold use for 3 seconds. Leaving the water or releasing early interrupts the attempt and keeps the egg.
+1. Dismount and let any passengers off. Hold Use with the egg for **60 consecutive ticks** (about 3 seconds). Stay in contact with water and avoid riding or carrying passengers throughout. If you stop early, you keep the egg.
 2. Before enabling the curse, you can begin directly as a calf. From another SSCA starting form, you need at least three evolution points earned in total, including spent points.
 3. For a transfer the egg replaces the [Psionic Orb](../items/evolution_items.md#psionic-orb). Step back three ordinary milestones on the old route, then recalculate points for the retained level. Existing calves and final forms cannot use the egg this way.
 
 ## Encountering a nesting adult
 
-Search for nesting mothers at coastal wrecks or in underground caves. All three adult roles share the ID `ssc_addon:orcafis`. **Only a nesting mother can swallow a player.** Under default rules, a human within 24 blocks of the nest center can be left at 1 health and swallowed. She returns to her nest to lay the egg when it is safe.
+In dev.92, look for nesting mothers at [wrecks or caves near sea level](orcafis_nest.md#where). All three adult roles share the ID `ssc_addon:orcafis`. **Only a nesting mother can swallow a player.** Under default rules, a human within 24 blocks of the nest center can be left at 1 health and swallowed. She returns to her nest to lay the egg when it is safe.
 
 | Goal | Timing |
 | --- | --- |
@@ -40,7 +40,7 @@ Search for nesting mothers at coastal wrecks or in underground caves. All three 
 
 ## Sleeping as a calf { #bed }
 
-![](../../assets/reference/item/orcafis_bed.png){ width="30" } Orcafis Bed is craftable in dev.84 and dev.91. Line up three beds of any colors. The placement point is the center of the foot. Leave one block to either side and two rows ahead. All nine positions must allow placement. Only a calf can sleep in it.
+![](../../assets/reference/item/orcafis_bed.png){ width="30" } Orcafis Bed is craftable in dev.84 and dev.92. Line up three beds of any colors. The placement point is the center of the foot. Leave one block to either side and two rows ahead. All nine positions must allow placement. Only a calf can sleep in it.
 
 Use any section to rest. Check for another occupant and leave enough room to wake up. Breaking one section removes the entire bed. Pocket Space forbids sleep. Using a bed in dimensions such as the Nether and the End risks an explosion.
 

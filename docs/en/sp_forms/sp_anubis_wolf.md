@@ -16,7 +16,7 @@ As the SSC permanent Anubis Wolf form (`shape-shifter-curse:anubis_wolf_3`), hol
 
 **Put the cross away after evolving.** Using it at the wrong time with the correct branch consumes it. Using it again as Netherjudge on a cursed moon night causes a lethal explosion.
 
-8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.91 defaults.
+8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

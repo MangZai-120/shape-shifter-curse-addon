@@ -18,7 +18,7 @@ Default primary **Flame Ring**, secondary **Foxfire Ball**. Use the [Moonmarrow 
 
 Story Red can revert with the Moon Essence Cross at any time without consuming it. For timed Red, wait for expiry.
 
-This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.91 defaults.
+This form is present in both the 8.1.1 release and public 8.2.0-dev.39 build. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

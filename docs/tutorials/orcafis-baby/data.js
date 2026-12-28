@@ -102,15 +102,15 @@ window.SSCA_TUTORIAL = {
       "text": {
         "zh_cn": {
           "title": "蛇鲸龙蛋",
-          "trigger": "击败普通成年蛇鲸龙或守巢母龙，在水中手持蛋长按{use}三秒。父龙不掉蛋。",
-          "effect": "尚未选形态时可直接化为幼崽。已有其他进化路线时，蛋可替代转职宝珠。",
-          "note": "也可以在首次开启诅咒前选择幼年蛇鲸龙，无需蛋。想了解另一种孵化方式，查看巢穴指南。"
+          "trigger": "接触水时手持蛇鲸龙蛋，连续按住{use} 3 秒。先下坐骑，让乘客也下去。",
+          "effect": "还未启用诅咒时可直接成为幼龙。已在其他 SSCA 起点形态时，累计获得至少 3 个进化点才能转职。蛋可代替灵能宝珠，仍扣 3 点，花过的点也算。",
+          "note": "玩家击杀普通成年蛇鲸龙或守巢母龙会掉 1 枚蛋。父龙不掉蛋。直接用蛋变身后还要另行认亲。"
         },
         "en_us": {
           "title": "Orcafis Egg",
-          "trigger": "Defeat a wild Orcafis or a nesting mother. Hold {use} with the egg in water for three seconds.",
-          "effect": "Choose this as your first form, or use the egg in place of a job change orb on another evolution path.",
-          "note": "You can choose this form before activating your curse without an egg. For the other hatching route, see the nest guide."
+          "trigger": "Hold the egg and keep pressing {use} for 3 seconds while touching water. Dismount and let any passengers off first.",
+          "effect": "Before enabling the curse you can start as a calf. Switching from another SSCA starting form requires 3 earned evolution points, including spent ones. The egg replaces the orb, but the switch still costs 3 points.",
+          "note": "A player kill drops one egg from a wild adult or a nesting mother. Fathers drop none. Hatching the egg yourself does not establish a family bond."
         }
       },
       "media": "4k/v91-orca_egg",
@@ -136,17 +136,17 @@ window.SSCA_TUTORIAL = {
           "title": "认妈妈",
           "trigger": "在巢里孵化，或带 8 条鱼对没被你伤过的守巢母龙按{use}。",
           "effect": "亲自孵出你的母龙会认得你。其他幼龙可以送鱼认亲，生熟能混搭。只有她的孩子看得见暗蓝条纹。",
-          "note": "对妈妈按{use}请求保护或让她回巢。孵蛋时她不能走远。"
+          "note": "对妈妈按{use}请求保护。想跟她一起回巢，请选「妈，带我一起回巢吧」。选「妈，你可以回去了」只会让她独自回去。"
         },
         "en_us": {
           "title": "Meeting Mom",
           "trigger": "Hatch in a nest, or bring 8 fish and press {use} on a nesting mother you have never hurt.",
           "effect": "The mother who hatched you knows you. Other calves can offer any mix of raw and cooked fish. Only her calves see her dark blue stripes.",
-          "note": "Press {use} to ask her to protect you or return home. She stays near incubating eggs."
+          "note": "Press {use} on Mom to request protection. Choose “Mom, take me home” to follow her. “Head home, Mom” sends her back alone."
         }
       },
       "development": "8.2.0-dev.90",
-      "media": "nest/v91-adoption",
+      "media": "nest/v92-adoption",
       "view": "self",
       "video": {
         "width": 3840,
@@ -167,19 +167,19 @@ window.SSCA_TUTORIAL = {
       "text": {
         "zh_cn": {
           "title": "一起捕猎",
-          "trigger": "每天对妈妈按{use}说一次「妈，我饿了」。",
-          "effect": "她去远海捕猎两分钟，带回 4～12 条生鱼，不含河豚。累计拿到第 5 点进化点后，跟着她按{primary}破浪学捕猎。",
-          "note": "陪猎后 10 分钟内水下游速提高 15%，撕咬水中的非玩家猎物多造成 2 点伤害。"
+          "trigger": "对妈妈按{use}。累计获得第 5 个进化点前选「妈，我饿了」，之后改选「妈，陪我去捕猎吧」。两种请求共用每天一次的机会。",
+          "effect": "出海捕鱼约 2 分钟，返程另需时间。dev.92 起只带回 4～12 条生鱼，不含河豚。陪猎时先下水，看到示范浪花和提示后，在亲代 24 格内按{primary}破浪。",
+          "note": "陪猎成功后，「同游狩猎」持续 10 分钟。水下游速提高 15%，撕咬水中非玩家猎物多造成 2 点伤害。"
         },
         "en_us": {
           "title": "Learning to Hunt",
-          "trigger": "Press {use} on Mom to ask for food once a day.",
-          "effect": "She fishes offshore for two minutes and brings back 4–12 raw fish, excluding pufferfish. After your fifth evolution point, follow her rush with {primary}.",
-          "note": "For 10 minutes, swim 15% faster and deal 2 extra bite damage to non-player prey in water."
+          "trigger": "Press {use} on Mom. “Mom, I’m hungry” changes to “Mom, let’s hunt” after your fifth earned evolution point. Both share one daily request.",
+          "effect": "Allow 2 minutes for fishing plus the swim back. From dev.92 the catch is 4–12 raw fish, excluding pufferfish. On a joint hunt, get in the water and wait for the wave and prompt. Press {primary} within 24 blocks of the parent to rush.",
+          "note": "A successful rush grants Hunting Together for 10 minutes. Swim 15% faster underwater and deal 2 extra bite damage to non-player targets in water."
         }
       },
       "development": "8.2.0-dev.90",
-      "media": "nest/v91-hunt",
+      "media": "nest/v92-hunt",
       "view": "self",
       "video": {
         "width": 3840,
@@ -188,8 +188,8 @@ window.SSCA_TUTORIAL = {
         "audio": "game"
       },
       "observation": {
-        "zh_cn": "累计获得第 5 点进化点后请求陪猎。看到浪花提示，跟母亲入水破浪，状态栏出现持续 10 分钟的「同游狩猎」。",
-        "en_us": "After earning the fifth evolution point, ask to hunt together. Rush in water near the mother when prompted to gain the 10-minute hunting buff."
+        "zh_cn": "累计获得 5 个进化点后，跟母亲入水破浪。片中打开背包时，「同游狩猎」还剩 9 分 52 秒。",
+        "en_us": "After earning five evolution points, follow Mom into the water and rush. The in-game inventory shows 9 minutes and 52 seconds of the hunting buff remaining."
       }
     },
     {
@@ -201,18 +201,18 @@ window.SSCA_TUTORIAL = {
         "zh_cn": {
           "title": "爸爸回来了",
           "trigger": "听见父亲归巢的长鸣，去巢里的食篮看看。",
-          "effect": "每隔 3～5 个游戏日，爸爸会带回 28～52 条生鱼，不含河豚。有四分之一的机会，还能收到 1～3 种沉船物品。",
-          "note": "食篮由同窝孩子共用。装不下的东西会掉在旁边。遇袭赶回不算送货。"
+          "effect": "每隔 3～5 个游戏日，爸爸会带回 28～52 条鱼。自 dev.92 起，只带生鱼，不含河豚。另有 25% 的机会带回 1～3 种沉船物品。",
+          "note": "同窝幼龙共用 54 格食篮，放不下的物品会掉在旁边。遇袭赶回不算送货。认亲、喂食和救援仍可用熟鱼。"
         },
         "en_us": {
           "title": "Dad Is Home",
           "trigger": "Listen for Dad’s call and check the food basket in your nest.",
-          "effect": "Every 3–5 days he brings home 28–52 raw fish, excluding pufferfish. There’s also a 25% chance of 1–3 kinds of shipwreck loot.",
-          "note": "All calves in the nest share one basket. Excess items fall beside it. Emergency visits bring no extra cargo."
+          "effect": "Dad delivers 28–52 fish every 3–5 game days. From dev.92 onward the catch contains only raw fish and excludes pufferfish. There is also a 25% chance of 1–3 kinds of shipwreck loot.",
+          "note": "The brood shares 54 slots. Excess items drop nearby. Emergency visits do not count as deliveries. Cooked fish still work for adoption, feeding and rescue."
         }
       },
       "development": "8.2.0-dev.90",
-      "media": "nest/v91-basket",
+      "media": "nest/v92-basket",
       "view": "self",
       "video": {
         "width": 3840,
@@ -221,10 +221,9 @@ window.SSCA_TUTORIAL = {
         "audio": "game"
       },
       "observation": {
-        "zh_cn": "同窝孩子共用 54 格食篮。本次把日期推进到第 6 天，父亲正常归巢后，空篮里多了 39 条鱼。",
-        "en_us": "The brood shares a 54-slot basket. We advanced the test world to day 6. The father returned and left 39 fish in the empty basket."
-      },
-      "meter": true
+        "zh_cn": "把测试世界推进至第 6 天，父亲给空篮送来 15 条生鲑鱼、10 条生鳕鱼、11 条热带鱼，以及 5 个铁粒和 3 个铁锭。",
+        "en_us": "We advanced the test world to day 6. Dad filled the empty basket with 15 raw salmon, 10 raw cod, 11 tropical fish, 5 iron nuggets and 3 iron ingots."
+      }
     },
     {
       "id": "orca_rescue",
@@ -236,17 +235,17 @@ window.SSCA_TUTORIAL = {
           "title": "守在身边",
           "trigger": "父母倒下悲鸣时，带 8 条鱼靠近按{use}。",
           "effect": "在 30 秒内守在身边满 5 秒，能救回 30% 生命。父母各有每天一次获救机会，救成才扣鱼。",
-          "note": "失去妈妈后，回巢用叫声呼唤爸爸。父母都离去后，才可以重新认亲。"
+          "note": "失去妈妈后，在同一维度的巢心 24 格内按 SSC 的叫声键，请爸爸接手捕鱼或陪猎。爸爸没有回巢按钮。双亲都离世后才能重新认亲。"
         },
         "en_us": {
           "title": "Stay Close",
           "trigger": "When a parent falls and cries out, bring 8 fish and press {use}.",
           "effect": "Stay beside them for 5 seconds within the 30-second window to restore 30% health. Each parent has one chance per day. Fish are spent only on success.",
-          "note": "If Mom dies, use your call at the nest to reach Dad. You may join a new family after losing both parents."
+          "note": "After losing Mom, use the SSC call key within 24 blocks of the nest center in the same dimension. Dad can fish or hunt with you, but cannot guide you home. Both parents must be gone before a new adoption."
         }
       },
       "development": "8.2.0-dev.90",
-      "media": "nest/v91-rescue",
+      "media": "nest/v92-rescue",
       "view": "self",
       "video": {
         "width": 3840,
@@ -279,7 +278,7 @@ window.SSCA_TUTORIAL = {
         }
       },
       "development": "8.2.0-dev.90",
-      "media": "nest/v91-revenge",
+      "media": "nest/v92-revenge",
       "view": "observer",
       "video": {
         "width": 3840,
@@ -288,10 +287,9 @@ window.SSCA_TUTORIAL = {
         "audio": "game"
       },
       "observation": {
-        "zh_cn": "劫掠兽杀死幼龙后，父母一同追击，母亲的追击速度提升 35%。片尾跳过等待，展示父亲入海时的体色变化。",
-        "en_us": "Both parents pursued the ravager that killed the calf. Mom chased 35% faster. The ending skips ahead to Dad changing color as he returns to sea."
-      },
-      "meter": true
+        "zh_cn": "劫掠兽击杀幼龙后，父母一同追击，母亲的追击速度提高 35%。战斗结束后，父母不再追击。",
+        "en_us": "A ravager kills the calf. Both parents pursue it, with a 35% speed boost for the mother. The pursuit ends when the ravager falls."
+      }
     },
     {
       "id": "orca_seat",
@@ -450,13 +448,13 @@ window.SSCA_TUTORIAL = {
           "title": "覆浪鳞",
           "trigger": "学会攀岸和冲撞后解锁，破浪时生效。",
           "effect": "破浪时受到的常规伤害降低 35%。陆游时正面伤害先减 12 点，再减 35%。",
-          "note": "破浪结束后，减伤消失。你天生免疫击退，无需学习覆浪鳞。两只蛇鲸龙破浪时迎头相撞仍会弹开。"
+          "note": "破浪结束后减伤消失。幼龙天生免疫击退，dev.92 起还免疫卡进方块时的墙内窒息伤害。实体挤压不在此列。"
         },
         "en_us": {
           "title": "Waveguard",
           "trigger": "Learn Cliff Grip and Ram, then unlock Waveguard and start a rush.",
           "effect": "Take 35% less ordinary damage during a rush. On land, frontal hits lose 12 damage before the 35% reduction.",
-          "note": "Damage reduction ends when Surf stops. Knockback immunity is innate, even without Waveguard. Two rushing Orcafis still bounce apart in a head-on collision."
+          "note": "Damage reduction ends with the rush. All calves resist knockback completely. Since dev.92 they also ignore in-wall suffocation. Damage from entity cramming still applies."
         }
       },
       "media": "4k/v91-orca_armor",
@@ -617,6 +615,40 @@ window.SSCA_TUTORIAL = {
         "fps": 30,
         "audio": "game"
       }
+    },
+    {
+      "id": "return_home",
+      "kind": "TRAIT",
+      "node": "",
+      "icon": "orca_rush.png",
+      "media": "nest/v92-return_home",
+      "view": "follow",
+      "video": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 30,
+        "audio": "game"
+      },
+      "development": "8.2.0-dev.92",
+      "text": {
+        "zh_cn": {
+          "title": "让妈妈带你回巢",
+          "trigger": "离巢心超过 32 格，靠近自己的母亲。在你或她触水时按 {use}，点击「妈，带我一起回巢吧」。你请她保护你时，在陆地上也能发起。",
+          "effect": "镜头自动转向巢穴、拉远到第三人称。幼龙从靠近母亲的一侧跟游。距巢心 32 格内自动解除，按 {sneak} 也能提前退出。视角恢复后妈妈继续回巢。",
+          "note": "「妈，你可以回去了」只让妈妈自己回去。她护蛋、战斗或在为其他幼龙忙碌时不能带你回家。先下坐骑，结束鞘翅滑翔或破浪再试。"
+        },
+        "en_us": {
+          "title": "Ask Mom to take you home",
+          "trigger": "More than 32 blocks from the nest center, get close to your mother with either of you touching water. Press {use} and choose “Mom, take me home”. When she is escorting you, you can also start on land.",
+          "effect": "The camera turns toward home and pulls back into third person. Swim alongside Mom automatically until you reach 32 blocks from the nest center, or press {sneak} to leave early. Your previous camera mode returns and Mom continues home.",
+          "note": "“Head home, Mom” sends her back alone. Wait if she is fighting, tending an egg or helping another calf. Dismount and stop gliding or rushing before asking."
+        }
+      },
+      "observation": {
+        "zh_cn": "首趟距巢心从 32.05 格降至 31.81 格，跟随自动结束。第二趟在约 58 格处按潜行，提前恢复控制。",
+        "en_us": "The first trip ends automatically as the distance drops from 32.05 to 31.81 blocks. On the second, pressing Sneak about 58 blocks out gives control back early."
+      },
+      "meter": true
     }
   ]
 };

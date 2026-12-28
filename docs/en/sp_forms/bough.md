@@ -12,7 +12,7 @@ Plant your Brain Fruit on a secure, supported block before practicing stances. W
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Bough** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count.
 
-Bough and evolution points are available in 8.1.1 and 8.2.0-dev.39. Neither build has the separate nine beacon perks listed here. Values use 8.2.0-dev.91 defaults.
+Bough and evolution points are available in 8.1.1 and 8.2.0-dev.39. Neither build has the separate nine beacon perks listed here. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

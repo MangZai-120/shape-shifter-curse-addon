@@ -16,7 +16,7 @@ Default primary **Parasitic Seed**, secondary **Spore Bomb**. Use the [Evolution
 
 As the SSC permanent Bat form (`shape-shifter-curse:bat_3`), hold Use with the [Evolution Stone](../items/evolution_items.md) for 1.6 seconds at any time. Starting from [Evolved Bat](upgrade_bat.md), finish every core node and select Parasitic Fruit Bat at evolution level 50 before using the item under the same conditions.
 
-8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.91 defaults.
+8.1.1 supports direct evolution from the permanent SSC form. 8.2.0-dev.39 also supports the SSCA starting route listed here. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

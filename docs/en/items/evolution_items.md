@@ -44,7 +44,7 @@ There is no time or moon requirement. A successful transformation consumes a sto
 
 - You need at least three points earned in total. Two spent and one unspent count.
 - Count back three ordinary milestones on the old route. Keep the highest remaining milestone level, then recalculate points for the new route. For example, reaching 5, 10, 15 and 20 leaves level 5 after transfer.
-- A final form cannot switch as a starting form. To move into Orcafis Calf, you may use an [Orcafis Egg](../entities/orcafis.md#egg) in water for 3 s in place of the orb. The transfer requirements still apply.
+- A final form cannot switch as a starting form. To switch from another SSCA starting form to an Orcafis Calf, earn at least 3 points, including any already spent. Hold Use with an [Orcafis Egg](../entities/orcafis.md#egg) for 60 consecutive ticks (about 3 seconds). Keep touching water without riding or carrying passengers. The egg replaces the orb. The usual milestone cost still applies.
 
 ## Crafting, loot and extra moves
 

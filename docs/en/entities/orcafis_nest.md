@@ -2,16 +2,22 @@
 
 [Watch the Orcafis family tutorial](../../tutorials/orcafis-nest/index.html?lang=en_us)
 
-Look for a nest guardian to hatch as a calf. To transform directly in water, use an [Orcafis Egg](orcafis.md#egg) from your inventory. Already an [Orcafis Calf](../sp_forms/orcafis_baby.md)? Skip to [joining a family](#family).
+Find a nesting mother to hatch as a calf. To transform directly in water, use an [Orcafis Egg](orcafis.md#egg) from your inventory. Already an [Orcafis Calf](../sp_forms/orcafis_baby.md)? Skip to [joining a family](#family).
+
+[Follow Mom home](#return-home) · [Collect your catch](#catch) · [Food basket](#basket) · [Rescue](#rescue)
 
 !!! note "Check the version"
-    These are the defaults for **8.2.0-dev.91**. The public dev.39 build and dev.89 already include guarded hatching. Adoption, fathers, baskets, rescue and revenge arrived in dev.90. Dev.91 adds [fixed whitelist entries](#parents) and improves fishing, calling Dad and retrieving belongings after adoption.
+    This guide uses **8.2.0-dev.92** defaults. The public dev.39 build and dev.89 already include guarded hatching. Adoption, fathers, baskets, rescue and revenge arrived in dev.90. Dev.91 added [fixed whitelist entries](#parents). Dev.92 lets you follow Mom home and changes where new nests form and what parents catch.
 
 ## Finding a nest { #where }
 
-Search beaches and stony shores for a wreck or explore spacious caves in the Overworld. An underground guardian needs to see you. A regular adult lured with [bait](orcafis.md) has no nursery and cannot start this sequence.
+**Follow an open stretch of Overworld coastline.** In newly generated chunks, look for wrecks on shore and natural cave openings near sea level. An underground guardian needs to see you. A regular adult attracted by [bait](orcafis.md) has no nest and cannot start a hatch.
 
-With command permissions, locate either structure.
+- **Check the approach.** From dev.92, both types of nest need a clear route to open ocean. The nest center must be within 32 horizontal blocks of the ocean surface and no more than 2 blocks above or below sea level. The passage needs 5 blocks of width and an 11 × 11 patch of water at least 3 blocks deep outside it. Leave this route clear if you build a dock.
+- **Look along coastal cliffs.** A sea cave nest can expand inward from an existing opening. Each candidate that meets the spacing, terrain and ocean access requirements gets one roll. The chance is 70% in lush caves and 20% in other eligible caves. Even a large lush cave can be empty.
+- **Older worlds.** Existing nests and player builds are left intact. You may still find old cave nests deep underground.
+
+With command permissions, locate either structure. A first search for a distant cave nest can briefly pause the server.
 
 ```mcfunction
 /locate structure ssc_addon:orcafis_nest
@@ -37,10 +43,34 @@ A nest can have several children. Each calf can have only one mother. Hatching u
 
 | Request | What happens |
 | --- | --- |
-| Mom, I’m hungry | Before your fifth point, she fishes for about 2 minutes and brings back 4–12 fish. Each calf gets one meal or shared hunt per game day. |
+| Mom, I’m hungry | Before your fifth point, she fishes for about 2 minutes and brings back 4–12 raw fish. Each calf gets one meal or shared hunt per game day. |
 | Mom, let’s hunt | Earning your fifth point at level 25 replaces fishing with hunts. For 10 minutes after a successful hunt, swim 15% faster and deal 2 extra damage with an empty-handed bite against non-player targets touching water. Spent points still count. |
-| Protection | She accompanies you. Use the same button to send her home. |
-| Give a fish | Spend 1 fish to restore 10 of her health. A mother at full health takes no fish. |
+| Mom, protect me | She accompanies you. Choose “Head home, Mom” in the same place to send her back alone. |
+| Mom! This one's for you | Spend 1 fish to restore 10 of her health. A mother at full health takes no fish. |
+| [Mom, take me home](#return-home) | Mom leads and you follow automatically until the nest is nearby. |
+
+## Following Mom home { #return-home }
+
+[Watch the return trip and how to leave early](../../tutorials/orcafis-nest/index.html?lang=en_us#return_home)
+
+**Choose “Mom, take me home” at the bottom of the menu to travel together.** “Head home, Mom” in the upper right sends her back alone.
+
+![The bottom button in the Chinese family menu starts the trip home together](../../assets/orcafis-92/return-home.png)
+
+1. **Check your distance.** In calf form, move more than 32 blocks from the nest center. This distance includes the difference in elevation. Approach your own mother and press Use. You must be touching water or she must have water underfoot. If she is escorting you, you can also ask on land.
+2. **Missing button?** Stop rushing, dismount, end any elytra flight and release Sneak. Mom must be free or helping you. She cannot start a trip while guarding an egg, fighting, helping another calf or already leading a calf home.
+3. **Let Mom lead.** The camera turns toward home and pulls back into third person. You swim beside her and drop behind her in narrow passages. You can still look around. If you lag more than 12 blocks behind, she waits until you are back within 9. A gap of more than 24 blocks ends automatic following.
+4. **Take control again.** You automatically stop following within 32 blocks of the nest center. Press Sneak (Left Shift by default) to stop early. The camera returns to its previous perspective and Mom continues home. Following also ends if Mom has to fight or tend an egg. After combat or reloading the world, ask again to resume following.
+
+### Why does Mom stop when she is protecting me?
+
+Choose “Mom, protect me” to lead the way yourself. She slows to a stop about 5 blocks away and starts moving again as you reach a gap of about 7 blocks. She can take detours and cross shallow banks. On land, she may burrow to catch up if she falls far behind or remains stuck.
+
+## What do parents catch? { #catch }
+
+From dev.92, both the two-minute fishing trip and Dad’s deliveries bring **raw fish only, excluding pufferfish**. Vanilla catches contain raw cod, raw salmon and tropical fish. You can still mix raw and cooked fish for adoption, feeding and rescue. Pufferfish count for those interactions too. The shipwreck loot roll is separate.
+
+Unclaimed catches in older saves convert to the same number of raw fish. Items already in a basket or a player’s inventory stay as they are.
 
 **Will my catch go into the basket?** Fish requested for you are kept separately from the [shared supplies](#basket). Be within 16 blocks of the returning parent at the nest to receive as many fish as your inventory can hold. Make room and interact with Mom to collect the rest. If Dad has taken over, call him at the nest.
 
@@ -54,9 +84,11 @@ Enter the water together within **one minute** of accepting the hunt. Approach t
 
 Dad is 15% larger than Mom, has darker coloring and has 345 health. If a player or mob attacks a calf within 64 blocks of the nest center or 32 blocks of Mom, Dad can come to help. A distant father usually arrives about 5 seconds after answering. He may need longer to find a safe place to land.
 
-Once the family has children, Dad normally delivers **28–52 fish** every 3–5 game days. Each delivery has a 25% chance of including 1–3 kinds of shipwreck loot. Combat or an unloaded nest can delay a delivery. An emergency trip brings no extra supplies.
+Once the family has children, Dad normally delivers **28–52 raw fish** every 3–5 game days. Each delivery has a 25% chance of including 1–3 kinds of shipwreck loot. Combat or an unloaded nest can delay a delivery. An emergency trip brings no extra supplies.
 
-Look for the **54-slot Orcafis Food Basket**. Children of the same nest share it while in calf form. Outsiders cannot open it and hoppers cannot extract its contents. Overflow drops beside the basket.
+![](../../assets/orcafis-92/basket.png){ width="60" height="60" } Look for the **54-slot Orcafis Food Basket**. Children of the same nest share it while in calf form. Outsiders cannot open it and hoppers cannot extract its contents. Overflow drops beside the basket.
+
+From dev.92, resource packs can replace the [32 × 32 basket texture](../../assets/orcafis-92/orcafis_basket.png) at `assets/ssc_addon/textures/block/orcafis_basket.png`. The default appearance is unchanged.
 
 Fathers drop no eggs. Mothers and ordinary adults drop the Mother Orcafis Head. Existing heads keep their item ID. Fathers drop the Father Orcafis Head. Neither head displays the family stripes.
 
@@ -77,7 +109,7 @@ Each parent with children has **one chance per game day** to survive a lethal hi
 2. Stay in calf form, in interaction range and carrying enough fish for 5 consecutive seconds. Leaving, changing form or losing the fish interrupts the attempt.
 3. **The 30-second deadline starts when the parent falls and keeps running during rescue.** Success spends the 8 fish and restores the parent to 30% of maximum health. That leaves Mom at 90 health or Dad at 103.5.
 
-**How do I ask Dad for help after Mom dies?** Return to the nest’s dimension in calf form. Use SSC’s sound key within 24 blocks of the nest center. Dad can fish, lead hunts and protect you. He has no daily command menu. In dev.91, calling him can bring him back to resume even a fishing trip interrupted by an unloaded chunk.
+**How do I ask Dad for help after Mom dies?** Return to the nest’s dimension in calf form. Use SSC’s sound key within 24 blocks of the nest center. Dad can fish, lead hunts and protect you. He has no daily command menu. Since dev.91, calling him can bring him back to resume even a fishing trip interrupted by an unloaded chunk.
 
 If Dad dies first, Mom keeps guarding the nest. You can seek adoption elsewhere only after both parents die.
 
@@ -93,6 +125,6 @@ If Dad dies first, Mom keeps guarding the nest. You can seek adoption elsewhere 
 
 Fixed entries use no manual slots and leave the default protections in place when you have added nobody yourself. Adding other entries does not remove your parents’ protection. Disabling the whitelist hides the fixed entries but keeps direct damage protection between parent and child. Lunar Phase compares **health percentages**. You can donate health if yours is higher. If yours is lower, you cannot drain a parent. A downed parent cannot take part in a swap. Use fish to rescue them.
 
-**No suitable fishing grounds nearby?** In dev.91, the parent must reach water to catch fish. Let nearby water load and check for an unobstructed patch at least **11 × 11 blocks across and 3 blocks deep**. Parents search 28–52 blocks from the nest first, then 9–27 blocks away. A failed search leaves the daily request available.
+**No suitable fishing grounds nearby?** Keep the passage to the sea clear and let the surrounding water load. Parents need an open patch at least 11 × 11 blocks across and 3 blocks deep. New nests in dev.92 remember the direction of the sea, so parents look for fish in connected water beyond the passage first. If that fails or an old nest has no recorded direction, they search 28–52 blocks out and then 9–27 blocks out. An unsuccessful search leaves your daily request available.
 
 **Can I recover my belongings after joining another family?** Yes. From dev.91, once both parents have died, their children can still open the old basket in calf form after adoption elsewhere. The fixed whitelist entries change to your new parents. Your new family does not gain access to the old basket.

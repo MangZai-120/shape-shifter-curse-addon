@@ -12,7 +12,7 @@ Leave a mark, circle the enemy and line them up inside both the frontal sweep an
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Evolved Ocelot** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count.
 
-The independent starting route is absent in 8.1.1 and available from the book in 8.2.0-dev.39. Permanent SSC forms keep their direct evolution path. Values use 8.2.0-dev.91 defaults.
+The independent starting route is absent in 8.1.1 and available from the book in 8.2.0-dev.39. Permanent SSC forms keep their direct evolution path. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

@@ -1,6 +1,6 @@
 # Installation and first launch
 
-Check the **Minecraft version and loader** in your launcher first. These gameplay pages describe Java Edition 1.20.1, Fabric and the 8.2.0-dev.91 mainline build. For a stable pack, choose [SSCA 8.1.1 for Fabric 1.20.1](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj) and check [which features came later](../update_log/update_log.md).
+Check the **Minecraft version and loader** in your launcher first. These gameplay pages describe Java Edition 1.20.1, Fabric and the 8.2.0-dev.92 mainline build. For a stable pack, choose [SSCA 8.1.1 for Fabric 1.20.1](https://modrinth.com/mod/shape-shifter-curse-addon/version/s7V3Aipj) and check [which features came later](../update_log/update_log.md).
 
 ## Choose a compatible pair
 

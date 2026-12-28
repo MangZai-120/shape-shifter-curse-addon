@@ -12,7 +12,7 @@ Practice three running jumps and air steering first. Bounce from a block’s top
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Evolved Snow Fox** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count.
 
-This route is in 8.1.1 and 8.2.0-dev.39. The book includes a gameplay tutorial from dev.89 onward. Values use 8.2.0-dev.91 defaults.
+This route is in 8.1.1 and 8.2.0-dev.39. The book includes a gameplay tutorial from dev.89 onward. Values use 8.2.0-dev.92 defaults.
 
 ## In practice { #play }
 

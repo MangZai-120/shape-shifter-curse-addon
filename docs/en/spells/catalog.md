@@ -4,7 +4,7 @@ Start with Fire Bolt to practice aiming. Try Frost Armor and Lunar Mend to survi
 
 [Research and equipping](guide.md) · [All 37 spells by level](levels.md) · [Disintegration](collapse.md) · [Elemental reactions](anomalies.md)
 
-**Red spells require an equipped book.** The [four red scrolls](guide.md#red-scrolls) each have a single level. Allow enough time to channel. EXPLOSION can hit allies. Death Is the End of Everything has 5,000 base damage in stable 8.1.1 and 100 in 8.2.0-dev.39 and .91. Formations and form bonuses can still affect the outcome.
+**Red spells require an equipped book.** The [four red scrolls](guide.md#red-scrolls) each have a single level. Allow enough time to channel. EXPLOSION can hit allies. Death Is the End of Everything has 5,000 base damage in stable 8.1.1 and 100 in 8.2.0-dev.39 and .92. Formations and form bonuses can still affect the outcome.
 
 [Fire](#school-fire) · [Frost](#school-ice) · [Lunar](#school-lunar) · [Curse](#school-curse) · [Summoning](#school-summon) · [Void](#school-void) · [Space](#school-space)
 

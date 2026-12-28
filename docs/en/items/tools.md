@@ -66,7 +66,7 @@ These lower current [disintegration](../spells/collapse.md). See [potion use and
 
 ![](../../assets/reference/item/figurine_blind_box.png){ width="30" } [Shapeshifter Figurine Blind Box](https://www.mcmod.cn/item/1065806.html) has a 25% extra roll when chest, chest minecart or chest boat loot generates, excluding the starter bonus chest. Reopening the same chest cannot reroll it. If all slots are occupied, check the ground for the extra item.
 
-Hold use for 1.6 s. Press Esc or Space to skip the animation. Mainline 8.2.0-dev.91 has **62 obtainable [figurines](https://www.mcmod.cn/item/1065776.html)**, 33 from SSC and 29 from SSCA. Each is equally likely and duplicates are possible. Mining a display preserves its style. The pre-activation human survives in older saves but has left the draw pool.
+Hold use for 1.6 s. Press Esc or Space to skip the animation. Mainline 8.2.0-dev.92 has **62 obtainable [figurines](https://www.mcmod.cn/item/1065776.html)**, 33 from SSC and 29 from SSCA. Each is equally likely and duplicates are possible. Mining a display preserves its style. The pre-activation human survives in older saves but has left the draw pool.
 
 See [creatures and summons](../entities/overview.md) for creative eggs, plus [familiar revival](../entities/familiar.md), [Orcafis bait](../entities/orcafis.md) and [Brain Fruit storage](../sp_forms/bough.md#brain-fruit).
 
