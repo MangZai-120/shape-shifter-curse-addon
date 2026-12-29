@@ -55,6 +55,7 @@ public final class EvolutionTalents {
     static void reconcilePowers(ServerPlayerEntity player, EvolutionComponent progress) {
         EvolutionRoute route = activeRoute(player, progress);
         if (!progress.needsPowerUpdate(route)) return;
+        if (route != null && progress.mergeOrcafisMining(route)) RegEvolutionComponent.EVOLUTION.sync(player);
 
         Set<PowerType<?>> wanted = new LinkedHashSet<>();
         if (route != null) {

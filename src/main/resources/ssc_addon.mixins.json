@@ -186,6 +186,7 @@
         "player.OrcafisSwimmingMixin",
         "player.PlayerMovementAccessor",
         "player.OrcafisBabyPlayerMixin",
+        "player.OrcafisMiningMixin",
         "player.FormRidingMixin",
         "entity.OrcafisBlastKnockbackMixin",
         "entity.OrcafisRavagerKnockbackMixin",

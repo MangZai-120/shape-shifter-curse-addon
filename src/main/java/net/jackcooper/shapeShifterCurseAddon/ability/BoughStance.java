@@ -227,7 +227,8 @@ public final class BoughStance {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             // Instant breaks have neither a held mining state nor vanilla crack updates.
             if (!(player instanceof ServerPlayerEntity miner)) return;
-            boolean bough = mouthTool(miner.getMainHandStack()) && isFeral(miner);
+            if (OrcafisBabySkills.STATE.get(miner).miningArea) return;
+            boolean bough = isFeral(miner) && mouthTool(miner.getMainHandStack());
             if (!bough && !OrcafisBabyForm.is(miner)) return;
             if (miner.isCreative() || state.calcBlockBreakingDelta(miner, world, pos) >= 1f)
                 sendToObservers(miner, bough);

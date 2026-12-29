@@ -1,0 +1,19 @@
+{
+  "type": "apoli:modify_break_speed",
+  "name": "power.ssc_addon.orca_mining.name",
+  "description": "power.ssc_addon.orca_mining.description",
+  "condition": {
+    "type": "apoli:equipped_item",
+    "equipment_slot": "mainhand",
+    "item_condition": {
+      "type": "apoli:ingredient",
+      "ingredient": {
+        "tag": "minecraft:pickaxes"
+      }
+    }
+  },
+  "modifier": {
+    "operation": "multiply_total",
+    "value": -0.2481203007518797
+  }
+}

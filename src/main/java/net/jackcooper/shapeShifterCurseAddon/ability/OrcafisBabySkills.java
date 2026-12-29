@@ -16,6 +16,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionTalents;
 import net.jackcooper.shapeShifterCurseAddon.forms.OrcafisBabyForm;
 import net.jackcooper.shapeShifterCurseAddon.entity.OrcafisFamily;
@@ -89,6 +90,8 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     private OrcafisBabyCombat.Sweep sweep;
     private OrcafisBabyTargets targets;
     private OrcafisHomeSwim homeSwim;
+    OrcafisMining mining;
+    boolean miningArea;
 
     public void followHome(@Nullable OrcafisHomeSwim swim) {
         homeSwim = swim;
@@ -249,6 +252,7 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
 
     public static void register() {
         Registry.register(Registries.SOUND_EVENT, LAND_RAM.getId(), LAND_RAM);
+        OrcafisMining.register();
         // A walking player doesn't send a vanilla input packet. This one-shot modifier precedes
         // Apoli's ordinary activation and can never end a rush or grant a benefit on its own.
         ServerPlayNetworking.registerGlobalReceiver(BRAKE, (server, player, handler, buf, response) -> {
@@ -289,6 +293,8 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
             if (previous instanceof OrcafisBabyForm && !(current instanceof OrcafisBabyForm)
                     && player instanceof ServerPlayerEntity serverPlayer) {
                 clear(serverPlayer);
+                // Revoke the mining modifier as soon as the form changes, before the next player tick.
+                EvolutionManager.sync(serverPlayer);
                 if (serverPlayer.getFirstPassenger() instanceof PlayerEntity) {
                     serverPlayer.removeAllPassengers();
                     serverPlayer.networkHandler.sendPacket(new EntityPassengersSetS2CPacket(serverPlayer));
@@ -298,7 +304,9 @@ public final class OrcafisBabySkills implements AutoSyncedComponent, ServerTicki
     }
 
     public static void clear(ServerPlayerEntity player) {
-        STATE.get(player).stop(player);
+        OrcafisBabySkills state = STATE.get(player);
+        state.mining = null;
+        state.stop(player);
     }
 
     private static boolean canAct(ServerPlayerEntity player) {

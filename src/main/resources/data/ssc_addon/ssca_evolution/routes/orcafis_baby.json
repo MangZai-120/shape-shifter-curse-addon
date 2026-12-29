@@ -25,10 +25,23 @@
       "auto_unlock": true
     },
     {
+      "id": "orca_bite",
+      "icon": "minecraft:bone",
+      "col": 1,
+      "row": 0,
+      "prereqs": [
+        "orcafis_baby_base"
+      ],
+      "cost": 1,
+      "grants_powers": [
+        "ssc_addon:orca_mining"
+      ]
+    },
+    {
       "id": "orca_fins",
       "icon": "minecraft:cod",
       "col": 1,
-      "row": 0,
+      "row": 2,
       "prereqs": [
         "orcafis_baby_base"
       ],
@@ -38,12 +51,12 @@
       ]
     },
     {
-      "id": "orca_bite",
-      "icon": "minecraft:bone",
-      "col": 1,
-      "row": 2,
+      "id": "orca_ram",
+      "icon": "minecraft:goat_horn",
+      "col": 2,
+      "row": 0,
       "prereqs": [
-        "orcafis_baby_base"
+        "orca_bite"
       ],
       "cost": 1
     },
@@ -51,7 +64,7 @@
       "id": "orca_climb",
       "icon": "minecraft:vine",
       "col": 2,
-      "row": 0,
+      "row": 2,
       "prereqs": [
         "orca_fins"
       ],
@@ -59,16 +72,6 @@
       "grants_powers": [
         "ssc_addon:orca_climb"
       ]
-    },
-    {
-      "id": "orca_ram",
-      "icon": "minecraft:goat_horn",
-      "col": 2,
-      "row": 2,
-      "prereqs": [
-        "orca_bite"
-      ],
-      "cost": 1
     },
     {
       "id": "orca_armor",

@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -229,6 +230,21 @@ public class EvolutionComponent implements AutoSyncedComponent {
         if (creativeBranch) return;
         unlockedNodes.removeAll(route.getBranchNodeIds());
         setBranch("");
+    }
+
+    /** dev.99 sold Rockbreaker separately and gave the calf one extra point at level 45. */
+    boolean mergeOrcafisMining(EvolutionRoute route) {
+        if (!"orcafis_baby".equals(route.routeId) || route.isValidNode("orca_mining")
+                || !route.isValidNode("orca_bite")) return false;
+        boolean hadMining = unlockedNodes.remove("orca_mining");
+        if (hadMining && !unlockedNodes.add("orca_bite") && points < grantedLevels.size()) {
+            addPoints(1);
+        }
+        if (!grantedLevels.contains(45) || Arrays.binarySearch(route.getLevelMilestones(), 45) >= 0) return hadMining;
+        grantedLevels.remove(45);
+        // If the ninth point was already spent, preserve the purchase and count it toward level 50.
+        if (!spendPoints(1)) grantedLevels.add(50);
+        return true;
     }
 
     /** 清空已发放里程碑记录（转职 / 迁移后按新进化等级重发用）。 */
