@@ -337,7 +337,7 @@ public final class DeerSkills {
             if (stage == 2 && player.age % 40 == 0) {
                 for (LivingEntity friend : nearby(player.getPos(), 5)) {
                     if (friend.getHealth() < friend.getMaxHealth() && WhitelistUtils.isBuffTarget(player, friend)) {
-                        friend.heal(friend == player ? 1.5f : 1);
+                        friend.heal(1);
                         healingLeaves(friend, 3);
                     }
                 }

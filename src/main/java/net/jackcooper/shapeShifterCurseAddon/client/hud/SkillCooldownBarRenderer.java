@@ -19,6 +19,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormCompon
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonConfig;
 import net.jackcooper.shapeShifterCurseAddon.client.SkillCooldownClient;
+import net.jackcooper.shapeShifterCurseAddon.entity.LaserBeamEntity;
 import net.jackcooper.shapeShifterCurseAddon.client.SustainedVisualClient;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerCast;
@@ -159,12 +160,12 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				int max = SkillHudCatalog.balanceInt("abilities.frost_spike_manager", "max_thorns", 5);
 				internalReady = thorns > 0 ? Math.min(1.0, thorns / (double) max) : -1;
 			}
+			boolean warnLaser = false;
 			if (formId.equals(FormIdentifiers.AXOLOTL_FLUORESCENT) && skill.cooldown() != null
-					&& "form_axolotl_fluorescent_laser".equals(skill.cooldown().getPath())
-					// 海晶吊坠佩戴判定走每 tick 缓存（装备不逐帧变化）
-					&& !ClientTickCache.isWearing(
-						SscAddon.SEA_CRYSTAL_PENDANT)) {
-				internalReady = -1;
+					&& "form_axolotl_fluorescent_laser".equals(skill.cooldown().getPath())) {
+				LaserBeamEntity beam = LaserBeamEntity.getActiveForClient(mc.player);
+				warnLaser = beam != null && beam.targetTooClose();
+				if (beam != null || !ClientTickCache.isWearing(SscAddon.SEA_CRYSTAL_PENDANT)) internalReady = -1;
 			}
 			long now = mc.world.getTime();
 			if (formId.equals(FormIdentifiers.FAMILIAR_FOX_MANCIANIMA) && skill.primary()
@@ -331,6 +332,12 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 					cooldownSeconds,
 					internalReady, topSlot, config.showCdSeconds,
 					config.cdMirrorRight, conditionBlocked, countdown);
+			if (warnLaser) {
+				int left = mainIconX(x, config.cdMirrorRight);
+				int top = mainIconY(y, topSlot);
+				context.fill(left, top, left + ICON_SIZE, top + ICON_SIZE, 0x65FF7800);
+				context.drawBorder(left, top, ICON_SIZE, ICON_SIZE, 0xFFFFA028);
+			}
 		}
 	}
 

@@ -24,6 +24,8 @@ public class RegAddonPowers {
 		Registry.register(ApoliRegistries.POWER_FACTORY, BlueFireRingVisualPower.createFactory().getSerializerId(), BlueFireRingVisualPower.createFactory());
 		Registry.register(ApoliRegistries.POWER_FACTORY, ConditionalManaAttributePower.createFactory().getSerializerId(), ConditionalManaAttributePower.createFactory());
 		Registry.register(ApoliRegistries.POWER_FACTORY, FamiliarSkillPower.createFactory().getSerializerId(), FamiliarSkillPower.createFactory());
+		var familiarManaShield = FamiliarManaShieldPower.factory();
+		Registry.register(ApoliRegistries.POWER_FACTORY, familiarManaShield.getSerializerId(), familiarManaShield);
 		Registry.register(ApoliRegistries.POWER_FACTORY, TrueInvisibilityAbilityPower.createFactory().getSerializerId(), TrueInvisibilityAbilityPower.createFactory());
 		Registry.register(ApoliRegistries.POWER_FACTORY, TrueInvisibilityDashAbilityPower.createFactory().getSerializerId(), TrueInvisibilityDashAbilityPower.createFactory());
 		Registry.register(ApoliRegistries.POWER_FACTORY, MistFormAbilityPower.createFactory().getSerializerId(), MistFormAbilityPower.createFactory());

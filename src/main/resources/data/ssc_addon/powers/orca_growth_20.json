@@ -1,0 +1,10 @@
+{
+  "type": "apoli:attribute",
+  "hidden": true,
+  "modifier": {
+    "name": "Orcafis growth at level 20",
+    "attribute": "minecraft:generic.max_health",
+    "operation": "addition",
+    "value": 10
+  }
+}

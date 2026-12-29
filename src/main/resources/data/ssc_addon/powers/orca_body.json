@@ -11,7 +11,7 @@
       "attribute": "minecraft:generic.max_health",
       "name": "Orcafis minecraft:generic.max_health",
       "operation": "addition",
-      "value": 40
+      "value": 20
     },
     {
       "attribute": "minecraft:generic.knockback_resistance",

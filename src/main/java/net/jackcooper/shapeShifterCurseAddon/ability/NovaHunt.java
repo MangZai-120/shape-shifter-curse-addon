@@ -24,6 +24,15 @@ public final class NovaHunt {
 
     private NovaHunt() {}
 
+    // One source per cast. Only an eligible mob death spends that cast's paw credit.
+    static final class Detonation extends DamageSource {
+        private boolean pawGranted;
+
+        Detonation(DamageSource explosion) {
+            super(explosion.getTypeRegistryEntry(), explosion.getSource(), explosion.getAttacker());
+        }
+    }
+
     static void register() {
         ServerLivingEntityEvents.AFTER_DEATH.register(NovaHunt::death);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ASSISTS.clear());
@@ -81,6 +90,10 @@ public final class NovaHunt {
         if (!(victim instanceof MobEntity) || !nova(killer) || victim.isTeammate(killer)
                 || NpcCombatEnhancements.owner(victim) == killer || WhitelistUtils.isProtected(killer, victim)) return;
         if (NineLivesManager.lives(killer) >= NineLivesManager.maxLives()) return;
+        if (source instanceof Detonation blast) {
+            if (blast.pawGranted) return;
+            blast.pawGranted = true;
+        }
         int paws = PowerUtils.getResourceValue(killer, PAWS) + 1;
         if (paws >= 3) {
             clearPaws(killer);

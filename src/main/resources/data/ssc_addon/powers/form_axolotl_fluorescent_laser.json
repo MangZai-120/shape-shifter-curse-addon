@@ -4,7 +4,10 @@
     "fail_cooldown": 240,
     "cooldown_start": "on_end",
     "extra_cooldowns": {
-        "per_shot": 120
+        "per_shot": 120,
+        "cancel_early": 60,
+        "cancel_mid": 120,
+        "cancel_late": 200
     },
     "hud_render": {
         "should_render": false

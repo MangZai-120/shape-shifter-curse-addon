@@ -119,7 +119,10 @@ public final class FluorescentLaserManager {
 				|| FormSkillLoadout.slotOf(player, FormIdentifiers.AXOLOTL_FLUORESCENT, 0) < 0) return;
 		// Keep the active cast's variant. Changing equipment cannot start a second variant over it.
 		LaserBeamEntity activeBeam = ACTIVE.get(player.getUuid());
-		if (activeBeam != null && activeBeam.isAlive()) return;
+		if (activeBeam != null && activeBeam.isAlive()) {
+			activeBeam.cancelCharge(player);
+			return;
+		}
 		ComboSession activeCombo = COMBOS.get(player.getUuid());
 		if (activeCombo != null && activeCombo.active) {
 			if (activeCombo.isAling != FormUtils.isForm(player, FormIdentifiers.AXOLOTL_ALING)
@@ -137,10 +140,8 @@ public final class FluorescentLaserManager {
 			onKeyPressEnhanced(player);
 			return;
 		}
-		// 普通单发：CD 中 / 已有活跃激光 → 忽略
+		// 普通单发
 		if (!SkillCooldowns.ready(player, SKILL_ID)) return;
-		LaserBeamEntity existing = ACTIVE.get(player.getUuid());
-		if (existing != null && existing.isAlive()) return;
 		if (!(player.getWorld() instanceof ServerWorld sw)) return;
 		if (!SkillCooldowns.begin(player, SKILL_ID)) return;
         LaserBeamEntity laser = new LaserBeamEntity(sw, player);
@@ -363,7 +364,9 @@ public final class FluorescentLaserManager {
 				if (touched != null) touched.add(target.getUuid());
 				var source = enhanced ? target.getDamageSources().playerAttack(owner)
 						: target.getDamageSources().create(DamageTypes.MAGIC, owner, owner);
-				if (target.damage(source, ray.branch() ? damage*.5f : damage)) {
+				// 普通光柱对敌方生物先按 40 × 0.8 计算，再走形态通用 PvE 倍率。三连射独立结算。
+				float base = enhanced ? damage : NpcCombatEnhancements.scale(owner, target, damage, "fluorescent_beam_mul", .8);
+				if (target.damage(source, ray.branch() ? base*.5f : base)) {
 					FluorescentAxolotlPerks.onLaserHit(owner);
 					if (enhanced) target.timeUntilRegen = 10;
 				}

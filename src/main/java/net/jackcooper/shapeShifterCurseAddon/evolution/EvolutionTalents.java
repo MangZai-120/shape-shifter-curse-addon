@@ -7,6 +7,7 @@ import io.github.apace100.apoli.power.PowerTypeRegistry;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -23,6 +24,8 @@ public final class EvolutionTalents {
     // 保留雪狐旧存档的来源，避免重建已存在的能力及冷却。
     private static final Identifier SNOW_FOX_SOURCE = new Identifier("ssc_addon", "snow_fox_talents");
     private static final Identifier TALENT_SOURCE = new Identifier("ssc_addon", "evolution_talents");
+    private static final Identifier ORCA_GROWTH_20 = new Identifier("ssc_addon", "orca_growth_20");
+    private static final Identifier ORCA_GROWTH_40 = new Identifier("ssc_addon", "orca_growth_40");
 
     private EvolutionTalents() { }
 
@@ -59,21 +62,15 @@ public final class EvolutionTalents {
 
         Set<PowerType<?>> wanted = new LinkedHashSet<>();
         if (route != null) {
+            // Growth belongs to the current route's level, independent of spent points or entry method.
+            if (FormIdentifiers.ORCAFIS_BABY.equals(route.startForm)) {
+                int level = progress.getEvoLevel();
+                if (level >= 20) collectPower(wanted, route, "level 20", ORCA_GROWTH_20);
+                if (level >= 40) collectPower(wanted, route, "level 40", ORCA_GROWTH_40);
+            }
             for (EvolutionNode node : route.nodes) {
                 if (node.grantsPowers.isEmpty() || !route.isUnlocked(progress, node)) continue;
-                for (Identifier id : node.grantsPowers) {
-                    if (!PowerTypeRegistry.contains(id)) {
-                        LoggerFactory.getLogger(EvolutionTalents.class).warn(
-                                "Missing power {} for evolution node {}/{}", id, route.routeId, node.id);
-                        continue;
-                    }
-                    PowerType<?> type = PowerTypeRegistry.get(id);
-                    wanted.add(type);
-                    // Apoli 按来源同时列出父子能力。旧存档也可能只剩父项。
-                    if (type instanceof MultiplePowerType<?> multiple) {
-                        for (Identifier child : multiple.getSubPowers()) wanted.add(PowerTypeRegistry.get(child));
-                    }
-                }
+                for (Identifier id : node.grantsPowers) collectPower(wanted, route, node.id, id);
             }
         }
         PowerHolderComponent holder = PowerHolderComponent.KEY.get(player);
@@ -88,6 +85,20 @@ public final class EvolutionTalents {
                 ModPacketsS2CServer.sendBatAttachState(player, true, bat.getAttachType().ordinal(),
                         bat.getAttachedBlockPos(), bat.getAttachedSide());
             }
+        }
+    }
+
+    private static void collectPower(Set<PowerType<?>> wanted, EvolutionRoute route, String grant, Identifier id) {
+        if (!PowerTypeRegistry.contains(id)) {
+            LoggerFactory.getLogger(EvolutionTalents.class).warn(
+                    "Missing power {} for evolution grant {}/{}", id, route.routeId, grant);
+            return;
+        }
+        PowerType<?> type = PowerTypeRegistry.get(id);
+        wanted.add(type);
+        // Apoli 按来源同时列出父子能力。旧存档也可能只剩父项。
+        if (type instanceof MultiplePowerType<?> multiple) {
+            for (Identifier child : multiple.getSubPowers()) wanted.add(PowerTypeRegistry.get(child));
         }
     }
 

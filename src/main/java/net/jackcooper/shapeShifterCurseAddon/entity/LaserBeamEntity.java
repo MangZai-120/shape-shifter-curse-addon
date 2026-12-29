@@ -3,9 +3,11 @@ package net.jackcooper.shapeShifterCurseAddon.entity;
 import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath;
 import net.jackcooper.shapeShifterCurseAddon.ability.PrismPath.Bend;
 import net.jackcooper.shapeShifterCurseAddon.ability.PrismSkills;
+import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.sound.AddonSoundRange;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -21,6 +23,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -50,15 +54,11 @@ import net.minecraft.client.network.ClientPlayerEntity;
  *
  * <p>阶段：
  * <ul>
- *   <li>CHARGE（0~7s=140t）：玩家定身（ROOTED，仅锁移动/跳跃、视角自由）。前方放法阵；
- *       0~2.5s 四条白线从法阵四角延伸至光柱末端；2.5~6.5s 四线随法阵旋转 + 加速向中心聚拢、
- *       末尾聚到较小间隔并慢慢停转；6.5~7s 停稳。可被净化打断（取消、无 CD）。</li>
- *   <li>RELEASE（7~10s=60t）：光柱以 5°/s 追向准星。
- *       沿朝向发射直径 5 格、长 48 格的穿墙光柱，每 10t 造成 40 点基础魔法伤害（默认白名单）；
- *       周围白/青螺旋粒子沿光柱前进。不可被打断。</li>
- *   <li>FADE（10~11.5s=30t）：光柱半径 1.5s 内缩小后随法阵消失；结束后设 20s CD。</li>
+ *   <li>CHARGE（默认 100t）：玩家定身，法阵追向准星，再按对应技能键可提前收起。</li>
+ *   <li>RELEASE（60t）：光柱从法阵向前延伸 48 格，每 10t 结算一次，不能手动收起。</li>
+ *   <li>FADE（30t）：光柱半径缩小后随法阵消失，结束后进入冷却。</li>
  * </ul>
- * 渲染（法阵 + 光柱）由 {@code FluorescentLaserRenderer} 负责；四线/螺旋/爆裂粒子服务端生成（所有人可见）。
+ * 渲染由 {@code FluorescentLaserRenderer} 负责。
  */
 public class LaserBeamEntity extends Entity {
     private long cooldownCastId = -1;
@@ -66,12 +66,12 @@ public class LaserBeamEntity extends Entity {
 
 
 	// ===== 时序 =====
-	private static final int CHARGE_TICKS = 140;      // 7 秒蓄力
+	private static final int CHARGE_TICKS = 100;
 	private static final int RELEASE_TICKS = 60;      // 3 秒激光
 	private static final int FADE_TICKS = 30;         // 1.5 秒消退
 
 	// ===== 几何 =====
-	private static final double ARRAY_DIST = 3.0;     // 法阵在玩家前方距离
+	private static final double ARRAY_DIST = 2.0;
 	private static final double BEAM_LENGTH = 48.0;    // 光柱/四线长度
 	private static final double BEAM_RADIUS = 2.5;     // 光柱半径（直径 5 格）
 
@@ -83,7 +83,7 @@ public class LaserBeamEntity extends Entity {
 
 	// ===== 伤害 =====
 	private static final int DAMAGE_INTERVAL = 10;      // 每 10t 结算
-	private static final float DAMAGE = 40.0f;          // 每次 40 魔法伤害（释放 60t 共 6 次 = 240）
+	private static final float DAMAGE = 40.0f;          // 普通光柱基础伤害，PvE 另计
 
 	// 阶段 5：运行时快照读取（abilities.laser_beam；快照未初始化回退默认常量；
 	// 几何 ARRAY_DIST 与装饰 ENH_ARRAY_SCALE 不迁移）
@@ -111,6 +111,9 @@ public class LaserBeamEntity extends Entity {
 	private @Nullable Bend bend;
 
 	private static final TrackedData<Vector3f> BEAM_AIM = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
+	private static final TrackedData<Boolean> TOO_CLOSE = DataTracker.registerData(LaserBeamEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+	private boolean warned;
+	private int warningAge;
 	private Vec3d beamAim = Vec3d.ZERO;
 	private Vec3d previousBeamAim = Vec3d.ZERO;
 	private Vec3d turnVelocity = Vec3d.ZERO;
@@ -119,6 +122,8 @@ public class LaserBeamEntity extends Entity {
 
 	private Phase phase = Phase.CHARGE;
 	private int phaseTicks = 0;
+	private static final int ROOT_TICKS = 8;
+	private @Nullable StatusEffectInstance beamRoot;
 	private UUID ownerUuid;
 	private Identifier casterForm;
 	private float damage = (float) BAL.d("damage", DAMAGE);
@@ -223,6 +228,7 @@ public class LaserBeamEntity extends Entity {
 		this.dataTracker.startTracking(LOCK_Y, 0f);
 		this.dataTracker.startTracking(LOCK_Z, 0f);
 		this.dataTracker.startTracking(BEAM_AIM, new Vector3f());
+		this.dataTracker.startTracking(TOO_CLOSE, false);
 		this.dataTracker.startTracking(BEND, new NbtCompound());
 	}
 
@@ -283,11 +289,20 @@ public class LaserBeamEntity extends Entity {
 	@Override
 	public void onTrackedDataSet(TrackedData<?> data) {
 		super.onTrackedDataSet(data);
+		if (data == TOO_CLOSE && getWorld().isClient && targetTooClose()) warningAge = age;
 		if (data == BEND && getWorld().isClient) {
 			NbtCompound tag = dataTracker.get(BEND);
 			bend = tag.isEmpty() ? null : new Bend(point(tag,"p"), point(tag,"e"),
 					tag.contains("sx") ? point(tag,"s") : null);
 		}
+	}
+
+	public boolean targetTooClose() {
+		return dataTracker.get(TOO_CLOSE);
+	}
+
+	public boolean flashWarning() {
+		return targetTooClose() && age - warningAge < 12;
 	}
 
 	public @Nullable Bend bend() { return bend; }
@@ -338,7 +353,7 @@ public class LaserBeamEntity extends Entity {
 			return box.expand(4);
 		}
 		if (isEnhanced()) return getBoundingBox().expand(48.0);
-		return getBoundingBox().stretch(beamAim.multiply(ARRAY_DIST + beamLength())).expand(ARRAY_DIST);
+		return getBoundingBox().stretch(beamAim.multiply(ARRAY_DIST + beamLength())).expand(BEAM_RADIUS);
 	}
 
 	@Override
@@ -384,10 +399,10 @@ public class LaserBeamEntity extends Entity {
 		this.setPosition(owner.getX(), owner.getEyeY(), owner.getZ());
 
 		// 定身只锁移动。施法者可以自由转头，法阵单独追向准星。
-		owner.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 8, 0, false, false, false));
+		updateRoot(owner);
 
 		Vec3d target = owner.getRotationVector().normalize();
-		double degreesPerSecond = phase == Phase.CHARGE ? 25.0 - 0.5 * MathHelper.clamp(phaseTicks - 100, 0, 40) : 5.0;
+		double degreesPerSecond = phase == Phase.CHARGE ? 5.0 + 0.5 * MathHelper.clamp(getChargeTicks() - phaseTicks, 0, 40) : 5.0;
 		var turn = FluorescentLaserAim.advance(beamAim, target, turnVelocity, degreesPerSecond);
 		setBeamAim(turn.direction());
 		turnVelocity = turn.angularVelocity();
@@ -396,6 +411,7 @@ public class LaserBeamEntity extends Entity {
 
 		if (phase != Phase.FADE) {
 			setBend(PrismPath.laser(PrismSkills.lens(owner), arrayPos, aim, beamLength(), beamLength()));
+			if (phaseTicks % 3 == 0) updateWarning(sw, owner, aim);
 		}
 		phaseTicks++;
 		switch (phase) {
@@ -404,6 +420,46 @@ public class LaserBeamEntity extends Entity {
 			case FADE -> tickFade(sw, owner, aim, arrayPos);
 		}
 		syncPhaseClock();
+	}
+
+	// 森冠鹿的盘根也用 ROOTED，原版会在同一实例上延长效果。外部定身生效期间不接管它。
+	private boolean ownsRoot(StatusEffectInstance effect) {
+		return effect != null && effect == beamRoot && effect.getAmplifier() == 0
+				&& !effect.isInfinite() && effect.getDuration() <= ROOT_TICKS && !effect.shouldShowIcon();
+	}
+
+	private void updateRoot(ServerPlayerEntity owner) {
+		var current = owner.getStatusEffect(SscAddon.ROOTED);
+		if (current != null && !ownsRoot(current)) {
+			beamRoot = null;
+			return;
+		}
+		owner.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, ROOT_TICKS, 0, false, false, false));
+		beamRoot = owner.getStatusEffect(SscAddon.ROOTED);
+	}
+
+	private void releaseRoot(ServerPlayerEntity owner) {
+		if (ownsRoot(owner.getStatusEffect(SscAddon.ROOTED))) owner.removeStatusEffect(SscAddon.ROOTED);
+		beamRoot = null;
+	}
+
+	// 与光柱判定共用目标中心和实际朝向。前方但位于法阵之前的目标不会吃到直射。
+	private void updateWarning(ServerWorld world, ServerPlayerEntity owner, Vec3d aim) {
+		Vec3d eye = owner.getEyePos();
+		double radius = BAL.d("beam_radius", BEAM_RADIUS);
+		Box box = new Box(eye, eye.add(aim.multiply(ARRAY_DIST))).expand(radius);
+		boolean close = !world.getEntitiesByClass(LivingEntity.class, box, target -> {
+			if (target == owner || !target.isAttackable()) return false;
+			Vec3d delta = target.getPos().add(0, target.getHeight() * .5, 0).subtract(eye);
+			double along = delta.dotProduct(aim);
+			return along >= 0 && along < ARRAY_DIST && delta.lengthSquared() - along * along <= radius * radius
+					&& AbilityUseGuard.enemy(owner, target) && owner.canSee(target);
+		}).isEmpty();
+		dataTracker.set(TOO_CLOSE, close);
+		if (close && !warned) {
+			warned = true;
+			owner.sendMessage(Text.translatable("message.ssc_addon.fluorescent_laser.too_close").formatted(Formatting.GOLD), true);
+		}
 	}
 
 	private void setBeamAim(Vec3d direction) {
@@ -483,6 +539,7 @@ public class LaserBeamEntity extends Entity {
 		}
 		if (phaseTicks >= releaseTicks) {
 			phase = Phase.FADE;
+			dataTracker.set(TOO_CLOSE, false);
 			phaseTicks = 0;
 			this.dataTracker.set(PHASE, 2);
 			syncLaserStateDedup(owner, 3);
@@ -494,7 +551,7 @@ public class LaserBeamEntity extends Entity {
 		// 螺旋粒子已移到客户端渲染器自绘（含消退期半径缩小，网络包归零）
 		if (phaseTicks >= BAL.i("fade_ticks", FADE_TICKS)) {
 			// 完全消失 → 进 CD、解除定身、清状态
-			owner.removeStatusEffect(SscAddon.ROOTED);
+			releaseRoot(owner);
 			syncLaserStateDedup(owner, 0);
 			SkillCooldowns.completed(owner,
 					FluorescentLaserManager.SKILL_ID, cooldownCastId);
@@ -521,7 +578,7 @@ public class LaserBeamEntity extends Entity {
             if (!isEnhanced() && cast != null && cast.castId == cooldownCastId) {
                 manager.interrupt(cooldownCastId, world.getServer().getOverworld().getTime());
                 if (owner != null) {
-                    owner.removeStatusEffect(SscAddon.ROOTED);
+                    releaseRoot(owner);
                     syncLaserStateDedup(owner, 0);
                 }
             }
@@ -533,6 +590,18 @@ public class LaserBeamEntity extends Entity {
     }
 
 	// ==================== 取消/清理 ====================
+	public void cancelCharge(ServerPlayerEntity owner) {
+		if (phase != Phase.CHARGE || isEnhanced() || !owner.getUuid().equals(ownerUuid)
+				|| owner.hasStatusEffect(SscAddon.PURIFIED)) return;
+		String skill = FluorescentLaserManager.SKILL_ID;
+		String tier = phaseTicks < 20 ? "cancel_early" : phaseTicks < 60 ? "cancel_mid" : "cancel_late";
+		SkillCooldowns.retune(owner, skill, cooldownCastId, SkillCooldowns.extra(owner, skill, tier));
+		SkillCooldowns.interruptedFull(owner, skill, cooldownCastId);
+		releaseRoot(owner);
+		syncLaserStateDedup(owner, 0);
+		discard();
+	}
+
 	public void interruptControl(ServerPlayerEntity owner) {
 		cancelNoCd(owner);
 		discard();
@@ -541,7 +610,7 @@ public class LaserBeamEntity extends Entity {
 	private void cancelNoCd(ServerPlayerEntity owner) {
 		if (owner != null) {
             SkillCooldowns.cancelled(owner, FluorescentLaserManager.SKILL_ID, cooldownCastId);
-			owner.removeStatusEffect(SscAddon.ROOTED);
+			releaseRoot(owner);
 			syncLaserStateDedup(owner, 0);
 		}
 	}
@@ -549,7 +618,7 @@ public class LaserBeamEntity extends Entity {
 	/** 被净化打断时取消：按 power JSON fail_cooldown 进 CD。 */
 	private void cancelWithInterruptCd(ServerPlayerEntity owner) {
 		if (owner != null) {
-			owner.removeStatusEffect(SscAddon.ROOTED);
+			releaseRoot(owner);
 			syncLaserStateDedup(owner, 0);
 			SkillCooldowns.failed(owner,
 					FluorescentLaserManager.SKILL_ID, cooldownCastId);

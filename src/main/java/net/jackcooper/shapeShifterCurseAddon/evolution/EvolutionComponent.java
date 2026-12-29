@@ -105,7 +105,9 @@ public class EvolutionComponent implements AutoSyncedComponent {
     }
 
     public void setExp(int exp) {
-        this.exp = Math.max(0, exp);
+        int next = Math.max(0, exp);
+        if (this.exp != next) powersDirty = true;
+        this.exp = next;
     }
 
     public void addExp(int delta) {

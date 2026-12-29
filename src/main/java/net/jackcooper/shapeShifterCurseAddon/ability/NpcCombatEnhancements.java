@@ -33,6 +33,18 @@ public final class NpcCombatEnhancements {
     private static final BalanceReader BAL = new BalanceReader("abilities.npc_combat");
     private NpcCombatEnhancements() { }
 
+    // Some abilities also use playerAttack. Only vanilla attack and sweep sources take the melee multiplier.
+    private static final class FallenMelee extends DamageSource {
+        private FallenMelee(DamageSource attack) {
+            super(attack.getTypeRegistryEntry(), attack.getSource(), attack.getAttacker());
+        }
+    }
+
+    public static DamageSource meleeSource(DamageSource attack) {
+        return attack.getAttacker() instanceof ServerPlayerEntity player
+                && FormUtils.isForm(player, FormIdentifiers.FALLEN_ALLAY_SP) ? new FallenMelee(attack) : attack;
+    }
+
     public static double value(String key, double fallback) { return BAL.d(key, fallback); }
     public static boolean isEnemyNpc(Entity caster, LivingEntity target) {
         return !target.getWorld().isClient && !(target instanceof PlayerEntity)
@@ -139,7 +151,8 @@ public final class NpcCombatEnhancements {
                 if (FormUtils.isAnyForm(dealer, FormIdentifiers.SNOW_FOX_SP, FormIdentifiers.SNOW_FOX_FROSTSPINE))
                     amount *= (float) value("snow_fox_damage", 1.5);
                 if (FormUtils.isForm(dealer, FormIdentifiers.FALLEN_ALLAY_SP)) {
-                    amount *= (float) value("fallen_damage", 1.5);
+                    amount *= (float) (source instanceof FallenMelee
+                            ? value("fallen_melee_damage", 1.2) : value("fallen_damage", 1.5));
                     if (target.hasStatusEffect(StatusEffects.GLOWING)
                             && state(target).hasFallen(dealer.getUuid(), target.getWorld().getTime()))
                         amount *= (float) value("fallen_mark_dealt", 1.25);

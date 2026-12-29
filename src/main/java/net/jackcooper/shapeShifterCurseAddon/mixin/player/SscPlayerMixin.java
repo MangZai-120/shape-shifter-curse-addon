@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.mixin.player;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.jackcooper.shapeShifterCurseAddon.ability.fruit.GrudgeVines;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -32,6 +33,12 @@ import net.jackcooper.shapeShifterCurseAddon.event.StorySleepTimeGuardHandler;
 
 @Mixin(PlayerEntity.class)
 public abstract class SscPlayerMixin implements MoistureTickSnapshot {
+    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/damage/DamageSources;playerAttack(Lnet/minecraft/entity/player/PlayerEntity;)Lnet/minecraft/entity/damage/DamageSource;"))
+    private DamageSource ssca$meleeSource(DamageSource source) {
+        return NpcCombatEnhancements.meleeSource(source);
+    }
+
     @Inject(method="attack",at=@At("HEAD"),cancellable=true)
     private void ssca$vineAttack(Entity victim,CallbackInfo ci) {
         if (GrudgeVines.bound((PlayerEntity)(Object)this)) ci.cancel();

@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -36,6 +37,9 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 	// 与 LaserBeamEntity 一致（RELEASE_TICKS 仅作文档参考，渲染逻辑不直接读取故不在此声明）
 	private static final int FADE_TICKS = 30;
 	private static final int CORE_SAMPLES_PER_TICK = 3; // 60 particles per second at 20 TPS.
+	private static final RenderLayer WARNING_LAYER = RenderLayer.getEntityTranslucentEmissive(
+			new Identifier("minecraft", "textures/misc/white.png"));
+	private static final float[] WARNING_COLOR = {1, .42f, .04f, .95f};
 
 	// 增强斜后方三法阵偏移（与 Manager 一致）
 	private static final int ENH_ARRAY_COUNT = 3;
@@ -83,6 +87,11 @@ public class FluorescentLaserRenderer extends EntityRenderer<LaserBeamEntity> {
 		if (phaseId == 2) visibility *= SpellSprites.fade((FADE_TICKS - pt) / 12);
 		Vec3d start = new Vec3d(ox, oy, oz).add(aim.multiply(d));
 		drawArray(SpellSprites.circles(vcp), matrices, start, 2.2f, age, visibility);
+		if (entity.flashWarning() && owner == MinecraftClient.getInstance().player) {
+			var pose = matrices.peek();
+			SpellArrayMesh.ring(vcp.getBuffer(WARNING_LAYER), pose.getPositionMatrix(), pose.getNormalMatrix(),
+					.19f, .018f, 32, 0, WARNING_COLOR);
+		}
 		matrices.pop();
 		ArrayAfterglow.remember(entity, 0, start, -beamYaw, beamPitch, 2.2f, age, visibility, tickDelta);
 		float radius = phaseId == 2 ? 2.5f * Math.max(0, 1 - pt / FADE_TICKS) : 2.5f;

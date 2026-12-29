@@ -159,7 +159,7 @@ public final class SscBalanceSchema {
                 .doubleParam("charge_speed_penalty", -0.5, -4.0, 0.0, AB + "FluorescentTidalManager", "CHARGE_SPEED_PENALTY");
         // 激光束实体（LaserBeamEntity）
         b.scope("abilities.laser_beam")
-                .intParam("charge_ticks", 140, 1, 1200, EN + "LaserBeamEntity", "CHARGE_TICKS")
+                .intParam("charge_ticks", 100, 1, 1200, EN + "LaserBeamEntity", "CHARGE_TICKS")
                 .intParam("release_ticks", 60, 1, 600, EN + "LaserBeamEntity", "RELEASE_TICKS")
                 .intParam("fade_ticks", 30, 1, 200, EN + "LaserBeamEntity", "FADE_TICKS")
                 .doubleParam("beam_length", 48.0, 4.0, 128.0, EN + "LaserBeamEntity", "BEAM_LENGTH")
@@ -917,8 +917,10 @@ public final class SscBalanceSchema {
         b.scope("abilities.npc_combat")
                 .doubleParam("upgrade_axolotl_primary_damage", 1.5, 0.0, 10.0)
                 .doubleParam("fluorescent_damage", 1.5, 0.0, 10.0)
+                .doubleParam("fluorescent_beam_mul", 0.8, 0.0, 10.0)
                 .doubleParam("snow_fox_damage", 1.5, 0.0, 10.0)
                 .doubleParam("fallen_damage", 1.5, 0.0, 10.0)
+                .doubleParam("fallen_melee_damage", 1.2, 0.0, 10.0)
                 .doubleParam("fallen_glow_duration_mul", 2.0, 0.0, 10.0)
                 .doubleParam("fallen_mark_dealt", 1.25, 0.0, 10.0)
                 .doubleParam("fallen_mark_taken", 0.75, 0.0, 10.0)

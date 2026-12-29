@@ -325,6 +325,7 @@ public final class NovaSkillManager {
         // 舍身代价（消耗 1 命）不在此处直接扣，改由结尾对自己引爆触发九命复活来扣，避免重复扣命。
         List<LivingEntity> targets = sw.getEntitiesByClass(LivingEntity.class,
                 player.getBoundingBox().expand(maxRadius), e -> e != player && e.isAlive());
+        var explosion = new NovaHunt.Detonation(sw.getDamageSources().explosion(player, player));
         for (LivingEntity e : targets) {
             if (WhitelistUtils.isProtected(player, e)) continue; // 无友伤
             double dist = e.distanceTo(player);
@@ -337,7 +338,7 @@ public final class NovaSkillManager {
                 dmg = targetMaxDamage * (1.0f - (float) ((dist - lethalRadius) / (maxRadius - lethalRadius)));
             }
             if (dmg <= 0) continue;
-            e.damage(sw.getDamageSources().explosion(player, player), dmg); // 归属玩家、无破坏方块
+            e.damage(explosion, dmg);
         }
         // 爆炸范围可视化：三层圈勾勒实际范围——致命圈（暗红，最醒目）→ 衰减带（橙灰过渡）→ 最远波及圈（淡烟外沿）。
         // 每圈沿整圈动态分布（随机起始角 + 角度/径向抖动），非固定点、层次清晰而不刺眼。
