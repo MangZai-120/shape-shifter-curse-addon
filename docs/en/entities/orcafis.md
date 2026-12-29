@@ -2,10 +2,10 @@
 
 [Find a nest, escape or hatch](orcafis_nest.md) · [Family guide](orcafis_nest.md#family)
 
-**Version note**　The [father and food basket](orcafis_nest.md#basket) arrived in dev.90. See [recognizing parents and fixed whitelist entries](orcafis_nest.md#parents) for the dev.91 changes. From dev.92, calves can [follow Mom home](orcafis_nest.md#return-home). Fathers drop their own head and no egg.
+**Version note**　The [father and food basket](orcafis_nest.md#basket) arrived in dev.90. See [recognizing parents and fixed whitelist entries](orcafis_nest.md#parents) for the dev.91 changes. From dev.92, calves can [follow Mom home](orcafis_nest.md#return-home). Fathers drop their own head and no egg. Later builds add [movable baskets](orcafis_nest.md#move-basket), [egg pursuit](orcafis_nest.md#retrieval) and [Rockbreaker for calves](../sp_forms/orcafis_baby.md#rockbreaker).
 
 - **Hunting the boss for gear?** Take bait to deep coastal water. Ordinary Orcafis drawn by bait do not swallow players.
-- **Looking for the Orcafis Calf route?** Collect an egg from a player kill on a regular adult or mother or find a nesting adult. Eggs and nests are present in 8.2.0-dev.39 and the dev.92 build covered here.
+- **Looking for the Orcafis Calf route?** Collect an egg from a player kill on a regular adult or mother or find a nesting adult. Eggs and nests are present in 8.2.0-dev.39 and dev.94.
 - **Already a calf?** See [skills](../sp_forms/orcafis_baby.md), [accessories](../items/trinkets.md) and the [oversized bed](#bed).
 
 ## Bringing an Orcafis to shore
@@ -17,7 +17,7 @@
 | If the bait floats idly | What to check |
 | --- | --- |
 | Shallow coast | Try an ocean biome or a continuous water surface that reaches ocean 16 blocks away. |
-| Adults already nearby | The lure prefers the nearest idle ordinary adult within 128 blocks. It leaves nesting mothers and fathers alone. If all are busy, wait until combat ends. |
+| Adults already nearby | The lure prefers the nearest idle ordinary adult within 128 blocks. Nesting mothers are excluded from the count. Fathers count as nearby but never answer the lure. If all are busy, wait until combat ends. |
 | No existing adult | A new one needs continuous water at least 15 × 15 and 8 blocks deep, outside players’ view. Have everyone face away from deep water, use the bait empty-handed to retry or move the bait. |
 
 ## Orcafis Egg { #egg }
@@ -30,17 +30,17 @@
 
 ## Encountering a nesting adult
 
-In dev.92, look for nesting mothers at [wrecks or caves near sea level](orcafis_nest.md#where). All three adult roles share the ID `ssc_addon:orcafis`. **Only a nesting mother can swallow a player.** Under default rules, a human within 24 blocks of the nest center can be left at 1 health and swallowed. She returns to her nest to lay the egg when it is safe.
+From dev.92, look for nesting mothers at [wrecks or caves near sea level](orcafis_nest.md#where). All three adult roles share the ID `ssc_addon:orcafis`. **Only a nesting mother can swallow a player.** Under default rules, a human within 24 blocks of the nest center can be left at 1 health and swallowed. She returns to her nest to lay the egg when it is safe.
 
 | Goal | Timing |
 | --- | --- |
 | Rescue a teammate | Defeat the mother before she lays the egg to free the swallowed player. |
-| Hatch as a calf | Remain within 24 blocks of the mother as an egg. Hatching normally takes about 60 s. Roll to open ground if space is tight. |
-| Keep your original form | Roll while the mother snores. Stop when she wakes to avoid being retrieved. Beyond 24 blocks from her, fall damage cracks the shell. You can also wait until growth reaches zero and you have spent at least 8 consecutive seconds outside. |
+| Hatch as a calf | Stay near the mother in open space inside the nest for about 60 seconds. From dev.96, normally stay within 24 blocks of both her and the nest center. |
+| Keep your original form | Roll while she snores. Outside the care area, fall damage breaks the shell. You can also wait until growth reaches zero and you have spent at least 8 consecutive seconds outside. See [care range and pursuit](orcafis_nest.md#retrieval). |
 
 ## Sleeping as a calf { #bed }
 
-![](../../assets/reference/item/orcafis_bed.png){ width="30" } Orcafis Bed is craftable in dev.84 and dev.92. Line up three beds of any colors. The placement point is the center of the foot. Leave one block to either side and two rows ahead. All nine positions must allow placement. Only a calf can sleep in it.
+![](../../assets/reference/item/orcafis_bed.png){ width="30" } The Orcafis Bed was already craftable in dev.84. Line up three beds of any colors. The placement point is the center of the foot. Leave one block to either side and two rows ahead. All nine positions must allow placement. Only a calf can sleep in it.
 
 Use any section to rest. Check for another occupant and leave enough room to wake up. Breaking one section removes the entire bed. Pocket Space forbids sleep. Using a bed in dimensions such as the Nether and the End risks an explosion.
 

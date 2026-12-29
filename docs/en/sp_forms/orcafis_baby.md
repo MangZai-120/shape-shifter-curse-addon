@@ -4,7 +4,7 @@
 
 **Joining a family**　Since dev.90, a calf hatched by a nesting mother joins her family automatically. Other calves can seek adoption with 8 fish. From dev.91, your living parents appear as [fixed entries](../entities/orcafis_nest.md#parents) when the server enables the whitelist.
 
-[Nests and families](../entities/orcafis_nest.md) · [Follow Mom home](../entities/orcafis_nest.md#return-home) · [What parents catch](../entities/orcafis_nest.md#catch)
+[Nests and families](../entities/orcafis_nest.md) · [Follow Mom home](../entities/orcafis_nest.md#return-home) · [What parents catch](../entities/orcafis_nest.md#catch) · [Serrated Teeth and Rockbreaker](#rockbreaker)
 
 ![](../../assets/forms/orca_rush.png){ width="30" height="30" } **Hold depth and bring your passenger ashore**
 
@@ -18,13 +18,13 @@ Breathe and hover underwater. Jump to rise, sneak to dive and release both to ho
 
 Before enabling the curse, open the Shifter’s Book, enter the SSCA evolution route, turn to **Orcafis Calf** and confirm. From another SSCA starting form, use a [Psionic Orb](overview.md#change) after earning at least 3 points. Spent points count. The book option requires neither an egg nor water.
 
-The creature exists in 8.1.1. The calf is playable in 8.2.0-dev.39. Values use 8.2.0-dev.92 defaults.
+Orcafis appears in 8.1.1. The calf became playable in 8.2.0-dev.39. This guide uses the [8.2.0-dev.94 public build](https://modrinth.com/mod/shape-shifter-curse-addon/version/77eGKE5O) defaults and labels the later builds that added egg pursuit, movable baskets and Rockbreaker.
 
 ## Eggs, nests and hatching { #hatch }
 
 A player kill on a [regular adult or mother](../entities/orcafis.md) normally yields one egg regardless of Looting. **Fathers never drop eggs.** Hold Use for **60 consecutive ticks** (about 3 seconds). Stay in contact with water without riding or carrying passengers. Releasing early or leaving water interrupts the attempt. Before the curse is enabled, use the egg to start the route. From another SSCA starting form, you need at least 3 points earned in total, including spent points. The egg replaces the orb and the transfer still costs 3 ordinary milestones.
 
-A nesting mother can swallow a human player within 24 blocks of the nest center under default rules. Allies can defeat her before laying to rescue the player. Once inside an egg, stay near her for about 60 seconds to hatch. To keep your form, roll beyond 24 blocks while she snores and break the shell by falling or let it shrink. Lured Orcafis do not swallow players.
+By default, a nesting mother can swallow a human within 24 blocks of the nest center. Defeat her before she lays the egg to free a teammate. To hatch, stay in open space near her inside the nest for about 60 seconds. To keep your form, roll away while she snores. From dev.96, she can [chase a moving egg and carry it back](../entities/orcafis_nest.md#retrieval). Lured adults cannot swallow players.
 
 ## In practice { #play }
 
@@ -45,7 +45,7 @@ In the evolution page, enter vanilla XP points under Custom and press +, or sele
 | Node and demo | Requires | What changes |
 | --- | --- | --- |
 | ![](../../assets/forms/node-orca_fins.png){ width="24" height="24" } [Strong Fins](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_fins) | Start | Swim faster underwater, though still slower than an axolotl. |
-| ![](../../assets/forms/node-orca_bite.png){ width="24" height="24" } [Serrated Teeth](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_bite) | Start | Raise the base damage of an empty-handed bite from 4 to 7. |
+| ![](../../assets/forms/node-orca_bite.png){ width="24" height="24" } [Serrated Teeth](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_bite) | Start | Raise the base damage of an empty-handed bite from 4 to 7. From dev.100 this also unlocks [Rockbreaker](#rockbreaker). |
 | ![](../../assets/forms/node-orca_climb.png){ width="24" height="24" } [Cliff Grip](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_climb) | Strong Fins | Push against a wall to climb out of the water and up cliffs. |
 | ![](../../assets/forms/node-orca_ram.png){ width="24" height="24" } [Ram](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_ram) | Serrated Teeth | Ram targets during a rush. More speed means more damage and knockback. |
 | ![](../../assets/forms/node-orca_armor.png){ width="24" height="24" } [Waveguard](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_armor) | Cliff Grip, Ram | Take 35% less ordinary damage during a rush. On land, frontal hits lose 12 damage before the 35% reduction. |
@@ -55,6 +55,16 @@ In the evolution page, enter vanilla XP points under Custom and press +, or sele
 | ![](../../assets/forms/node-orca_tide.png){ width="24" height="24" } [Riding the Tide](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_tide) | Triple Jet | Unlock after Triple Jet. Surf 13% faster for ten seconds. Each jet deals 5 damage. Tail Spin reaches 3.75 blocks. Chase prey on the surface and follow a tail sweep with a jet. |
 
 Spend the level 50 point on the final tide node. You remain a calf and do not choose a final branch.
+
+## Serrated Teeth and Rockbreaker { #rockbreaker }
+
+**From 8.2.0-dev.100, spend your first point at level 5 on Serrated Teeth to unlock both the stronger bite and Rockbreaker.** Choose the node on the left, or take the fin upgrade first and come back later. Attack empty-handed to bite. Hold a pickaxe in your main hand to mine.
+
+1. **Aim at the center of the first layer.** Hold Attack to break it. A hit on a wall opens a tunnel 3 blocks wide, 3 high and 2 deep. Hit the floor or ceiling to turn the same pattern down or up.
+2. **Check your pickaxe.** It must be suitable for the center block. The extra breaks skip air, protected blocks and anything the tool cannot harvest. Fortune and Silk Touch still apply.
+3. **Allow for tool wear.** Mining with a pickaxe takes 33% longer. For each swing, halve the number of blocks actually mined and round down. Breaking 13 costs 6 durability and all 18 cost 9. Unbreaking can reduce this further. Mining stops when the pickaxe breaks.
+
+**Upgrading from dev.99?** Rockbreaker is now part of Serrated Teeth. Learning either one in the old build gives you both effects. If you bought both, their costs merge and the new milestone schedule applies. It grants 9 points in total by default, with no separate point at level 45. You keep your learned nodes.
 
 ## Controls and timing
 
@@ -90,14 +100,14 @@ All three paths can be completed. Buy each path in order. The full tree costs **
 | Soft Landing | Ⅱ | 200 XP | Hold Back and end your rush in water to give yourself and your current rider Slow Falling for 4 seconds. Works solo and does not require Drop Anchor. |
 | Landfall | Ⅲ | 1 Glint Prism | When your rider dismounts, favor visible, safe dry ground within 2 blocks. If none is available, dismount normally. Braking to a stop alone extends your Slow Falling to 6 seconds. |
 
-## Life in a nest · dev.92 { #family-guide }
+## Life in a nest { #family-guide }
 
 | Lesson | What to look for |
 | --- | --- |
 | [Meeting Mom](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_family) | The mother who hatched you knows you. Raw and cooked fish can be mixed for adoption. Only her children in calf form see the dark blue markings along her neck and tail. |
 | [Follow Mom home](../../tutorials/orcafis-nest/index.html?lang=en_us#return_home) | When you are more than 32 blocks from the nest center, choose “Mom, take me home” in her menu. You follow automatically until you are within 32 blocks of home. Press Sneak to stop early. [Button requirements](../entities/orcafis_nest.md#return-home) |
-| [Learning to Hunt](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_care) | Before your fifth point, Mom fishes for about 2 minutes and brings back 4–12 raw fish, excluding pufferfish. After that, wait for her hunting signal and use your primary skill to rush within 24 blocks of her. |
-| [Dad Is Home](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_basket) | Every 3–5 game days, Dad normally brings 28–52 raw fish, excluding pufferfish. He also has a 25% chance of bringing 1–3 kinds of shipwreck loot. Emergency trips bring no extra supplies. |
+| [Learning to Hunt](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_care) | Before your fifth point, Mom fishes for about 2 minutes and brings back 4–12 raw fish, excluding pufferfish. After that, wait for her signal and rush in water within 24 blocks of her. Finish within one minute of asking. |
+| [Dad Is Home](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_basket) | Every 3–5 game days, Dad normally brings 28–52 raw fish, excluding pufferfish. He also has a 25% chance of bringing 1–3 kinds of shipwreck loot. Emergency trips bring no extra supplies. From dev.95, you can [move the basket](../entities/orcafis_nest.md#move-basket). |
 | [Stay Close](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_rescue) | Bring 8 fish and stay close for 5 seconds before the 30-second deadline. Success spends the fish and restores the parent to 30% of maximum health. Each parent gets one chance per game day. |
 | [Vengeful Waves](../../tutorials/orcafis-baby/index.html?lang=en_us#orca_revenge) | Mom chases and attacks faster. Parents remember every killer until the final grudge is settled, even across unloaded chunks or a retreat beyond their territory. |
 

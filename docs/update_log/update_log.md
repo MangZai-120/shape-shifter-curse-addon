@@ -15,6 +15,10 @@
 | 8.2.0-dev.90 · 开发版 | [蛇鲸龙巢穴与家庭](../entities/orcafis_nest.md)加入认亲、捕鱼与陪猎、共享食篮、濒死救援和复仇。 |
 | 8.2.0-dev.91 · 开发版 | [辨认双亲](../entities/orcafis_nest.md#parents)更容易，开启白名单时自动保护在世父母。捕鱼需要可用水域，背包满时保留剩余的鱼。换家后原子女仍能取回旧食篮里的物品。 |
 | 8.2.0-dev.92 · 开发版 | [新巢靠海](../entities/orcafis_nest.md#where)。幼龙可以[跟着妈妈回巢](../entities/orcafis_nest.md#return-home)，也不再受墙内窒息伤害。父母的[渔获](../entities/orcafis_nest.md#catch)只含生鱼，排除河豚。食篮改用独立贴图，同游狩猎换了图标。 |
+| [8.2.0-dev.94 公开测试版](https://modrinth.com/mod/shape-shifter-curse-addon/version/77eGKE5O) | 包含上述蛇鲸龙家庭玩法。改进[回巢](../entities/orcafis_nest.md#return-home)时的镜头与跟随，修正受到车万女仆攻击时的反击目标。 |
+| 8.2.0-dev.95 · 开发版 | 同窝幼龙可以[搬动食篮](../entities/orcafis_nest.md#move-basket)。父龙在巢心 24 格内找不到自家食篮时，货物掉在巢心附近。 |
+| 8.2.0-dev.96～.97 · 开发版 | [母龙会追赶滚动的蛋](../entities/orcafis_nest.md#retrieval)，低头叼起并送回巢。追蛋时巢内其他蛋可继续孵化。 |
+| 8.2.0-dev.98～.100 · 开发版 | 幼龙在 dev.98 自带凿岩，dev.99 单独加点。dev.100 将[凿岩并入锯齿](../sp_forms/orcafis_baby.md#rockbreaker)，取消 45 级额外点数。 |
 
 表中数字按默认配置。法术结算还受施法方式、卷轴状态和其他倍率影响，详见[法术等级表](../spells/levels.md)。已有存档升级前先备份。联机时一起更新本体、附属与前置。
 

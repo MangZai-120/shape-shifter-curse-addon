@@ -124,13 +124,13 @@ window.SSCA_TUTORIAL = {
           "title": "让妈妈带你回巢",
           "trigger": "离巢心超过 32 格，靠近自己的母亲。在你或她触水时按 {use}，点击「妈，带我一起回巢吧」。你请她保护你时，在陆地上也能发起。",
           "effect": "镜头自动转向巢穴、拉远到第三人称。幼龙从靠近母亲的一侧跟游。距巢心 32 格内自动解除，按 {sneak} 也能提前退出。视角恢复后妈妈继续回巢。",
-          "note": "「妈，你可以回去了」只让妈妈自己回去。她护蛋、战斗或在为其他幼龙忙碌时不能带你回家。先下坐骑，结束鞘翅滑翔或破浪再试。"
+          "note": "「妈，你可以回去了」只让妈妈自己走。她护蛋、交战或在照顾别的孩子时不能带你回去。落后超过 12 格她会等你，相距超过 24 格会结束跟随。"
         },
         "en_us": {
           "title": "Ask Mom to take you home",
           "trigger": "More than 32 blocks from the nest center, get close to your mother with either of you touching water. Press {use} and choose “Mom, take me home”. When she is escorting you, you can also start on land.",
           "effect": "The camera turns toward home and pulls back into third person. Swim alongside Mom automatically until you reach 32 blocks from the nest center, or press {sneak} to leave early. Your previous camera mode returns and Mom continues home.",
-          "note": "“Head home, Mom” sends her back alone. Wait if she is fighting, tending an egg or helping another calf. Dismount and stop gliding or rushing before asking."
+          "note": "“Head home, Mom” sends her alone. Wait if she is fighting, tending an egg or helping another calf. She waits if you fall more than 12 blocks behind. Beyond 24 blocks, following ends."
         }
       },
       "observation": {
@@ -149,13 +149,13 @@ window.SSCA_TUTORIAL = {
           "title": "跟母亲破浪学捕猎",
           "trigger": "累计拿到 5 个进化点后，对母亲按 {use}，选择「妈，陪我去捕猎吧」。已经花掉的点数也算。",
           "effect": "先下水等她游近。看到示范浪花和提示后，在她 24 格内按 {primary} 破浪。成功后打开背包，查看持续 10 分钟的「同游狩猎」。",
-          "note": "效果期间水下游速提高 15%，撕咬水中非玩家猎物额外造成 2 点伤害。找食与陪猎共用每天一次的机会。"
+          "note": "从请求起 1 分钟内完成。水下游速提高 15%，撕咬水中非玩家目标额外造成 2 点伤害。找食与陪猎共用每天一次的机会。"
         },
         "en_us": {
           "title": "Follow Mom on a hunt",
           "trigger": "Earn five evolution points, including any you have already spent. Press {use} on your mother and choose “Mom, let’s hunt”.",
           "effect": "Get in the water and wait for Mom to swim close. When you see her wave and the prompt, press {primary} within 24 blocks of her. Check your inventory for the 10-minute Hunting Together effect.",
-          "note": "The effect grants 15% more underwater speed and 2 bonus bite damage against non-player prey in water. Food trips and hunting lessons share one daily use."
+          "note": "Finish within a minute of asking. Swim 15% faster underwater and deal 2 extra bite damage to non-player targets in water. Food trips and hunting lessons share one daily use."
         }
       },
       "media": "4k/v92-hunt",
@@ -182,13 +182,13 @@ window.SSCA_TUTORIAL = {
           "title": "父亲归巢后去查食篮",
           "trigger": "在巢边找到食篮，按 {use} 查看。听到父亲归巢的长鸣后，再打开一次。片中先看空篮，再从第一格取回鱼。",
           "effect": "同窝孩子共用 54 格食篮。通常每 3 至 5 个游戏日送来 28 至 52 条生鱼，不含河豚。另有 25% 的机会带回 1 至 3 种沉船物品。",
-          "note": "食篮装不下的物品掉在旁边，紧急回援不额外送货。生鱼限制只管渔获，认亲、喂食和救援仍能用熟鱼。"
+          "note": "满篮时多出的物品掉在篮旁。dev.95 起可以搬动食篮。父亲在巢心 24 格内找不到已加载的自家食篮时，物品会掉在巢心附近。紧急回援不额外送货。"
         },
         "en_us": {
           "title": "Check the basket after Dad returns",
           "trigger": "Find the basket by the nest and press {use}. Check it again after Dad’s homecoming call. The clip opens an empty basket, then shows how to take the first stack.",
           "effect": "The brood shares a 54-slot basket. Normal deliveries bring 28–52 raw fish every 3–5 in-game days, excluding pufferfish. There is also a 25% chance of 1–3 kinds of shipwreck loot.",
-          "note": "Overflow drops beside the basket. Emergency returns bring no extra delivery. The raw fish rule only affects catches. Cooked fish still count for adoption, feeding and rescue."
+          "note": "Overflow drops beside the basket. From dev.95 you can move it. If Dad cannot find a loaded family basket within 24 blocks of the nest center, the delivery lands near the center. Emergency trips bring no extra supplies."
         }
       },
       "media": "4k/v92-basket",

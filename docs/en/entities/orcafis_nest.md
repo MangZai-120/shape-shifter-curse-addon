@@ -4,10 +4,10 @@
 
 Find a nesting mother to hatch as a calf. To transform directly in water, use an [Orcafis Egg](orcafis.md#egg) from your inventory. Already an [Orcafis Calf](../sp_forms/orcafis_baby.md)? Skip to [joining a family](#family).
 
-[Follow Mom home](#return-home) · [Collect your catch](#catch) · [Food basket](#basket) · [Rescue](#rescue)
+[Follow Mom home](#return-home) · [Collect your catch](#catch) · [Food basket](#basket) · [Rescue](#rescue) · [Egg pursuit](#retrieval) · [Moving a basket](#move-basket)
 
 !!! note "Check the version"
-    This guide uses **8.2.0-dev.92** defaults. The public dev.39 build and dev.89 already include guarded hatching. Adoption, fathers, baskets, rescue and revenge arrived in dev.90. Dev.91 added [fixed whitelist entries](#parents). Dev.92 lets you follow Mom home and changes where new nests form and what parents catch.
+    The [8.2.0-dev.94 public build](https://modrinth.com/mod/shape-shifter-curse-addon/version/77eGKE5O) includes adoption, baskets, rescue, revenge, [fixed whitelist entries for parents](#parents) and [the trip home with Mom](#return-home). Guarded hatching was already available in dev.39. Movable baskets and egg pursuit are marked below with their development builds.
 
 ## Finding a nest { #where }
 
@@ -28,10 +28,20 @@ With command permissions, locate either structure. A first search for a distant 
 
 1. **Capture.** Under default rules, stay human and within 24 blocks of the nest center. A nesting mother can leave you at 1 health and try to swallow you. Creative and spectator players, calves and players transforming or changing paths cannot be captured. Fathers cannot start this sequence.
 2. **Return to the nest.** She waits until it is safe to lay the egg. Defeat her before she lays it to free a swallowed companion.
-3. **Hatching.** Stay within 24 blocks of the mother. Growth takes about 20 seconds per stage and 60 seconds in total. If growth stalls, roll somewhere with more space around and above the shell.
-4. **Keeping your previous form.** Roll away when you hear snoring. Stop moving when she wakes to listen or she may bring you back. Outside her 24-block care radius, progress drains twice as fast as it grows. The shell breaks once you have spent at least 8 consecutive seconds outside and progress has reached zero. Fall damage outside the radius also breaks it.
+3. **To hatch,** stay near Mom inside the nest. Each stage takes about 20 seconds, for a total of about 60 seconds. If you see a space warning, roll somewhere with more room around and above the shell.
+4. **To keep your form,** roll away while she snores and stop when she wakes to listen. Outside the care area, growth drains twice as fast as it builds. The shell breaks after at least 8 consecutive seconds outside and once growth reaches zero. Taking fall damage outside also cracks the shell.
 
-The **nest center** determines capture range. The **mother's position** determines warmth, so even the original egg spot can go cold.
+### Can I escape after she spots me? { #retrieval }
+
+**Yes.** From dev.96, rolling for 4 consecutive ticks (about 0.2 seconds) while Mom listens can start a chase. Watch the prompt. The display also shows shell strength and hatch progress separately.
+
+| What you see | What you can do |
+| --- | --- |
+| She wakes to listen | Stop and wait for the next snore. Bobbing straight up and down in water is safe. |
+| She spotted you! Roll away! | She has to catch up, lower her head and touch the egg. Turn as she dips, or roll more than 24 blocks from the nest center before she picks you up. |
+| She is carrying you back to the nest | Rolling and growth pause while she carries you. You can move again when she sets you down. |
+
+**Where do the 24 blocks start?** Capture uses the nest center. In dev.94, an egg stays warm within 24 blocks of its mother. From dev.96, it normally needs to be within 24 blocks of both Mom and the nest center. During a chase only the nest center matters, so the other eggs can keep growing as she moves away.
 
 ## Joining a family { #family }
 
@@ -59,7 +69,7 @@ A nest can have several children. Each calf can have only one mother. Hatching u
 
 1. **Check your distance.** In calf form, move more than 32 blocks from the nest center. This distance includes the difference in elevation. Approach your own mother and press Use. You must be touching water or she must have water underfoot. If she is escorting you, you can also ask on land.
 2. **Missing button?** Stop rushing, dismount, end any elytra flight and release Sneak. Mom must be free or helping you. She cannot start a trip while guarding an egg, fighting, helping another calf or already leading a calf home.
-3. **Let Mom lead.** The camera turns toward home and pulls back into third person. You swim beside her and drop behind her in narrow passages. You can still look around. If you lag more than 12 blocks behind, she waits until you are back within 9. A gap of more than 24 blocks ends automatic following.
+3. **Let Mom lead.** The camera turns toward home and pulls back into third person. From dev.93 it pans gently around bends. You swim beside her and drop behind her in narrow passages. You can still look around. If you lag more than 12 blocks behind, she waits until you are back within 9. A gap of more than 24 blocks ends automatic following.
 4. **Take control again.** You automatically stop following within 32 blocks of the nest center. Press Sneak (Left Shift by default) to stop early. The camera returns to its previous perspective and Mom continues home. Following also ends if Mom has to fight or tend an egg. After combat or reloading the world, ask again to resume following.
 
 ### Why does Mom stop when she is protecting me?
@@ -78,7 +88,7 @@ Unclaimed catches in older saves convert to the same number of raw fish. Items a
 
 ### Starting a hunt { #hunting }
 
-Enter the water together within **one minute** of accepting the hunt. Approach the parent and wait for “Rush with the wave now!” Use your primary skill in water within 24 blocks of the parent, then check for [Hunting Together](../effects/buffs.md#orca-hunting). A land rush does not trigger the effect. Dad can teach the lesson after Mom dies.
+Enter the water together and complete your rush **within one minute of asking**. Approach the parent and wait for “Rush with the wave now!” Use your primary skill in water within 24 blocks of the parent, then check for [Hunting Together](../effects/buffs.md#orca-hunting). A land rush does not trigger the effect. Dad can teach the lesson after Mom dies.
 
 ## Father and the food basket { #basket }
 
@@ -87,6 +97,12 @@ Dad is 15% larger than Mom, has darker coloring and has 345 health. If a player 
 Once the family has children, Dad normally delivers **28–52 raw fish** every 3–5 game days. Each delivery has a 25% chance of including 1–3 kinds of shipwreck loot. Combat or an unloaded nest can delay a delivery. An emergency trip brings no extra supplies.
 
 ![](../../assets/orcafis-92/basket.png){ width="60" height="60" } Look for the **54-slot Orcafis Food Basket**. Children of the same nest share it while in calf form. Outsiders cannot open it and hoppers cannot extract its contents. Overflow drops beside the basket.
+
+### Can I take the basket home? { #move-basket }
+
+**From dev.95 you can.** Empty it first, then mine it in calf form as a member of the brood. Anything left inside spills onto the ground. The dropped basket stays bound to its original family even if someone else places it. In dev.94 only its contents drop.
+
+For deliveries, place it **within 24 blocks of the nest center** and keep its chunk loaded when Dad arrives. If he cannot find his family’s basket there, look for fish and treasure on the ground near the nest center. Overflow from a full basket still drops beside it.
 
 From dev.92, resource packs can replace the [32 × 32 basket texture](../../assets/orcafis-92/orcafis_basket.png) at `assets/ssc_addon/textures/block/orcafis_basket.png`. The default appearance is unchanged.
 

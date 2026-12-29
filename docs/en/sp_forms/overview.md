@@ -15,6 +15,8 @@ This guide uses the defaults for Minecraft 1.20.1 Fabric, SSC 1.10.4 and SSCA 8.
 | 8.2.0-dev.90 | 32 | 10 | [Orcafis families](../entities/orcafis_nest.md) add nest interactions to the existing calf path. |
 | 8.2.0-dev.91 | 32 | 10 | A calf’s living parents become [fixed whitelist entries](../entities/orcafis_nest.md#parents). After losing Mom, call from the nest to ask Dad to continue caring for you. |
 | 8.2.0-dev.92 | 32 | 10 | Calves can [follow Mom home](../entities/orcafis_nest.md#return-home) and are immune to suffocation inside blocks. New nests are coastal. Parents catch only raw fish and exclude pufferfish. |
+| 8.2.0-dev.94 public build | 32 | 10 | Includes the Orcafis family features above. |
+| 8.2.0-dev.100 development build | 32 | 10 | Calves can pick [Serrated Teeth](orcafis_baby.md#rockbreaker) at level 5 for both biting and mining. The route still costs 9 points. |
 
 The two direct deer evolutions arrived in dev.40, followed by the independent starting route in dev.45. The server also needs an SSC build with Sika Deer. If a page is missing, check the version and whether the server has enabled that route.
 

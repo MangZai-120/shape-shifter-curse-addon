@@ -44,13 +44,13 @@ window.SSCA_TUTORIAL = {
           "title": "经验与进化点",
           "trigger": "在进化页面经验条旁的「自定义」处填写原版经验点数，再点「+」投入。点「最多」可一次投入当前可用量。",
           "effect": "每 2 点原版经验换 1 点进化经验，零头可累计。达到 5、10、15、20、25、30、35、40、50 级各得 1 点。",
-          "note": "两条路线会在覆浪鳞汇合，陆游和大甩尾又会一起解锁三连水枪。最后一点用来学习顺潮，仍保留幼年形态。"
+          "note": "dev.100 起，5 级可选左侧的锯齿，同时解锁凿岩。两路在覆浪鳞汇合。学会陆游和大甩尾后可学三连水枪，最后一点学顺潮。"
         },
         "en_us": {
           "title": "Experience and evolution points",
           "trigger": "Enter Minecraft XP in the Custom field beside the evolution XP bar and click + to invest. Click Max to invest the full available amount.",
           "effect": "Every 2 vanilla XP give 1 evolution XP, carrying over any remainder. Gain one point at levels 5, 10, 15, 20, 25, 30, 35, 40 and 50.",
-          "note": "Both paths meet at Waveguard. Learn Land Surf and Tail Spin to unlock Triple Jet. Spend the last point on Riding the Tide and stay a calf."
+          "note": "From dev.100, choose Serrated Teeth on the left at level 5 for Rockbreaker too. Both paths meet at Waveguard. Land Surf and Tail Spin unlock Triple Jet, then Riding the Tide."
         }
       },
       "media": "4k/v91-orca_growth",
@@ -169,13 +169,13 @@ window.SSCA_TUTORIAL = {
           "title": "一起捕猎",
           "trigger": "对妈妈按{use}。累计获得第 5 个进化点前选「妈，我饿了」，之后改选「妈，陪我去捕猎吧」。两种请求共用每天一次的机会。",
           "effect": "出海捕鱼约 2 分钟，返程另需时间。dev.92 起只带回 4～12 条生鱼，不含河豚。陪猎时先下水，看到示范浪花和提示后，在亲代 24 格内按{primary}破浪。",
-          "note": "陪猎成功后，「同游狩猎」持续 10 分钟。水下游速提高 15%，撕咬水中非玩家猎物多造成 2 点伤害。"
+          "note": "从请求起 1 分钟内完成陪猎。成功后「同游狩猎」持续 10 分钟。水下游速提高 15%，撕咬水中非玩家目标多造成 2 点伤害。"
         },
         "en_us": {
           "title": "Learning to Hunt",
           "trigger": "Press {use} on Mom. “Mom, I’m hungry” changes to “Mom, let’s hunt” after your fifth earned evolution point. Both share one daily request.",
           "effect": "Allow 2 minutes for fishing plus the swim back. From dev.92 the catch is 4–12 raw fish, excluding pufferfish. On a joint hunt, get in the water and wait for the wave and prompt. Press {primary} within 24 blocks of the parent to rush.",
-          "note": "A successful rush grants Hunting Together for 10 minutes. Swim 15% faster underwater and deal 2 extra bite damage to non-player targets in water."
+          "note": "Finish within a minute of asking. Hunting Together lasts 10 minutes. Swim 15% faster underwater and deal 2 extra bite damage to non-player targets in water."
         }
       },
       "development": "8.2.0-dev.90",
@@ -202,13 +202,13 @@ window.SSCA_TUTORIAL = {
           "title": "爸爸回来了",
           "trigger": "听见父亲归巢的长鸣，去巢里的食篮看看。",
           "effect": "每隔 3～5 个游戏日，爸爸会带回 28～52 条鱼。自 dev.92 起，只带生鱼，不含河豚。另有 25% 的机会带回 1～3 种沉船物品。",
-          "note": "同窝幼龙共用 54 格食篮，放不下的物品会掉在旁边。遇袭赶回不算送货。认亲、喂食和救援仍可用熟鱼。"
+          "note": "同窝幼龙共用 54 格。紧急回援不额外送货。dev.95 起可搬动食篮，仍归原家庭。若巢心 24 格内找不到已加载的自家食篮，去巢心附近捡取。"
         },
         "en_us": {
           "title": "Dad Is Home",
           "trigger": "Listen for Dad’s call and check the food basket in your nest.",
           "effect": "Dad delivers 28–52 fish every 3–5 game days. From dev.92 onward the catch contains only raw fish and excludes pufferfish. There is also a 25% chance of 1–3 kinds of shipwreck loot.",
-          "note": "The brood shares 54 slots. Excess items drop nearby. Emergency visits do not count as deliveries. Cooked fish still work for adoption, feeding and rescue."
+          "note": "The brood shares 54 slots. Emergency trips bring no delivery. From dev.95, a moved basket keeps its family. If none is loaded within 24 blocks of the nest center, check the ground near the center."
         }
       },
       "development": "8.2.0-dev.90",
@@ -357,15 +357,15 @@ window.SSCA_TUTORIAL = {
       "text": {
         "zh_cn": {
           "title": "锯齿",
-          "trigger": "主手留空，对准近处目标按{attack}。",
-          "effect": "合口时造成 4 点伤害，学会锯齿后提高至 7 点。",
-          "note": "咬下前别转身。手持物品时仍按物品原本的方式攻击。"
+          "trigger": "空手对准近处目标按{attack}撕咬。dev.100 起，学会锯齿后也可主手持镐，瞄准中心方块按住{attack}。",
+          "effect": "锯齿将撕咬伤害从 4 点提升到 7 点。dev.100 的凿岩会让用镐挖掘耗时增加 33%，从命中面向内挖两层，每层 3×3 格。",
+          "note": "视频演示撕咬，合口前别转身。凿岩只连带挖掉镐能采收的方块。每次按实际挖掉的格数除以 2，向下取整。挖满 18 格消耗 9 点耐久。"
         },
         "en_us": {
           "title": "Serrated Teeth",
-          "trigger": "Aim at a nearby target and press {attack} with an empty main hand.",
-          "effect": "Deal 4 damage as your jaws close, or 7 with Serrated Teeth.",
-          "note": "Keep facing your prey until you bite. Holding an item restores its usual attack."
+          "trigger": "Press {attack} empty-handed to bite a nearby target. From dev.100, learn Serrated Teeth and hold {attack} on the center block with a pickaxe in your main hand.",
+          "effect": "Serrated Teeth raises bite damage from 4 to 7. In dev.100, Rockbreaker makes pickaxe mining take 33% longer and digs two 3×3 layers inward from the face you hit.",
+          "note": "The clip shows biting. Keep facing your prey until the jaws close. Rockbreaker only adds blocks the pickaxe can harvest. Halve the number mined per swing and round down. All 18 cost 9 durability."
         }
       },
       "media": "4k/orca_bite",

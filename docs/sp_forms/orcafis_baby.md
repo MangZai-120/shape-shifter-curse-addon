@@ -4,7 +4,7 @@
 
 **认亲与变身**　dev.90 起，守巢母龙孵出的幼龙会自动认亲。通过其他途径变成幼龙的玩家，可以带 8 条鱼找守巢母龙认养。从 dev.91 起，启用白名单时，在世父母会出现在[生物名单](../entities/orcafis_nest.md#parents)里。
 
-[巢穴与家庭](../entities/orcafis_nest.md) · [一起回巢](../entities/orcafis_nest.md#return-home) · [父母带回哪些鱼](../entities/orcafis_nest.md#catch)
+[巢穴与家庭](../entities/orcafis_nest.md) · [一起回巢](../entities/orcafis_nest.md#return-home) · [父母带回哪些鱼](../entities/orcafis_nest.md#catch) · [锯齿与凿岩](#rockbreaker)
 
 ![](../assets/forms/orca_rush.png){ width="30" height="30" } **稳住深度，把同伴带到安全岸边**
 
@@ -18,13 +18,13 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 
 诅咒尚未启用时，打开幻形者之书，选「进入 SSCA 进化路线」，翻到**幼年蛇鲸龙**并确认。已经在其他 SSCA 起点且累计获得至少 3 点时，可用[灵能宝珠转职](overview.md#change)。已花的点也算。直接从书里选不需要蛋或水域。
 
-8.1.1 已有蛇鲸龙生物。8.2.0-dev.39 已可扮演幼年蛇鲸龙。数值采用 8.2.0-dev.92 默认配置。
+8.1.1 已有蛇鲸龙生物，8.2.0-dev.39 起可扮演幼龙。本页按 [8.2.0-dev.94 公开测试版](https://modrinth.com/mod/shape-shifter-curse-addon/version/77eGKE5O) 的默认设置说明。追蛋、移动食篮和凿岩标有各自的开发版本。
 
 ## 蛋、守巢与孵化 { #hatch }
 
 玩家击杀[普通成年蛇鲸龙或守巢母龙](../entities/orcafis.md)默认获得一枚蛇鲸龙蛋，抢夺不会增加掉落。**父龙不掉蛋。**连续按住使用键 **60 刻（约 3 秒）**，全程接触水，不能骑乘或载人。提前松开或离水会中断。尚未启用诅咒时可以直接开始。还在其他 SSCA 起点形态时，累计获得至少 3 个进化点才能转职，花过的点也算。蛋代替宝珠，仍要退回 3 个普通里程碑。
 
-守巢母龙另有孵化事件。默认人形玩家在巢心 24 格内可能被吞下。同伴在产卵前击败母龙可以救人。变成蛋后留在母龙附近约 60 秒会孵化。想保留原形态可趁它打鼾时滚到 24 格以外，摔破蛋壳或等蛋壳缩小。诱饵引来的蛇鲸龙不会吞人。
+默认人形玩家在巢心 24 格内可能被守巢母龙吞下。同伴在产卵前击败母龙可以救人。想孵化，留在巢内靠近母龙的开阔处约 60 秒。想保留原形态，趁她打鼾时往外滚。dev.96 起，母龙会[追上滚动的蛋并试着叼回去](../entities/orcafis_nest.md#retrieval)。诱饵引来的个体不会吞人。
 
 ## 实战要点 { #play }
 
@@ -45,7 +45,7 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 | 节点与演示 | 先学 | 解锁效果 |
 | --- | --- | --- |
 | ![](../assets/forms/node-orca_fins.png){ width="24" height="24" } [分水鳍](../tutorials/orcafis-baby/index.html#orca_fins) | 起点 | 增强水下游速，潜游仍慢于美西螈。 |
-| ![](../assets/forms/node-orca_bite.png){ width="24" height="24" } [锯齿](../tutorials/orcafis-baby/index.html#orca_bite) | 起点 | 空手撕咬的基础伤害从 4 提高至 7。 |
+| ![](../assets/forms/node-orca_bite.png){ width="24" height="24" } [锯齿](../tutorials/orcafis-baby/index.html#orca_bite) | 起点 | 空手撕咬的基础伤害从 4 提高至 7。 dev.100 起同时解锁[凿岩](#rockbreaker)。 |
 | ![](../assets/forms/node-orca_climb.png){ width="24" height="24" } [攀岸](../tutorials/orcafis-baby/index.html#orca_climb) | 分水鳍 | 贴住岩壁往前游，借力攀上岸。 |
 | ![](../assets/forms/node-orca_ram.png){ width="24" height="24" } [冲撞](../tutorials/orcafis-baby/index.html#orca_ram) | 锯齿 | 破浪时撞伤目标。速度越快，伤害越高，击飞越远。 |
 | ![](../assets/forms/node-orca_armor.png){ width="24" height="24" } [覆浪鳞](../tutorials/orcafis-baby/index.html#orca_armor) | 攀岸、冲撞 | 破浪时受到的常规伤害降低 35%。陆游时正面伤害先减 12 点，再减 35%。 |
@@ -55,6 +55,16 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 | ![](../assets/forms/node-orca_tide.png){ width="24" height="24" } [顺潮](../tutorials/orcafis-baby/index.html#orca_tide) | 三连水枪 | 掌握三连水枪后解锁。破浪提速 13%，持续十秒。每道水枪伤害升至 5，甩尾半径扩大到 3.75 格。在水面追上猎物，甩尾后用水枪追击。 |
 
 50 级的点数用来学顺潮，之后仍是幼年蛇鲸龙，没有终阶二选一。
+
+## 锯齿与凿岩 { #rockbreaker }
+
+**8.2.0-dev.100 起，5 级的第一点就能同时学会撕咬强化和凿岩。** 想先挖矿，选左侧的「锯齿」。选「分水鳍」也能在之后补点。空手按攻击键仍是撕咬，主手持镐才会凿岩。
+
+1. **瞄准第一层的中心。** 按住攻击键挖开中心方块。在石墙上能挖出 3 格宽、3 格高、2 格深的洞。挖脚下或头顶时，开口朝向也会跟着改变。
+2. **先看镐能不能采收中心方块。** 合适才会扩挖。扩挖会跳过空气、受保护的方块和这把镐无法采收的方块。时运和精准采集仍然生效。
+3. **算好时间和耐久。** 用镐挖掘耗时增加 33%。每次按实际挖掉的格数除以 2，向下取整。挖掉 13 格消耗 6 点，挖满 18 格消耗 9 点。耐久附魔可进一步减少消耗，镐损坏时立即停下。
+
+**从 dev.99 升级后找不到「凿岩」？** 它已并入「锯齿」。原先只学了其中一个，更新后两项都能用。两项都学过时会合并花费，并按新进化表结算点数。默认共 9 点，45 级不再单独给点，已学的节点保留。
 
 ## 操作与时机
 
@@ -90,14 +100,14 @@ Orcafis Calf · `ssc_addon:orcafis_baby`
 | 缓落 | Ⅱ | 200 经验 | 水中按住后退主动收势，自己和此刻的乘客获得4秒缓降。独行也能触发，无需定浪。 |
 | 择岸 | Ⅲ | 1 微光棱柱 | 乘客主动下背时，优先落在2格内可见且安全的干地，没有合适位置则正常下背。独行减速停靠时，自己的缓降延长到6秒。 |
 
-## 一起生活 · dev.92 { #family-guide }
+## 一起生活 { #family-guide }
 
 | 分项教程 | 观察要点 |
 | --- | --- |
 | [认妈妈](../tutorials/orcafis-baby/index.html#orca_family) | 孵出你的母龙会认得你。认养能混用生熟鱼。认亲后，只有仍是幼龙的孩子能看见母亲颈侧和尾侧的深蓝斑纹。 |
 | [一起回巢](../tutorials/orcafis-nest/index.html#return_home) | 离巢心超过 32 格时，对自己的母龙选择「妈，带我一起回巢吧」。到巢心 32 格内恢复控制。按潜行键可提前退出。[按钮出现条件](../entities/orcafis_nest.md#return-home) |
-| [一起捕猎](../tutorials/orcafis-baby/index.html#orca_care) | 累计获得第 5 点前，母亲捕鱼约 2 分钟，带回 4～12 条生鱼，不含河豚。之后改为陪猎，等她发出信号，再在她 24 格内按主技能键破浪。 |
-| [爸爸回来了](../tutorials/orcafis-baby/index.html#orca_basket) | 父亲通常每 3～5 个游戏日带回 28～52 条生鱼，不含河豚，另有 25% 概率带回 1～3 种沉船物品。紧急回援不额外送货。 |
+| [一起捕猎](../tutorials/orcafis-baby/index.html#orca_care) | 累计获得第 5 点前，母亲捕鱼约 2 分钟，带回 4～12 条生鱼，不含河豚。之后改为陪猎，等她发出信号，在请求后的 1 分钟内、距她 24 格以内发动水中破浪。 |
+| [爸爸回来了](../tutorials/orcafis-baby/index.html#orca_basket) | 父亲通常每 3～5 个游戏日带回 28～52 条生鱼，不含河豚，另有 25% 概率带回 1～3 种沉船物品。紧急回援不额外送货。 dev.95 起可以[搬动食篮](../entities/orcafis_nest.md#move-basket)。 |
 | [守在身边](../tutorials/orcafis-baby/index.html#orca_rescue) | 在 30 秒内带 8 条鱼靠近并守满 5 秒，成功后才扣鱼，亲代恢复至最大生命的 30%。每位家长每个游戏日有一次机会。 |
 | [复仇的巨浪](../tutorials/orcafis-baby/index.html#orca_revenge) | 母亲会加快追击和出招。父母记住每名凶手，直到最后一笔仇清算完。仇人离开领地或所在区块卸载，都不会清账。 |
 
