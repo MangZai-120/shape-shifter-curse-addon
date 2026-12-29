@@ -77,8 +77,6 @@ import net.minecraft.text.Text;
 import net.jackcooper.shapeShifterCurseAddon.util.ParticleUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -108,7 +106,6 @@ import net.minecraft.server.MinecraftServer;
  */
 public class AnubisWolfSpDeathDomain {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger("DeathDomain");
 	/**
 	 * 领域最大半径（格）
 	 */
@@ -209,13 +206,9 @@ public class AnubisWolfSpDeathDomain {
 			data.summonCooldownTicks = captureSummonCooldown(player);
 			data.soulEnergySpent = AnubisWolfSpSoulEnergy.getEnergy(player);
 			AnubisWolfSpSoulEnergy.consumeEnergy(player);
-			LOGGER.info("[DeathDomain] ENHANCED mode activated for player={}", player.getName().getString());
 		}
 
 		ACTIVE_DOMAINS.put(player.getUuid(), data);
-
-		LOGGER.info("[DeathDomain] execute: player={}, center={}, world={}, ACTIVE_DOMAINS size={}",
-				player.getName().getString(), center, serverWorld.getRegistryKey().getValue(), ACTIVE_DOMAINS.size());
 
 		// 应用充能减速效果
 		applyChargeSlow(player);
@@ -293,8 +286,6 @@ public class AnubisWolfSpDeathDomain {
 	 */
 	public static void clearPlayer(ServerPlayerEntity player) {
 		UUID uuid = player.getUuid();
-		LOGGER.info("[DeathDomain] clearPlayer called: player={}, uuid={}, ACTIVE_DOMAINS size={}, containsKey={}",
-				player.getName().getString(), uuid, ACTIVE_DOMAINS.size(), ACTIVE_DOMAINS.containsKey(uuid));
 		DomainData data = ACTIVE_DOMAINS.get(uuid);
 		if (data != null) {
             stopDomainVisuals(data);
@@ -306,10 +297,6 @@ public class AnubisWolfSpDeathDomain {
 			}
 			// 标记为待清理，让tickCleanup在服务器线程上处理方块还原
 			data.phase = Phase.CLEANUP;
-			LOGGER.info("[DeathDomain] clearPlayer: marked for CLEANUP, totalBlocks={}",
-					data.changedBlocksByDistance.values().stream().mapToInt(Map::size).sum());
-		} else {
-			LOGGER.info("[DeathDomain] clearPlayer: no active domain found for player");
 		}
 		COOLDOWN_PLAYERS.remove(uuid);
 	}
@@ -356,13 +343,9 @@ public class AnubisWolfSpDeathDomain {
 			DomainData data = entry.getValue();
 			if (data.phase == Phase.CLEANUP && data.world != null) {
 				stopDomainVisuals(data);
-				int totalBlocks = data.changedBlocksByDistance.values().stream().mapToInt(Map::size).sum();
-				LOGGER.info("[DeathDomain] tickCleanup: restoring uuid={}, totalBlocks={}, world={}",
-						entry.getKey(), totalBlocks, data.world.getRegistryKey().getValue());
 				restoreAllBlocks(data.world, data);
 				cleanupDebuffs(data.world, data, data.world.getServer().getPlayerManager().getPlayer(entry.getKey()));
 				it.remove();
-				LOGGER.info("[DeathDomain] tickCleanup: restoration completed");
 			}
 		}
 	}
@@ -422,16 +405,9 @@ public class AnubisWolfSpDeathDomain {
 
     /** A data reload restores world edits but must not grant a free cooldown reset. */
     public static void forceRestoreAll(boolean preserveCooldowns) {
-		LOGGER.info("[DeathDomain] forceRestoreAll called, ACTIVE_DOMAINS size={}", ACTIVE_DOMAINS.size());
 		for (Map.Entry<UUID, DomainData> entry : ACTIVE_DOMAINS.entrySet()) {
 			DomainData data = entry.getValue();
 			stopDomainVisuals(data);
-			int totalBlocks = 0;
-			for (Map<BlockPos, BlockState> m : data.changedBlocksByDistance.values()) {
-				totalBlocks += m.size();
-			}
-			LOGGER.info("[DeathDomain] forceRestoreAll: uuid={}, phase={}, world={}, totalBlocks={}",
-					entry.getKey(), data.phase, data.world != null ? data.world.getRegistryKey().getValue() : "NULL", totalBlocks);
 			if (data.world != null) {
                 var manager = SkillCastManager.get(data.world);
                 var cast = manager.control(entry.getKey(), SKILL_ID);
@@ -454,7 +430,6 @@ public class AnubisWolfSpDeathDomain {
 		ACTIVE_DOMAINS.clear();
 		// 修复：同步清理 CD 表，否则 reload 后旧 CD 仍生效；同步在线玩家 CD 资源条为 0
 		if (!preserveCooldowns) clearCooldowns(server);
-		LOGGER.info("[DeathDomain] forceRestoreAll completed");
 	}
 
 	/** 从任一活跃领域的世界取服务器引用（领域均无世界引用时返回 null，CD 只能清表）。 */

@@ -26,7 +26,6 @@ public final class AnomalyManager {
     private static final ArrayDeque<PendingHit> PENDING = new ArrayDeque<>();
     private static final ArrayDeque<PendingHit> FREE = new ArrayDeque<>();
     private static boolean initialized;
-    private static boolean enabled = true;
     private static boolean draining;
     private static long enqueued, processed, triggers, reactions, packets, localQueries;
 
@@ -61,17 +60,9 @@ public final class AnomalyManager {
     }
 
     public static long now(MinecraftServer server) { return Integer.toUnsignedLong(server.getTicks()); }
-    public static boolean enabled() { return enabled; }
-
-    /** Isolated benchmark control; normal runtime always starts enabled. */
-    public static boolean setEnabledForTesting(boolean next) {
-        boolean previous = enabled;
-        enabled = next;
-        return previous;
-    }
 
     public static void enqueue(SpellAnomalyContext context, LivingEntity target) {
-        if (!enabled || context == null || target == null || !target.isAlive() || target.isSpectator()
+        if (context == null || target == null || !target.isAlive() || target.isSpectator()
                 || !(target.getWorld() instanceof ServerWorld world)) return;
         AnomalyTargetState existing = state(target);
         if (!AnomalyEffects.hasBase(context.element()) && context.amount() > 0) return;
@@ -93,7 +84,7 @@ public final class AnomalyManager {
 
     /** Preserve hit order when ice triggers before another successful hit in the same server tick. */
     public static void damageObserved(LivingEntity target) {
-        if (!enabled || draining || !(target.getWorld() instanceof ServerWorld world)
+        if (draining || !(target.getWorld() instanceof ServerWorld world)
                 || ((AnomalyTargetAccess) target).ssca$pendingAnomalyHits() == 0) return;
         PendingHit event = FREE.pollFirst();
         if (event == null) event = new PendingHit();
@@ -112,7 +103,7 @@ public final class AnomalyManager {
             PendingHit event;
             while ((event = PENDING.pollFirst()) != null) {
                 try {
-                    if (enabled && event.world.getServer() == server && event.target.isAlive()
+                    if (event.world.getServer() == server && event.target.isAlive()
                             && !event.target.isRemoved() && event.target.getWorld() == event.world
                             && event.epoch == ((AnomalyTargetAccess) event.target).ssca$anomalyEpoch())
                         if (event.context == null) {
@@ -257,7 +248,6 @@ public final class AnomalyManager {
         FREE.clear();
         AnomalyEffects.clearAll();
         DIRTY.clear();
-        enabled = true;
     }
 
     public static Metrics metrics() {

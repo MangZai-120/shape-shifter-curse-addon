@@ -62,22 +62,18 @@ public final class FormTutorialWeb {
     public static boolean supports(Identifier form) { return form != null && PAGES.containsKey(form); }
 
     static URI url(MinecraftClient client, Identifier form) {
-        // Local isolated acceptance runs can serve the exact same Wiki build without publishing a test URL.
         if (!supports(form)) throw new IllegalArgumentException("No web tutorial for " + form);
-        String page = System.getProperty("ssca.audit.tutorialWebPage");
-        if (page == null) {
-            page = ROOT + PAGES.get(form) + "/";
-            var localRoot = client.runDirectory.toPath().resolve("ssca-tutorials");
-            if (Files.isRegularFile(localRoot.resolve(PAGES.get(form)).resolve("index.html"))) {
-                try {
-                    page = FormTutorialLocalServer.page(localRoot, PAGES.get(form)).toString();
-                } catch (IOException | LinkageError | RuntimeException failure) {
-                    LoggerFactory.getLogger("SSCA-Tutorial").warn("Cannot serve the synchronized tutorial; using the online page", failure);
-                }
+        String page = ROOT + PAGES.get(form) + "/";
+        var localRoot = client.runDirectory.toPath().resolve("ssca-tutorials");
+        if (Files.isRegularFile(localRoot.resolve(PAGES.get(form)).resolve("index.html"))) {
+            try {
+                page = FormTutorialLocalServer.page(localRoot, PAGES.get(form)).toString();
+            } catch (IOException | LinkageError | RuntimeException failure) {
+                LoggerFactory.getLogger("SSCA-Tutorial").warn("Cannot serve the synchronized tutorial; using the online page", failure);
             }
         }
         StringBuilder url = new StringBuilder(page);
-        url.append(page.contains("?") ? '&' : '?').append("lang=")
+        url.append("?lang=")
                 .append(client.options.language.startsWith("zh_") ? "zh_cn" : "en_us");
         for (String key : KEYS) url.append('&').append(key).append('=')
                 .append(URLEncoder.encode(FormTutorialKeys.key(client, form, key).getString(), StandardCharsets.UTF_8));

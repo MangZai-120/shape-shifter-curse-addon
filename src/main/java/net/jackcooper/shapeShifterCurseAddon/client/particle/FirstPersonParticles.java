@@ -8,7 +8,6 @@ import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticleScope;
-import org.slf4j.LoggerFactory;
 
 public final class FirstPersonParticles {
     // All scopes execute on the client thread, including decoded network packets.
@@ -18,7 +17,6 @@ public final class FirstPersonParticles {
     // ThreadLocal 让每个线程持有独立作用域，与服务端 DecorationParticleScope 同款模式。
     private static final ThreadLocal<UUID> source = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> projectileScope = new ThreadLocal<>();
-    private static boolean receivedOnce;
 
     private FirstPersonParticles() {}
 
@@ -39,11 +37,6 @@ public final class FirstPersonParticles {
                 if (client.getNetworkHandler() != handler || client.world == null || client.player == null
                         || !client.world.getRegistryKey().getValue().equals(dimension)) {
                     return;
-                }
-                if (!receivedOnce) {
-                    receivedOnce = true;
-                    LoggerFactory.getLogger("SSCA_DecorationParticles")
-                            .info("[SSCA_DecorationParticles] first self-decoration envelope received and decoded");
                 }
                 // Only the effect's owner receives this envelope. Use vanilla decoding/spread/settings.
                 emitScoped(client.player.getUuid(), isProjectile, () -> handler.onParticle(packet));

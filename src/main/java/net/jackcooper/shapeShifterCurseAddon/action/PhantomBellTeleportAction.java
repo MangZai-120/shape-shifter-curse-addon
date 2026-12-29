@@ -13,18 +13,15 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.minecraft.util.math.Vec3d;
-import org.slf4j.Logger;
 
 public class PhantomBellTeleportAction {
 
-	private static final Logger log = LoggerFactory.getLogger(PhantomBellTeleportAction.class);
 	// 检测怪物和玩家的范围
 	private static final double DETECTION_RADIUS = 20.0;
 	// 传送最大距离（半径）
@@ -42,14 +39,9 @@ public class PhantomBellTeleportAction {
 				new Identifier("ssc_addon", "phantom_bell_teleport"),
 				new SerializableData(),
 				(data, entity) -> {
-					log.debug("[PhantomBell] Action triggered!");
-
 					if (!(entity instanceof LivingEntity player)) {
-						log.debug("[PhantomBell] Entity is not LivingEntity, returning");
 						return;
 					}
-
-					log.debug("[PhantomBell] Player: {}", player.getName().getString());
 
 					World world = player.getWorld();
 					BlockPos startBlockPos = player.getBlockPos();

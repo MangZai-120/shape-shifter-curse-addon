@@ -106,7 +106,6 @@ public class SscAddonClient implements ClientModInitializer {
 		CountdownClient.init();
 		SkillCooldownClient.init();
 		BalanceIntegration.initClient(SscBalanceSchema.create());
-		LOGGER.info("[SSC_ADDON] Registering Client KeyBindings...");
 		RegAddonBlocks.clientInit();
 		FigurineBoxModels.register();
 		FigurineRevealFocus.register();
@@ -237,7 +236,6 @@ public class SscAddonClient implements ClientModInitializer {
 			// 使用 SSC 的键位对象，让同一个 G 键同时供 SSC 与附属的能力查询。
 			ApoliClient.registerPowerKeybinding("key.ssc_addon.sp_primary", SscAddonKeybindings.getPrimaryKey());
 			ApoliClient.registerPowerKeybinding("key.ssc_addon.sp_secondary", SscAddonKeybindings.getSecondaryKey());
-			LOGGER.info("[SSC_ADDON] SP keybindings bound to SSC primary_active / secondary_active (shared with SSC to avoid G-key conflict)");
 		} catch (Throwable t) {
 			LOGGER.error("[SSC_ADDON] CRITICAL: Failed to register client keybindings - SP skills will not work on this client!", t);
 		}

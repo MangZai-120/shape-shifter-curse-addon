@@ -10,14 +10,10 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /** Explicit opt-in for self decoration. Other viewers receive the original vanilla particle packet. */
 public final class DecorationParticles {
     public static final Identifier ID = new Identifier("ssc_addon", "self_decoration_v1");
-    private static final Logger LOGGER = LoggerFactory.getLogger("SSCA_DecorationParticles");
-    private static boolean loggedOnce;
 
     private DecorationParticles() {}
 
@@ -70,7 +66,6 @@ public final class DecorationParticles {
         return true;
     }
 
-    /** 本人信封直发 + 一次性日志：若实机再失效，日志可直接定位断在哪一环。 */
     private static void sendEnvelope(ServerWorld world, ServerPlayerEntity viewer, ParticleS2CPacket original) {
         sendEnvelope(world, viewer, original, false);
     }
@@ -83,10 +78,5 @@ public final class DecorationParticles {
         original.write(buf);
         buf.writeBoolean(projectile);
         ServerPlayNetworking.send(viewer, ID, buf);
-        if (!loggedOnce) {
-            loggedOnce = true;
-            LOGGER.info("[SSCA_DecorationParticles] first self-decoration envelope sent to {} via channel {}",
-                    viewer.getName().getString(), ID);
-        }
     }
 }

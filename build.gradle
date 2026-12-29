@@ -1,3 +1,12 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.tree.ClassNode
+
 plugins {
     id 'fabric-loom' version '1.9-SNAPSHOT'
     id 'maven-publish'
@@ -203,6 +212,35 @@ tasks.named('remapJar') {
         if (output.exists() && !output.delete()) {
             throw new IllegalStateException("Cannot replace remapped archive: ${output}")
         }
+    }
+    // Tiny Remapper derives MethodParameters from locals. Strip only SSCA's local
+    // variable tables after remapping so parameter names and stack traces survive.
+    doLast {
+        def archive = archiveFile.get().asFile
+        def compact = new File(temporaryDir, archive.name)
+        new ZipFile(archive).withCloseable { source ->
+            new ZipOutputStream(compact.newOutputStream()).withCloseable { output ->
+                source.entries().each { entry ->
+                    def copy = new ZipEntry(entry.name)
+                    copy.time = entry.time
+                    output.putNextEntry(copy)
+                    source.getInputStream(entry).withCloseable { input ->
+                        if (entry.name.startsWith('net/jackcooper/shapeShifterCurseAddon/') && entry.name.endsWith('.class')) {
+                            def node = new ClassNode()
+                            new ClassReader(input).accept(node, 0)
+                            node.methods.each { method -> method.localVariables = null }
+                            def writer = new ClassWriter(0)
+                            node.accept(writer)
+                            output.write(writer.toByteArray())
+                        } else {
+                            input.transferTo(output)
+                        }
+                    }
+                    output.closeEntry()
+                }
+            }
+        }
+        Files.move(compact.toPath(), archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 }
 

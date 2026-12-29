@@ -304,7 +304,6 @@ public final class SscAddonServerEvents {
 	public static void registerServerLifecycleHandlers() {
 		// 服务器启动时清除所有技能静态状态（在世界加载之前触发）
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-			LOGGER.info("SERVER_STARTING event fired, clearing all ability static state");
 			SnowFoxSpMeleeAbility.clearAll();
 			SnowFoxSpTeleportAttack.clearAll();
 			SnowFoxSpFrostStorm.resetForServerStart();				FrostArmorManager.clearAll();			AnubisWolfSpDeathDomain.clearAll();
@@ -322,21 +321,15 @@ public final class SscAddonServerEvents {
 			JumpKillManager.clearAll(); // 跳蛛跳杀：清蓄力/跳跃状态
 			VenomSkillManager.clearAll(); // 跳蛛毒液：清冲刺状态
 			NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
-			LOGGER.info("SERVER_STARTING ability state cleared");
 		});
 		// 服务器关闭前还原所有死亡领域方块（在世界存档之前触发）
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			LOGGER.info("SERVER_STOPPING event fired, calling forceRestoreAll");
-			AnubisWolfSpDeathDomain.forceRestoreAll();
-			LOGGER.info("SERVER_STOPPING forceRestoreAll completed");
-		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> AnubisWolfSpDeathDomain.forceRestoreAll());
 		// 数据包重新加载成功后清除所有技能静态状态
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
 			if (!success) {
 				LOGGER.info("END_DATA_PACK_RELOAD: reload failed, skipping ability state clear");
 				return;
 			}
-			LOGGER.info("END_DATA_PACK_RELOAD: reload successful, clearing all ability static state");
             for (var player : server.getPlayerManager().getPlayerList()) {
                 ControlledAbilityInterruption.cancelTransient(player);
                 JumpKillManager.resetPlayer(player);
@@ -359,7 +352,6 @@ public final class SscAddonServerEvents {
             FluorescentTidalManager.clearAll();
             JumpKillManager.clearAll();
 			NightmareSpookManager.clearAll(server); // 惊吓：清幽灵苦力怕/复制品状态
-			LOGGER.info("END_DATA_PACK_RELOAD ability state cleared");
 
 			// balance 数据包数值（阶段 4）：提交已在 Loader 回调完成，此处广播在线玩家
 			// BalanceIntegration commits and broadcasts in its own successful-reload callback.

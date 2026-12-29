@@ -57,11 +57,6 @@ public class AllayFriendMarkerEntity extends AllayMarkerEntity {
 		AllaySPGroupHeal.addToWhitelist(writeTarget, target);
 		target.addCommandTag("ssc_raid_friend");
 
-		long wlCount = writeTarget.getCommandTags().stream()
-				.filter(t -> t.startsWith(AllaySPGroupHeal.WHITELIST_TAG_PREFIX)).count();
-		LOGGER.info("[FriendMarker] {} 标记成功，当前白名单条目数={}",
-				writeTarget.getName().getString(), wlCount);
-
 		// 立即把最新白名单推送到该玩家客户端，确保 GUI 与服务端 commandTags 实时一致（修复多人下 GUI 缓存与服务端不同步）
 		SscAddonNetworking.sendWhitelistSync(writeTarget);
 	}

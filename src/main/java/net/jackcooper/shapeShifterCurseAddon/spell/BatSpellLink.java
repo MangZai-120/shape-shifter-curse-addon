@@ -32,9 +32,6 @@ public final class BatSpellLink {
         Boolean previous=PROPAGATING.get();PROPAGATING.set(true);
         try{return with(null,()->target.addStatusEffect(SpellPoison.fromCaster(effect, owner),owner));}finally{if(previous==null)PROPAGATING.remove();else PROPAGATING.set(previous);}
     }
-    public static long queries,attempts;
-    private static final boolean PROFILE=Boolean.getBoolean("neomagic.batProfile");
-    public static long profileNanos,profileTicks,profileMaxNanos;
     private BatSpellLink() {}
     public interface ProjectileData { Cast ssca$bat(); void ssca$bat(Cast cast); }
     public static Cast current(){var value=EFFECT.get();return value==null?FormSpellStyle.currentBat():value.orElse(null);}
@@ -148,13 +145,12 @@ public final class BatSpellLink {
                 if(!(entity instanceof LivingEntity source)){n.near.clear();continue;}
                 if(!source.isAlive()||source.isRemoved()){n.near.clear();n.effects.clear();s.markDirty();continue;}
                 List<Debuff> effects=active(n,source,now);if(effects.isEmpty()){n.near.clear();continue;}
-                queries++;
                 List<LivingEntity> nearby=world.getEntitiesByClass(LivingEntity.class,source.getBoundingBox().expand(g.cast.radius),e->!g.nodes.containsKey(e.getUuid())&&FormSpellStyle.legalTarget(owner,e)&&source.squaredDistanceTo(e)<=g.cast.radius*g.cast.radius);
                 Set<UUID> present=new HashSet<>();nearby.forEach(e->present.add(e.getUuid()));n.near.keySet().retainAll(present);
                 nearby.sort(Comparator.<LivingEntity>comparingDouble(source::squaredDistanceTo).thenComparing(e->e.getUuid().toString()));
                 for(LivingEntity target:nearby){
                     long since=n.near.computeIfAbsent(target.getUuid(),id->now);if(now-since<=g.cast.dwell)continue;
-                    attempts++;Node child=new Node();child.target=target.getUuid();child.generation=n.generation+1;
+                    Node child=new Node();child.target=target.getUuid();child.generation=n.generation+1;
                     for(Debuff d:effects){int duration=(int)Math.min(Integer.MAX_VALUE,d.until-now);int base=Math.max(0,d.amplifier-d.npcBonus),bonus=target instanceof PlayerEntity?0:g.cast.npcBonus;int amplifier=base+bonus;
                         if(duration>0&&copy(target,new StatusEffectInstance(d.effect(),duration,amplifier,d.ambient,d.particles,d.icon),owner)){
                         StatusEffectInstance received=target.getStatusEffect(d.effect());
@@ -174,9 +170,7 @@ public final class BatSpellLink {
         String key=effect==null?null:Registries.STATUS_EFFECT.getId(effect).toString();
         for(Node node:nodes){if(key==null)node.effects.clear();else node.effects.remove(key);node.near.clear();}s.markDirty();
     }
-    public static void register(){ServerTickEvents.END_SERVER_TICK.register(server->{
-        if(!PROFILE){tick(server);return;}
-        long before=System.nanoTime();tick(server);long elapsed=System.nanoTime()-before;
-        profileNanos+=elapsed;profileTicks++;profileMaxNanos=Math.max(profileMaxNanos,elapsed);
-    });}
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(BatSpellLink::tick);
+    }
 }

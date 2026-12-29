@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.entity.passive.AnimalEntity;
-import org.slf4j.LoggerFactory;
 
 /**
  * 变羊 mob 的「羊 AI」控制器（羊了个羊，服务端权威，2026-09-29 用户四轮定稿）。
@@ -119,10 +118,6 @@ public final class SheepFormAiController {
 		//    已放行，此处直接用当前选择器内容（重载后构造器重建的原生集）覆盖重新备份。
 		GoalBackup backup = new GoalBackup(mob, snapshotGoals(goalSelector), snapshotGoals(targetSelector));
 		BACKUPS.put(mob.getUuid(), backup);
-		// 诊断日志（2026-09-29 实测「AI 消失」定位用；确认修复后可移除）
-		LoggerFactory.getLogger("SSCA/SheepAI").info(
-				"swap: {} goals(goalSel={}) + targets(targetSel={})",
-				mob.getType().toString(), backup.goals().size(), backup.targets().size());
 		// ② 清空并替换为羊 Goal 集（照抄 SheepEntity.initGoals 注册表与优先级：
 		// 0 Swim / 1 EscapeDanger(1.25) / 2 EatGrass(仅 Animal) / 3 WanderFar(1.0)
 		// / 4 看玩家(6格) / 5 环视；AnimalMate/Tempt/FollowParent 依赖羊专属行为，非羊挂不上，跳过）
@@ -223,9 +218,6 @@ public final class SheepFormAiController {
 		// 实例已换（重载/换维度）：旧备份的 Goal 绑死旧实体，不回放死引用——新实例构造器
 		// 已重建原生集，直接保持即可。
 		if (backup.mobRef() != mob) {
-			LoggerFactory.getLogger("SSCA/SheepAI").info(
-					"restore: {} instance changed, keep rebuilt native goals",
-					mob.getType().toString());
 			return;
 		}
 		MobEntityGoalAccessor acc = (MobEntityGoalAccessor) mob;
@@ -237,10 +229,6 @@ public final class SheepFormAiController {
 		for (GoalEntry entry : backup.targets()) {
 			acc.ssca$getTargetSelector().add(entry.priority(), entry.goal());
 		}
-		// 诊断日志（2026-09-29 实测「AI 消失」定位用；确认修复后可移除）
-		LoggerFactory.getLogger("SSCA/SheepAI").info(
-				"restore: {} replayed {} goals + {} targets",
-				mob.getType().toString(), backup.goals().size(), backup.targets().size());
 		// 清残留导航/仇恨，原生 AI 从干净状态启动
 		mob.getNavigation().stop();
 		mob.setTarget(null);

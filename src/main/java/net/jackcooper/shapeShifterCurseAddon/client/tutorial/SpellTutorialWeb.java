@@ -18,18 +18,15 @@ public final class SpellTutorialWeb {
     private SpellTutorialWeb(){}
 
     static URI url(MinecraftClient client){
-        String page=System.getProperty("ssca.audit.spellTutorialWebPage");
-        if(page==null){
-            page=ONLINE;
-            var root=client.runDirectory.toPath().resolve("ssca-tutorials");
-            if(Files.isRegularFile(root.resolve(PAGE).resolve("index.html"))){
-                try{page=FormTutorialLocalServer.page(root,PAGE).toString();}
-                catch(IOException|LinkageError|RuntimeException failure){
-                    LoggerFactory.getLogger("SSCA-Tutorial").warn("Cannot serve synchronized spell tutorial; using online page",failure);
-                }
+        String page=ONLINE;
+        var root=client.runDirectory.toPath().resolve("ssca-tutorials");
+        if(Files.isRegularFile(root.resolve(PAGE).resolve("index.html"))){
+            try{page=FormTutorialLocalServer.page(root,PAGE).toString();}
+            catch(IOException|LinkageError|RuntimeException failure){
+                LoggerFactory.getLogger("SSCA-Tutorial").warn("Cannot serve synchronized spell tutorial; using online page",failure);
             }
         }
-        return URI.create(page+(page.contains("?")?'&':'?')+"lang="+(client.options.language.startsWith("zh_")?"zh_cn":"en_us")
+        return URI.create(page+"?lang="+(client.options.language.startsWith("zh_")?"zh_cn":"en_us")
                 +"&cast="+key(SpellcastKeybindings.KEY_CAST)+"&switch="+key(SpellcastKeybindings.KEY_SWITCH)
                 +"&autoplay=1&v=20261111-spell-r1");
     }
