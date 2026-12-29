@@ -54,7 +54,7 @@ public final class FormTutorialClient {
                 int x = width / 2 - BookOfShapeShifterScreenV2_P1.BookSizeX * scale / 2;
                 int y = height / 2 - BookOfShapeShifterScreenV2_P1.BookSizeY * scale / 2;
                 var replay = ButtonWidget.builder(FormTutorialScreen.text("replay"), button -> schedule(client, screen, true))
-                        .dimensions(x + 35 * scale, y + 81 * scale, 70 * scale, 12 * scale).build();
+                        .dimensions(x + 34 * scale, y + 81 * scale, 72 * scale, 12 * scale).build();
                 replay.active = ClientPlayNetworking.canSend(FormTutorialManager.REQUEST);
                 Screens.getButtons(screen).add(replay);
             }

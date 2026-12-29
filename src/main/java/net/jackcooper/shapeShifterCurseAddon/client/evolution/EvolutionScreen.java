@@ -2,7 +2,14 @@ package net.jackcooper.shapeShifterCurseAddon.client.evolution;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.jackcooper.shapeShifterCurseAddon.evolution.*;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionComponent;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionExperience;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionNode;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRegistry;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionRoute;
+import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionSelection;
+import net.jackcooper.shapeShifterCurseAddon.evolution.RegEvolutionComponent;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -18,12 +25,22 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Util;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import org.lwjgl.glfw.GLFW;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Floating parchment: independent vertical scrolling, native MC text, server-authoritative purchases. */
 public class EvolutionScreen extends Screen {
     private static final int INK = EvolutionInk.INK, ROW_GAP = 44, BOUNDARY_GAP = 11;
     private static final float LABEL_SCALE = .8f;
+    private static final Pattern WORD = Pattern.compile("[a-zA-Z0-9'’-]+");
     private static final int LABEL_LINE_HEIGHT = 8, LABEL_INSET = 5, SCROLLBAR_WIDTH = 7;
     private final Screen parent;
     private EvolutionRoute displayedRoute;
@@ -31,7 +48,8 @@ public class EvolutionScreen extends Screen {
     private BoughEvolutionPage bough;
     private List<EvolutionNode> ordered = List.of();
     private final Map<Integer, Integer> rowTops = new HashMap<>();
-    private record Label(List<OrderedText> lines, int width) {}
+    private final Set<Integer> crowdedRows = new HashSet<>();
+    private record Label(List<OrderedText> lines, int width, float scale, int wordWidth) {}
     private final Map<EvolutionNode, Label> labels = new HashMap<>();
     private String selectedId, waitingId;
     private static int nextRequest;
@@ -75,6 +93,7 @@ public class EvolutionScreen extends Screen {
         return form == null ? null : EvolutionRegistry.CLIENT.getRouteByStartForm(form.getFormID());
     }
     @Override protected void init() {
+        labels.clear();
         layout();
         var config = AutoConfig.getConfigHolder(SSCAddonClientConfig.class).getConfig();
         String previous = amount == null ? config.evolutionCustomExperience : amount.getText();
@@ -103,9 +122,10 @@ public class EvolutionScreen extends Screen {
         tree = new Box(treeX, iy + 72, Math.max(1, treeRight - treeX), Math.max(1, ih - 98));
         details = new Box(split + 9, iy, Math.max(1, ix + iw - split - 9), ih);
         detailBody = new Box(details.x, details.y + 55, details.w, Math.max(1, details.h - 130));
-        int buttonWidth = Math.max(1, Math.min(details.w - 8, Math.max(42, details.w * 43 / 100)));
-        int buttonCenter = Math.max(buttonWidth / 2 + 3, Math.min(details.w - buttonWidth / 2 - 3, details.w * 44 / 100));
-        confirm = new Box(details.x + buttonCenter - buttonWidth / 2, details.bottom() - 29, buttonWidth, 19);
+        int buttonWidth = Math.max(1, Math.min(details.w - 6, Math.max(92, details.w * 2 / 3)));
+        int buttonCenter = details.w / 2;
+        confirm = new Box(details.x + buttonCenter - buttonWidth / 2, details.bottom() - 29,
+                buttonWidth, details.w < 106 ? 23 : 19);
         int hx = Math.max(ix + Math.max(12, pw * 3 / 100), tree.x), hy = iy + Math.max(10, ph * 25 / 1000);
         header = new Box(hx, hy, Math.max(1, tree.right() - hx), 51);
         back = new Box(tree.right() - 50, hy, 47, 16);
@@ -123,13 +143,15 @@ public class EvolutionScreen extends Screen {
             amount.setX(custom.x); amount.setY(custom.y); amount.setWidth(custom.w);
         }
         if (bough != null) return;
-        layoutRows();
+        if (labels.isEmpty() && !ordered.isEmpty()) layoutRows();
         clampScroll();
     }
     private void refreshRoute() {
         EvolutionRoute current = route();
         if (current == displayedRoute) return;
         waitingId = null;
+        labels.clear();
+        treeContentHeight = 0;
         displayedRoute = current;
         bough = BoughEvolutionPage.fits(current) ? new BoughEvolutionPage(current, textRenderer) : null;
         if (amount != null) setFocused(null);
@@ -152,11 +174,23 @@ public class EvolutionScreen extends Screen {
     }
     private void layoutRows() {
         rowTops.clear();
-        labels.clear();
+        crowdedRows.clear();
+        for (int i = 2; i < ordered.size(); i++) {
+            int col = ordered.get(i).col;
+            if (ordered.get(i - 2).col == col) crowdedRows.add(col);
+        }
         for (EvolutionNode node : ordered) {
-            List<OrderedText> lines = textRenderer.wrapLines(Text.literal(shortName(node)), labelWidth(node));
+            String name = shortName(node);
+            Matcher words = WORD.matcher(name);
+            int wordWidth = 0;
+            while (words.find()) wordWidth = Math.max(wordWidth, textRenderer.getWidth(words.group()));
+            int room = cardWidthLimit(node) - 4 - LABEL_INSET * 2;
+            int preferred = node.branch.isEmpty() ? 40 : 62;
+            int wrapWidth = Math.min(Math.max(preferred, wordWidth), (int) (room / .625f));
+            List<OrderedText> lines = textRenderer.wrapLines(Text.literal(name), wrapWidth);
             int widest = lines.stream().mapToInt(textRenderer::getWidth).max().orElse(0);
-            labels.put(node, new Label(lines, widest));
+            float scale = Math.min(LABEL_SCALE, room / (float) Math.max(1, widest));
+            labels.put(node, new Label(lines, Math.min(room, (int) Math.ceil(widest * scale)), scale, wordWidth));
         }
         int top = 8;
         int bottomPadding = BOUNDARY_GAP + 10;
@@ -181,29 +215,31 @@ public class EvolutionScreen extends Screen {
         treeContentHeight = ordered.isEmpty() ? 0 : top - ROW_GAP + bottomPadding;
     }
     private EvolutionNode selected() { return displayedRoute == null ? null : displayedRoute.getNode(selectedId); }
-    private int cx(EvolutionNode n) { return tree.x + 6 + (tree.w - 18) * (n.row - minLane + 1) / (maxLane - minLane + 2); }
+    private int cx(EvolutionNode n) {
+        // Three adjacent cards need the outer half-lanes for their captions.
+        if (crowdedRows.contains(n.col)) {
+            return tree.x + (tree.w - 12) * (2 * (n.row - minLane) + 1) / (2 * (maxLane - minLane + 1));
+        }
+        return tree.x + 6 + (tree.w - 18) * (n.row - minLane + 1) / (maxLane - minLane + 2);
+    }
     private int cy(EvolutionNode n) { return tree.y + rowTops.getOrDefault(n.col, 8) + nodeSize(n) / 2 + 4 - (int)treeScroll; }
     private int cardWidthLimit(EvolutionNode node) {
         int nearest = tree.w - 20;
         for (EvolutionNode other : ordered) if (other.col == node.col && other != node)
             nearest = Math.min(nearest, Math.abs(cx(other) - cx(node)));
         int edgeRoom = 2 * Math.min(cx(node) - tree.x, tree.right() - 12 - cx(node)) - 8;
-        int compactWidth = node.branch.isEmpty() ? 46 : 64;
-        return Math.max(24, Math.min(compactWidth, Math.min(nearest - 12, edgeRoom)));
+        return Math.max(24, Math.min(nearest - 6, edgeRoom));
     }
     private int nodeSize(EvolutionNode n) {
-        int desired = !n.branch.isEmpty() ? 48 : n.autoUnlock ? 26 : Math.min(40, 26 + (n.col - minDepth) * 2);
+        int desired = !n.branch.isEmpty() ? 48 : n.autoUnlock ? 26 : Math.min(38, 26 + (n.col - minDepth) * 2);
         return Math.max(12, Math.min(desired, cardWidthLimit(n) - 8));
-    }
-    private int labelWidth(EvolutionNode node) {
-        return Math.max(1, (int)((cardWidthLimit(node) - 4 - LABEL_INSET * 2) / LABEL_SCALE));
     }
     private int labelHeight(EvolutionNode node) { return labels.get(node).lines().size() * LABEL_LINE_HEIGHT; }
     private int cardHeight(EvolutionNode node) { return nodeSize(node) + labelHeight(node) + 15; }
     private Box nodeCard(EvolutionNode n) {
         int size = nodeSize(n);
         int label = labels.get(n).width();
-        int w = Math.max(size + 8, (int)Math.ceil(label * LABEL_SCALE) + 4 + LABEL_INSET * 2);
+        int w = Math.max(size + 8, label + 4 + LABEL_INSET * 2);
         return new Box(cx(n) - w / 2, cy(n) - size / 2 - 4, w, cardHeight(n));
     }
     private Box labelPlate(EvolutionNode node) {
@@ -221,12 +257,13 @@ public class EvolutionScreen extends Screen {
         ctx.enableScissor(content.x, content.y, content.right(), content.bottom());
         try {
             List<OrderedText> lines = labels.get(node).lines();
+            float scale = labels.get(node).scale();
             for (int i = 0; i < lines.size(); i++) {
                 OrderedText line = lines.get(i);
                 ctx.getMatrices().push();
-                ctx.getMatrices().translate(content.x + (content.w - textRenderer.getWidth(line) * LABEL_SCALE) / 2f,
-                        content.y + i * LABEL_LINE_HEIGHT, 1);
-                ctx.getMatrices().scale(LABEL_SCALE, LABEL_SCALE, 1);
+                ctx.getMatrices().translate(content.x + (content.w - textRenderer.getWidth(line) * scale) / 2f,
+                        content.y + i * LABEL_LINE_HEIGHT + (LABEL_LINE_HEIGHT - textRenderer.fontHeight * scale) / 2f, 1);
+                ctx.getMatrices().scale(scale, scale, 1);
                 ctx.drawText(textRenderer, line, 0, 0, INK, false);
                 ctx.getMatrices().pop();
             }
@@ -319,9 +356,9 @@ public class EvolutionScreen extends Screen {
             drawTree(ctx, comp);
             drawDetails(ctx, comp, mx, my);
             button(ctx, back, tr("gui.back"), true, back.contains(mx, my));
-            int hintY = paper.bottom() - Math.max(8, paper.h * 3 / 100) - 12;
             String hint = Util.getMeasuringTimeMs() < feedbackUntil ? paymentFeedback.getString() : tr("evolution.ssc_addon.paper.scroll");
-            text(ctx, fit(hint, tree.w - 12), tree.x, hintY);
+            int hintY = tree.bottom() + (textRenderer.getWidth(hint) > tree.w - 12 ? 4 : 14);
+            EvolutionInk.wrapped(ctx, textRenderer, hint, tree.x + 10, hintY, tree.w - 12, 20, 1, false);
             if (custom.contains(mx, my) || plus.contains(mx, my) || maximum.contains(mx, my)) {
                 int limit = canInvest(comp) ? EvolutionExperience.available(client.player, comp) : 0;
                 ctx.drawTooltip(textRenderer, List.of(Text.translatable("evolution.ssc_addon.invest.rate"),
@@ -340,21 +377,27 @@ public class EvolutionScreen extends Screen {
         EvolutionInk.icon(ctx, displayedRoute == null ? "" : displayedRoute.routeId, x + inset, y + inset, icon - 2 * inset);
         int tx = x + (compact ? 17 : 51);
         String title = displayedRoute == null ? clean(getTitle()) : tr(displayedRoute.displayNameKey);
-        int titleScale = tree.right() - tx >= 220 ? 2 : 1;
-        int titleWidth = Math.max(20, (back.x - tx - 46) / titleScale);
+        String badge = tr("evolution.ssc_addon.paper.experimental_badge");
+        int titleWidth = textRenderer.getWidth(title);
+        int badgeWidth = textRenderer.getWidth(badge) + 8;
+        int available = back.x - tx - 4;
+        boolean stacked = titleWidth + 6 + badgeWidth > available;
+        int titleScale = titleWidth * 2 + 6 + badgeWidth <= available && tree.right() - tx >= 220 ? 2 : 1;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(tx, y + 1, 0);
         ctx.getMatrices().scale(titleScale, titleScale, 1);
-        text(ctx, fit(title, titleWidth), 0, 0);
+        UiText.draw(ctx, textRenderer, Text.literal(title), 0, 0, available / titleScale, INK, false);
         ctx.getMatrices().pop();
-        int badgeX = tx + textRenderer.getWidth(fit(title, titleWidth)) * titleScale + 6;
-        String badge = tr("evolution.ssc_addon.paper.experimental_badge");
-        badge = fit(badge, Math.max(1, back.x - badgeX - 14));
-        EvolutionInk.plaque(ctx, badgeX, y + 2, textRenderer.getWidth(badge) + 8, 12);
-        text(ctx, badge, badgeX + 4, y + 4);
+        int badgeX = stacked ? tx : tx + titleWidth * titleScale + 6;
+        int badgeY = y + (stacked ? 10 : 2);
+        if (stacked) badgeWidth = Math.min(badgeWidth, custom.x - tx - 4);
+        EvolutionInk.plaque(ctx, badgeX, badgeY, badgeWidth, 12);
+        UiText.drawCentered(ctx, textRenderer, Text.literal(badge), badgeX + badgeWidth / 2,
+                badgeY + 2, badgeWidth - 8, INK, false);
         int orbY = experienceBar.y - 3, orbX = compact ? x : tx, orbSize = compact ? 16 : 22;
         EvolutionInk.orb(ctx, orbX, orbY, orbSize);
-        centerText(ctx, Integer.toString(comp == null ? 0 : comp.getPoints()), orbX + orbSize / 2, orbY + (orbSize - 8) / 2);
+        UiText.drawCentered(ctx, textRenderer, Text.literal(Integer.toString(comp == null ? 0 : comp.getPoints())),
+                orbX + orbSize / 2, orbY + (orbSize - 8) / 2, orbSize - 2, INK, false);
         int bx = experienceBar.x, bw = experienceBar.w;
         int previous = 0, next = -1;
         if (displayedRoute != null && comp != null) for (int milestone : displayedRoute.getLevelMilestones()) {
@@ -387,13 +430,16 @@ public class EvolutionScreen extends Screen {
         else if (displayedRoute != null && displayedRoute.branchChoiceLevel > 0 && comp != null) {
             progressText = tr(comp.getBranch().isEmpty() ? "evolution.ssc_addon.paper.choose_final" : "evolution.ssc_addon.paper.final_chosen");
         }
-        drawWrapped(ctx, progressText, bx, custom.bottom() + 2, tree.right() - bx, 2);
+        int progressY = custom.bottom() + 1;
+        EvolutionInk.wrapped(ctx, textRenderer, progressText, bx, progressY,
+                tree.right() - bx, tree.y - 5 - progressY, 1, false);
         EvolutionInk.line(ctx, tree.x, tree.y - 4, tree.right(), tree.y - 4);
     }
     private void drawTree(DrawContext ctx, EvolutionComponent comp) {
         ctx.enableScissor(tree.x, tree.y, tree.right(), tree.bottom());
         if (comp == null || displayedRoute == null) {
-            drawWrapped(ctx, tr("evolution.ssc_addon.paper.no_route"), tree.x + 10, tree.y + 12, tree.w - 20, 5);
+            EvolutionInk.wrapped(ctx, textRenderer, tr("evolution.ssc_addon.paper.no_route"),
+                    tree.x + 10, tree.y + 12, tree.w - 20, tree.h - 12, 1, false);
         } else {
             for (EvolutionNode node : ordered) for (String prerequisite : node.prereqs) {
                 EvolutionNode pre = displayedRoute.getNode(prerequisite);
@@ -447,15 +493,16 @@ public class EvolutionScreen extends Screen {
     private void drawDetails(DrawContext ctx, EvolutionComponent comp, int mx, int my) {
         EvolutionNode node = selected();
         if (node == null || comp == null) return;
+        int wordWidth = labels.get(node).wordWidth();
         int iconSize = Math.min(38, Math.max(24, details.w / 3));
+        iconSize = Math.max(18, Math.min(iconSize, details.w - wordWidth - 5));
         EvolutionInk.icon(ctx, EvolutionArtwork.nodeSprite(displayedRoute.routeId, node.id), details.x, details.y + 2, iconSize);
         if (displayedRoute.isUnlocked(comp, node)) EvolutionInk.check(ctx, details.x, details.y + 2, iconSize);
-        int titleScale = details.w >= 140 ? 2 : 1;
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(details.x + iconSize + 5, details.y + 5, 0);
-        ctx.getMatrices().scale(titleScale, titleScale, 1);
-        drawWrapped(ctx, shortName(node), 0, 0, Math.max(10, (details.w - iconSize - 5) / titleScale), titleScale == 2 ? 2 : 4);
-        ctx.getMatrices().pop();
+        int titleWidth = details.w - iconSize - 5;
+        float titleScale = Math.min(details.w >= 140 ? 2 : 1,
+                Math.max(.75f, titleWidth / (float) Math.max(1, wordWidth)));
+        EvolutionInk.wrapped(ctx, textRenderer, shortName(node), details.x + iconSize + 5,
+                details.y + 5, titleWidth, 40, titleScale, false);
         EvolutionInk.line(ctx, details.x, detailBody.y - 5, details.right(), detailBody.y - 5);
         List<OrderedText> lines = new ArrayList<>();
         if (!creative() && !displayedRoute.isUnlocked(comp, node) && displayedRoute.isBranchChoice(node)
@@ -491,19 +538,18 @@ public class EvolutionScreen extends Screen {
         ctx.enableScissor(detailBody.x, detailBody.y, detailBody.right(), detailBody.bottom());
         int ly = detailBody.y - (int)detailScroll;
         for (OrderedText line : lines) {
-            if (ly + 10 >= detailBody.y && ly < detailBody.bottom()) ctx.drawText(textRenderer, line, detailBody.x, ly, INK, false);
+            if (ly >= detailBody.y && ly + textRenderer.fontHeight <= detailBody.bottom()) {
+                ctx.drawText(textRenderer, line, detailBody.x, ly, INK, false);
+            }
             ly += 11;
         }
         ctx.disableScissor();
         scrollbar(ctx, detailBody, detailScroll, detailContentHeight);
         EvolutionInk.line(ctx, details.x, confirm.y - 42, details.right(), confirm.y - 42);
-        int costWidth = Math.max(1, Math.min(details.w, (confirm.x + confirm.w / 2 - details.x) * 2));
-        List<OrderedText> costLabel = textRenderer.wrapLines(Text.literal(tr("evolution.ssc_addon.paper.point_cost")), costWidth);
-        for (int i = 0; i < Math.min(2, costLabel.size()); i++) {
-            OrderedText line = costLabel.get(i);
-            ctx.drawText(textRenderer, line, confirm.x + (confirm.w - textRenderer.getWidth(line)) / 2, confirm.y - 35 + i * 10, INK, false);
-        }
-        centerText(ctx, comp.getPoints() + " / " + node.pointCost(creative()), confirm.x + confirm.w / 2, confirm.y - 13);
+        EvolutionInk.wrapped(ctx, textRenderer, tr("evolution.ssc_addon.paper.point_cost"),
+                details.x, confirm.y - 35, details.w, 20, 1, true);
+        UiText.drawCentered(ctx, textRenderer, Text.literal(comp.getPoints() + " / " + node.pointCost(creative())),
+                confirm.x + confirm.w / 2, confirm.y - 13, details.w - 4, INK, false);
         String label = purchaseLabel(comp,node);
         button(ctx, confirm, label, canBuy(comp, node), confirm.contains(mx, my));
     }
@@ -523,19 +569,20 @@ public class EvolutionScreen extends Screen {
     private void addLines(List<OrderedText> lines, String value) { lines.addAll(textRenderer.wrapLines(Text.literal(value), Math.max(1, details.w - 7))); }
     private void text(DrawContext ctx, String value, int x, int y) { ctx.drawText(textRenderer, value, x, y, INK, false); }
     private String tr(String key, Object... args) { return clean(Text.translatable(key, args)); }
-    private String fit(String value, int maxWidth) { return textRenderer.trimToWidth(value, Math.max(1, maxWidth)); }
-    private void centerText(DrawContext ctx, String value, int x, int y) { text(ctx, value, x - textRenderer.getWidth(value) / 2, y); }
-    private void drawWrapped(DrawContext ctx, String value, int x, int y, int w, int limit) {
-        List<OrderedText> lines = textRenderer.wrapLines(Text.literal(value), Math.max(1, w));
-        for (int i = 0; i < Math.min(limit, lines.size()); i++) ctx.drawText(textRenderer, lines.get(i), x, y + i * 10, INK, false);
-    }
     private void button(DrawContext ctx, Box box, String label, boolean enabled, boolean hover) {
         EvolutionInk.button(ctx, box.x, box.y, box.w, box.h);
         if (enabled && hover) EvolutionInk.frame(ctx, box.x + 2, box.y + 2, box.w - 4, box.h - 4);
         if (!enabled) for (int x = box.x + 4; x < box.right() - 3; x += 4) ctx.fill(x, box.bottom() - 3, x + 1, box.bottom() - 2, INK);
         if (box == back) EvolutionArtwork.draw(ctx, "back_arrow", box.x + 3, box.y + 3, 10);
         int inset = box == back ? 12 : 0;
-        centerText(ctx, fit(label, box.w - 6 - inset), box.x + (box.w + inset) / 2, box.y + (box.h - 8) / 2);
+        int padding = box == confirm ? 5 : 3;
+        int room = box.w - 2 * padding - inset;
+        if (box == confirm && box.h >= 23 && textRenderer.getWidth(label) > room * 1.2f) {
+            EvolutionInk.wrapped(ctx, textRenderer, label, box.x + padding, box.y + 4, room, box.h - 8, 1, true);
+        } else {
+            UiText.drawCentered(ctx, textRenderer, Text.literal(label), box.x + (box.w + inset) / 2,
+                    box.y + (box.h - 8) / 2, room, INK, false);
+        }
     }
     private Box scrollbarThumb(Box box, double scroll, int contentHeight) {
         if (contentHeight <= box.h || box.h < 8) return Box.EMPTY;

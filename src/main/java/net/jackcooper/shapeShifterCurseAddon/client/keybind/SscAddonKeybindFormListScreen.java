@@ -1,6 +1,8 @@
 package net.jackcooper.shapeShifterCurseAddon.client.keybind;
 
 import me.shedaniel.autoconfig.AutoConfig;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -61,18 +63,10 @@ public class SscAddonKeybindFormListScreen extends Screen {
 		int total = formPaths.size();
 		int rows = (total + COLS - 1) / COLS;
 		contentHeight = rows * (BTN_H + ROW_GAP);
-		int gridW = COLS * BTN_W + (COLS - 1) * COL_GAP;
-		int startX = (width - gridW) / 2;
-
 		SSCAddonClientConfig cfg = AutoConfig.getConfigHolder(SSCAddonClientConfig.class).getConfig();
-
-		for (int i = 0; i < total; i++) {
-			String formPath = formPaths.get(i);
-			int col = i % COLS;
-			int row = i / COLS;
-			int x = startX + col * (BTN_W + COL_GAP);
-			int baseY = TOP_Y + row * (BTN_H + ROW_GAP);
-
+		List<Text> labels = new ArrayList<>(total);
+		int preferredWidth = BTN_W;
+		for (String formPath : formPaths) {
 			SSCAddonClientConfig.FormKeybind entry = cfg.getFormKeybind(formPath);
 			boolean custom = entry != null && entry.enabled;
 			Text status = custom
@@ -83,9 +77,26 @@ public class SscAddonKeybindFormListScreen extends Screen {
 					.append(" ")
 					.append(status);
 
-			ButtonWidget btn = ButtonWidget.builder(label,
-							b -> this.client.setScreen(new SscAddonKeybindConfigScreen(this, formPath)))
-					.size(BTN_W, BTN_H).position(x, baseY).build();
+			labels.add(label);
+			preferredWidth = Math.max(preferredWidth, textRenderer.getWidth(label) + 8);
+		}
+
+		// Leave the scroll bar outside the button grid even at the minimum GUI width.
+		int gapWidth = (COLS - 1) * COL_GAP;
+		int buttonWidth = Math.min(preferredWidth, (width - 20 - gapWidth) / COLS);
+		int startX = (width - COLS * buttonWidth - gapWidth) / 2;
+		for (int i = 0; i < total; i++) {
+			String formPath = formPaths.get(i);
+			int x = startX + i % COLS * (buttonWidth + COL_GAP);
+			int baseY = TOP_Y + i / COLS * (BTN_H + ROW_GAP);
+			ButtonWidget btn = new ButtonWidget(x, baseY, buttonWidth, BTN_H, labels.get(i),
+					b -> this.client.setScreen(new SscAddonKeybindConfigScreen(this, formPath)), supplier -> supplier.get()) {
+				@Override
+				public void drawMessage(DrawContext context, TextRenderer font, int color) {
+					UiText.drawCentered(context, font, getMessage(), getX() + getWidth() / 2,
+							getY() + (getHeight() - font.fontHeight) / 2, getWidth() - 6, color, true);
+				}
+			};
 			formButtons.add(btn);
 			baseYs.add(baseY);
 			addDrawableChild(btn);

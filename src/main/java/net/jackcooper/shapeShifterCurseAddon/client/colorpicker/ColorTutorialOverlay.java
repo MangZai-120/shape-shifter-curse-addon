@@ -63,11 +63,14 @@ public class ColorTutorialOverlay extends Screen {
 
     @Override
     protected void init() {
-        // 不重新 init 背景界面：背景实例已初始化，重复 init 会触发其教程检测造成递归。
+        // 首次显示时背景已初始化。窗口大小变化后，重排背景控件及对应的高亮区域。
+        if (background != null && (background.width != width || background.height != height)) {
+            background.resize(client, width, height);
+        }
         // 仅保留「跳过」按钮（右上角）；步骤推进改为点击鼠标左键。
-        int btnW = 70, btnH = 20;
+        int btnW = 70, btnH = 16;
         skipButton = ButtonWidget.builder(Text.translatable("text.ssc_addon.adv_color.tutorial.skip"),
-                b -> finish()).size(btnW, btnH).position(this.width - btnW - 10, 10).build();
+                b -> finish()).size(btnW, btnH).position(this.width - btnW - 10, 3).build();
         addDrawableChild(skipButton);
     }
 

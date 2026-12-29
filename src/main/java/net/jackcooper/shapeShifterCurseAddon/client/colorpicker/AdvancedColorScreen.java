@@ -9,6 +9,7 @@ import net.minecraft.client.gui.widget.CheckboxWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.function.IntConsumer;
 import me.shedaniel.autoconfig.AutoConfig;
 import net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePresetsScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.palette.PalettePreviewRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import net.jackcooper.shapeShifterCurseAddon.palette.PaletteCodec;
 import net.jackcooper.shapeShifterCurseAddon.util.ClientSaveUtils;
@@ -42,6 +44,7 @@ public class AdvancedColorScreen extends Screen {
     private final ButtonWidget[] colorTabs = new ButtonWidget[AdvancedColorBridge.COLOR_COUNT];
     private final SlotCheck[] slotChecks = new SlotCheck[AdvancedColorBridge.COLOR_COUNT];
     private static final int COL_TOP = 66;
+    private int cellW;
     private int sliderTopY;
     private ButtonWidget presetButton, saveButton;
     private TextFieldWidget rField, gField, bField, aField, hexField;
@@ -96,7 +99,7 @@ public class AdvancedColorScreen extends Screen {
         addDrawableChild(enableCheck);
 
         eyeShadow = FormUtils.isAnyForm(client.player, FormIdentifiers.BOUGH, FormIdentifiers.ORCAFIS_BABY);
-        int cellW = Math.min(68, (width - 8) / colorTabs.length);
+        cellW = Math.min(68, (width - 8) / colorTabs.length);
         int firstX = (width - cellW * colorTabs.length) / 2;
         int swatchW = Math.min(32, cellW - 26);
         for (int i = 0; i < colorTabs.length; i++) {
@@ -177,8 +180,9 @@ public class AdvancedColorScreen extends Screen {
                 case 1 -> "text.ssc_addon.adv_color.grey_reverse.accent1";
                 default -> "text.ssc_addon.adv_color.grey_reverse.accent2";
             };
-            grChecks[i] = new CheckboxWidget(rightX, grStartY + i * grRowH, 20, 20,
-                    Text.translatable(key), working.greyReverse[idx]) {
+            // Vanilla draws the checkbox label at x + 24 without a width limit.
+            grChecks[i] = new CheckboxWidget(rightX, grStartY + i * grRowH, colW, 20,
+                    Text.translatable(key), working.greyReverse[idx], false) {
                 @Override
                 public void onPress() {
                     super.onPress();
@@ -186,6 +190,7 @@ public class AdvancedColorScreen extends Screen {
                     AdvancedColorBridge.applyPreview(working);
                 }
             };
+            grChecks[i].setTooltip(Tooltip.of(Text.translatable("text.ssc_addon.adv_color.grey_reverse.tooltip")));
             addDrawableChild(grChecks[i]);
         }
 
@@ -405,14 +410,33 @@ public class AdvancedColorScreen extends Screen {
 
     // ====== 渲染 ======
 
+    private void drawEditorTitle(DrawContext ctx) {
+        int titleLeft = enableCheck.getX() + enableCheck.getWidth() + 4;
+        int titleRight = width - 100;
+        int titleWidth = Math.min(textRenderer.getWidth(title) + 1, titleRight - titleLeft);
+        if (titleWidth <= 0) return;
+        int titleCenter = Math.max(titleLeft + titleWidth / 2, Math.min(width / 2, titleRight - (titleWidth + 1) / 2));
+        if (textRenderer.getWidth(title) + 1 <= titleWidth * 1.25f) {
+            UiText.drawCentered(ctx, textRenderer, title, titleCenter, 8, titleWidth, 0xffffff, true);
+            return;
+        }
+        // Two lines fit between the color toggle and tutorial button even at 320px.
+        List<OrderedText> lines = textRenderer.wrapLines(title, titleWidth * 5 / 4 - 1);
+        float scale = Math.min(.8f, 2f / Math.max(1, lines.size()));
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(titleCenter, 13 - lines.size() * 5 * scale, 0);
+        ctx.getMatrices().scale(scale, scale, 1);
+        for (int i = 0; i < lines.size(); i++) {
+            ctx.drawCenteredTextWithShadow(textRenderer, lines.get(i), 0, i * 10, 0xffffff);
+        }
+        ctx.getMatrices().pop();
+    }
+
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         this.renderBackground(ctx);
         super.render(ctx, mouseX, mouseY, delta);
-
-        if (width >= 2 * (enableCheck.getX() + enableCheck.getWidth() + 4) + textRenderer.getWidth(title)) {
-            ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, 8, 0xffffff);
-        }
+        drawEditorTitle(ctx);
         for (int i = 0; i < colorTabs.length; i++) {
             var tab = colorTabs[i];
             int x = tab.getX(), y = tab.getY(), w = tab.getWidth(), h = tab.getHeight();
@@ -422,8 +446,8 @@ public class AdvancedColorScreen extends Screen {
             ctx.fill(x + 2, y + 2, x + w - 2, y + h - 2, working.colorsARGB[i] | 0xff000000);
             ctx.drawBorder(x, y, w, h, border);
             int center = (x + slotChecks[i].getX() + 20) / 2;
-            ctx.drawCenteredTextWithShadow(textRenderer, tab.getMessage(), center, y + h + 4,
-                    selected ? 0xffff55 : working.isSlotEnabled(i) ? 0xffffff : 0xaaaaaa);
+            UiText.drawCentered(ctx, textRenderer, tab.getMessage(), center, y + h + 4, cellW - 3,
+                    selected ? 0xffff55 : working.isSlotEnabled(i) ? 0xffffff : 0xaaaaaa, true);
         }
 
         // 三栏标题 + 通道 label（中栏“滑条”标题改为贴近第一条滑条左上方）
@@ -448,6 +472,10 @@ public class AdvancedColorScreen extends Screen {
 
         // 右栏拾色器渲染
         hsvPicker.render(ctx, mouseX, mouseY);
+        for (CheckboxWidget check : grChecks) {
+            UiText.draw(ctx, textRenderer, check.getMessage(), check.getX() + 24, check.getY() + 6,
+                    check.getWidth() - 24, 0xE0E0E0, true);
+        }
 
         // 小窗口缩短预览区，为滑条与底部按钮留出空间。
         int previewW = eyeShadow ? Math.min(108, colW - 4) : 76;
@@ -481,8 +509,8 @@ public class AdvancedColorScreen extends Screen {
             }
             if (alpha > 4) {
                 int color = (alpha << 24) | 0xAAFFAA;
-                ctx.drawCenteredTextWithShadow(this.textRenderer, statusLine,
-                        width / 2, height - 28 - 14, color);
+                UiText.drawCentered(ctx, textRenderer, statusLine, width / 2, height - 42,
+                        width - 24, color, true);
             }
         }
     }

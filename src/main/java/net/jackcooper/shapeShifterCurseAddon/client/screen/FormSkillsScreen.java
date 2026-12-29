@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillHudCatalog;
 import net.jackcooper.shapeShifterCurseAddon.client.hud.SkillHudCatalog.Skill;
 import net.jackcooper.shapeShifterCurseAddon.client.tutorial.FormTutorialKeys;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillsHandler;
@@ -84,7 +85,8 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     }
 
     @Override protected void init() {
-        backgroundWidth = Math.min(snow ? 404 : 264, Math.max(120, width - 10));
+        // The single-set layout needs 128 pixels for its wrapped description column.
+        backgroundWidth = Math.min(snow ? 404 : 310, Math.max(120, width - 10));
         backgroundHeight = snow ? MathHelper.clamp(height - 8, 202, 272)
                 : Math.min(skills.length > 2 ? 212 : 178, Math.max(skills.length > 2 ? 181 : 140, height - 8));
         super.init();
@@ -119,8 +121,12 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
 
     private int columnWidth() { return (backgroundWidth - 26) / 2; }
     private int columnLeft(int column) { return x + 9 + column * (columnWidth() + 8); }
-    // Reserve four lines of detail even at Minecraft's smallest standard GUI size (320 x 240).
-    private int snowRowStep() { return MathHelper.clamp((backgroundHeight - 160) / 4, 15, 25); }
+    private int snowRowStep() {
+        // Keep five lines for the skill name and description in the narrow two-column view.
+        int detailHeight = 5 * (textRenderer.fontHeight + 1);
+        int available = y + backgroundHeight - 34 - snowListTop() - 12 - detailHeight;
+        return MathHelper.clamp(available / 4, 15, 25);
+    }
     private int snowListTop() { return y + (backgroundHeight < 240 ? 70 : 76); }
 
     private void initSnowColumns() {
@@ -240,7 +246,7 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
         Skill detail = detailAt(mouseX, mouseY);
         if (detail != null) {
             ctx.drawTexture(detail.resolveIcon(client.player), dx + 6, top + 5, 14, 14, 0, 0, 16, 16, 16, 16);
-            fit(ctx, skillName(detail), dx + 24, top + 8, dw - 29, INK, false);
+            UiText.draw(ctx, textRenderer, skillName(detail), dx + 24, top + 8, dw - 29, INK, false);
             int ty = top + 24;
             for (OrderedText line : textRenderer.wrapLines(description(detail), dw - 12)) {
                 if (ty + textRenderer.fontHeight > bottom - 2) break;
@@ -312,8 +318,17 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
                 case FormSkillsHandler.USING_SKILL -> tr("casting");
                 default -> actionHint();
             };
-            fit(ctx, help, 10, backgroundHeight - 20, backgroundWidth - (learn != null ? 131 : 70),
-                    handler.lock() == FormSkillsHandler.READY ? INK : 0x8A2626, false);
+            int helpWidth = backgroundWidth - (learn != null ? 131 : 70);
+            int color = handler.lock() == FormSkillsHandler.READY ? INK : 0x8A2626;
+            if (textRenderer.getWidth(help) > helpWidth) {
+                var lines = textRenderer.wrapLines(help, helpWidth);
+                if (lines.size() == 2) {
+                    ctx.drawText(textRenderer, lines.get(0), 10, backgroundHeight - 25, color, false);
+                    ctx.drawText(textRenderer, lines.get(1), 10, backgroundHeight - 15, color, false);
+                    return;
+                }
+            }
+            UiText.draw(ctx, textRenderer, help, 10, backgroundHeight - 20, helpWidth, color, false);
         }
     }
 
@@ -334,14 +349,6 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
     @Override public void close() {
         super.close();
         if (parent != null && client.player != null && client.player.isAlive()) client.setScreen(parent);
-    }
-
-    private void fit(DrawContext ctx, Text text, int left, int top, int maxWidth, int color, boolean shadow) {
-        if (maxWidth <= 0) return;
-        String full = text.getString();
-        String visible = textRenderer.getWidth(full) <= maxWidth ? full
-                : textRenderer.trimToWidth(full, Math.max(0, maxWidth - textRenderer.getWidth("…"))) + "…";
-        ctx.drawText(textRenderer, visible, left, top, color, shadow);
     }
 
     private static void insetRule(DrawContext ctx, int left, int top, int width) {
@@ -386,24 +393,27 @@ public final class FormSkillsScreen extends HandledScreen<FormSkillsHandler> {
             boolean marked = slot ? targetSlots[index / 2] == index : (study >= 0 ? study : sourceAt(selectedSlot)) == index;
             buttonFace(ctx, left, top, width, height, isSelected() && active);
             if (marked) ctx.drawBorder(left, top, width, height, slot ? 0xFFFFDF76 : 0xFFB4CB8A);
-            int size = Math.min(slot && !snow ? 20 : 16, height - 4);
-            int ix = left + 4, iy = top + (height - size) / 2;
+            boolean stacked = slot && snow;
+            int size = Math.min(stacked ? 11 : slot ? 20 : 16, height - 4);
+            int ix = left + 4, iy = top + (height - (stacked ? 21 : size)) / 2;
             well(ctx, ix, iy, size, size, 0xFF8B8B8B);
             if (skill != null) {
                 ctx.drawTexture(skill.resolveIcon(client.player), ix + 1, iy + 1, size - 2, size - 2, 0, 0, 16, 16, 16, 16);
             }
             int tx = ix + size + 4, room = left + width - tx - 4;
             if (slot) {
-                fit(ctx, snow ? slotKeys[index % 2] : slotName(index), tx, top + (height - 21) / 2, room,
+                UiText.draw(ctx, textRenderer, snow ? slotKeys[index % 2] : slotName(index), tx, top + (height - 21) / 2, room,
                         marked ? 0xFFFFA0 : 0xDADADA, true);
-                fit(ctx, skillName(skill), tx, top + (height - 21) / 2 + 12, room, 0xFFFFFF, true);
+                UiText.draw(ctx, textRenderer, skillName(skill), stacked ? ix : tx, top + (height - 21) / 2 + 12,
+                        stacked ? width - 8 : room, 0xFFFFFF, true);
             } else {
                 int first = index / 4 * 2;
                 Text badge = !known(index) ? tr("unlearned") : sourceAt(first) == index ? tr("primary_short")
                         : sourceAt(first + 1) == index ? tr("secondary_short") : ScreenTexts.EMPTY;
                 int bw = textRenderer.getWidth(badge);
                 int textY = top + (height - 8) / 2;
-                fit(ctx, skillName(skill), tx, textY, room - bw - 6, active ? 0xFFFFFF : 0xB0B0B0, true);
+                UiText.draw(ctx, textRenderer, skillName(skill), tx, textY, room - bw - 6,
+                        active ? 0xFFFFFF : 0xB0B0B0, true);
                 ctx.drawTextWithShadow(textRenderer, badge, left + width - bw - 5, textY, 0xE2DFB4);
             }
         }

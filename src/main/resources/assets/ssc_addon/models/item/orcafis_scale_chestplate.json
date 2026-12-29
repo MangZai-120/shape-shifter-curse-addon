@@ -1,4 +1,16 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "ssc_addon:item/orcafis_scale_chestplate" }
+  "textures": { "layer0": "ssc_addon:item/orcafis_scale_chestplate" },
+  "overrides": [
+    { "predicate": { "trim_type": 0.1 }, "model": "ssc_addon:item/orcafis_scale_chestplate_quartz_trim" },
+    { "predicate": { "trim_type": 0.2 }, "model": "ssc_addon:item/orcafis_scale_chestplate_iron_trim" },
+    { "predicate": { "trim_type": 0.3 }, "model": "ssc_addon:item/orcafis_scale_chestplate_netherite_trim" },
+    { "predicate": { "trim_type": 0.4 }, "model": "ssc_addon:item/orcafis_scale_chestplate_redstone_trim" },
+    { "predicate": { "trim_type": 0.5 }, "model": "ssc_addon:item/orcafis_scale_chestplate_copper_trim" },
+    { "predicate": { "trim_type": 0.6 }, "model": "ssc_addon:item/orcafis_scale_chestplate_gold_trim" },
+    { "predicate": { "trim_type": 0.7 }, "model": "ssc_addon:item/orcafis_scale_chestplate_emerald_trim" },
+    { "predicate": { "trim_type": 0.8 }, "model": "ssc_addon:item/orcafis_scale_chestplate_diamond_trim" },
+    { "predicate": { "trim_type": 0.9 }, "model": "ssc_addon:item/orcafis_scale_chestplate_lapis_trim" },
+    { "predicate": { "trim_type": 1.0 }, "model": "ssc_addon:item/orcafis_scale_chestplate_amethyst_trim" }
+  ]
 }

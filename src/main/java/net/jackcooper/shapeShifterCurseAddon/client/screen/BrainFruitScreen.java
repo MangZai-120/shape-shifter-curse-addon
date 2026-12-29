@@ -35,7 +35,7 @@ public final class BrainFruitScreen extends Screen {
                 chosen = true;
                 send(action);
                 close();
-            }).dimensions(x + i % 2 * 100, y + i / 2 * 24, 96, 20).build());
+            }).dimensions(x + i % 2 * 92, y + i / 2 * 24, i % 2 == 0 ? 88 : 104, 20).build());
             if (action.equals("move")) movement = widget;
         }
         displayedSeconds = -1;

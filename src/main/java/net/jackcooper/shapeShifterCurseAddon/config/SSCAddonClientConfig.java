@@ -227,6 +227,7 @@ public class SSCAddonClientConfig implements ConfigData {
 	@ConfigEntry.Gui.Excluded
 	public Map<String, FormKeybind> formKeybinds = new HashMap<>();
 
+	@ConfigEntry.Gui.Excluded
 	private transient Map<String, FormKeybind> migratedFormKeybinds;
 
 	@Override

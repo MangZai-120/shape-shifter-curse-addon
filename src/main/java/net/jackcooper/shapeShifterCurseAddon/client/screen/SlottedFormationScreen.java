@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.minecraft.text.OrderedText;
 
 public final class SlottedFormationScreen extends HandledScreen<SpellResearchTableScreenHandler> {
@@ -115,7 +116,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         for(int index=0;index<ResearchTableTabs.COUNT;index++){final int tab=index;addDrawableChild(ResearchTableTabs.create(x,y,index,()->tab==ResearchTableTabs.RESEARCH,()->{if(tab!=ResearchTableTabs.RESEARCH)back(tab);}));}
         addDrawableChild(ResearchTableTabs.tutorial(x,y,()->{save();handoff=true;SpellTutorialClient.replay();}));
         for(int rank=1;rank<=5;rank++){final int tier=rank;pageButtons.add(button(244+(rank-1)*12,18,12,18,Text.literal(String.valueOf(rank)),()->switchLevel(tier)));}
-        var notesButton=button(244,44,29,18,Text.translatable("research.ssc_addon.runes.summary.notes"),()->{
+        var notesButton=button(244,44,33,18,Text.translatable("research.ssc_addon.runes.summary.notes"),()->{
             notes=!notes;summary=false;referenceMenu=false;notesScroll=0;visibility();
         });
         notesButton.setTooltip(Tooltip.of(text("notes")));pageButtons.add(notesButton);
@@ -128,7 +129,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
             referenceMenu=!referenceMenu;referenceScroll=0;refreshReferenceList();
         }));
         pageButtons.add(icon(20,176,true,"clear",this::clearCurrent));
-        pageButtons.add(button(275,44,29,18,Text.translatable("research.ssc_addon.runes.summary.button"),()->{
+        pageButtons.add(button(279,44,25,18,Text.translatable("research.ssc_addon.runes.summary.button"),()->{
             summary=!summary;notes=false;referenceMenu=false;summaryScroll=0;visibility();
             if(summary&&world!=null&&!loading){evaluatedRevision=-1;send(SlottedResearchManager.SAVE);}
         }));
@@ -149,7 +150,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
             modeButton.setTooltip(Tooltip.of(text(upgrading?"upgrade_help":"make_help")));}
     }
     private ButtonWidget button(int left,int top,int width,int height,Text title,Runnable action){
-        var button=addDrawableChild(ButtonWidget.builder(Text.literal(textRenderer.trimToWidth(title.getString(),Math.max(1,width-4))),ignored->action.run()).dimensions(x+left,y+top,width,height).build());
+        var button=addDrawableChild(ButtonWidget.builder(title,ignored->action.run()).dimensions(x+left,y+top,width,height).build());
         button.setTooltip(Tooltip.of(title));return button;
     }
     private ButtonWidget icon(int left,int top,boolean clearButton,String key,Runnable action){
@@ -254,7 +255,7 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         context.drawText(textRenderer,text("filled",filled,slots.length),x+65,y+6,0xff414141,false);
         Text rank=text("rank_short",progress.rank);
         context.drawText(textRenderer,rank,x+236-textRenderer.getWidth(rank),y+6,0xff414141,false);
-        if(!notes)context.drawText(textRenderer,Text.translatable("research.ssc_addon.runes.stability",stability),x+244,y+68,stability<20?0xffaa2222:0xff414141,false);
+        if(!notes)UiText.draw(context,textRenderer,Text.translatable("research.ssc_addon.runes.stability",stability),x+244,y+68,61,stability<20?0xffaa2222:0xff414141,false);
         if(testTip==null){testTip=Tooltip.of(text("test"));retestTip=Tooltip.of(text("retest_blocked"));finishTip=Tooltip.of(text("finish"));untestedTip=Tooltip.of(text("untested"));}
         pageButtons.get(6).active=!busy&&!loading&&failedRevision!=revision;
         pageButtons.get(6).setTooltip(failedRevision==revision?retestTip:testTip);
@@ -313,18 +314,25 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
         int[] costs=inkCosts();
         int ink=0;
         for(int cost:costs)ink+=cost;
+        boolean overOutputLabel = false;
         if(!notes){
             if(upgrading){
-                context.drawText(textRenderer,text("upgrade_scroll"),x+244,y+78,0xff414141,false);
+                UiText.draw(context,textRenderer,text("upgrade_scroll"),x+244,y+78,60,0xff414141,false);
                 var main=handler.getSlot(SpellResearchTableBlockEntity.SLOT_UPGRADE_SCROLL);
                 drawInputSlot(context,main.x,main.y,main.getStack());
-            }else{context.drawItem(new ItemStack(SscAddon.BLANK_FORMATION_PAPER),x+246,y+89);context.drawText(textRenderer,"1",x+270,y+93,0xff414141,false);}
+            }else{context.drawItem(new ItemStack(SscAddon.BLANK_FORMATION_PAPER),x+246,y+89);context.drawText(textRenderer,"1",x+264,y+93,0xff414141,false);}
             context.drawItem(new ItemStack(upgrading?RegCustomItem.MOONDUST_CRYSTAL_SHARD:RegCustomItem.UNTREATED_MOONDUST),x+246,y+109);
-            context.drawText(textRenderer,String.valueOf(upgrading?ScrollWorkshopManager.upgradeCatalystCost(level):filled),x+270,y+113,0xff414141,false);
+            context.drawText(textRenderer,String.valueOf(upgrading?ScrollWorkshopManager.upgradeCatalystCost(level):filled),x+264,y+113,0xff414141,false);
             if(upgrading)ink=ScrollWorkshopManager.upgradeInkCost(level);
-            context.drawItem(new ItemStack(SscAddon.FORMATION_INK_NORMAL),x+246,y+129);context.drawText(textRenderer,String.valueOf(ink),x+270,y+133,0xff414141,false);
+            context.drawItem(new ItemStack(SscAddon.FORMATION_INK_NORMAL),x+246,y+129);context.drawText(textRenderer,String.valueOf(ink),x+264,y+133,0xff414141,false);
             int left=x+SpellResearchTableScreenHandler.RESEARCH_OUTPUT_X,top=y+SpellResearchTableScreenHandler.RESEARCH_OUTPUT_Y;
-            context.drawText(textRenderer,Text.translatable("research.ssc_addon.runes.output"),left,top-12,0xff414141,false);
+            Text output = Text.translatable("research.ssc_addon.runes.output");
+            int outputRight = x + backgroundWidth - 8;
+            int outputWidth = Math.min(32, textRenderer.getWidth(output));
+            int outputLeft = Math.min(left + (16 - outputWidth) / 2, outputRight - outputWidth);
+            UiText.draw(context, textRenderer, output, outputLeft, top - 12, 32, 0xff414141, false);
+            overOutputLabel = mouseX >= outputLeft && mouseX < outputLeft + outputWidth
+                    && mouseY >= top - 12 && mouseY < top - 12 + textRenderer.fontHeight;
             context.fill(left-1,top-1,left+17,top+17,0xff8b8b8b);
             context.fill(left-1,top-1,left+17,top,0xff373737);context.fill(left-1,top,left,top+17,0xff373737);
             context.fill(left,top+16,left+17,top+17,0xffffffff);context.fill(left+16,top,left+17,top+16,0xffffffff);
@@ -332,14 +340,19 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
             context.drawItem(product,left,top);context.drawItemInSlot(textRenderer,product,left,top);
             if(overOutput(mouseX,mouseY))context.fill(left,top,left+16,top+16,0x50ffffff);
         }
-        String status=textRenderer.trimToWidth(feedback.getString(),292);
+        String status=feedback.getString();
+        if (textRenderer.getWidth(status) > 292) {
+            status = textRenderer.trimToWidth(status, 292 - textRenderer.getWidth("...")) + "...";
+        }
         context.drawText(textRenderer,status,x+(312-textRenderer.getWidth(status))/2,y+198,0xff414141,false);
         for(Element child:children())if(child instanceof Drawable drawable)drawable.render(context,mouseX,mouseY,delta);
         if(paletteDragging&&!notes&&!summary){context.setShaderColor(1,1,1,.75f);drawGlyph(context,selectedGlyph,mouseX-8,mouseY-8,16);context.setShaderColor(1,1,1,1);}
-        if(overUpgradeInput(mouseX,mouseY)){
+        boolean overScrollLabel = upgrading && !notes && !referenceMenu && mouseX >= x + 244 && mouseX < x + 304
+                && mouseY >= y + 78 && mouseY < y + 78 + textRenderer.fontHeight;
+        if(overUpgradeInput(mouseX,mouseY) || overScrollLabel){
             ItemStack main=handler.getSlot(SpellResearchTableBlockEntity.SLOT_UPGRADE_SCROLL).getStack();
             if(!main.isEmpty())context.drawItemTooltip(textRenderer,main,mouseX,mouseY);
-            else context.drawTooltip(textRenderer,text("upgrade_input"),mouseX,mouseY);
+            else UiText.tooltip(context,textRenderer,text("upgrade_input"),mouseX,mouseY);
         }else if(referenceMenu){
             refreshReferenceList();DefaultedList<ItemStack> contents=DefaultedList.ofSize(REFERENCE_CAPACITY,ItemStack.EMPTY);
             int first=referenceScroll*REFERENCE_COLUMNS;
@@ -355,33 +368,28 @@ public final class SlottedFormationScreen extends HandledScreen<SpellResearchTab
             context.draw();
             if(hoveredReference>=0)context.drawItemTooltip(textRenderer,inventory.getStack(referenceInventorySlots.get(hoveredReference)),mouseX,mouseY);
             context.draw();context.getMatrices().pop();
-        }else if(overOutput(mouseX,mouseY)){
+        }else if(overOutput(mouseX,mouseY) || overOutputLabel){
             ItemStack product=handler.getSlot(SpellResearchTableBlockEntity.SLOT_RESEARCH_OUTPUT).getStack();
             if(product.isEmpty())context.drawTooltip(textRenderer,Text.translatable("research.ssc_addon.runes.output"),mouseX,mouseY);
             else context.drawItemTooltip(textRenderer,product,mouseX,mouseY);
         }else if(hovered>=0)context.drawTooltip(textRenderer,glyphName(hovered),mouseX,mouseY);
         else if(!notes&&slotAt(mouseX,mouseY)>=0){
             int at=slotAt(mouseX,mouseY);
-            List<OrderedText> wrapped=new ArrayList<>();
-            for(Text line:RuneSlotTooltips.slot(level,at,slots,meanings,runeTooltipState,evaluatedRevision==revision))
-                wrapped.addAll(textRenderer.wrapLines(line,Math.max(1,Math.min(260,width-24))));
-            context.drawOrderedTooltip(textRenderer,wrapped,mouseX,mouseY);
+            UiText.tooltip(context,textRenderer,RuneSlotTooltips.slot(level,at,slots,meanings,runeTooltipState,evaluatedRevision==revision),mouseX,mouseY);
         }
         else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+65&&mouseY<y+84){
             List<Text> lines=new ArrayList<>();
             if(evaluatedRevision!=revision)lines.add(Text.translatable("research.ssc_addon.runes.slot_pending"));
             else{lines.add(Text.translatable("research.ssc_addon.runes.stability_detail",stability));lines.add(RuneTooltips.stabilityCost(stability));lines.addAll(RuneSummary.effects(runeSummary,false));}
-            List<OrderedText> wrapped=new ArrayList<>();
-            for(Text line:lines)wrapped.addAll(textRenderer.wrapLines(line,Math.max(1,Math.min(260,width-24))));
-            context.drawOrderedTooltip(textRenderer,wrapped,mouseX,mouseY);
+            UiText.tooltip(context,textRenderer,lines,mouseX,mouseY);
         }
-        else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+125&&mouseY<y+148)context.drawTooltip(textRenderer,upgrading?upgradeCosts():inkLines(costs,ink),mouseX,mouseY);
+        else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+125&&mouseY<y+148)UiText.tooltip(context,textRenderer,upgrading?upgradeCosts():inkLines(costs,ink),mouseX,mouseY);
         else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+105&&mouseY<y+125){
-            if(upgrading)context.drawTooltip(textRenderer,upgradeCosts(),mouseX,mouseY);
-            else context.drawTooltip(textRenderer,text("dust_cost",filled,SlottedFormationTransaction.count(handler.getInventory(),inventory,2,stack->stack.isOf(RegCustomItem.UNTREATED_MOONDUST))),mouseX,mouseY);
+            if(upgrading)UiText.tooltip(context,textRenderer,upgradeCosts(),mouseX,mouseY);
+            else UiText.tooltip(context,textRenderer,text("dust_cost",filled,SlottedFormationTransaction.count(handler.getInventory(),inventory,2,stack->stack.isOf(RegCustomItem.UNTREATED_MOONDUST))),mouseX,mouseY);
         }
-        else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+85&&mouseY<y+105)context.drawTooltip(textRenderer,text("paper_cost",SlottedFormationTransaction.count(handler.getInventory(),inventory,0,stack->stack.getItem() instanceof BlankFormationPaperItem)),mouseX,mouseY);
-        else if(mouseX>=x+10&&mouseX<x+302&&mouseY>=y+195&&mouseY<y+210)context.drawTooltip(textRenderer,feedback,mouseX,mouseY);
+        else if(!notes&&mouseX>=x+244&&mouseX<x+305&&mouseY>=y+85&&mouseY<y+105)UiText.tooltip(context,textRenderer,text("paper_cost",SlottedFormationTransaction.count(handler.getInventory(),inventory,0,stack->stack.getItem() instanceof BlankFormationPaperItem)),mouseX,mouseY);
+        else if(mouseX>=x+10&&mouseX<x+302&&mouseY>=y+195&&mouseY<y+210)UiText.tooltip(context,textRenderer,feedback,mouseX,mouseY);
     }
     private void drawInputSlot(DrawContext context,int left,int top,ItemStack stack){
         context.fill(x+left-1,y+top-1,x+left+17,y+top+17,0xff8b8b8b);

@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.jackcooper.shapeShifterCurseAddon.client.tutorial.SpellTutorialClient;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.spell.research.SlottedSpellRecipes;
 
 public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableScreenHandler> {
@@ -400,9 +401,10 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 			drawClipped(context, heading, this.x + 10, this.y + 29, 290, 0x333333);
 			drawClipped(context, Text.translatable("research.ssc_addon.slotted.analysis_cost"), this.x + 10, this.y + 45, 290, 0x555555);
 			int ticks = this.handler.getAnalysisTicks();
-			drawClipped(context, Text.translatable("research.ssc_addon.analysis.input"), this.x + 24, this.y + 60, 108, 0x555555);
-			drawClipped(context, label("paper_slot"), this.x + 138, this.y + 60, 70, 0x555555);
-			drawClipped(context, label("output_slot"), this.x + 254, this.y + 60, 50, 0x555555);
+			UiText.drawCentered(context, this.textRenderer, Text.translatable("research.ssc_addon.analysis.input"),
+					this.x + 64, this.y + 60, 108, 0x555555, false);
+			UiText.drawCentered(context, this.textRenderer, label("paper_slot"), this.x + 177, this.y + 60, 112, 0x555555, false);
+			UiText.drawCentered(context, this.textRenderer, label("output_slot"), this.x + 285, this.y + 60, 38, 0x555555, false);
 			context.drawText(this.textRenderer, "+", this.x + 97, this.y + 76, 0x666666, false);
 			context.drawText(this.textRenderer, ">", this.x + 271, this.y + 76, 0x666666, false);
 			context.drawTexture(ANALYSIS_PROGRESS, this.x + 186, this.y + 74, 0, 0, 78, 12, 78, 24);
@@ -494,7 +496,7 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 			Text detail = this.tab == 2 ? elementName(entry.element()) : this.tab == ResearchTableTabs.LEARN
 					? label("learn_cost", learnDustCost(entry.level))
 					: label("scribe_cost", elementName(entry.element()), entry.level);
-			drawClipped(context, detail, this.x + DETAIL_X, this.y + 51, DETAIL_W, 0x36545A);
+			UiText.draw(context, this.textRenderer, detail, this.x + DETAIL_X, this.y + 51, DETAIL_W, 0x36545A, false);
 		}
         if(this.tab==ResearchTableTabs.WORKSHOP){
             var lines=this.textRenderer.wrapLines(label("projection_help"),DETAIL_W);
@@ -540,9 +542,9 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 			}
 			if (this.isPointWithinBounds(10, 104, 292, 10, mouseX, mouseY)) {
 				var status = SpellResearchTableBlockEntity.analysisStatus(this.handler.getInventory(), this.handler.getAnalysisTicks());
-				context.drawTooltip(this.textRenderer, Text.translatable("research.ssc_addon.slotted.analysis_status." + status.name().toLowerCase(Locale.ROOT)), mouseX, mouseY);
+				UiText.tooltip(context, this.textRenderer, Text.translatable("research.ssc_addon.slotted.analysis_status." + status.name().toLowerCase(Locale.ROOT)), mouseX, mouseY);
 			}
-			if (this.isPointWithinBounds(10, 45, 290, 10, mouseX, mouseY)) context.drawTooltip(this.textRenderer, Text.translatable("research.ssc_addon.slotted.analysis_cost"), mouseX, mouseY);
+			if (this.isPointWithinBounds(10, 45, 290, 10, mouseX, mouseY)) UiText.tooltip(context, this.textRenderer, Text.translatable("research.ssc_addon.slotted.analysis_cost"), mouseX, mouseY);
 			return;
 		}
 		int hover = hoveredEntryIndex(mouseX, mouseY);
@@ -557,7 +559,7 @@ public class SpellResearchTableScreen extends HandledScreen<SpellResearchTableSc
 			} else if (this.tab == ResearchTableTabs.LEARN) {
 				tooltip.add(label("learn_cost", learnDustCost(entry.level)));
 			}
-			context.drawTooltip(this.textRenderer, tooltip, mouseX, mouseY);
+			UiText.tooltip(context, this.textRenderer, tooltip, mouseX, mouseY);
 		}
 		String[] slotLabels = {"paper_slot", "ink_slot", "dust_slot", this.tab == 2 ? "insert_scroll" : "output_slot", "catalyst_slot"};
 		for (int index = 0; index < slotLabels.length; index++) {

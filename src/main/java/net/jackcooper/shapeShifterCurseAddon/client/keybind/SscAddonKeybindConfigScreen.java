@@ -5,11 +5,14 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import org.lwjgl.glfw.GLFW;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
+
+import java.util.List;
 
 /**
  * 单个形态的「特殊键位」配置界面：
@@ -28,6 +31,7 @@ public class SscAddonKeybindConfigScreen extends Screen {
 	private ButtonWidget enableBtn;
 	private ButtonWidget primaryBtn;
 	private ButtonWidget secondaryBtn;
+	private List<OrderedText> hintLines = List.of();
 
 	/** 0=未监听，1=正在绑定主键，2=正在绑定副键 */
 	private int listening = 0;
@@ -47,7 +51,9 @@ public class SscAddonKeybindConfigScreen extends Screen {
 		final int h = 20;
 		final int gap = 8;
 		final int x = (width - w) / 2;
-		int y = 50;
+		Text hint = Text.translatable("text.ssc_addon.keybind.hint").formatted(Formatting.GRAY);
+		hintLines = textRenderer.wrapLines(hint, Math.max(1, width - 24));
+		int y = 40 + hintLines.size() * (textRenderer.fontHeight + 1);
 
 		enableBtn = ButtonWidget.builder(Text.empty(), b -> {
 			entry.enabled = !entry.enabled;
@@ -160,9 +166,10 @@ public class SscAddonKeybindConfigScreen extends Screen {
 		this.renderBackground(context);
 		super.render(context, mouseX, mouseY, delta);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 22, 0xFFFFFF);
-		// 副标题提示
-		context.drawCenteredTextWithShadow(this.textRenderer,
-				Text.translatable("text.ssc_addon.keybind.hint").formatted(Formatting.GRAY),
-				this.width / 2, 34, 0xAAAAAA);
+		int y = 34;
+		for (OrderedText line : hintLines) {
+			context.drawCenteredTextWithShadow(textRenderer, line, width / 2, y, 0xAAAAAA);
+			y += textRenderer.fontHeight + 1;
+		}
 	}
 }

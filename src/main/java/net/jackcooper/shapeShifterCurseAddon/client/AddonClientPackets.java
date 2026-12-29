@@ -8,6 +8,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.EntityTrackingSoundInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.ability.ErosionBrandClientState;
@@ -37,16 +38,29 @@ final class AddonClientPackets {
 	private AddonClientPackets() {}
 
 	// Stop the instance attached to this owner, never all records with the same sound ID.
-	private static final Map<UUID, EntityTrackingSoundInstance> JUKEBOXES = new HashMap<>();
+	private static final Map<UUID, JukeboxSound> JUKEBOXES = new HashMap<>();
+
+	private static final class JukeboxSound extends EntityTrackingSoundInstance {
+		private static final float VOLUME = .25f;
+
+		private JukeboxSound(SoundEvent event, PlayerEntity source, long seed) {
+			super(AddonSoundRange.extend(event, VOLUME), SoundCategory.RECORDS, VOLUME, 1f, source, seed);
+			repeat = true;
+		}
+
+		private void stop() {
+			setDone();
+			MinecraftClient.getInstance().getSoundManager().stop(this);
+		}
+	}
 
 	static void stopJukebox(UUID owner) {
 		var sound = JUKEBOXES.remove(owner);
-		if (sound != null) MinecraftClient.getInstance().getSoundManager().stop(sound);
+		if (sound != null) sound.stop();
 	}
 
 	static void clearJukeboxes() {
-		var manager = MinecraftClient.getInstance().getSoundManager();
-		JUKEBOXES.values().forEach(manager::stop);
+		JUKEBOXES.values().forEach(JukeboxSound::stop);
 		JUKEBOXES.clear();
 	}
 
@@ -68,8 +82,7 @@ final class AddonClientPackets {
 				stopJukebox(owner);
 				var event = mode == AllayJukeboxItem.MODE_SPEED
 						? SscAddon.ALLAY_SPEED_MUSIC_EVENT : SscAddon.ALLAY_HEAL_MUSIC_EVENT;
-				var sound = new EntityTrackingSoundInstance(AddonSoundRange.extend(event, .25f),
-						SoundCategory.RECORDS, .25f, 1f, source, seed);
+				var sound = new JukeboxSound(event, source, seed);
 				JUKEBOXES.put(owner, sound);
 				client.getSoundManager().play(sound);
 			});

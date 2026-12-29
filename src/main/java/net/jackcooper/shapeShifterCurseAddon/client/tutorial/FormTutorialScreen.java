@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.tutorial;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.evolution.RegEvolutionComponent;
 import net.minecraft.client.gui.DrawContext;
@@ -62,15 +63,16 @@ public final class FormTutorialScreen extends Screen {
         bodyLeft = diagramLeft + diagramWidth + 12; bodyTop = contentTop;
         bodyWidth = panelWidth - diagramWidth - 36; bodyHeight = contentHeight;
         int gap = 5, buttonWidth = (panelWidth - 24 - gap * 3) / 4;
+        int extra = Math.max(0, Math.min(16, textRenderer.getWidth(text("finish")) + 6 - buttonWidth));
         int buttonTop = top + panelHeight - 28;
         previous = addDrawableChild(ButtonWidget.builder(text("previous"), button -> move(-1))
                 .dimensions(left + 12, buttonTop, buttonWidth, 20).build());
         index = addDrawableChild(ButtonWidget.builder(text("contents"), button -> toggleIndex())
                 .dimensions(left + 12 + buttonWidth + gap, buttonTop, buttonWidth, 20).build());
         next = addDrawableChild(ButtonWidget.builder(text("next"), button -> move(1))
-                .dimensions(left + 12 + (buttonWidth + gap) * 2, buttonTop, buttonWidth, 20).build());
+                .dimensions(left + 12 + (buttonWidth + gap) * 2, buttonTop, buttonWidth + extra, 20).build());
         addDrawableChild(ButtonWidget.builder(text("skip"), button -> close())
-                .dimensions(left + 12 + (buttonWidth + gap) * 3, buttonTop, buttonWidth, 20).build());
+                .dimensions(left + 12 + (buttonWidth + gap) * 3 + extra, buttonTop, buttonWidth - extra, 20).build());
         entries.clear();
         int rows = Math.max(1, contentHeight / 25);
         for (int row = 0; row < rows; row++) {
@@ -175,18 +177,18 @@ public final class FormTutorialScreen extends Screen {
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context);
         FormTutorialTextures.window(context, left, top, panelWidth, panelHeight);
-        context.drawText(textRenderer, textRenderer.trimToWidth(title.getString(), panelWidth - 90), left + 13, top + 9, 0xff404040, false);
         Text counter = text("page", page + 1, lessons.size());
-        context.drawText(textRenderer, counter, left + panelWidth - 13 - textRenderer.getWidth(counter), top + 9, 0xff404040, false);
+        int counterWidth = textRenderer.getWidth(counter);
+        UiText.draw(context, textRenderer, title, left + 13, top + 9, panelWidth - counterWidth - 34, 0xff404040, false);
+        context.drawText(textRenderer, counter, left + panelWidth - 13 - counterWidth, top + 9, 0xff404040, false);
         if (!lessons.isEmpty()) {
             var lesson = lessons.get(page);
             Text kind = text("kind." + lesson.kind().name().toLowerCase(Locale.ROOT));
             int kindWidth = textRenderer.getWidth(kind) + 10;
             FormTutorialTextures.inset(context, left + 12, top + 25, kindWidth, 16);
             context.drawText(textRenderer, kind, left + 17, top + 28, 0xffe0e0e0, false);
-            context.drawText(textRenderer, textRenderer.trimToWidth(
-                    Text.translatable(lesson.key("title")).getString(), panelWidth - kindWidth - 35),
-                    left + 21 + kindWidth, top + 28, 0xff404040, false);
+            UiText.draw(context, textRenderer, Text.translatable(lesson.key("title")),
+                    left + 21 + kindWidth, top + 28, panelWidth - kindWidth - 35, 0xff404040, false);
             if (indexOpen) renderIndex(context);
             else {
                 FormTutorialDiagram.render(context, textRenderer, client, lesson,
@@ -225,8 +227,8 @@ public final class FormTutorialScreen extends Screen {
                 }
             }
         }
-        context.drawText(textRenderer, textRenderer.trimToWidth(status.getString(), panelWidth - 26),
-                left + 13, top + panelHeight - 41, 0xff404040, false);
+        UiText.draw(context, textRenderer, status, left + 13, top + panelHeight - 41,
+                panelWidth - 26, 0xff404040, false);
     }
 
     private static void scrollbar(DrawContext context, int x, int y, int height, int total, int visible, int offset) {

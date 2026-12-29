@@ -1,4 +1,16 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "ssc_addon:item/orcafis_scale_boots" }
+  "textures": { "layer0": "ssc_addon:item/orcafis_scale_boots" },
+  "overrides": [
+    { "predicate": { "trim_type": 0.1 }, "model": "ssc_addon:item/orcafis_scale_boots_quartz_trim" },
+    { "predicate": { "trim_type": 0.2 }, "model": "ssc_addon:item/orcafis_scale_boots_iron_trim" },
+    { "predicate": { "trim_type": 0.3 }, "model": "ssc_addon:item/orcafis_scale_boots_netherite_trim" },
+    { "predicate": { "trim_type": 0.4 }, "model": "ssc_addon:item/orcafis_scale_boots_redstone_trim" },
+    { "predicate": { "trim_type": 0.5 }, "model": "ssc_addon:item/orcafis_scale_boots_copper_trim" },
+    { "predicate": { "trim_type": 0.6 }, "model": "ssc_addon:item/orcafis_scale_boots_gold_trim" },
+    { "predicate": { "trim_type": 0.7 }, "model": "ssc_addon:item/orcafis_scale_boots_emerald_trim" },
+    { "predicate": { "trim_type": 0.8 }, "model": "ssc_addon:item/orcafis_scale_boots_diamond_trim" },
+    { "predicate": { "trim_type": 0.9 }, "model": "ssc_addon:item/orcafis_scale_boots_lapis_trim" },
+    { "predicate": { "trim_type": 1.0 }, "model": "ssc_addon:item/orcafis_scale_boots_amethyst_trim" }
+  ]
 }

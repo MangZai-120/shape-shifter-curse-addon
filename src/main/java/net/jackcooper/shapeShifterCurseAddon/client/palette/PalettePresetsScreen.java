@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.PlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
@@ -23,19 +24,12 @@ import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.AdvancedColorBri
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.AdvancedColorScreen;
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorPreviewTextures;
 import net.jackcooper.shapeShifterCurseAddon.client.colorpicker.ColorTutorialOverlay;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.minecraft.util.Util;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * 配色预设管理界面（v4：左上角固定预览 + 槽位列表可滚动）。
- *
- * 布局：
- *   左上角：固定 110×140 预览框（始终显示玩家当前形态），下方预览状态标签 + "查看其它形态预览" 入口
- *   右侧顶部：同步开关 + 复制当前形态配色（两个 160w 按钮）
- *   右侧主体：8 行可视的槽位滚动列表（共 20 行，鼠标滚轮上下滑）
- *   底部：状态行 + 关闭
- */
+/** 配色预设管理界面。根据可用空间调整预览、列表列宽和可见行数。 */
 public class PalettePresetsScreen extends Screen {
     private static final Logger LOGGER = LoggerFactory.getLogger("ssca-palette");
     private final Screen parent;
@@ -67,12 +61,11 @@ public class PalettePresetsScreen extends Screen {
     private static final int GAP          = 4;
     private static final int ROW_TOTAL_W  = NAME_W + GAP + CODE_W + GAP + BTN_W + GAP + BTN_W;
 
-    // 左上角固定预览
+    // 左侧预览
     private static final int PREVIEW_X       = 12;
-    private static final int PREVIEW_Y       = 24;
-    private static final int PREVIEW_W       = 110;
-    private static final int PREVIEW_H       = 140;
-    private static final int PREVIEW_LABEL_Y = PREVIEW_Y + PREVIEW_H + 4;
+    private int previewY, previewWidth, previewHeight;
+    private int nameWidth, codeWidth;
+    private ButtonWidget syncButton, exportCurrentButton, editorButton, exportAllButton;
 
     // 滚动列表视口
     private static final int VIEW_TOP_OFFSET = 60;
@@ -85,6 +78,7 @@ public class PalettePresetsScreen extends Screen {
     private int contentTotalH;
     private int maxScroll;
     private int scrollOffset = 0;
+    private double scrollRemainder;
 
     public PalettePresetsScreen(Screen parent) {
         super(Text.translatable("text.ssc_addon.palette.title"));
@@ -101,8 +95,26 @@ public class PalettePresetsScreen extends Screen {
         }
         slotRows.clear();
 
+        int topButtonWidth = Math.min(160, (width - 16) / 2);
+        int topStart = width - 2 * topButtonWidth - 10;
+        previewWidth = Math.min(110, width / 4);
+        previewY = topStart < PREVIEW_X + previewWidth + GAP ? 46 : 24;
+        viewportLeft = PREVIEW_X + previewWidth + 14;
+        viewportRight = Math.min(width - 14, viewportLeft + ROW_TOTAL_W);
+        int fieldSpace = viewportRight - viewportLeft - 2 * BTN_W - 3 * GAP;
+        nameWidth = Math.max(38, fieldSpace * NAME_W / (NAME_W + CODE_W));
+        codeWidth = fieldSpace - nameWidth;
+        viewportY = VIEW_TOP_OFFSET;
+        // 仅显示整行，给两行状态文字、底部按钮和下边距预留空间。
+        int visibleRows = Math.max(1, Math.min(VISIBLE_ROWS, (height - viewportY - 52) / ROW_H));
+        viewportH = visibleRows * ROW_H;
+        previewHeight = Math.min(140, viewportY + viewportH - previewY - 36);
+        contentTotalH = PalettePresetStore.SLOT_COUNT * ROW_H;
+        maxScroll = Math.max(0, contentTotalH - viewportH);
+        scrollOffset = Math.min(scrollOffset, maxScroll);
+
         // 顶部右侧：同步开关 + 复制当前
-        addDrawableChild(ButtonWidget.builder(getSyncBtnText(), btn -> {
+        syncButton = addDrawableChild(ButtonWidget.builder(getSyncBtnText(), btn -> {
             PalettePresetStore store = PalettePresetStore.get();
             if (!flushSlotsIfDirty()) return;
             if (!store.setGlobalSync(!store.isGlobalSync())) {
@@ -110,38 +122,28 @@ public class PalettePresetsScreen extends Screen {
                 return;
             }
             MinecraftClient.getInstance().setScreen(new PalettePresetsScreen(parent));
-        }).size(160, 20).position(width - 330, 22).build());
+        }).size(topButtonWidth, 20).position(topStart, 22).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.export_current"),
-                btn -> exportCurrent()).size(160, 20).position(width - 165, 22).build());
+        exportCurrentButton = addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.export_current"),
+                btn -> exportCurrent()).size(topButtonWidth, 20).position(width - topButtonWidth - 5, 22).build());
 
         // 「打开配色文件夹」：放在左侧预览框「当前颜色」标签下方，居中于预览框
-        int openFolderBtnW = 100;
-        int openFolderBtnX = PREVIEW_X + (PREVIEW_W - openFolderBtnW) / 2;
-        int openFolderBtnY = PREVIEW_LABEL_Y + 12;
+        int openFolderBtnW = Math.min(100, previewWidth);
+        int openFolderBtnX = PREVIEW_X + (previewWidth - openFolderBtnW) / 2;
+        int openFolderBtnY = previewY + previewHeight + 16;
         addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.open_folder"),
                 btn -> openConfigFolder()).size(openFolderBtnW, 20).position(openFolderBtnX, openFolderBtnY).build());
-
-        // 计算滚动列表视口
-        final int startX = PREVIEW_X + PREVIEW_W + 14;
-        this.viewportLeft   = startX;
-        this.viewportRight  = Math.min(width - 14, startX + ROW_TOTAL_W);
-        this.viewportY      = VIEW_TOP_OFFSET;
-        this.viewportH      = VISIBLE_ROWS * ROW_H;
-        this.contentTotalH  = PalettePresetStore.SLOT_COUNT * ROW_H;
-        this.maxScroll      = Math.max(0, contentTotalH - viewportH);
-        this.scrollOffset   = Math.min(scrollOffset, maxScroll);
 
         // 槽位行
         List<PalettePresetStore.Slot> slots = PalettePresetStore.get().getSlots();
         int baseY = viewportY;
         for (int i = 0; i < PalettePresetStore.SLOT_COUNT; i++) {
             final int idx = i;
-            int x = startX;
+            int x = viewportLeft;
             int y = baseY + i * ROW_H;
             SlotRow row = new SlotRow();
 
-            row.nameField = new TextFieldWidget(this.textRenderer, x, y, NAME_W, 18,
+            row.nameField = new TextFieldWidget(this.textRenderer, x, y, nameWidth, 18,
                     Text.translatable("text.ssc_addon.palette.slot_name_placeholder"));
             row.nameField.setMaxLength(24);
             row.nameField.setText(slots.get(idx).name);
@@ -150,15 +152,15 @@ public class PalettePresetsScreen extends Screen {
                 markSlotsDirty();
             });
             addDrawableChild(row.nameField);
-            x += NAME_W + GAP;
+            x += nameWidth + GAP;
 
-            row.codeField = new TextFieldWidget(this.textRenderer, x, y, CODE_W, 18,
+            row.codeField = new TextFieldWidget(this.textRenderer, x, y, codeWidth, 18,
                     Text.translatable("text.ssc_addon.palette.code_placeholder"));
             row.codeField.setMaxLength(PaletteCodec.MAX_LENGTH);
             row.codeField.setText(slots.get(idx).code);
             row.codeField.setChangedListener(s -> onCodeFieldChanged(idx, s, row.codeField));
             addDrawableChild(row.codeField);
-            x += CODE_W + GAP;
+            x += codeWidth + GAP;
 
             row.applyBtn = ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.apply"),
                     b -> doApply(idx)).size(BTN_W, 20).position(x, y - 1).build();
@@ -174,7 +176,7 @@ public class PalettePresetsScreen extends Screen {
 
         // ====== 底部：→ 颜色编辑器 / 关闭 / 全部导出（3 按钮居中一行对齐） ======
         final int botBtnH = 20;
-        final int botBtnW = 120;
+        final int botBtnW = Math.min(120, (width - 32) / 3);
         final int botGap  = 10;
         int closeY = viewportY + viewportH + 28;
         int botTotalW = botBtnW * 3 + botGap * 2;
@@ -182,7 +184,7 @@ public class PalettePresetsScreen extends Screen {
 
         // 「→ 颜色编辑器」：如果是从 AdvancedColorScreen 跳进来的（parent 是它），直接复用原实例，
         // 保留 working 状态不丢。否则 fallback 新建一个。
-        addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.to_editor"),
+        editorButton = addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.to_editor"),
             b -> {
                 if (this.parent instanceof AdvancedColorScreen) {
                     MinecraftClient.getInstance().setScreen(this.parent);
@@ -197,16 +199,20 @@ public class PalettePresetsScreen extends Screen {
             b -> close()).size(botBtnW, botBtnH).position(botStartX + botBtnW + botGap, closeY).build());
 
         // 全部导出
-        addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.export_all"),
+        exportAllButton = addDrawableChild(ButtonWidget.builder(Text.translatable("text.ssc_addon.palette.btn.export_all"),
             btn -> exportAllToFile()).size(botBtnW, botBtnH).position(botStartX + (botBtnW + botGap) * 2, closeY).build());
 
         updateRowPositions();
 
-        maybeContinuePresetTutorial(botStartX, closeY, botBtnW);
+        maybeContinuePresetTutorial();
+    }
+
+    private static int[] buttonBounds(ButtonWidget button) {
+        return new int[]{button.getX() - 2, button.getY() - 2, button.getWidth() + 4, button.getHeight() + 4};
     }
 
     /** 由调色屏教程跳转而来时，自动续讲「预设管理」教程。 */
-    private void maybeContinuePresetTutorial(int botStartX, int closeY, int botBtnW) {
+    private void maybeContinuePresetTutorial() {
         if (this.client == null) return;
         if (!AdvancedColorScreen.PENDING_PRESET_TUTORIAL) return;
         AdvancedColorScreen.PENDING_PRESET_TUTORIAL = false;
@@ -215,11 +221,11 @@ public class PalettePresetsScreen extends Screen {
                 new ArrayList<>();
         // 1. 同步范围（按世界 / 全局存储）
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{width - 332, 20, 164, 24},
+                () -> buttonBounds(syncButton),
                 "text.ssc_addon.palette.tutorial.step.sync_scope"));
         // 2. 复制当前配色到剪贴板
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{width - 167, 20, 164, 24},
+                () -> buttonBounds(exportCurrentButton),
                 "text.ssc_addon.palette.tutorial.step.export_current"));
         // 3. 槽位：命名 + 粘贴配色码 + 应用/导出（保存颜色流程）
         steps.add(new ColorTutorialOverlay.TutorialStep(
@@ -227,12 +233,12 @@ public class PalettePresetsScreen extends Screen {
                 "text.ssc_addon.palette.tutorial.step.slot_save"));
         // 4. 全部导出到文件
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{botStartX + (botBtnW + 10) * 2 - 2, closeY - 2, botBtnW + 4, 24},
-                "text.ssc_addon.palette.tutorial.step.export_all"));
+                () -> buttonBounds(exportAllButton),
+                "text.ssc_addon.palette.tutorial.step.export_all", true));
         // 5. 返回颜色编辑器
         steps.add(new ColorTutorialOverlay.TutorialStep(
-                () -> new int[]{botStartX - 2, closeY - 2, botBtnW + 4, 24},
-                "text.ssc_addon.palette.tutorial.step.back_editor"));
+                () -> buttonBounds(editorButton),
+                "text.ssc_addon.palette.tutorial.step.back_editor", true));
 
         this.client.setScreen(new ColorTutorialOverlay(
                 this, () -> {}, steps));
@@ -437,7 +443,11 @@ public class PalettePresetsScreen extends Screen {
         if (mouseX >= viewportLeft && mouseX <= viewportRight
                 && mouseY >= viewportY && mouseY <= viewportY + viewportH
                 && maxScroll > 0) {
-            int delta = (int) (-amount * ROW_H);
+            // Fractional wheel input accumulates until a complete row can move.
+            scrollRemainder -= amount;
+            int rows = (int) scrollRemainder;
+            scrollRemainder -= rows;
+            int delta = rows * ROW_H;
             scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset + delta));
             updateRowPositions();
             return true;
@@ -461,14 +471,15 @@ public class PalettePresetsScreen extends Screen {
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 8, 0xFFFFFF);
 
         // 左上角预览框（始终显示当前形态，焦点行决定预览的是哪个 code）
-        context.fill(PREVIEW_X, PREVIEW_Y, PREVIEW_X + PREVIEW_W, PREVIEW_Y + PREVIEW_H, 0x88000000);
-        context.drawBorder(PREVIEW_X, PREVIEW_Y, PREVIEW_W, PREVIEW_H, 0xFFAAAAAA);
+        context.fill(PREVIEW_X, previewY, PREVIEW_X + previewWidth, previewY + previewHeight, 0x88000000);
+        context.drawBorder(PREVIEW_X, previewY, previewWidth, previewHeight, 0xFFAAAAAA);
 
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         if (p != null) {
-            int cx = PREVIEW_X + PREVIEW_W / 2;
-            int cy = PREVIEW_Y + PREVIEW_H - 12;
-            PalettePreviewRenderer.render(context, cx, cy, 38, Math.min(PREVIEW_W - 4, PREVIEW_H),
+            int cx = PREVIEW_X + previewWidth / 2;
+            int cy = previewY + previewHeight - 12;
+            int size = Math.min(38, (previewHeight - 16) / 2);
+            PalettePreviewRenderer.render(context, cx, cy, size, Math.min(previewWidth - 4, previewHeight),
                     cx - mouseX, cy - 50 - mouseY, p, getPreviewCode());
         }
 
@@ -476,16 +487,14 @@ public class PalettePresetsScreen extends Screen {
         Text previewLabel = previewSlotIdx >= 0
                 ? Text.translatable("text.ssc_addon.palette.preview.slot", previewSlotIdx + 1)
                 : Text.translatable("text.ssc_addon.palette.preview.current");
-        context.drawCenteredTextWithShadow(this.textRenderer, previewLabel,
-                PREVIEW_X + PREVIEW_W / 2, PREVIEW_LABEL_Y, 0xCCCCCC);
+        UiText.drawCentered(context, textRenderer, previewLabel, PREVIEW_X + previewWidth / 2,
+                previewY + previewHeight + 4, previewWidth, 0xCCCCCC, true);
 
         // 列标题
-        context.drawTextWithShadow(this.textRenderer,
-                Text.translatable("text.ssc_addon.palette.header.name"),
-                viewportLeft + 4, viewportY - 12, 0xFFFFAA);
-        context.drawTextWithShadow(this.textRenderer,
-                Text.translatable("text.ssc_addon.palette.header.code"),
-                viewportLeft + NAME_W + GAP + 4, viewportY - 12, 0xFFFFAA);
+        UiText.draw(context, textRenderer, Text.translatable("text.ssc_addon.palette.header.name"),
+                viewportLeft + 4, viewportY - 12, nameWidth - 4, 0xFFFFAA, true);
+        UiText.draw(context, textRenderer, Text.translatable("text.ssc_addon.palette.header.code"),
+                viewportLeft + nameWidth + GAP + 4, viewportY - 12, codeWidth - 4, 0xFFFFAA, true);
 
         // 滚动条
         if (maxScroll > 0) {
@@ -498,9 +507,23 @@ public class PalettePresetsScreen extends Screen {
         }
 
         // 状态行
-        if (statusLine != null) {
-            context.drawCenteredTextWithShadow(this.textRenderer, statusLine,
-                    this.width / 2, viewportY + viewportH + 8, 0xAAFFAA);
+        if (!statusLine.getString().isEmpty()) {
+            List<OrderedText> lines = textRenderer.wrapLines(statusLine, width - 24);
+            int y = viewportY + viewportH + 8;
+            if (lines.size() > 2) {
+                String head = textRenderer.trimToWidth(statusLine.getString(), width - 24 - textRenderer.getWidth("…"));
+                context.drawCenteredTextWithShadow(textRenderer, head + "…", width / 2, y, 0xAAFFAA);
+                if (mouseY >= y && mouseY < y + 10) {
+                    context.drawOrderedTooltip(textRenderer, textRenderer.wrapLines(statusLine, Math.min(width - 32, 240)),
+                            mouseX, mouseY);
+                }
+            } else {
+                if (lines.size() == 2) y -= 4;
+                for (OrderedText line : lines) {
+                    context.drawCenteredTextWithShadow(textRenderer, line, width / 2, y, 0xAAFFAA);
+                    y += 10;
+                }
+            }
         }
     }
 }

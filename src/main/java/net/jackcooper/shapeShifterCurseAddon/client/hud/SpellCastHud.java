@@ -335,7 +335,11 @@ public final class SpellCastHud {
 		}
 		int textW = client.textRenderer.getWidth(timeText);
 		// 窄条（14px）内放不下文字：倒计时画在条外侧、指向屏幕中心（条在右→文字在左，条在左→文字在右）
-		int textX = onLeft ? drawX + TEX_W + 2 : drawX - textW - 2;
+		// Use the resting position so the label stays on the same side throughout the slide.
+		var viewport = HudScaling.viewport(context);
+		int room = onLeft ? viewport.x() + viewport.width() - baseX - TEX_W : baseX - viewport.x();
+		boolean textOnRight = room >= textW + 3 ? onLeft : !onLeft;
+		int textX = textOnRight ? drawX + TEX_W + 2 : drawX - textW - 2;
 		int textY = drawY + TEX_H / 2 - client.textRenderer.fontHeight / 2;
 		context.drawText(client.textRenderer, timeText, textX, textY, color, true);
 	}

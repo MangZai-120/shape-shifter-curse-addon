@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client.screen;
 
 import net.jackcooper.shapeShifterCurseAddon.client.FamiliarClient;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Combat;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Command;
 import net.jackcooper.shapeShifterCurseAddon.familiar.FamiliarSettings.Fetch;
@@ -24,7 +25,6 @@ import net.minecraft.util.math.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 public final class FamiliarScreen extends Screen {
     private static final Identifier PANEL = new Identifier("minecraft", "textures/gui/demo_background.png");
@@ -52,9 +52,10 @@ public final class FamiliarScreen extends Screen {
         top = (height - HEIGHT) / 2;
         int x = 8;
         for (Movement mode : Movement.values()) {
-            ButtonWidget button = button(x, 20, 64, label("movement." + key(mode)), () -> send(new Move(mode)));
+            int buttonWidth = mode == Movement.HOME ? 72 : 60;
+            ButtonWidget button = button(x, 20, buttonWidth, label("movement." + key(mode)), () -> send(new Move(mode)));
             button.active = mode != view.movement() && !pending;
-            x += 67;
+            x += buttonWidth + 3;
         }
         button(8, 42, WIDTH - 16, label("combat", label("combat." + key(view.combat()))), () -> {
             Combat[] modes = Combat.values();
@@ -119,8 +120,9 @@ public final class FamiliarScreen extends Screen {
 
         boolean error = !feedback.getString().isEmpty();
         Text inventoryLabel = error ? feedback : client.player.getInventory().getDisplayName();
-        ctx.drawText(textRenderer, textRenderer.trimToWidth(inventoryLabel.getString(), WIDTH - 16),
-                left + (error ? 8 : INVENTORY_X + 1), top + 116, error ? 0xA02020 : LABEL_COLOR, false);
+        int labelX = error ? 8 : INVENTORY_X + 1;
+        UiText.draw(ctx, textRenderer, inventoryLabel, left + labelX, top + 116,
+                WIDTH - labelX - 8, error ? 0xA02020 : LABEL_COLOR, false);
         super.render(ctx, mouseX, mouseY, delta);
 
         ItemStack hoveredStack = ItemStack.EMPTY;
@@ -146,13 +148,13 @@ public final class FamiliarScreen extends Screen {
         if (hoveringSample) {
             Text hint = label("samples_hint");
             List<Text> lines = hoveredStack.isEmpty() ? List.of(hint) : List.of(hoveredStack.getName(), hint);
-            ctx.drawTooltip(textRenderer, lines, Optional.empty(), mouseX, mouseY);
+            UiText.tooltip(ctx, textRenderer, lines, mouseX, mouseY);
         } else if (!hoveredStack.isEmpty()) {
             ctx.drawItemTooltip(textRenderer, hoveredStack, mouseX, mouseY);
         } else if (clipped && mouseX >= bedX && mouseX < bedX + bedWidth && mouseY >= top + 65 && mouseY < top + 85) {
-            ctx.drawTooltip(textRenderer, bed, mouseX, mouseY);
+            UiText.tooltip(ctx, textRenderer, bed, mouseX, mouseY);
         } else if (error && mouseX >= left + 8 && mouseX < left + WIDTH - 8 && mouseY >= top + 114 && mouseY < top + 127) {
-            ctx.drawTooltip(textRenderer, feedback, mouseX, mouseY);
+            UiText.tooltip(ctx, textRenderer, feedback, mouseX, mouseY);
         }
     }
 

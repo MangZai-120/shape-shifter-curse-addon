@@ -1,58 +1,58 @@
 package net.jackcooper.shapeShifterCurseAddon.client.tutorial;
 
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.jackcooper.shapeShifterCurseAddon.client.AbilityVisualLifecycle;
 import net.jackcooper.shapeShifterCurseAddon.tutorial.SpellTutorialManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.text.Text;
 
-/** 等待世界、加载遮罩与其它界面就绪；断线即丢弃本连接的待播请求。 */
+/** 只有当前连接中玩家点击研究台的教程按钮后，才允许打开浏览器。 */
 public final class SpellTutorialClient {
-    private record Offer(ClientPlayNetworkHandler connection,UUID nonce,UUID world,boolean automatic) {}
-    private static Offer pending;
-    private static int delay;
+    private static ClientPlayNetworkHandler requested;
+
     private SpellTutorialClient() {}
+
     public static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(SpellTutorialManager.OFFER,(client,handler,buf,sender)->{
-            if(buf.readableBytes()!=36)return;
-            UUID nonce=buf.readUuid(),world=buf.readUuid();boolean automatic=buf.readBoolean();
-            int[] glyphs={buf.readUnsignedByte(),buf.readUnsignedByte(),buf.readUnsignedByte()};
-            for(int glyph:glyphs)if(glyph>=18)return;
-            client.execute(()->{pending=new Offer(handler,nonce,world,automatic);delay=automatic?60:0;});
+        ClientPlayNetworking.registerGlobalReceiver(SpellTutorialManager.OFFER, (client, handler, buf, sender) -> {
+            if (buf.readableBytes() != 36) return;
+            UUID nonce = buf.readUuid();
+            buf.readUuid(); // 旧协议的世界标识。
+            if (buf.readBoolean()) return; // 忽略旧服务端在登录时主动发送的提示。
+            for (int i = 0; i < 3; i++) {
+                if (buf.readUnsignedByte() >= 18) return;
+            }
+            client.execute(() -> {
+                if (requested != handler) return;
+                requested = null;
+                if (!valid(client, handler) || client.currentScreen != null || client.getOverlay() != null) return;
+                SpellTutorialWeb.open(client, () -> {
+                    if (!valid(client, handler) || !ClientPlayNetworking.canSend(SpellTutorialManager.ACTION)) return;
+                    var ack = PacketByteBufs.create();
+                    ack.writeByte(1);
+                    ack.writeUuid(nonce);
+                    ClientPlayNetworking.send(SpellTutorialManager.ACTION, ack);
+                });
+            });
         });
-        AbilityVisualLifecycle.onDisconnect((handler,client)->{pending=null;delay=0;});
-        ClientTickEvents.END_CLIENT_TICK.register(client->{
-            if(pending==null)return;
-            if(client.getNetworkHandler()!=pending.connection){pending=null;return;}
-            if(client.world==null||client.player==null||!client.player.isAlive()||client.getOverlay()!=null||client.currentScreen!=null)return;
-            if(delay>0){delay--;return;}
-            Offer shown=pending;pending=null;
-            Runnable acknowledge=()->{
-                if(!valid(client,shown)||!ClientPlayNetworking.canSend(SpellTutorialManager.ACTION))return;
-                var ack=PacketByteBufs.create();ack.writeByte(1);ack.writeUuid(shown.nonce);
-                ClientPlayNetworking.send(SpellTutorialManager.ACTION,ack);
-            };
-            if(shown.automatic){
-                client.setScreen(new ConfirmScreen(confirmed->{
-                    client.setScreen(null);
-                    if(confirmed&&valid(client,shown))SpellTutorialWeb.open(client,acknowledge);
-                },Text.translatable("tutorial.ssc_addon.web.title"),Text.translatable("tutorial.ssc_addon.web.body"),
-                        FormTutorialScreen.text("web.prompt.confirm"),FormTutorialScreen.text("web.prompt.cancel")));
-            }else SpellTutorialWeb.open(client,acknowledge);
+        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
+            if (requested == handler) requested = null;
         });
     }
-    private static boolean valid(MinecraftClient client,Offer offer){
-        return client.getNetworkHandler()==offer.connection&&client.world!=null&&client.player!=null&&client.player.isAlive();
+
+    private static boolean valid(MinecraftClient client, ClientPlayNetworkHandler handler) {
+        return client.getNetworkHandler() == handler && client.world != null
+                && client.player != null && client.player.isAlive();
     }
+
     public static void replay() {
-        MinecraftClient client=MinecraftClient.getInstance();
-        if(client.player==null||!ClientPlayNetworking.canSend(SpellTutorialManager.ACTION))return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !ClientPlayNetworking.canSend(SpellTutorialManager.ACTION)) return;
+        requested = client.getNetworkHandler();
         client.player.closeHandledScreen();
-        var packet=PacketByteBufs.create();packet.writeByte(0);ClientPlayNetworking.send(SpellTutorialManager.ACTION,packet);
+        var packet = PacketByteBufs.create();
+        packet.writeByte(0);
+        ClientPlayNetworking.send(SpellTutorialManager.ACTION, packet);
     }
 }

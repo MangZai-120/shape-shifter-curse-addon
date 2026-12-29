@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.screen;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.item.MoonDustSpellbookItem;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.jackcooper.shapeShifterCurseAddon.screen.InfusionAltarScreenHandler;
@@ -37,7 +38,6 @@ import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.client.NeoClient;
 import net.jackcooper.shapeShifterCurseAddon.spell.NeoLegacyCasting;
 import net.jackcooper.shapeShifterCurseAddon.spell.NeoMagic;
-import net.minecraft.text.OrderedText;
 
 /** 左侧配置法阵，右侧充能与升级；背包和详细属性不占用法阵的操作区域。 */
 public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandler> {
@@ -49,6 +49,8 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 	private static final int INK = 0x393240, MUTED = 0x615B68, ACCENT = 0x65508A;
 	private static final int GOOD = 0x306540, MISSING = 0x8E432E;
 	private ButtonWidget upgradeButton;
+	private ButtonWidget configureTab, maintenanceTab;
+	private boolean inlineTabs;
     private final List<ButtonWidget> maintenanceButtons=new ArrayList<>();
     private int salvageConfirmTicks;
     private ItemStack salvageTarget=ItemStack.EMPTY;
@@ -87,8 +89,15 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 				ClientPlayNetworking.send(SscAddonNetworking.PACKET_INFUSION_ALTAR_UPGRADE, PacketByteBufs.empty());
 			}
 		}).dimensions(this.x + 194, this.y + 180, 110, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("configure"),b->switchMode(false)).dimensions(x+8,y-24,82,20).build());
-        addDrawableChild(ButtonWidget.builder(label("maintenance"),b->switchMode(true)).dimensions(x+94,y-24,90,20).build());
+		// At the minimum GUI height only four pixels remain above the table.
+		inlineTabs = y < 24;
+		int tabX = x + (inlineTabs ? 100 : 8);
+		int tabY = inlineTabs ? y + 4 : y - 24;
+		int tabHeight = inlineTabs ? 16 : 20;
+		configureTab = addDrawableChild(ButtonWidget.builder(label("configure"), b -> switchMode(false))
+				.dimensions(tabX, tabY, 98, tabHeight).build());
+		maintenanceTab = addDrawableChild(ButtonWidget.builder(label("maintenance"), b -> switchMode(true))
+				.dimensions(tabX + 102, tabY, 102, tabHeight).build());
         maintenanceButtons.clear();
         String[] actions={"repair","salvage","imprint"};
         for(int i=0;i<actions.length;i++){
@@ -120,10 +129,12 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
         if(salvageConfirmTicks>0)--salvageConfirmTicks;
         if(!ItemStack.areEqual(salvageTarget,maintenanceScroll()))salvageConfirmTicks=0;
     }
-    @Override protected boolean isClickOutsideBounds(double mouseX,double mouseY,int left,int top,int button){
-        return !(mouseX>=x+8&&mouseX<x+184&&mouseY>=y-24&&mouseY<y-4)
-                &&super.isClickOutsideBounds(mouseX,mouseY,left,top,button);
-    }
+	@Override
+	protected boolean isClickOutsideBounds(double mouseX, double mouseY, int left, int top, int button) {
+		boolean overTabs = mouseX >= configureTab.getX() && mouseX < maintenanceTab.getX() + maintenanceTab.getWidth()
+				&& mouseY >= configureTab.getY() && mouseY < configureTab.getY() + configureTab.getHeight();
+		return !overTabs && super.isClickOutsideBounds(mouseX, mouseY, left, top, button);
+	}
 
 	private ItemStack book() {
 		return this.handler.getSlot(0).getStack();
@@ -202,32 +213,31 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 
 	@Override
 	protected void drawForeground(DrawContext ctx, int mouseX, int mouseY) {
+		if (inlineTabs) {
+			Text caption = textRenderer.getWidth(title) <= 76 ? title : label("short_title");
+			text(ctx, caption, 20, 8, 76, INK);
+		} else {
+			text(ctx, title, titleX, titleY, 160, INK);
+			if (handler.isMaintenance()) text(ctx, label("maintenance"), 198, 8, 105, INK);
+			else text(ctx, label("book_status"), 202, 8, 100, INK);
+		}
+		text(ctx, playerInventoryTitle, playerInventoryTitleX, playerInventoryTitleY, 162, INK);
         if(handler.isMaintenance()){
-            text(ctx,this.title,21,8,160,INK);
-            text(ctx,label("maintenance"),198,8,105,INK);
-            text(ctx,label("scheme_slot"),43,30,60,MUTED);
+            text(ctx,label("scheme_slot"),43,30,66,MUTED);
             text(ctx,label("ink_slot"),115,30,55,MUTED);
             text(ctx,label("scroll_slot"),77,85,65,MUTED);
             text(ctx,label("dust_slot"),233,114,70,MUTED);
             text(ctx,label("manual_help"),14,105,160,MUTED);
-            text(ctx,this.playerInventoryTitle,this.playerInventoryTitleX,this.playerInventoryTitleY,162,INK);
             return;
         }
-		// 标题右移 13px（一个字位+余量），避免贴住左侧面板边框
-		text(ctx, this.title, 21, 8, 160, INK);
-		// 书籍状态右移 8px，避开右面板框线
-		text(ctx, label("book_status"), 202, 8, 110, INK);
-		text(ctx, this.playerInventoryTitle, this.playerInventoryTitleX, this.playerInventoryTitleY, 162, INK);
 		ItemStack book = book();
 		text(ctx, hasBook() ? label("formations", countFormations(), SpellbookData.getFormationSlotCount(book))
 				: label("insert_book"), 14, 124, 156, ACCENT);
 		text(ctx, hasBook() ? label("level", SpellbookData.getLevel(book), SpellbookData.getSlotCount(book))
 				: label("waiting_book"), 198, 29, 100, INK);
-		text(ctx, label("mana"), 198, 44, 28, MUTED);
-		rightText(ctx, hasBook() ? NeoClient.f(NeoClient.hud.getDouble("S")) : "— / —", 298, 44);
+		stat(ctx, label("mana"), hasBook() ? NeoClient.f(NeoClient.hud.getDouble("S")) : "— / —", 44);
         text(ctx,NeoMagic.text("altar.recovery",hasBook()?multiplier((float)NeoLegacyCasting.recoveryMultiplier(book)):"—"),198,56,100,MUTED);
 		boolean mastery = hasBook() && SpellbookData.getLevel(book) == SpellbookData.MAX_LEVEL;
-		text(ctx, label(mastery ? "mastery" : "experience"), 198, 68, 28, MUTED);
 		int progress = 0, total = 1;
 		String progressText = "— / —";
 		if (hasBook()) {
@@ -240,11 +250,11 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 			}
 			progressText = decimal(progress) + "/" + decimal(total);
 		}
-		rightText(ctx, progressText, 298, 68);
+		stat(ctx, label(mastery ? "mastery" : "experience"), progressText, 68);
 		bar(ctx, 80, progress, total, 0xFF8A70A4);
 		text(ctx, label("materials"), 194, 96, 110, INK);
 		// 燃料标签位置不随槽位移动，保持原位
-		text(ctx, label("fuel_short"), 194, 132, 60, MUTED);
+		text(ctx, label("fuel_short"), 194, 132, 66, MUTED);
 		// 「核心」与上方催化槽对齐（槽 x=264，与燃料标签 194=槽192+2 同规律）
 		text(ctx, label("core_short"), 264, 132, 40, MUTED);
 		text(ctx, chargingStatus(), 194, 149, 110, canUpgradeNow() ? GOOD : MUTED);
@@ -270,17 +280,13 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 	}
 
 	private void text(DrawContext ctx, Text text, int x, int y, int width, int color) {
-		// 其他语言或自定义名称保持在各自面板内；完整解释在悬停提示中。
-		if (this.textRenderer.getWidth(text) <= width) {
-			ctx.drawText(this.textRenderer, text, x, y, color, false);
-		} else {
-			String clipped = this.textRenderer.trimToWidth(text.getString(), width - this.textRenderer.getWidth("…"));
-			ctx.drawText(this.textRenderer, clipped + "…", x, y, color, false);
-		}
+		UiText.draw(ctx, textRenderer, text, x, y, width, color, false);
 	}
 
-	private void rightText(DrawContext ctx, String value, int right, int y) {
-		text(ctx, Text.literal(value), right - Math.min(72, this.textRenderer.getWidth(value)), y, 72, INK);
+	private void stat(DrawContext ctx, Text name, String value, int y) {
+		int valueWidth = Math.min(64, textRenderer.getWidth(value));
+		text(ctx, name, 198, y, 100 - valueWidth - 4, MUTED);
+		text(ctx, Text.literal(value), 298 - valueWidth, y, valueWidth, INK);
 	}
 
 	private void bar(DrawContext ctx, int y, int value, int max, int color) {
@@ -294,7 +300,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 		if (!hasBook() || SpellbookData.getLevel(book()) == SpellbookData.MAX_LEVEL) color = MUTED;
 		ctx.drawBorder(x, 166, 6, 6, 0xFF000000 | color);
 		if (met) ctx.fill(x + 2, 168, x + 4, 170, 0xFF000000 | color);
-		text(ctx, label(key), x + 9, 165, 29, color);
+		text(ctx, label(key), x + 9, 165, 26, color);
 	}
 
 	private Text chargingStatus() {
@@ -376,15 +382,8 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 		}
 		if (!hasSpell) lines.add(label("preview_no_spells"));
 		lines.add(label("preview_current_form").copy().formatted(Formatting.GRAY));
-		drawWrappedTooltip(ctx, lines, mouseX, mouseY);
+		UiText.tooltip(ctx, textRenderer, lines, mouseX, mouseY);
 		return true;
-	}
-
-	private void drawWrappedTooltip(DrawContext ctx, List<Text> lines, int mouseX, int mouseY) {
-		List<OrderedText> wrapped = new ArrayList<>();
-		int maxWidth = Math.min(270, this.width - 24);
-		for (Text line : lines) wrapped.addAll(this.textRenderer.wrapLines(line, maxWidth));
-		ctx.drawOrderedTooltip(this.textRenderer, wrapped, mouseX, mouseY);
 	}
 
 	private List<Text> upgradeTooltip() {
@@ -415,12 +414,16 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 	}
 
 	private void drawHelp(DrawContext ctx, int mouseX, int mouseY) {
+		if (inlineTabs && inside(mouseX, mouseY, 20, 5, 76, 14)) {
+			UiText.tooltip(ctx, textRenderer, title, mouseX, mouseY);
+			return;
+		}
         if(handler.isMaintenance()){
             if(focusedSlot!=null&&!focusedSlot.hasStack()){
                 String key=switch(focusedSlot.id){case InfusionAltarScreenHandler.MAINTENANCE_INK->"ink_slot";
                     case InfusionAltarScreenHandler.MAINTENANCE_SCHEME->"scheme_slot";
                     case InfusionAltarScreenHandler.MAINTENANCE_SCROLL->"scroll_slot";case 1->"dust_slot";default->null;};
-                if(key!=null)ctx.drawTooltip(textRenderer,label(key),mouseX,mouseY);
+            if(key!=null)UiText.tooltip(ctx,textRenderer,label(key),mouseX,mouseY);
             }
             return;
         }
@@ -431,7 +434,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 			lines = upgradeTooltip();
 		} else if (inside(mouseX, mouseY, 194, 144, 110, 15) || inside(mouseX, mouseY, 198, 43, 100, 19)) {
 			lines = List.of(chargingStatus(), label("fuel_help"), label("fuel_consumption"), label("fuel_reservation"));
-		} else if (inside(mouseX, mouseY, 194, 130, 60, 12)) {
+		} else if (inside(mouseX, mouseY, 194, 130, 66, 12)) {
 			lines = List.of(label("fuel_help"), label("fuel_consumption"), label("fuel_reservation"));
 		} else if (inside(mouseX, mouseY, 264, 130, 38, 12)) {
 			lines = List.of(RegCustomItem.MORPHSCALE_CORE.getName(), label("core_help"));
@@ -452,7 +455,7 @@ public class InfusionAltarScreen extends HandledScreen<InfusionAltarScreenHandle
 			}
 		}
 		if (lines != null && this.handler.getCursorStack().isEmpty()) {
-			drawWrappedTooltip(ctx, lines, mouseX, mouseY);
+			UiText.tooltip(ctx, textRenderer, lines, mouseX, mouseY);
 		}
 	}
 

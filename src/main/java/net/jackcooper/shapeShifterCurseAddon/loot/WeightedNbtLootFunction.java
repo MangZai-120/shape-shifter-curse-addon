@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSyntaxException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.jackcooper.shapeShifterCurseAddon.spell.ArcaneAnalysis;
 import net.minecraft.item.ItemStack;
 import net.minecraft.loot.condition.LootCondition;
 import net.minecraft.loot.context.LootContext;
@@ -30,6 +31,17 @@ final class WeightedNbtLootFunction extends ConditionalLootFunction {
 
 	static Builder<?> builder(DataPool<NbtCompound> variants) {
 		return builder(conditions -> new WeightedNbtLootFunction(conditions, variants));
+	}
+
+	int variantCount() {
+		return variants.getEntries().size();
+	}
+
+	boolean alwaysRequiresAnalysis() {
+		for (var entry : variants.getEntries()) {
+			if (!entry.getData().getBoolean(ArcaneAnalysis.UNANALYZED)) return false;
+		}
+		return !variants.getEntries().isEmpty();
 	}
 
 	@Override

@@ -87,6 +87,16 @@ public final class HudScaling {
     }
     public static Box bounds(int section) {return view(section).bounds();}
     public static boolean hit(int section,double x,double y) {return bounds(section).contains(x,y,2);}
+    /** The GUI clip rectangle in the translated and scaled coordinates used by the current HUD. */
+    public static Box viewport(DrawContext context) {
+        var matrix = context.getMatrices().peek().getPositionMatrix();
+        int left = (int) Math.ceil(-matrix.m30() / matrix.m00());
+        int top = (int) Math.ceil(-matrix.m31() / matrix.m11());
+        int right = (int) Math.floor((context.getScaledWindowWidth() - matrix.m30()) / matrix.m00());
+        int bottom = (int) Math.floor((context.getScaledWindowHeight() - matrix.m31()) / matrix.m11());
+        return new Box(left, top, right - left, bottom - top);
+    }
+
     /** Workbench tooltips stay in screen coordinates while their preview is scaled. */
     public static void tooltip(DrawContext context,TextRenderer font,Text text,int x,int y) {
         int section=ACTIVE.get();if(section<0){context.drawTooltip(font,text,x,y);return;}

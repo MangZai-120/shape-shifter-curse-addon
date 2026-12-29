@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -158,6 +159,7 @@ public class BarPositionEditorScreen extends Screen {
 
     // 控制面板边界（init 时算好，render 背景复用，避免魔数重复不一致）
     private int panelLeft, panelRight, panelTop, panelBottom;
+    private final List<ScreenRect> previewObstacles = new ArrayList<>();
 
     public BarPositionEditorScreen(Screen parent) {
         super(Text.translatable("text.ssc_addon.bar_editor.title"));
@@ -510,6 +512,15 @@ public class BarPositionEditorScreen extends Screen {
                 Text.translatable("text.ssc_addon.bar_editor.anchor.pos." + type));
     }
 
+    private void updateAnchorLabel(ButtonWidget button, String section, int type) {
+        if (button == null) return;
+        Text full = anchorBtnText(section, type);
+        boolean compact = textRenderer.getWidth(full) > button.getWidth() - 6;
+        button.setMessage(compact ? Text.literal(type + " · ").append(
+                Text.translatable("text.ssc_addon.bar_editor.anchor.pos." + type)) : full);
+        button.setTooltip(compact ? Tooltip.of(full) : null);
+    }
+
     // ====== 工作副本变化 → 回填所有控件 + 实时写入配置 ======
     private void onWorkingChanged() {
         if (suppressCallbacks) return;
@@ -573,28 +584,28 @@ public class BarPositionEditorScreen extends Screen {
             for (int i = 0; i < shown.length; i++) {
                 if (visibilityButtons[i] != null) visibilityButtons[i].setMessage(visibilityText(i));
             }
-            if (itTypeBtn != null) itTypeBtn.setMessage(anchorBtnText("item_store", itType));
+            updateAnchorLabel(itTypeBtn, "item_store", itType);
             if (itXSlider != null) itXSlider.setIntValue(itX);
             if (itYSlider != null) itYSlider.setIntValue(itY);
             if (itXField != null) itXField.setText(String.valueOf(itX));
             if (itYField != null) itYField.setText(String.valueOf(itY));
-            if (mgTypeBtn != null) mgTypeBtn.setMessage(anchorBtnText("ssc_magic", mgType));
+            updateAnchorLabel(mgTypeBtn, "ssc_magic", mgType);
             if (mgXSlider != null) mgXSlider.setIntValue(mgX);
             if (mgYSlider != null) mgYSlider.setIntValue(mgY);
             if (mgXField != null) mgXField.setText(String.valueOf(mgX));
             if (mgYField != null) mgYField.setText(String.valueOf(mgY));
-            if (mantleTypeBtn != null) mantleTypeBtn.setMessage(anchorBtnText("snow_mantle", mantleType));
+            updateAnchorLabel(mantleTypeBtn, "snow_mantle", mantleType);
             if (mantleXSlider != null) mantleXSlider.setIntValue(mantleX);
             if (mantleYSlider != null) mantleYSlider.setIntValue(mantleY);
             if (mantleXField != null) mantleXField.setText(String.valueOf(mantleX));
             if (mantleYField != null) mantleYField.setText(String.valueOf(mantleY));
-            if (stTypeBtn != null) stTypeBtn.setMessage(anchorBtnText("stability", stType));
+            updateAnchorLabel(stTypeBtn, "stability", stType);
             if (stXSlider != null) stXSlider.setIntValue(stX);
             if (stYSlider != null) stYSlider.setIntValue(stY);
             if (stXField != null) stXField.setText(String.valueOf(stX));
             if (stYField != null) stYField.setText(String.valueOf(stY));
-            if (inTypeBtn != null) inTypeBtn.setMessage(anchorBtnText("instinct", inType));
-            if (maTypeBtn != null) maTypeBtn.setMessage(anchorBtnText("mana", maType));
+            updateAnchorLabel(inTypeBtn, "instinct", inType);
+            updateAnchorLabel(maTypeBtn, "mana", maType);
             if (inXSlider != null) inXSlider.setIntValue(inX);
             if (inYSlider != null) inYSlider.setIntValue(inY);
             if (maXSlider != null) maXSlider.setIntValue(maX);
@@ -603,18 +614,18 @@ public class BarPositionEditorScreen extends Screen {
             if (inYField != null) inYField.setText(String.valueOf(inY));
             if (maXField != null) maXField.setText(String.valueOf(maX));
             if (maYField != null) maYField.setText(String.valueOf(maY));
-            if (cdTypeBtn != null) cdTypeBtn.setMessage(anchorBtnText("cd", cdType));
+            updateAnchorLabel(cdTypeBtn, "cd", cdType);
             if (cdXSlider != null) cdXSlider.setIntValue(cdX);
             if (cdYSlider != null) cdYSlider.setIntValue(cdY);
             if (cdXField != null) cdXField.setText(String.valueOf(cdX));
             if (cdYField != null) cdYField.setText(String.valueOf(cdY));
             if (cdSideBtn != null) cdSideBtn.setMessage(cdSideText());
-            if (sbTypeBtn != null) sbTypeBtn.setMessage(anchorBtnText("spellbook", sbType));
+            updateAnchorLabel(sbTypeBtn, "spellbook", sbType);
             if (sbXSlider != null) sbXSlider.setIntValue(sbX);
             if (sbYSlider != null) sbYSlider.setIntValue(sbY);
             if (sbXField != null) sbXField.setText(String.valueOf(sbX));
             if (sbYField != null) sbYField.setText(String.valueOf(sbY));
-            if (chTypeBtn != null) chTypeBtn.setMessage(anchorBtnText("charge", chType));
+            updateAnchorLabel(chTypeBtn, "charge", chType);
             if (chSideBtn != null) chSideBtn.setMessage(chSideText());
             if (chXSlider != null) chXSlider.setIntValue(chX);
             if (chYSlider != null) chYSlider.setIntValue(chY);
@@ -974,6 +985,18 @@ public class BarPositionEditorScreen extends Screen {
             drawHudReference(ctx);
         }
 
+        // All preview labels share the same screen, even when individual bars use different scales.
+        previewObstacles.clear();
+        for (int i = 0; i < shown.length; i++) {
+            var box = HudScaling.bounds(i);
+            previewObstacles.add(new ScreenRect(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2));
+        }
+        int hotbarHeight = mc.player == null || !mc.player.isCreative() ? 39 : 22;
+        previewObstacles.add(new ScreenRect(width / 2 - 91, height - hotbarHeight, 182, hotbarHeight));
+        previewObstacles.add(new ScreenRect(0, 0, width, 38));
+        if (selected != DRAG_NONE) {
+            previewObstacles.add(new ScreenRect(panelLeft, panelTop, panelRight - panelLeft, panelBottom - panelTop));
+        }
         // 能量 / 本能条 / CD 条可拖拽手柄（半透明示意 + 边框 + 标签），确保任何形态都能看到并拖拽
         drawBarHandle(ctx, mouseX, mouseY, false);
         drawBarHandle(ctx, mouseX, mouseY, true);
@@ -990,8 +1013,9 @@ public class BarPositionEditorScreen extends Screen {
             int border = dragging == DRAG_MANTLE ? 0xFFFFEE00 : selected == DRAG_MANTLE ? 0xFF00FF88
                     : HudScaling.hit(HudScaling.MANTLE, mouseX, mouseY) ? 0xFFFFFFAA : 0xFF536169;
             ctx.drawBorder(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, border);
-            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("text.ssc_addon.bar_editor.snow_mantle"),
-                    box.x() + box.width() / 2, box.y() + box.height() + 3, 0xFFADFAFF);
+            Text label = Text.translatable("text.ssc_addon.bar_editor.snow_mantle");
+            drawPreviewText(ctx, label, box.x() + (box.width() - textRenderer.getWidth(label)) / 2,
+                    box.y() + box.height() + 3, 0xFFADFAFF);
         });
 
         if (exitMenuOpen) {
@@ -1051,7 +1075,7 @@ public class BarPositionEditorScreen extends Screen {
         ctx.drawBorder(x - 1, y - 1, NeoStabilityBar.WIDTH + 2, NeoStabilityBar.HEIGHT + 2, border);
         Text label = Text.translatable("text.ssc_addon.bar_editor.stability");
         if (!shown[6]) label = label.copy().append(" (").append(visibilityText(6)).append(")");
-        ctx.drawTextWithShadow(textRenderer, label, x, y - 11, 0xFF7CD4E5);
+        drawPreviewText(ctx, label, x, y - 11, 0xFF7CD4E5);
     }
 
     private Pair<Integer, Integer> magicPos() {
@@ -1073,8 +1097,8 @@ public class BarPositionEditorScreen extends Screen {
         ctx.drawBorder(x - 1, y - 1, MG_W + 2, MG_H + 2, color);
         Text label = Text.translatable("text.ssc_addon.bar_editor.ssc_magic");
         if (!shown[5]) label = label.copy().append(" (").append(visibilityText(5)).append(")");
-        ctx.drawTextWithShadow(textRenderer, label, x, y - 11, 0xFF50C8EF);
-        if (selected == DRAG_MAGIC) ctx.drawTextWithShadow(textRenderer, Text.literal("(" + mgX + ", " + mgY + ")"), x, y + MG_H + 2, 0xFFFFFFFF);
+        drawPreviewText(ctx, label, x, y - 11, 0xFF50C8EF);
+        if (selected == DRAG_MAGIC) drawPreviewText(ctx, Text.literal("(" + mgX + ", " + mgY + ")"), x, y + MG_H + 2, 0xFFFFFFFF);
     }
 
     private void drawControlPanelBackground(DrawContext ctx) {
@@ -1103,13 +1127,13 @@ public class BarPositionEditorScreen extends Screen {
 
         // 条上方标签
         Text label = Text.translatable("text.ssc_addon.bar_editor." + (mana ? "mana" : "instinct"));
-        ctx.drawTextWithShadow(this.textRenderer, label, x, y - 11, mana ? 0xFF66E0FF : 0xFFFFC864);
+        drawPreviewText(ctx, label, x, y - 11, mana ? 0xFF66E0FF : 0xFFFFC864);
 
         // 选中或拖拽时，在条下方显示实时偏移坐标
         if (sel || active) {
             int offX = mana ? maX : inX;
             int offY = mana ? maY : inY;
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal("(" + offX + ", " + offY + ")"),
+            drawPreviewText(ctx, Text.literal("(" + offX + ", " + offY + ")"),
                     x, y + BAR_H + 2, 0xFFFFFFFF);
         }
     }
@@ -1135,7 +1159,7 @@ public class BarPositionEditorScreen extends Screen {
         if (hovered && !active) HudScaling.tooltip(ctx,this.textRenderer, label, mouseX, mouseY);
         // 选中/拖拽时显示主条偏移坐标
         if (sel || active) {
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal("(" + cdX + ", " + cdY + ")"),
+            drawPreviewText(ctx, Text.literal("(" + cdX + ", " + cdY + ")"),
                     Math.max(0, x - 75), y + 12, 0xFFFFFFFF);
         }
     }
@@ -1163,10 +1187,9 @@ public class BarPositionEditorScreen extends Screen {
         boolean sel = (selected == DRAG_SPELLBOOK);
         int border = active ? 0xFFFFEE00 : (sel ? 0xFF00FF88 : (hovered ? 0xFFFFFFAA : 0xFF000000));
         ctx.drawBorder(x - 1, y - 1, SB_W + 2, SB_H + 2, border);
-        ctx.drawTextWithShadow(this.textRenderer,
-                Text.translatable("text.ssc_addon.bar_editor.spellbook"), x, y - 11, 0xFFCDAAFF);
+        drawPreviewText(ctx, Text.translatable("text.ssc_addon.bar_editor.spellbook"), x, y - 11, 0xFFCDAAFF);
         if (sel || active) {
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal("(" + sbX + ", " + sbY + ")"),
+            drawPreviewText(ctx, Text.literal("(" + sbX + ", " + sbY + ")"),
                     x, y + SB_H + 2, 0xFFFFFFFF);
         }
     }
@@ -1186,7 +1209,7 @@ public class BarPositionEditorScreen extends Screen {
         Text label = Text.translatable("text.ssc_addon.bar_editor.charge");
         if (hovered && !active) HudScaling.tooltip(ctx,this.textRenderer, label, mouseX, mouseY);
         if (sel || active) {
-            ctx.drawTextWithShadow(this.textRenderer, Text.literal("(" + chX + ", " + chY + ")"),
+            drawPreviewText(ctx, Text.literal("(" + chX + ", " + chY + ")"),
                     x, y + CH_H + 2, 0xFFFFFFFF);
         }
     }
@@ -1231,11 +1254,16 @@ public class BarPositionEditorScreen extends Screen {
             if (title == null || !(title.getContent() instanceof TranslatableTextContent ttc)) return;
             if (!"text.autoconfig.shape-shifter-curse-client.title".equals(ttc.getKey())
                     && !"text.autoconfig.ssc_addon_client.title".equals(ttc.getKey())) return;
-            final int btnW = 130;
-            ButtonWidget btn = ButtonWidget.builder(
-                            Text.translatable("text.ssc_addon.bar_editor.open"),
-                            b -> MinecraftClient.getInstance().setScreen(new BarPositionEditorScreen(screen)))
+            Text full = Text.translatable("text.ssc_addon.bar_editor.open");
+            int titleRight = screen.width / 2 + (client.textRenderer.getWidth(title) + 1) / 2;
+            int available = screen.width - titleRight - 12;
+            int fullWidth = client.textRenderer.getWidth(full) + 8;
+            boolean compact = fullWidth > available;
+            Text label = compact ? Text.translatable("text.ssc_addon.bar_editor.open_short") : full;
+            int btnW = Math.min(available, compact ? 80 : Math.max(130, fullWidth));
+            ButtonWidget btn = ButtonWidget.builder(label, b -> client.setScreen(new BarPositionEditorScreen(screen)))
                     .dimensions(screen.width - btnW - 6, 6, btnW, 20).build();
+            if (compact) btn.setTooltip(Tooltip.of(full));
             Screens.getButtons(screen).add(btn);
         });
     }
@@ -1273,6 +1301,69 @@ public class BarPositionEditorScreen extends Screen {
             onChange.accept(getIntValue());
         }
     }
+    private void drawPreviewText(DrawContext ctx, Text label, int x, int y, int color) {
+        var matrices = ctx.getMatrices();
+        var matrix = matrices.peek().getPositionMatrix();
+        int screenX = Math.round(x * matrix.m00() + matrix.m30());
+        int screenY = Math.round(y * matrix.m11() + matrix.m31());
+        int textWidth = textRenderer.getWidth(label) + 1;
+        // Zoom affects the preview bars. Keep the editor captions readable on a crowded screen.
+        for (float scale = 1; scale >= .625f; scale -= .125f) {
+            int w = (int) Math.ceil(textWidth * scale);
+            int h = (int) Math.ceil(textRenderer.fontHeight * scale);
+            var bounds = previewLabelBounds(screenX, screenY, w, h);
+            if (bounds == null) continue;
+            previewObstacles.add(bounds);
+            matrices.push();
+            matrices.translate((bounds.getLeft() - matrix.m30()) / matrix.m00(),
+                    (bounds.getTop() - matrix.m31()) / matrix.m11(), 0);
+            matrices.scale(scale / matrix.m00(), scale / matrix.m11(), 1);
+            ctx.drawTextWithShadow(textRenderer, label, 0, 0, color);
+            matrices.pop();
+            return;
+        }
+    }
+
+    private ScreenRect previewLabelBounds(int x, int y, int w, int h) {
+        int anchorX = Math.max(2, Math.min(width - w - 2, x));
+        int anchorY = Math.max(2, Math.min(height - h - 2, y));
+        int left = anchorX, top = anchorY, best = Integer.MAX_VALUE;
+        // Check both sides of each obstruction. Keep labels close to their own row when bars stack.
+        for (int row = 0; ; row++) {
+            int dy = (row % 2 == 0 ? row / 2 : -(row + 1) / 2) * (h + 2);
+            int cost = Math.abs(dy) * 3;
+            if (cost >= best || Math.abs(dy) >= height) break;
+            int candidateY = anchorY + dy;
+            if (candidateY < 2 || candidateY + h > height - 2) continue;
+            for (int direction = -1; direction <= 1; direction += 2) {
+                int candidateX = freePreviewX(anchorX, candidateY, w, h, direction);
+                if (candidateX < 0) continue;
+                int distance = cost + Math.abs(candidateX - anchorX);
+                if (distance < best) {
+                    best = distance;
+                    left = candidateX;
+                    top = candidateY;
+                }
+            }
+        }
+        return best == Integer.MAX_VALUE ? null : new ScreenRect(left, top, w, h);
+    }
+
+    private int freePreviewX(int x, int y, int w, int h, int direction) {
+        while (x >= 2 && x + w <= width - 2) {
+            int next = x;
+            for (ScreenRect obstacle : previewObstacles) {
+                if (y + h + 1 <= obstacle.getTop() || y >= obstacle.getBottom() + 1
+                        || x + w + 2 <= obstacle.getLeft() || x >= obstacle.getRight() + 2) continue;
+                next = direction > 0 ? obstacle.getRight() + 2 : obstacle.getLeft() - w - 2;
+                break;
+            }
+            if (next == x) return x;
+            x = next;
+        }
+        return -1;
+    }
+
     private void drawHudPreview(DrawContext ctx,int section,Runnable preview) {
         if(shown[section]) {
             HudScaling.render(ctx,section,preview);
@@ -1281,7 +1372,7 @@ public class BarPositionEditorScreen extends Screen {
         var box=HudScaling.bounds(section);
         ctx.drawBorder(box.x(),box.y(),box.width(),box.height(),0x66718088);
         Text label=Text.literal(sectionName(section)).append(" (").append(visibilityText(section)).append(")");
-        ctx.drawTextWithShadow(textRenderer,label,box.x(),Math.max(0,box.y()-11),0xFF86959D);
+        drawPreviewText(ctx, label, box.x(), box.y() - 11, 0xFF86959D);
     }
 
     private void drawBarHandle(DrawContext ctx,int mouseX,int mouseY, boolean mana) {
@@ -1313,7 +1404,7 @@ public class BarPositionEditorScreen extends Screen {
             ctx.drawBorder(b.x()-1,b.y()-1,b.width()+2,b.height()+2,color);
             Text label=Text.translatable("text.ssc_addon.bar_editor.item_store");
             if(!shown[7])label=label.copy().append(" (").append(visibilityText(7)).append(")");
-            ctx.drawTextWithShadow(textRenderer,label,b.x(),b.y()-11,0xFF50C8EF);
+            drawPreviewText(ctx, label, b.x(), b.y() - 11, 0xFF50C8EF);
         });
     }
 

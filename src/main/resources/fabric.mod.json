@@ -40,6 +40,9 @@
     "modmenu": [
       "net.jackcooper.shapeShifterCurseAddon.compat.ModMenuIntegration"
     ],
+    "ali": [
+      "net.jackcooper.shapeShifterCurseAddon.loot.AdvancedLootInfoPlugin"
+    ],
     "rei_client": [
       "net.jackcooper.shapeShifterCurseAddon.compat.rei.SSCA_REIPlugin"
     ],

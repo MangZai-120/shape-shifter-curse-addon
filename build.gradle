@@ -147,6 +147,8 @@ dependencies {
     modCompileOnly "curse.maven:carry-on-274259:4882498"
     // EMI 配方查看器（可选依赖；本地 libs 手动引入——terraformersmc maven 重定向的 sleeping.town 网络不可达）
     modCompileOnly files("libs/emi-fabric-1.1.0+1.20.1.jar")
+    // Advanced Loot Info 1.7.0 for Fabric 1.20.1. The optional plugin also supports ALI 1.2.1.
+    modCompileOnly("maven.modrinth:PEPVViac:JZO4frYI") { transitive = false }
 
     // Config & Components (Usually needed by Apoli/Origins)
     modApi("me.shedaniel.cloth:cloth-config-fabric:${project.clothconfig_version}") {

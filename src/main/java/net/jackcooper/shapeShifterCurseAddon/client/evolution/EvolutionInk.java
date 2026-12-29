@@ -1,12 +1,44 @@
 package net.jackcooper.shapeShifterCurseAddon.client.evolution;
 
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Text;
+
+import java.util.List;
 
 /** Single brown ink, painted skin elements, and Minecraft-rendered labels. */
 final class EvolutionInk {
     static final int INK = 0xFF493621, PAPER = 0xFFE9D4A9;
     static boolean paperFailed;
     private EvolutionInk() { }
+
+    /** Reflow at each candidate size so a smaller font also frees up space for longer lines. */
+    static void wrapped(DrawContext ctx, TextRenderer font, String value, int x, int y,
+                        int width, int height, float preferredScale, boolean centered) {
+        if (value.isEmpty() || width <= 0 || height <= 0) return;
+        Text label = Text.literal(value);
+        int lineHeight = font.fontHeight + 1;
+        float scale = preferredScale;
+        List<OrderedText> lines;
+        while (true) {
+            lines = font.wrapLines(label, Math.max(1, (int) (width / scale)));
+            if (lines.size() * lineHeight * scale <= height || scale <= .625f) break;
+            scale -= .125f;
+        }
+        scale = Math.min(scale, height / (float) Math.max(1, lines.size() * lineHeight));
+        var matrices = ctx.getMatrices();
+        matrices.push();
+        matrices.translate(x, y, 0);
+        matrices.scale(scale, scale, 1);
+        for (int i = 0; i < lines.size(); i++) {
+            OrderedText line = lines.get(i);
+            int left = centered ? (int) ((width / scale - font.getWidth(line)) / 2) : 0;
+            ctx.drawText(font, line, left, i * lineHeight, INK, false);
+        }
+        matrices.pop();
+    }
+
     static void paper(DrawContext ctx, int x, int y, int width, int height) {
         if (!EvolutionArtwork.image(ctx, "background_base", x, y, width, height)) {
             paperFailed = true;

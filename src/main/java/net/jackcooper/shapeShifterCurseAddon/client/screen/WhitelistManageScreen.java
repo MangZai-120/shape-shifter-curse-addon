@@ -17,6 +17,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.jackcooper.shapeShifterCurseAddon.client.ui.UiText;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 
 import java.util.ArrayList;
@@ -70,9 +71,10 @@ public class WhitelistManageScreen extends Screen {
 	}
 
 	private static final int PANEL_WIDTH = 300;
-	private static final int PANEL_HEIGHT = 240;
+	private static final int LIST_TOP = 94;
+	private static final int FOOTER_HEIGHT = 54;
 	private static final int ENTRY_HEIGHT = 22;
-	private static final int LIST_VISIBLE_ROWS = 6;
+	private static final int MAX_ROWS = 6;
 
 	private Set<UUID> whitelist;
 	private boolean customMode;
@@ -98,6 +100,7 @@ public class WhitelistManageScreen extends Screen {
 	private Map<UUID, Integer> mobIndexInSpecies = new HashMap<>();
 
 	private int listX, listY, listW;
+	private int visibleRows, panelHeight;
 
 	public WhitelistManageScreen(Set<UUID> whitelist, boolean customMode, List<MobEntry> mobs) {
 		super(Text.translatable("screen.ssc_addon.whitelist.title"));
@@ -131,7 +134,7 @@ public class WhitelistManageScreen extends Screen {
 
 	private void refreshEntries() {
 		invalidateFilterCache();
-		int max = Math.max(0, getCurrentListSize() - LIST_VISIBLE_ROWS);
+		int max = Math.max(0, getCurrentListSize() - visibleRows);
 		if (this.scrollOffset > max) this.scrollOffset = max;
 	}
 
@@ -160,8 +163,11 @@ public class WhitelistManageScreen extends Screen {
 
 	@Override
 	protected void init() {
+		// Keep the UUID field and Done button below the last full row, including at 320 x 240.
+		visibleRows = MathHelper.clamp((height - LIST_TOP - FOOTER_HEIGHT) / ENTRY_HEIGHT, 1, MAX_ROWS);
+		panelHeight = LIST_TOP + visibleRows * ENTRY_HEIGHT + FOOTER_HEIGHT;
 		int left = (this.width - PANEL_WIDTH) / 2;
-		int top = (this.height - PANEL_HEIGHT) / 2;
+		int top = (this.height - panelHeight) / 2;
 
 		this.allPlayersTabButton = ButtonWidget.builder(
 						Text.translatable("screen.ssc_addon.whitelist.tab.all_players"),
@@ -185,6 +191,7 @@ public class WhitelistManageScreen extends Screen {
 		this.searchField = new TextFieldWidget(this.textRenderer, left + 10, top + 46, PANEL_WIDTH - 20, 18,
 				Text.translatable("screen.ssc_addon.whitelist.search.placeholder"));
 		this.searchField.setMaxLength(64);
+		this.searchField.setPlaceholder(this.searchField.getMessage());
 		this.searchField.setChangedListener(s -> invalidateFilterCache());
 		this.addSelectableChild(this.searchField);
 
@@ -193,7 +200,7 @@ public class WhitelistManageScreen extends Screen {
 					btn.setMessage(getSortButtonText());
 					invalidateFilterCache();
 				})
-				.dimensions(left + 10, top + 70, 120, 20)
+				.dimensions(left + 10, top + 70, 94, 20)
 				.build();
 		this.addDrawableChild(this.sortButton);
 
@@ -202,14 +209,15 @@ public class WhitelistManageScreen extends Screen {
 					btn.setMessage(getWhitelistModeButtonText());
 					sendModeToggle(this.customMode);
 				})
-				.dimensions(left + 134, top + 70, 156, 20)
+				.dimensions(left + 108, top + 70, 182, 20)
 				.build();
 		this.addDrawableChild(this.modeButton);
 
-		int uuidY = top + PANEL_HEIGHT - 50;
+		int uuidY = top + panelHeight - 50;
 		this.uuidField = new TextFieldWidget(this.textRenderer, left + 10, uuidY, PANEL_WIDTH - 90, 18,
 				Text.translatable("screen.ssc_addon.whitelist.uuid_input.placeholder"));
 		this.uuidField.setMaxLength(36);
+		this.uuidField.setPlaceholder(this.uuidField.getMessage());
 		this.addSelectableChild(this.uuidField);
 
 		this.addUuidButton = ButtonWidget.builder(
@@ -222,14 +230,15 @@ public class WhitelistManageScreen extends Screen {
 		this.addDrawableChild(ButtonWidget.builder(
 						Text.translatable("gui.done"),
 						btn -> this.close())
-				.dimensions(left + PANEL_WIDTH / 2 - 50, top + PANEL_HEIGHT - 25, 100, 20)
+				.dimensions(left + PANEL_WIDTH / 2 - 50, top + panelHeight - 25, 100, 20)
 				.build());
 
 		this.listX = left + 10;
-		this.listY = top + 94;
+		this.listY = top + LIST_TOP;
 		this.listW = PANEL_WIDTH - 20;
 
 		updateTabUiVisibility();
+		refreshEntries();
 	}
 
 	private void switchTab(Tab tab) {
@@ -316,7 +325,7 @@ public class WhitelistManageScreen extends Screen {
 		}
 
 		this.filteredCache = list;
-		int maxOffset = Math.max(0, list.size() - LIST_VISIBLE_ROWS);
+		int maxOffset = Math.max(0, list.size() - visibleRows);
 		if (this.scrollOffset > maxOffset) this.scrollOffset = maxOffset;
 		return list;
 	}
@@ -336,10 +345,10 @@ public class WhitelistManageScreen extends Screen {
 	public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
 		this.renderBackground(ctx);
 		int left = (this.width - PANEL_WIDTH) / 2;
-		int top = (this.height - PANEL_HEIGHT) / 2;
+		int top = (this.height - panelHeight) / 2;
 
-		ctx.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xC0101010);
-		ctx.drawBorder(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF606060);
+		ctx.fill(left, top, left + PANEL_WIDTH, top + panelHeight, 0xC0101010);
+		ctx.drawBorder(left, top, PANEL_WIDTH, panelHeight, 0xFF606060);
 
 		ctx.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, top + 8, 0xFFFFFFFF);
 
@@ -348,8 +357,8 @@ public class WhitelistManageScreen extends Screen {
 			case PLAYER_WL -> Text.translatable("screen.ssc_addon.whitelist.count.player_wl", getPlayerWhitelistEntries().size());
 			case MOB -> Text.translatable("screen.ssc_addon.whitelist.count.mob", this.mobs.size());
 		};
-		int cw = this.textRenderer.getWidth(countText);
-		ctx.drawTextWithShadow(this.textRenderer, countText, left + PANEL_WIDTH - 10 - cw, top + PANEL_HEIGHT - 70, 0xFFCCCCCC);
+		int countWidth = Math.min(textRenderer.getWidth(countText) + 1, (PANEL_WIDTH - textRenderer.getWidth(title)) / 2 - 16);
+		UiText.draw(ctx, textRenderer, countText, left + PANEL_WIDTH - 10 - countWidth, top + 8, countWidth, 0xFFCCCCCC, true);
 
 		switch (this.currentTab) {
 			case ALL_PLAYERS -> {
@@ -366,7 +375,7 @@ public class WhitelistManageScreen extends Screen {
 
 	private void renderPlayerList(DrawContext ctx, int mouseX, int mouseY) {
 		List<PlayerListEntry> entries = getFilteredEntries();
-		int listH = LIST_VISIBLE_ROWS * ENTRY_HEIGHT;
+		int listH = visibleRows * ENTRY_HEIGHT;
 		ctx.fill(this.listX, this.listY, this.listX + this.listW, this.listY + listH, 0x80000000);
 
 		if (entries.isEmpty()) {
@@ -374,7 +383,7 @@ public class WhitelistManageScreen extends Screen {
 					Text.translatable("screen.ssc_addon.whitelist.empty"),
 					this.listX + this.listW / 2, this.listY + listH / 2 - 4, 0xFF888888);
 		} else {
-			int end = Math.min(entries.size(), this.scrollOffset + LIST_VISIBLE_ROWS);
+			int end = Math.min(entries.size(), this.scrollOffset + visibleRows);
 			for (int i = this.scrollOffset; i < end; i++) {
 				int rowY = this.listY + (i - this.scrollOffset) * ENTRY_HEIGHT;
 				renderPlayerEntry(ctx, entries.get(i), rowY, mouseX, mouseY);
@@ -392,7 +401,7 @@ public class WhitelistManageScreen extends Screen {
 
 	private void renderPlayerWhitelistList(DrawContext ctx, int mouseX, int mouseY) {
 		List<UUID> entries = getPlayerWhitelistEntries();
-		int listH = LIST_VISIBLE_ROWS * ENTRY_HEIGHT;
+		int listH = visibleRows * ENTRY_HEIGHT;
 		ctx.fill(this.listX, this.listY, this.listX + this.listW, this.listY + listH, 0x80000000);
 
 		if (entries.isEmpty()) {
@@ -400,7 +409,7 @@ public class WhitelistManageScreen extends Screen {
 					Text.translatable("screen.ssc_addon.whitelist.empty.player_wl"),
 					this.listX + this.listW / 2, this.listY + listH / 2 - 4, 0xFF888888);
 		} else {
-			int end = Math.min(entries.size(), this.scrollOffset + LIST_VISIBLE_ROWS);
+			int end = Math.min(entries.size(), this.scrollOffset + visibleRows);
 			for (int i = this.scrollOffset; i < end; i++) {
 				int rowY = this.listY + (i - this.scrollOffset) * ENTRY_HEIGHT;
 				renderPlayerWhitelistEntry(ctx, entries.get(i), rowY, mouseX, mouseY);
@@ -437,8 +446,7 @@ public class WhitelistManageScreen extends Screen {
 		ctx.drawTextWithShadow(this.textRenderer, name, this.listX + 36, rowY + 4, 0xFF55FF55);
 
 		String sub = uuid.toString().substring(0, 8);
-		ctx.drawTextWithShadow(this.textRenderer, Text.literal(sub).formatted(Formatting.DARK_GRAY),
-				this.listX + 36, rowY + 13, 0xFF606060);
+		ctx.drawTextWithShadow(this.textRenderer, sub, this.listX + 36, rowY + 13, 0xFFCCCCCC);
 
 		int btnX = this.listX + this.listW - 30;
 		int btnY = rowY + 3;
@@ -450,7 +458,7 @@ public class WhitelistManageScreen extends Screen {
 	}
 
 	private void renderMobList(DrawContext ctx, int mouseX, int mouseY) {
-		int listH = LIST_VISIBLE_ROWS * ENTRY_HEIGHT;
+		int listH = visibleRows * ENTRY_HEIGHT;
 		ctx.fill(this.listX, this.listY, this.listX + this.listW, this.listY + listH, 0x80000000);
 
 		if (this.mobs.isEmpty()) {
@@ -458,7 +466,7 @@ public class WhitelistManageScreen extends Screen {
 					Text.translatable("screen.ssc_addon.whitelist.empty.mob"),
 					this.listX + this.listW / 2, this.listY + listH / 2 - 4, 0xFF888888);
 		} else {
-			int end = Math.min(this.mobs.size(), this.scrollOffset + LIST_VISIBLE_ROWS);
+			int end = Math.min(this.mobs.size(), this.scrollOffset + visibleRows);
 			for (int i = this.scrollOffset; i < end; i++) {
 				int rowY = this.listY + (i - this.scrollOffset) * ENTRY_HEIGHT;
 				renderMobEntry(ctx, this.mobs.get(i), rowY, mouseX, mouseY);
@@ -468,10 +476,10 @@ public class WhitelistManageScreen extends Screen {
 	}
 
 	private void renderScrollbar(DrawContext ctx, int total, int listH) {
-		if (total > LIST_VISIBLE_ROWS) {
+		if (total > visibleRows) {
 			int barX = this.listX + this.listW - 4;
-			int barH = Math.max(8, (LIST_VISIBLE_ROWS * listH) / total);
-			int barY = this.listY + (int) ((float) this.scrollOffset / (total - LIST_VISIBLE_ROWS) * (listH - barH));
+			int barH = Math.max(8, (visibleRows * listH) / total);
+			int barY = this.listY + (int) ((float) this.scrollOffset / (total - visibleRows) * (listH - barH));
 			ctx.fill(barX, this.listY, barX + 4, this.listY + listH, 0x40FFFFFF);
 			ctx.fill(barX, barY, barX + 4, barY + barH, 0xFFAAAAAA);
 		}
@@ -555,11 +563,10 @@ public class WhitelistManageScreen extends Screen {
 		Text speciesName = entry.locked() ? Text.translatable(entry.parentKey()) : resolveSpeciesName(entry);
 		Integer idx = this.mobIndexInSpecies.get(entry.uuid());
 		String label = speciesName.getString() + (idx != null ? " #" + idx : "");
-		ctx.drawTextWithShadow(this.textRenderer, label, this.listX + 36, rowY + 4, 0xFF55FF55);
+		UiText.draw(ctx, textRenderer, Text.literal(label), listX + 36, rowY + 4, listW - 82, 0xFF55FF55, true);
 
 		String shortUuid = entry.uuid().toString().substring(0, 8);
-		ctx.drawTextWithShadow(this.textRenderer, Text.literal(shortUuid).formatted(Formatting.DARK_GRAY),
-				this.listX + 36, rowY + 13, 0xFF606060);
+		ctx.drawTextWithShadow(this.textRenderer, shortUuid, this.listX + 36, rowY + 13, 0xFFCCCCCC);
 
 		if (entry.locked()) {
 			ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("screen.ssc_addon.whitelist.fixed"),
@@ -609,7 +616,7 @@ public class WhitelistManageScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		int listH = LIST_VISIBLE_ROWS * ENTRY_HEIGHT;
+		int listH = visibleRows * ENTRY_HEIGHT;
 		if (mouseX >= this.listX && mouseX < this.listX + this.listW
 				&& mouseY >= this.listY && mouseY < this.listY + listH) {
 			int row = (int) ((mouseY - this.listY) / ENTRY_HEIGHT) + this.scrollOffset;
@@ -646,7 +653,7 @@ public class WhitelistManageScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
 		int size = getCurrentListSize();
-		int maxOffset = Math.max(0, size - LIST_VISIBLE_ROWS);
+		int maxOffset = Math.max(0, size - visibleRows);
 		this.scrollOffset = MathHelper.clamp(this.scrollOffset - (int) Math.signum(amount), 0, maxOffset);
 		return true;
 	}

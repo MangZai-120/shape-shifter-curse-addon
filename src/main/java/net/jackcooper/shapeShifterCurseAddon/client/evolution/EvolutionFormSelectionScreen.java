@@ -106,20 +106,10 @@ public abstract class EvolutionFormSelectionScreen extends Screen {
                 EvolutionInk.plaque(ctx, width / 2 - nameWidth / 2, iconTop + ICON_SIZE + 5, nameWidth, 17);
                 centered(ctx, form.name(), width / 2, iconTop + ICON_SIZE + 10, nameWidth - 16);
 
-                var lines = textRenderer.wrapLines(Text.literal(plain(form.description())), PANEL_W - 100);
                 int descTop = iconTop + ICON_SIZE + 27;
-                int descBottom = py + PANEL_H - (status == null ? 60 : 70);
-                float scale = Math.min(1, (descBottom - descTop) / (float)Math.max(1, lines.size() * 10));
-                ctx.enableScissor(px + 48, descTop, px + PANEL_W - 48, descBottom);
-                for (int i = 0; i < lines.size(); i++) {
-                    var line = lines.get(i);
-                    ctx.getMatrices().push();
-                    ctx.getMatrices().translate(width / 2f - textRenderer.getWidth(line) * scale / 2, descTop + i * 10 * scale, 0);
-                    ctx.getMatrices().scale(scale, scale, 1);
-                    ctx.drawText(textRenderer, line, 0, 0, EvolutionInk.INK, false);
-                    ctx.getMatrices().pop();
-                }
-                ctx.disableScissor();
+                int descBottom = py + PANEL_H - (status == null ? 56 : 70);
+                EvolutionInk.wrapped(ctx, textRenderer, plain(form.description()), px + 40, descTop,
+                        PANEL_W - 80, descBottom - descTop, 1, true);
                 if (status != null) centered(ctx, status, width / 2, py + PANEL_H - 68, PANEL_W - 100);
             }
             super.render(ctx, mouseX, mouseY, delta);
