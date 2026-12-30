@@ -13,9 +13,10 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** An indigo globe with moving currents and a steady four-point gold core. */
 public final class DreamOrbRenderer extends EntityRenderer<DreamOrbEntity> {
@@ -23,14 +24,23 @@ public final class DreamOrbRenderer extends EntityRenderer<DreamOrbEntity> {
     private static final RenderLayer SOLID = RenderLayer.getEntityCutoutNoCull(WHITE, false);
     private static final RenderLayer GLOW = RenderLayer.getEntityTranslucentEmissive(WHITE, false);
     private static final int SECTORS = 40;
-    private static final Sphere GLOBE = new Sphere(24, SECTORS);
-    private static final int[] SURFACE = new int[GLOBE.vertexCount() / 2];
+    private static final int STRIDE = 7; // xyz, rgba
+    private static final float[] SURFACE = surface();
+    private static final float[] HALO = halo();
 
-    static {
-        // Bake the spiral and the grazing highlights once. The sphere's north pole faces the eye.
-        for (int i = 0; i < SURFACE.length; i++) {
-            double angle = Math.atan2(-GLOBE.z(i), GLOBE.x(i));
-            double depth = GLOBE.y(i);
+    private final Matrix4f pose = new Matrix4f();
+    private final Matrix4f spin = new Matrix4f();
+    private final Quaternionf rotation = new Quaternionf();
+    private final Vector3f position = new Vector3f();
+
+    private static float[] surface() {
+        // Only the front hemisphere is visible. Its curved depth still clips against entities and blocks.
+        Sphere globe = new Sphere(24, SECTORS);
+        int count = globe.vertexCount() / 2;
+        float[] vertices = new float[count * STRIDE];
+        for (int i = 0; i < count; i++) {
+            double angle = Math.atan2(-globe.z(i), globe.x(i));
+            double depth = globe.y(i);
             double radius = Math.sqrt(Math.max(0, 1 - depth * depth));
             double phase = 3 * angle + 5.5 * radius + 2 * depth + .55 * Math.sin(angle + radius * 4);
             double sweep = .5 + .5 * Math.cos(phase);
@@ -45,8 +55,10 @@ public final class DreamOrbRenderer extends EntityRenderer<DreamOrbEntity> {
             double cyan = .5 + .5 * Math.cos(2 * angle - .45);
             int edge = mix(0xb25aff, 0x19eaff, cyan);
             edge = mix(edge, 0xe5ffff, .9 * Math.pow(.5 + .5 * Math.sin(4 * angle), 4));
-            SURFACE[i] = mix(color, edge, Math.exp(-115 * Math.pow(depth, 4)));
+            color = mix(color, edge, Math.exp(-115 * Math.pow(depth, 4)));
+            put(vertices, i, (float) globe.x(i), (float) -globe.z(i), (float) depth, color, 255);
         }
+        return vertices;
     }
 
     public DreamOrbRenderer(EntityRendererFactory.Context context) {
@@ -57,39 +69,31 @@ public final class DreamOrbRenderer extends EntityRenderer<DreamOrbEntity> {
 
     @Override public void render(DreamOrbEntity orb, float yaw, float delta, MatrixStack stack,
                                  VertexConsumerProvider consumers, int light) {
-        Vec3d eye = dispatcher.camera.getPos().subtract(orb.getLerpedPos(delta));
-        double distance = eye.length();
+        Vec3d eye = dispatcher.camera.getPos();
+        double dx = eye.x - MathHelper.lerp(delta, orb.prevX, orb.getX());
+        double dy = eye.y - MathHelper.lerp(delta, orb.prevY, orb.getY());
+        double dz = eye.z - MathHelper.lerp(delta, orb.prevZ, orb.getZ());
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (distance < .65) return;
         float age = orb.age + delta;
         float radius = .405f * (float) Math.min(1, distance / 3);
         // Write depth for the entire globe so water and particles behind it cannot show through.
         VertexConsumer out = consumers.getBuffer(SOLID);
-        stack.push();
-        stack.scale(radius, radius, radius);
-        stack.multiply(RotationAxis.POSITIVE_Y.rotation((float) Math.atan2(eye.x, eye.z)));
-        stack.multiply(RotationAxis.POSITIVE_X.rotation((float) -Math.atan2(eye.y, eye.horizontalLength())));
-
-        stack.push();
-        stack.multiply(RotationAxis.POSITIVE_Z.rotation(.13f * age));
-        Matrix4f pose = stack.peek().getPositionMatrix();
-        // Only the front hemisphere is visible. Its curved depth still clips against entities and blocks.
-        for (int i = 0; i < SURFACE.length; i++) {
-            vertex(out, pose, (float) GLOBE.x(i), (float) -GLOBE.z(i), (float) GLOBE.y(i), SURFACE[i], 255);
-        }
-        stack.pop();
+        pose.set(stack.peek().getPositionMatrix()).scale(radius)
+                .rotate(rotation.rotationY((float) Math.atan2(dx, dz)))
+                .rotate(rotation.rotationX((float) -Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+        draw(out, spin.set(pose).rotate(rotation.rotationZ(.13f * age)), SURFACE);
 
         float pulse = 1 + .065f * MathHelper.sin(.5f * age);
-        pose = stack.peek().getPositionMatrix();
-        star(out, pose, .37f * pulse, 1.005f, 0xffaf19, 0xff710b);
+        star(out, .37f * pulse, 1.005f, 0xffaf19, 0xff710b);
         VertexConsumer glow = consumers.getBuffer(GLOW);
-        star(glow, pose, .29f * pulse, 1.012f, 0xfff783, 0xffda30);
-        star(glow, pose, .19f * pulse, 1.02f, 0xfffee0, 0xffffaf);
-        stack.multiply(RotationAxis.POSITIVE_Z.rotation(-.18f * age));
-        halo(glow, stack.peek().getPositionMatrix());
-        stack.pop();
+        star(glow, .29f * pulse, 1.012f, 0xfff783, 0xffda30);
+        star(glow, .19f * pulse, 1.02f, 0xfffee0, 0xffffaf);
+        draw(glow, pose.rotate(rotation.rotationZ(-.18f * age)), HALO);
     }
 
-    private static void halo(VertexConsumer out, Matrix4f pose) {
+    private static float[] halo() {
+        float[] vertices = new float[SECTORS * 4 * STRIDE];
         for (int i = 0; i < SECTORS; i++) {
             for (int corner = 0; corner < 4; corner++) {
                 float angle = MathHelper.TAU * (i + (corner >= 2 ? 1 : 0)) / SECTORS;
@@ -97,21 +101,42 @@ public final class DreamOrbRenderer extends EntityRenderer<DreamOrbEntity> {
                 boolean outer = corner == 1 || corner == 2;
                 float r = outer ? 1.06f + .15f * arc : .995f;
                 int color = mix(0xa249ff, 0x49daff, .5 + .5 * MathHelper.sin(2 * angle));
-                vertex(out, pose, r * MathHelper.cos(angle), r * MathHelper.sin(angle), 0,
+                put(vertices, i * 4 + corner, r * MathHelper.cos(angle), r * MathHelper.sin(angle), 0,
                         color, outer ? 0 : 90 + (int) (110 * arc));
             }
         }
+        return vertices;
     }
 
-    private static void star(VertexConsumer out, Matrix4f pose, float size, float z, int body, int tip) {
+    private static void put(float[] vertices, int index, float x, float y, float z, int rgb, int alpha) {
+        int i = index * STRIDE;
+        vertices[i] = x;
+        vertices[i + 1] = y;
+        vertices[i + 2] = z;
+        vertices[i + 3] = (rgb >> 16 & 255) / 255f;
+        vertices[i + 4] = (rgb >> 8 & 255) / 255f;
+        vertices[i + 5] = (rgb & 255) / 255f;
+        vertices[i + 6] = alpha / 255f;
+    }
+
+    private void draw(VertexConsumer out, Matrix4f matrix, float[] vertices) {
+        for (int i = 0; i < vertices.length; i += STRIDE) {
+            matrix.transformPosition(vertices[i], vertices[i + 1], vertices[i + 2], position);
+            out.vertex(position.x, position.y, position.z,
+                    vertices[i + 3], vertices[i + 4], vertices[i + 5], vertices[i + 6],
+                    .5f, .5f, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 1, 0);
+        }
+    }
+
+    private void star(VertexConsumer out, float size, float z, int body, int tip) {
         for (int i = 0; i < 4; i++) {
             int x = i == 0 ? 1 : i == 2 ? -1 : 0;
             int y = i == 1 ? 1 : i == 3 ? -1 : 0;
             float w = size * .23f;
-            vertex(out, pose, 0, 0, z, 0xfffdeb, 255);
-            vertex(out, pose, w * (x + y), w * (y - x), z, body, 255);
-            vertex(out, pose, x * size, y * size, z, tip, 255);
-            vertex(out, pose, w * (x - y), w * (y + x), z, body, 255);
+            vertex(out, 0, 0, z, 0xfffdeb);
+            vertex(out, w * (x + y), w * (y - x), z, body);
+            vertex(out, x * size, y * size, z, tip);
+            vertex(out, w * (x - y), w * (y + x), z, body);
         }
     }
 
@@ -119,9 +144,10 @@ public final class DreamOrbRenderer extends EntityRenderer<DreamOrbEntity> {
         return ColorHelper.Argb.lerp((float) t, a, b);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float z, int rgb, int alpha) {
-        out.vertex(pose, x, y, z).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, alpha)
-                .texture(.5f, .5f).overlay(OverlayTexture.DEFAULT_UV)
-                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(0, 1, 0).next();
+    private void vertex(VertexConsumer out, float x, float y, float z, int rgb) {
+        pose.transformPosition(x, y, z, position);
+        out.vertex(position.x, position.y, position.z,
+                (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1,
+                .5f, .5f, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 1, 0);
     }
 }

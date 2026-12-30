@@ -78,6 +78,7 @@ public final class DreamSpirit {
     private LivingEntity seekerTarget;
     private DreamOrbEntity orb;
     private final LivingEntity[] nearest = new LivingEntity[RECALL_LIMIT];
+    private final double[] distances = new double[RECALL_LIMIT];
     private final long[] bar = new long[RECALL_LIMIT];
     private int available;
     private boolean dirty = true;
@@ -89,7 +90,10 @@ public final class DreamSpirit {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (!ACTIVE.isEmpty()) {
+            if (ACTIVE.size() == 1) {
+                ACTIVE.values().iterator().next().tick();
+            } else if (!ACTIVE.isEmpty()) {
+                // Damage and form callbacks can remove spirits while another spirit ticks.
                 for (DreamSpirit spirit : List.copyOf(ACTIVE.values())) spirit.tick();
             }
         });
@@ -323,27 +327,28 @@ public final class DreamSpirit {
 
     private void pulse(long now, @Nullable LivingEntity aimedAt) {
         nextPulse = now + PULSE;
-        if (AbilityUseGuard.fullyControlled(owner) || owner.hasStatusEffect(SscAddon.PURIFIED)) return;
+        if (opponents.isEmpty() || AbilityUseGuard.fullyControlled(owner) || owner.hasStatusEffect(SscAddon.PURIFIED)) return;
+        Vec3d eye = owner.getEyePos();
         LivingEntity best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
         long latest = now;
         for (var entry : opponents.entrySet()) {
             LivingEntity target = entry.getKey();
             long until = entry.getValue().combatUntil;
-            if (until <= now || !reachable(target)) continue;
-            if (target == aimedAt) {
-                best = target;
-                break;
-            }
-            if (best == null || until > latest
-                    || until == latest && owner.squaredDistanceTo(target) < owner.squaredDistanceTo(best)) {
-                best = target;
-                latest = until;
-            }
+            if (until <= now || (target != aimedAt && until < latest)) continue;
+            double distance = owner.squaredDistanceTo(target);
+            if (distance > RANGE * RANGE || (target != aimedAt && until == latest && distance >= bestDistance)) continue;
+            // Only raycast candidates that can beat the current visible target. A blocked one never wins.
+            if (!enemy(target) || !clearLine(eye, target.getBoundingBox().getCenter())) continue;
+            best = target;
+            if (target == aimedAt) break;
+            bestDistance = distance;
+            latest = until;
         }
         if (best == null) return;
         seekerTarget = best;
         arrival = now + FLIGHT_TICKS;
-        DreamSync.flight(owner, owner.getEyePos(), best, false);
+        DreamSync.flight(owner, eye, best, false);
     }
 
     private void bringHome(LivingEntity target, float heal, boolean automatic) {
@@ -396,19 +401,23 @@ public final class DreamSpirit {
                 continue;
             }
             double distance = owner.squaredDistanceTo(target);
+            if (nearest[RECALL_LIMIT - 1] != null && distance > distances[RECALL_LIMIT - 1]) continue;
             int slot = 0;
             while (slot < RECALL_LIMIT && nearest[slot] != null) {
-                double other = owner.squaredDistanceTo(nearest[slot]);
+                double other = distances[slot];
                 if (distance < other || distance == other && target.getId() < nearest[slot].getId()) break;
                 slot++;
             }
             if (slot == RECALL_LIMIT) continue;
-            for (int i = RECALL_LIMIT - 1; i > slot; i--) nearest[i] = nearest[i - 1];
+            for (int i = RECALL_LIMIT - 1; i > slot; i--) {
+                nearest[i] = nearest[i - 1];
+                distances[i] = distances[i - 1];
+            }
             nearest[slot] = target;
+            distances[slot] = distance;
         }
         int count = 0;
-        while (count < RECALL_LIMIT && nearest[count] != null
-                && owner.squaredDistanceTo(nearest[count]) <= RANGE * RANGE) count++;
+        while (count < RECALL_LIMIT && nearest[count] != null && distances[count] <= RANGE * RANGE) count++;
         return count;
     }
 
@@ -429,7 +438,7 @@ public final class DreamSpirit {
         if (seekerTarget != null && now >= arrival) landMoth();
         if (ACTIVE.get(owner) != this) return;
         int count = selectMoths(now);
-        if (now >= nextPulse && now < combatUntil) pulse(now, aim());
+        if (now >= nextPulse && now < combatUntil) pulse(now, opponents.size() > 1 ? aim() : null);
         boolean changed = available != count;
         available = count;
         for (int i = 0; i < RECALL_LIMIT; i++) {

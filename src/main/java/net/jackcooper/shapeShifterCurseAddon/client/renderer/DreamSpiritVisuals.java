@@ -19,16 +19,16 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
+import org.joml.Quaternionf;
 import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.util.RenderUtils;
@@ -37,6 +37,11 @@ public final class DreamSpiritVisuals {
     private static final Map<PlayerEntity, Swarm> SWARMS = new IdentityHashMap<>();
     private static final List<Flight> FLIGHTS = new ArrayList<>();
     private static final GeoBoneCubes CUBES = new GeoBoneCubes();
+    private static final MothPose BODY = new MothPose();
+    private static final Quaternionf FACING = new Quaternionf();
+    private static final Quaternionf WING = new Quaternionf();
+    // Includes both wingtips at the largest (gold) scale and the model's vertical offset.
+    private static final double EXTENT = .5;
     private static final Identifier MOTH = new Identifier("ssc_addon", "geo/effect/dream_butterfly.geo.json");
     private static final Identifier TEXTURE = new Identifier("ssc_addon", "textures/effect/dream_butterfly.png");
 
@@ -48,6 +53,29 @@ public final class DreamSpiritVisuals {
         long starUntil;
         long[] bar = new long[DreamSpirit.RECALL_LIMIT];
         int available;
+    }
+
+    // Render-thread scratch. Vanilla MatrixStack.push copies two matrices for every bone.
+    // Siblings can share one rotated pose, including on models with nested wing bones.
+    private static final class MothPose {
+        final MatrixStack stack = new MatrixStack();
+        private MothPose child;
+
+        void set(MatrixStack parent) {
+            var from = parent.peek();
+            var to = stack.peek();
+            to.getPositionMatrix().set(from.getPositionMatrix());
+            to.getNormalMatrix().set(from.getNormalMatrix());
+        }
+
+        MothPose wing(GeoBone bone, float yaw) {
+            if (child == null) child = new MothPose();
+            child.set(stack);
+            RenderUtils.translateToPivotPoint(child.stack, bone);
+            child.stack.multiply(WING.rotationY(yaw));
+            RenderUtils.translateAwayFromPivotPoint(child.stack, bone);
+            return child;
+        }
     }
 
     private DreamSpiritVisuals() {}
@@ -157,7 +185,13 @@ public final class DreamSpiritVisuals {
 
     private static void render(WorldRenderContext ctx) {
         if (SWARMS.isEmpty() && FLIGHTS.isEmpty() || ctx.consumers() == null) return;
+        var model = GeckoLibCache.getBakedModels().get(MOTH);
+        if (model == null) return;
+        var roots = model.topLevelBones();
+        VertexConsumer buffer = null;
+        FACING.rotationY(-ctx.camera().getYaw() * MathHelper.RADIANS_PER_DEGREE);
         double now = ctx.world().getTime() + (double) ctx.tickDelta();
+        float flap = .69f * MathHelper.sin((float) (now % 8) * MathHelper.PI / 4);
         for (var entry : SWARMS.entrySet()) {
             if (entry.getKey().getWorld() != ctx.world()) continue;
             for (var group : entry.getValue().targets.entrySet()) {
@@ -166,67 +200,67 @@ public final class DreamSpiritVisuals {
                 if (target == null || !mark.uuid.equals(target.getUuid()) || !target.isAlive()) continue;
                 float remaining = (float) (mark.expiresAt - now);
                 if (remaining <= 0) continue;
-                Vec3d center = target.getLerpedPos(ctx.tickDelta()).add(0, target.getHeight() + .25, 0);
+                Vec3d center = target.getLerpedPos(ctx.tickDelta());
                 double radius = MathHelper.clamp(target.getWidth() * .6, .29, .8);
                 double phase = now * .083 + target.getId();
-                Vec3d point = center.add(radius * Math.cos(phase), .105 * Math.sin(phase * 2),
-                        radius * Math.sin(phase));
+                double x = center.x + radius * Math.cos(phase);
+                double y = center.y + (target.getHeight() + .25) + .105 * Math.sin(phase * 2);
+                double z = center.z + radius * Math.sin(phase);
+                float scale = visibleScale(ctx, x, y, z);
+                if (scale == 0) continue;
+                if (buffer == null) buffer = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucentEmissive(TEXTURE));
                 float alpha = remaining < 20 ? .62f + .35f * MathHelper.cos(remaining * 1.6f) : 1;
-                butterfly(ctx, point, (float) (now % 8), alpha, false);
+                drawMoth(ctx, roots, buffer, x, y, z, 2.12f * scale, flap, alpha, false);
             }
         }
-        for (Flight f : FLIGHTS) {
+        for (int i = 0; i < FLIGHTS.size(); i++) {
+            Flight f = FLIGHTS.get(i);
             float t = MathHelper.clamp((float) (now - f.start) / DreamSpirit.FLIGHT_TICKS, 0, 1);
             Entity target = ctx.world().getEntityById(f.id);
             Vec3d to = target != null && f.uuid.equals(target.getUuid())
                     ? target.getLerpedPos(ctx.tickDelta()).add(0, target.getHeight() * .55, 0) : f.to;
-            double arc = Math.sin(t * Math.PI);
-            Vec3d point = f.from.lerp(to, t).add(0, .5 * arc, 0);
-            butterfly(ctx, point, t * 14, 1 - t*t*t, f.gold);
+            double x = MathHelper.lerp(t, f.from.x, to.x);
+            double y = MathHelper.lerp(t, f.from.y, to.y) + .5 * Math.sin(t * Math.PI);
+            double z = MathHelper.lerp(t, f.from.z, to.z);
+            float scale = visibleScale(ctx, x, y, z);
+            if (scale == 0) continue;
+            if (buffer == null) buffer = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucentEmissive(TEXTURE));
+            float wings = .69f * MathHelper.sin(t * 14 * MathHelper.PI / 4);
+            drawMoth(ctx, roots, buffer, x, y, z, (f.gold ? 2.75f : 2.12f) * scale, wings, 1 - t*t*t, f.gold);
         }
     }
 
-    private static void butterfly(WorldRenderContext ctx, Vec3d pos, float age, float alpha, boolean gold) {
-        Vec3d relative = pos.subtract(ctx.camera().getPos());
-        if (relative.lengthSquared() > 64*64 || relative.lengthSquared() < .16) return;
-        var stack = ctx.matrixStack();
-        stack.push();
-        stack.translate(relative.x, relative.y, relative.z);
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-ctx.camera().getYaw()));
-        float nearScale = (float) Math.min(1, relative.length() / 1.8);
-        drawMoth(stack, ctx.consumers(), age, (gold ? 2.75f : 2.12f) * nearScale, gold, alpha);
-        stack.pop();
+    private static float visibleScale(WorldRenderContext ctx, double x, double y, double z) {
+        double distanceSquared = ctx.camera().getPos().squaredDistanceTo(x, y, z);
+        if (distanceSquared > 64 * 64 || distanceSquared < .16) return 0;
+        // Test the interpolated moth itself. A wing can still be visible beyond the target's hitbox.
+        if (ctx.frustum() != null && !ctx.frustum().isVisible(new Box(
+                x - EXTENT, y - EXTENT, z - EXTENT, x + EXTENT, y + EXTENT, z + EXTENT))) return 0;
+        return distanceSquared >= 1.8 * 1.8 ? 1 : (float) (Math.sqrt(distanceSquared) / 1.8);
     }
 
-    private static void drawMoth(MatrixStack stack, VertexConsumerProvider consumers, float age, float scale,
-                                 boolean gold, float alpha) {
-        var model = GeckoLibCache.getBakedModels().get(MOTH);
-        if (model == null) return;
-        var buffer = consumers.getBuffer(RenderLayer.getEntityTranslucentEmissive(TEXTURE));
-        stack.push();
-        stack.scale(scale, scale, scale);
-        stack.translate(0, -.09, 0);
-        float flap = .69f * MathHelper.sin(age * MathHelper.PI / 4);
-        for (var bone : model.topLevelBones()) draw(stack, bone, buffer, flap, gold, alpha);
-        stack.pop();
+    private static void drawMoth(WorldRenderContext ctx, List<GeoBone> roots, VertexConsumer buffer,
+                                 double x, double y, double z, float scale, float flap, float alpha, boolean gold) {
+        Vec3d camera = ctx.camera().getPos();
+        BODY.set(ctx.matrixStack());
+        BODY.stack.translate(x - camera.x, y - camera.y, z - camera.z);
+        BODY.stack.multiply(FACING);
+        BODY.stack.scale(scale, scale, scale);
+        BODY.stack.translate(0, -.09, 0);
+        for (int i = 0; i < roots.size(); i++) draw(BODY, roots.get(i), buffer, flap, gold, alpha);
     }
 
-    private static void draw(MatrixStack stack, GeoBone bone, VertexConsumer buffer, float flap,
+    private static void draw(MothPose pose, GeoBone bone, VertexConsumer buffer, float flap,
                              boolean gold, float alpha) {
-        stack.push();
         float yaw = switch (bone.getName()) {
             case "wing_l" -> flap;
             case "wing_r" -> -flap;
             default -> 0;
         };
-        if (yaw != 0) {
-            RenderUtils.translateToPivotPoint(stack, bone);
-            stack.multiply(RotationAxis.POSITIVE_Y.rotation(yaw));
-            RenderUtils.translateAwayFromPivotPoint(stack, bone);
-        }
-        CUBES.draw(stack, bone, buffer, LightmapTextureManager.MAX_LIGHT_COORDINATE,
+        if (yaw != 0) pose = pose.wing(bone, yaw);
+        CUBES.draw(pose.stack, bone, buffer, LightmapTextureManager.MAX_LIGHT_COORDINATE,
                 OverlayTexture.DEFAULT_UV, gold ? 1 : .86f, gold ? 1 : .85f, gold ? .24f : 1, alpha);
-        for (var kid : bone.getChildBones()) draw(stack, kid, buffer, flap, gold, alpha);
-        stack.pop();
+        var children = bone.getChildBones();
+        for (int i = 0; i < children.size(); i++) draw(pose, children.get(i), buffer, flap, gold, alpha);
     }
 }

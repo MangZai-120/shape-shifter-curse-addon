@@ -158,7 +158,9 @@ public class WhitelistUtils {
 
     public static boolean ownedBy(ServerPlayerEntity owner, LivingEntity target) {
         if (target instanceof TameableEntity pet && owner.getUuid().equals(pet.getOwnerUuid())) return true;
-        for (String tag : target.getCommandTags()) {
+        Set<String> tags = target.getCommandTags();
+        if (tags.isEmpty()) return false;
+        for (String tag : tags) {
             if (owner.getUuidAsString().equals(extractOwnerUuid(tag))) return true;
         }
         return false;
