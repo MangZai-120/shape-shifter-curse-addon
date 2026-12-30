@@ -61,7 +61,7 @@ enum RiderPose {
                 || FormIdentifiers.UPGRADE_AXOLOTL.equals(id) || FormIdentifiers.AXOLOTL_FLUORESCENT.equals(id)
                 || FormIdentifiers.AXOLOTL_ALING.equals(id)) return AXOLOTL;
         if (form == RegPlayerForms.ALLAY_SP || FormIdentifiers.ALLAY_SP.equals(id)
-                || FormIdentifiers.FALLEN_ALLAY_SP.equals(id)) return ALLAY;
+                || FormIdentifiers.FALLEN_ALLAY_SP.equals(id) || FormIdentifiers.DREAM_SPIRIT.equals(id)) return ALLAY;
         if (FormIdentifiers.BOUGH.equals(id)) return BOUGH;
         return BIPED;
     }

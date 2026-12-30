@@ -83,6 +83,13 @@
       "merge": 1,
       "split": 1
     },
+    "ssc_addon:allay_dream_spirit": {
+      "safety": 155,
+      "failure": 0.9,
+      "offset": 1.1,
+      "merge": 1,
+      "split": 1
+    },
     "ssc_addon:allay_spirit_of_the_fallen": {
       "safety": 155,
       "failure": 0.9,

@@ -71,6 +71,7 @@ public enum Figurine implements StringIdentifiable {
     SPIDER_MOON_WEAVER(FormIdentifiers.SPIDER_MOON_WEAVER, Family.SPIDER, FormBodyScales.SPIDER_MOON_WEAVER),
     SPIDER_SALTICIDAE(FormIdentifiers.SPIDER_SALTICIDAE, Family.SPIDER, FormBodyScales.SPIDER_SALTICIDAE),
     ALLAY_CRYSTAL_SOUND(FormIdentifiers.ALLAY_SP, Family.ALLAY, FormBodyScales.ALLAY),
+    DREAM_SPIRIT(FormIdentifiers.DREAM_SPIRIT, Family.ALLAY, FormBodyScales.ALLAY),
     FALLEN_ALLAY_SP(FormIdentifiers.FALLEN_ALLAY_SP, Family.ALLAY, FormBodyScales.ALLAY),
     WILD_CAT_SP(FormIdentifiers.WILD_CAT_SP, Family.WILD_CAT, FormBodyScales.WILD_CAT),
     WILD_CAT_NIGHTMARE(FormIdentifiers.WILD_CAT_NIGHTMARE, Family.WILD_CAT, FormBodyScales.WILD_CAT),

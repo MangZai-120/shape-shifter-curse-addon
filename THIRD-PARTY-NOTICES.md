@@ -12,6 +12,10 @@ assets by onixary and contributors are used under
 See the [upstream scope and exceptions](https://github.com/onixary/shape-shifter-curse-fabric/blob/4d3501cc17988499844d120f555acfd29bf26a07/LICENSING.md)
 and SSCA's separate asset terms in LICENSE.
 
+The Dream Spirit model, textures and spectral overlay adapt the SSC 1.10.4
+Allay form. Changes include the crown, wings, palette and emissive layers.
+The form uses the original SSC player animations at runtime.
+
 The following files match SSC 1.10.3 byte for byte. Some paths differ.
 The animations retain their original filenames from
 `assets/shape-shifter-curse/player_animation/`.

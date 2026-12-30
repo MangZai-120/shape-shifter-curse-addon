@@ -68,6 +68,8 @@ import net.jackcooper.shapeShifterCurseAddon.ability.FallenAllayVexSkill;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NightmareFearManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.NightmareSpookManager;
+import net.jackcooper.shapeShifterCurseAddon.ability.DreamSpirit;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.compat.AnubisWolfSpPerks;
@@ -132,6 +134,10 @@ public class SscAddonActions {
 		for (String skill : List.of("orca_rush", "orca_jet", "orca_spin")) {
 			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
 					(data, entity) -> OrcafisBabySkills.use(entity, skill)));
+		}
+		for (String skill : List.of(FormSkillLoadout.DREAM_CHASE, FormSkillLoadout.DREAM_WAKE)) {
+			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill), new SerializableData(),
+					(data, entity) -> DreamSpirit.use(entity, skill)));
 		}
 		for (EvolutionSkill skill : EvolutionSkill.values()) {
 			registerEntity(new ActionFactory<>(new Identifier("ssc_addon", skill.node), new SerializableData(),

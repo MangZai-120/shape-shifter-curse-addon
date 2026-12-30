@@ -7,6 +7,7 @@ import net.jackcooper.shapeShifterCurseAddon.client.renderer.OrcafisEggRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BatVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.OcelotTrailRenderer;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.StompVisuals;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DreamSpiritVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.SandClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.JudgeClient;
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.PrismClient;
@@ -213,6 +214,7 @@ public class SscAddonClient implements ClientModInitializer {
         OcelotTrailRenderer.register();
         StompImpactParticle.register();
         StompVisuals.register();
+        DreamSpiritVisuals.register();
         FruitGardenClient.register();
         MoonSilkClient.register();
         WindFieldClient.register();

@@ -55,6 +55,7 @@ public class SpUpgradeItem extends Item {
 		UPGRADE_MAP.put(FormIdentifiers.SIKA_DEER, FormIdentifiers.MISTVEIL);
 		registerUpgrade("shape-shifter-curse", "axolotl_3", "ssc_addon", "axolotl_sp");
 		registerUpgrade("shape-shifter-curse", "allay_sp", "ssc_addon", "fallen_allay_sp");
+		UPGRADE_MAP.put(FormIdentifiers.ALLAY_SP, FormIdentifiers.DREAM_SPIRIT);
 		registerUpgrade("shape-shifter-curse", "anubis_wolf_3", "ssc_addon", "anubis_wolf_sp");
 		registerUpgrade("ssc_addon", "anubis_wolf_upgrade", "ssc_addon", "anubis_wolf_netherjudge");
 		// 吸血蝙蝠：原版蝙蝠三阶段永久态 → desmodus（月髓环 + 诅咒之月夜进化）
@@ -168,6 +169,8 @@ public class SpUpgradeItem extends Item {
 					player.addStatusEffect(new StatusEffectInstance(SscAddon.STUN,
 							StaticParams.TRANSFORM_FX_DURATION_IN + StaticParams.TRANSFORM_FX_DURATION_OUT, 0, false, false, false));
 					player.sendMessage(Text.translatable("message.ssc_addon.evolution.success").formatted(Formatting.GREEN, Formatting.ITALIC), false);
+					if (FormIdentifiers.FALLEN_ALLAY_SP.equals(targetFormId))
+						player.sendMessage(Text.translatable("message.ssc_addon.dream.use_stone").formatted(Formatting.LIGHT_PURPLE), false);
 					world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1.0F, 1.0F);
 					if (!player.getAbilities().creativeMode) {
 						stack.decrement(1);

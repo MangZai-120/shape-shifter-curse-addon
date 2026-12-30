@@ -45,6 +45,7 @@ import net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions;
 import net.jackcooper.shapeShifterCurseAddon.client.ClientTickCache;
 import net.jackcooper.shapeShifterCurseAddon.client.DashClientState;
 import net.jackcooper.shapeShifterCurseAddon.client.FallenAllayVexClientState;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DreamSpiritVisuals;
 import net.jackcooper.shapeShifterCurseAddon.client.JumpKillSilkClient;
 import net.jackcooper.shapeShifterCurseAddon.client.NovaLeapClientState;
 import net.jackcooper.shapeShifterCurseAddon.state.RegParasiticFruitStateComponent;
@@ -332,6 +333,11 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 					cooldownSeconds,
 					internalReady, topSlot, config.showCdSeconds,
 					config.cdMirrorRight, conditionBlocked, countdown);
+			if (FormIdentifiers.DREAM_SPIRIT.equals(formId) && skill.cooldown() != null
+					&& "dream_wake".equals(skill.cooldown().getPath())) {
+				DreamSpiritVisuals.markers(context, player, mainIconX(x, config.cdMirrorRight),
+						mainIconY(y, topSlot) + ICON_SIZE - 5);
+			}
 			if (warnLaser) {
 				int left = mainIconX(x, config.cdMirrorRight);
 				int top = mainIconY(y, topSlot);

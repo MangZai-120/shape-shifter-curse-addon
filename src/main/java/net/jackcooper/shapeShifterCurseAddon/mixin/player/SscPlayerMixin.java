@@ -29,10 +29,17 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatEnhancements;
+import net.jackcooper.shapeShifterCurseAddon.ability.DreamSpirit;
 import net.jackcooper.shapeShifterCurseAddon.event.StorySleepTimeGuardHandler;
 
 @Mixin(PlayerEntity.class)
 public abstract class SscPlayerMixin implements MoistureTickSnapshot {
+    @ModifyExpressionValue(method = "applyDamage", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/PlayerEntity;modifyAppliedDamage(Lnet/minecraft/entity/damage/DamageSource;F)F"))
+    private float ssca$dreamStar(float mitigated, DamageSource source, float amount) {
+        return (Object) this instanceof ServerPlayerEntity player ? DreamSpirit.guard(player, source, mitigated) : mitigated;
+    }
+
     @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/damage/DamageSources;playerAttack(Lnet/minecraft/entity/player/PlayerEntity;)Lnet/minecraft/entity/damage/DamageSource;"))
     private DamageSource ssca$meleeSource(DamageSource source) {

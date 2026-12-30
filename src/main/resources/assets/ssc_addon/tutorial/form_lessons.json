@@ -493,6 +493,32 @@
       "icon": "ssc_addon:textures/gui/skill_icons/snow_dash.png",
       "focus": "TARGET"
     },
+    "dream_chase": {
+      "kind": "ACTIVE",
+      "diagram": "DASH",
+      "icon": "ssc_addon:textures/gui/skill_icons/dream_chase.png",
+      "focus": "TARGET",
+      "power": "ssc_addon:dream_chase"
+    },
+    "dream_wake": {
+      "kind": "ACTIVE",
+      "diagram": "PROJECTILE",
+      "icon": "ssc_addon:textures/gui/skill_icons/dream_wake.png",
+      "focus": "TARGET",
+      "power": "ssc_addon:dream_wake"
+    },
+    "dream_moths": {
+      "kind": "PASSIVE",
+      "diagram": "HEAL",
+      "icon": "ssc_addon:textures/gui/skill_icons/dream_chase.png",
+      "focus": "SELF"
+    },
+    "dream_star": {
+      "kind": "PASSIVE",
+      "diagram": "SHIELD",
+      "icon": "ssc_addon:textures/gui/skill_icons/dream_wake.png",
+      "focus": "SELF"
+    },
     "purify": {
       "kind": "ACTIVE",
       "diagram": "AREA",
@@ -2556,6 +2582,12 @@
       "snow_stride",
       "frostspine_npc_damage",
       "frostspine_affinity"
+    ],
+    "ssc_addon:allay_dream_spirit": [
+      "dream_chase",
+      "dream_wake",
+      "dream_moths",
+      "dream_star"
     ],
     "ssc_addon:allay_crystal_sound": [
       "purify",

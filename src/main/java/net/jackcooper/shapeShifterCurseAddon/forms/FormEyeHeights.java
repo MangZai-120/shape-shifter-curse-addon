@@ -51,6 +51,7 @@ public final class FormEyeHeights {
             Map.entry(UPGRADE_ANUBIS_WOLF, FERAL), Map.entry(ANUBIS_WOLF_SP, FERAL), Map.entry(GOLDEN_SANDSTORM_SP, FERAL),
             Map.entry(UPGRADE_BAT, BAT), Map.entry(BAT_DESMODUS, BAT), Map.entry(BAT_PARASITIC_FRUIT, BAT),
             Map.entry(ALLAY_SP, ALLAY), Map.entry(FALLEN_ALLAY_SP, ALLAY),
+            Map.entry(DREAM_SPIRIT, ALLAY),
             Map.entry(UPGRADE_SPIDER, SPIDER), Map.entry(SPIDER_MOON_WEAVER, SPIDER), Map.entry(SPIDER_SALTICIDAE, SPIDER),
             Map.entry(SHEEP_FORM, SHEEP));
 

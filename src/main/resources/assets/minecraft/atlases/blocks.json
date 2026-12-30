@@ -50,6 +50,8 @@
     { "type": "minecraft:single", "resource": "ssc_addon:form_bat_desmodus/form_bat_desmodus" },
     { "type": "minecraft:single", "resource": "ssc_addon:form_bat_parasitic_fruit/form_bat_parasitic_fruit" },
     { "type": "minecraft:single", "resource": "ssc_addon:form_bough/form_bough" },
+    { "type": "minecraft:single", "resource": "ssc_addon:form_allay_dream_spirit/form_allay_dream_spirit" },
+    { "type": "minecraft:single", "resource": "ssc_addon:form_allay_dream_spirit/form_allay_dream_spirit_overlay" },
     { "type": "minecraft:single", "resource": "ssc_addon:form_fallen_allay_sp/form_fallen_allay_sp" },
     { "type": "minecraft:single", "resource": "ssc_addon:form_fallen_allay_sp/form_fallen_allay_sp_overlay" },
     { "type": "minecraft:single", "resource": "ssc_addon:form_familiar_fox_mancianima/form_familiar_fox_mancianima" },

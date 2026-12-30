@@ -21,6 +21,7 @@ public final class FormTutorialCatalog {
             FormIdentifiers.SNOW_FOX_SP,
             FormIdentifiers.SNOW_FOX_FROSTSPINE,
             FormIdentifiers.ALLAY_SP,
+            FormIdentifiers.DREAM_SPIRIT,
             FormIdentifiers.WILD_CAT_SP,
             FormIdentifiers.WILD_CAT_NIGHTMARE,
             FormIdentifiers.OCELOT_SP,

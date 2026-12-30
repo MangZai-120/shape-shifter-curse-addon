@@ -307,6 +307,8 @@ public final class SkillHudCatalog {
                 // 群体治疗：需能量 100（服务端 mana_resource >= 100）
                 skill("group_heal", "form_allay_sp_group_heal_key_activation", false,
                         p -> hasResource(p, FormIdentifiers.ALLAY_MANA_RESOURCE, 100)))); // 门槛值与 form_allay_sp_group_heal.json 同步维护
+        pair(FormIdentifiers.DREAM_SPIRIT.getPath(), FormSkillLoadout.DREAM_CHASE, FormSkillLoadout.DREAM_CHASE,
+                FormSkillLoadout.DREAM_WAKE, FormSkillLoadout.DREAM_WAKE);
         FORMS.put("fallen_allay_sp", List.of(
                 skill("summon_vex", "form_fallen_allay_sp_active_vex_key_activation", true),
                 skill("shadow_scream", "form_fallen_allay_sp_active_scream_key_activation", false)));

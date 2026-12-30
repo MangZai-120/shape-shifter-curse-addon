@@ -193,6 +193,7 @@ public class WebMembraneBullet extends WebBullet {
 		if (target instanceof PlayerEntity p
 				&& (FormUtils.isForm(p, FormIdentifiers.SPIDER_MOON_WEAVER)
 				|| FormUtils.isForm(p, FormIdentifiers.ALLAY_SP)
+				|| FormUtils.isForm(p, FormIdentifiers.DREAM_SPIRIT)
 				|| FormUtils.isForm(p, FormIdentifiers.FALLEN_ALLAY_SP))) {
 			return true;
 		}

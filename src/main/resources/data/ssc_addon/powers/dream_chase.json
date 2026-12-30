@@ -1,0 +1,18 @@
+{
+  "type": "ssc_addon:fail_aware_active_self",
+  "name": "power.ssc_addon.dream_chase.name",
+  "description": "power.ssc_addon.dream_chase.description",
+  "key": {
+    "key": "key.ssc_addon.sp_primary"
+  },
+  "entity_action": {
+    "type": "ssc_addon:dream_chase"
+  },
+  "cooldown": 80,
+  "fail_cooldown": 0,
+  "cooldown_start": "on_cast",
+  "defer_release": true,
+  "hud_render": {
+    "should_render": false
+  }
+}

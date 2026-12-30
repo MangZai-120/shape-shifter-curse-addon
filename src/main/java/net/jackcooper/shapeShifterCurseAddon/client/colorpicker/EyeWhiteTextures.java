@@ -41,6 +41,7 @@ public final class EyeWhiteTextures {
                 new Region[]{dot(106, 70), row(106, 71, 4), dot(111, 71), dot(110, 72)}, Mode.SHADOW));
 
         register(pair(38, 33, 6), "allay_sp", "allay_sp_emission", "fallen_allay_sp", "fallen_allay_sp_emission");
+        register(pair(38, 33, 6), "allay_dream_spirit", "allay_dream_spirit_emission");
         register(pair(40, 35, 56), "anubis_wolf_3", "anubis_wolf_sp", "golden_sandstorm_sp");
         register(pair(32, 27, 54), "axolotl_3", "axolotl_sp", "axolotl_fluorescent", "upgrade_axolotl");
         register(pair(33, 28, 45), "familiar_fox_3", "familiar_fox_sp", "upgrade_familiar_fox", "familiar_fox_mancianima");

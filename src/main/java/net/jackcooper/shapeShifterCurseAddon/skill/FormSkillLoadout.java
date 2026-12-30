@@ -30,6 +30,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     public static final String LEND_LIFE = "nova_lend_life", SHARED_LIFE = "nova_shared_life";
     public static final String STOMP_LEAP = "stomp_leap", FANG_VOLLEY = "fang_volley";
     public static final String MOON_SNARE = "moon_snare", MOON_CURTAIN = "moon_curtain";
+    public static final String DREAM_CHASE = "dream_chase", DREAM_WAKE = "dream_wake";
     public static final String FRUIT_TURRET = "fruit_turret", GRUDGE_VINE = "grudge_vine";
     public static final String BAT_DIVE = "bat_dive", BLOOD_ORB = "blood_orb";
     public static final String QUICKSAND = "quicksand", SAND_STRIDE = "sand_stride";
@@ -44,6 +45,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
             Map.entry(FormIdentifiers.SNOW_FOX_SP, new Pair("snow_teleport", "snow_dash")),
             Map.entry(FormIdentifiers.SNOW_FOX_FROSTSPINE, new Pair(FROST_SPIKES, FROST_FORGE)),
             Map.entry(FormIdentifiers.ALLAY_SP, new Pair("purify", "group_heal")),
+            Map.entry(FormIdentifiers.DREAM_SPIRIT, new Pair(DREAM_CHASE, DREAM_WAKE)),
             Map.entry(FormIdentifiers.FALLEN_ALLAY_SP, new Pair("summon_vex", "shadow_scream")),
             Map.entry(FormIdentifiers.WILD_CAT_SP, new Pair("invisibility", "intimidating_dash")),
             Map.entry(FormIdentifiers.WILD_CAT_NIGHTMARE, new Pair("nightmare_fear", "nightmare_spook")),

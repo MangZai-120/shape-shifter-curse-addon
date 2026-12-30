@@ -31,6 +31,7 @@ public class EvolutionStoneItem extends Item {
 			Map.entry(new Identifier("shape-shifter-curse", "snow_fox_3"), FormIdentifiers.SNOW_FOX_SP),
 			Map.entry(FormIdentifiers.UPGRADE_SNOW_FOX, FormIdentifiers.SNOW_FOX_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "allay_sp"), FormIdentifiers.ALLAY_SP),
+			Map.entry(FormIdentifiers.FALLEN_ALLAY_SP, FormIdentifiers.DREAM_SPIRIT),
 			Map.entry(new Identifier("shape-shifter-curse", "anubis_wolf_3"), FormIdentifiers.GOLDEN_SANDSTORM_SP),
 			Map.entry(FormIdentifiers.UPGRADE_ANUBIS_WOLF, FormIdentifiers.GOLDEN_SANDSTORM_SP),
 			Map.entry(new Identifier("shape-shifter-curse", "familiar_fox_3"), FormIdentifiers.FAMILIAR_FOX_MANCIANIMA),
@@ -93,6 +94,8 @@ public class EvolutionStoneItem extends Item {
 					player.addStatusEffect(new StatusEffectInstance(SscAddon.STUN,
 							StaticParams.TRANSFORM_FX_DURATION_IN + StaticParams.TRANSFORM_FX_DURATION_OUT, 0, false, false, false));
 					player.sendMessage(Text.translatable("message.ssc_addon.evolution_stone.success").formatted(Formatting.GREEN, Formatting.BOLD), false);
+					if (FormIdentifiers.ALLAY_SP.equals(targetFormId))
+						player.sendMessage(Text.translatable("message.ssc_addon.dream.use_ring").formatted(Formatting.LIGHT_PURPLE), false);
 					world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1.0F, 1.0F);
 					if (!player.getAbilities().creativeMode) {
 						stack.decrement(1);

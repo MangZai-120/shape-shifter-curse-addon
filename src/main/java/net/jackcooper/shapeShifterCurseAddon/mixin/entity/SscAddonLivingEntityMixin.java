@@ -53,6 +53,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.NpcCombatStateAccess;
 import net.jackcooper.shapeShifterCurseAddon.item.BindingAnkletItem;
 import net.jackcooper.shapeShifterCurseAddon.ability.SpiderMoonWeaverSwingManager;
 import net.jackcooper.shapeShifterCurseAddon.event.LoginHealthRestoreHandler;
+import net.jackcooper.shapeShifterCurseAddon.ability.DreamSpirit;
 import net.jackcooper.shapeShifterCurseAddon.event.LoginResourceRestoreHandler;
 import net.jackcooper.shapeShifterCurseAddon.effect.SheepFormRestoreHandler;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
@@ -1188,6 +1189,8 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
 	private void ssca$observeAppliedDamage(LivingEntity victim, DamageSource source, float amount,
 			Operation<Void> original, @Share("sunsetDamage") LocalFloatRef bonus) {
 		MancianimaBackstab hit = source == ssca$sunsetBonus ? null : MancianimaBackstab.capture(victim, source);
+		DreamSpirit dream = DreamSpirit.capture(source, victim);
+		float redHealth = dream == null ? 0 : victim.getHealth();
 		float before = victim instanceof ServerPlayerEntity ? victim.getHealth() + victim.getAbsorptionAmount() : 0;
         // 此处已经检查过无敌和攻击许可。冥断只结算一次有效生命，保留后续九命、脑果和图腾判断。
         if (NetherSever.executing(source)) {
@@ -1197,6 +1200,7 @@ public abstract class SscAddonLivingEntityMixin implements NpcCombatStateAccess,
         } else {
             original.call(victim, source, SoulFall.exposed(victim) ? amount * 1.3f : amount);
         }
+		if (dream != null) dream.afterHit(victim, source, redHealth);
 		if (hit != null) bonus.set(hit.finish(victim));
 		// 在护甲、抗性和吸收结算后，原版图腾判定前，检查本次实际损失。
 		if (!(victim instanceof ServerPlayerEntity player) || before <= player.getHealth() + player.getAbsorptionAmount()) return;

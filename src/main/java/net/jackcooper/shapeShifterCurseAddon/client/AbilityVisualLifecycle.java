@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.renderer.BrainFruitRenderer;
+import net.jackcooper.shapeShifterCurseAddon.client.renderer.DreamSpiritVisuals;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMarkClientState;
 import net.jackcooper.shapeShifterCurseAddon.entity.SpiderSwingBullet;
 import net.minecraft.entity.player.PlayerEntity;
@@ -31,6 +32,7 @@ public final class AbilityVisualLifecycle {
         if (next != world) {
             BrainFruitRenderer.clearItemPreview();
             SnowFoxEffects.setWorld(next);
+            DreamSpiritVisuals.clear();
             MancianimaMarkClientState.clear();
             FrostSpikeChargeClientState.clearAll();
             FrostSpikeClient.onWorldChange();
@@ -134,6 +136,7 @@ public final class AbilityVisualLifecycle {
     private static void clear() {
         BrainFruitRenderer.clearItemPreview();
         SnowFoxEffects.setWorld(null);
+        DreamSpiritVisuals.clear();
         WebHighlightClient.clear();
         clearHudCaches();
         DeathDomainOutlineClient.clear();

@@ -14,6 +14,7 @@ import net.jackcooper.shapeShifterCurseAddon.entity.BloodOrbEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.BatSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.FangVolley;
 import net.jackcooper.shapeShifterCurseAddon.ability.StompLeap;
+import net.jackcooper.shapeShifterCurseAddon.ability.DreamSpirit;
 import net.jackcooper.shapeShifterCurseAddon.entity.ThrownFangEntity;
 import net.jackcooper.shapeShifterCurseAddon.ability.SandSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.SoulFall;
@@ -504,6 +505,7 @@ public class SscAddon implements ModInitializer {
         SandSkills.register();
         BatSkills.register();
         StompLeap.register();
+        DreamSpirit.register();
         FangVolley.register();
         FruitGarden.register();
         MoonSilkManager.register();

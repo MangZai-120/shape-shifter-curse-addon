@@ -222,6 +222,7 @@ public class WebMembraneBlock extends MultifaceGrowthBlock {
 		if (living instanceof PlayerEntity player
 				&& (FormUtils.isForm(player, FormIdentifiers.SPIDER_MOON_WEAVER)
 				|| FormUtils.isForm(player, FormIdentifiers.ALLAY_SP)
+				|| FormUtils.isForm(player, FormIdentifiers.DREAM_SPIRIT)
 				|| FormUtils.isForm(player, FormIdentifiers.FALLEN_ALLAY_SP))) {
 			return true;
 		}

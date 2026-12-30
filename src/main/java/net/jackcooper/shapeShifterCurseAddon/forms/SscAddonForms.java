@@ -145,6 +145,13 @@ public final class SscAddonForms {
 		RegPlayerForms.registerPlayerForm(allayForm);
 		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_allay_sp")).registerForm(1, 8, allayForm));
 
+		// 与附属的 Form_Allay 同名。梦灵直接使用 SSC 的动作资源和控制器。
+		var dream = new net.onixary.shapeShifterCurseFabric.player_form.forms.Form_Allay(FormIdentifiers.DREAM_SPIRIT);
+		dream.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
+		dream.applyScaleFunc(NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(FormBodyScales.ALLAY, 1.0f));
+		RegPlayerForms.registerPlayerForm(dream);
+		RegPlayerForms.registerPlayerFormGroup(new NormalGroup(new Identifier("ssc_addon", "group_allay_dream_spirit")).registerForm(1, 8, dream));
+
 		Form_FeralCatSP wildCatForm = new Form_FeralCatSP(FormIdentifiers.WILD_CAT_SP);
 		wildCatForm.formFlag(NoInstinct, NoCursedMoonEffect, SpecialForm, InhibitorImmune);
 		wildCatForm.canSneakRush = true;
