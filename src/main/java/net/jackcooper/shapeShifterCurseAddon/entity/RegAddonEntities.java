@@ -119,6 +119,11 @@ public final class RegAddonEntities {
             registerEntity("thrown_fang", SpawnGroup.MISC, ThrownFangEntity::new, .2f, .2f, 64, 1);
     public static final EntityType<BloodOrbEntity> BLOOD_ORB =
             registerEntity("blood_orb", SpawnGroup.MISC, BloodOrbEntity::new, 1.5f, 1.5f, 80, 2);
+    public static final EntityType<DreamOrbEntity> DREAM_ORB = Registry.register(
+            Registries.ENTITY_TYPE, new Identifier("ssc_addon", "dream_orb"),
+            FabricEntityTypeBuilder.<DreamOrbEntity>create(SpawnGroup.MISC, DreamOrbEntity::new)
+                    .dimensions(EntityDimensions.fixed(.7f, .7f)).trackedUpdateRate(1).trackRangeChunks(4)
+                    .disableSaving().disableSummon().build());
     public static final EntityType<InfectionSporeBombEntity> INFECTION_SPORE_BOMB_ENTITY =
 			registerEntity("infection_spore_bomb", SpawnGroup.MISC, InfectionSporeBombEntity::new, 0.25f, 0.25f, 64, 10);
 	public static final EntityType<ParasiticSeedProjectile> PARASITIC_SEED_ENTITY =

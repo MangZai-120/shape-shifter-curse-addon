@@ -49,6 +49,7 @@ public final class AddonEntityRenderers {
         ThrownFangRenderer.registerModel();
         EntityRendererRegistry.register(SscAddon.THROWN_FANG, ThrownFangRenderer::new);
         EntityRendererRegistry.register(SscAddon.BLOOD_ORB, BloodOrbRenderer::new);
+        EntityRendererRegistry.register(RegAddonEntities.DREAM_ORB, DreamOrbRenderer::new);
         EntityRendererRegistry.register(SscAddon.INFECTION_SPORE_BOMB_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.PARASITIC_SEED_ENTITY, FlyingItemEntityRenderer::new);
 		EntityRendererRegistry.register(SscAddon.WITCH_FAMILIAR_ENTITY, WitchFamiliarRenderer::new);

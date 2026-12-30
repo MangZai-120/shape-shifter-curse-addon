@@ -26,7 +26,7 @@ final class DreamSpiritAnimation extends DefaultModelAnimationSystem {
         if (star != null) star.setHidden(DreamSpiritVisuals.starCooling(player));
     }
 
-    static float wingYaw(float age, float limbAngle, float limbDistance) {
+    private static float wingYaw(float age, float limbAngle, float limbDistance) {
         return -MathHelper.PI / 4 + MathHelper.cos((age % 15) * 24 * MathHelper.RADIANS_PER_DEGREE + limbAngle)
                 * MathHelper.PI * .15f + limbDistance;
     }

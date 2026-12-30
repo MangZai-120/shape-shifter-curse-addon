@@ -495,7 +495,7 @@
     },
     "dream_chase": {
       "kind": "ACTIVE",
-      "diagram": "DASH",
+      "diagram": "PROJECTILE",
       "icon": "ssc_addon:textures/gui/skill_icons/dream_chase.png",
       "focus": "TARGET",
       "power": "ssc_addon:dream_chase"
@@ -510,13 +510,13 @@
     "dream_moths": {
       "kind": "PASSIVE",
       "diagram": "HEAL",
-      "icon": "ssc_addon:textures/gui/skill_icons/dream_chase.png",
+      "icon": "ssc_addon:textures/gui/skill_icons/dream_moths.png",
       "focus": "SELF"
     },
     "dream_star": {
       "kind": "PASSIVE",
       "diagram": "SHIELD",
-      "icon": "ssc_addon:textures/gui/skill_icons/dream_wake.png",
+      "icon": "ssc_addon:textures/gui/skill_icons/dream_star.png",
       "focus": "SELF"
     },
     "purify": {

@@ -17,6 +17,10 @@ public final class RegAddonSounds {
     public static final SoundEvent SILK_TIGHTEN = SoundEvent.of(new Identifier("ssc_addon", "silk.tighten"));
     public static final SoundEvent SILK_OPEN = SoundEvent.of(new Identifier("ssc_addon", "silk.open"));
     public static final SoundEvent SILK_SNAP = SoundEvent.of(new Identifier("ssc_addon", "silk.snap"));
+    public static final SoundEvent DREAM_ORB_LAUNCH = SoundEvent.of(new Identifier("ssc_addon", "dream_orb.launch"));
+    public static final SoundEvent DREAM_ORB_BURST = SoundEvent.of(new Identifier("ssc_addon", "dream_orb.burst"));
+    public static final SoundEvent DREAM_MOTH_HIT = SoundEvent.of(new Identifier("ssc_addon", "dream_moth.hit"));
+    public static final SoundEvent DREAM_MOTH_RETURN = SoundEvent.of(new Identifier("ssc_addon", "dream_moth.return"));
     public static final SoundEvent EBB_TIDE = SoundEvent.of(new Identifier("ssc_addon", "abyssal.ebb_tide"));
     public static final SoundEvent WIND_RISE = SoundEvent.of(new Identifier("ssc_addon", "wind.rise"));
     public static final SoundEvent SAND_FLOW = SoundEvent.of(new Identifier("ssc_addon", "sand.flow"));
@@ -113,6 +117,10 @@ public final class RegAddonSounds {
         register(SILK_TIGHTEN);
         register(SILK_OPEN);
         register(SILK_SNAP);
+        register(DREAM_ORB_LAUNCH);
+        register(DREAM_ORB_BURST);
+        register(DREAM_MOTH_HIT);
+        register(DREAM_MOTH_RETURN);
         register(EBB_TIDE);
         register(WIND_RISE);
         register(WIND_LOOP);

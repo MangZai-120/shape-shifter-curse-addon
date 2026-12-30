@@ -8,7 +8,7 @@
   "entity_action": {
     "type": "ssc_addon:dream_wake"
   },
-  "cooldown": 160,
+  "cooldown": 40,
   "fail_cooldown": 0,
   "cooldown_start": "on_cast",
   "defer_release": true,

@@ -1,57 +1,52 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
-import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.jackcooper.shapeShifterCurseAddon.ability.DreamSpirit.Moth;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
-/** Moths and the echo are server-owned. Only changes and short visual flights cross the wire. */
+/** Send changes to one target at a time. Entity tracking supplies its movement between updates. */
 public final class DreamSync {
-    public static final Identifier ID = new Identifier("ssc_addon", "dream_spirit");
-    public static final int STATE = 0, GOLD = 1, VIOLET = 2;
+    public static final Identifier ID = new Identifier("ssc_addon", "dream_spirit_v3");
+    public static final int STATUS = 0, MARK = 1, VIOLET = 2, GOLD = 3, CLEAR = 4;
 
     private DreamSync() {}
 
-    public record Echo(Vec3d from, Vec3d to, long departure) {
-        public int ticks() { return MathHelper.clamp(MathHelper.ceil(from.distanceTo(to) - 1e-6), 1, 7); }
-        public Vec3d at(double elapsed) {
-            return from.lerp(to, MathHelper.clamp(elapsed / from.distanceTo(to), 0, 1));
-        }
-    }
-
-    public static void state(ServerPlayerEntity owner, @Nullable ServerPlayerEntity viewer, List<Moth> moths,
-                             int star, int aimed, @Nullable Echo echo) {
-        send(owner, viewer, STATE, buf -> {
+    public static void status(ServerPlayerEntity owner, @Nullable ServerPlayerEntity viewer,
+                              int star, int available, long[] bar) {
+        send(owner, viewer, STATUS, buf -> {
             buf.writeVarInt(star);
-            buf.writeByte(aimed);
-            buf.writeByte(moths.size());
-            for (Moth m : moths) {
-                vector(buf, m.pos());
-                buf.writeLong(m.born());
-                buf.writeFloat(m.lift());
-            }
-            buf.writeBoolean(echo != null);
-            if (echo != null) {
-                vector(buf, echo.from());
-                vector(buf, echo.to());
-                buf.writeLong(echo.departure());
-            }
+            buf.writeByte(available);
+            for (long expires : bar) buf.writeLong(expires);
         });
     }
 
-    public static void flight(ServerPlayerEntity owner, Vec3d from, Vec3d to, boolean gold) {
-        send(owner, null, gold ? GOLD : VIOLET, buf -> {
-            vector(buf, from);
-            vector(buf, to);
+    public static void mark(ServerPlayerEntity owner, @Nullable ServerPlayerEntity viewer,
+                            LivingEntity target, long expiresAt) {
+        send(owner, viewer, MARK, buf -> {
+            buf.writeVarInt(target.getId());
+            buf.writeUuid(target.getUuid());
+            buf.writeLong(expiresAt);
         });
+    }
+
+    public static void flight(ServerPlayerEntity owner, Vec3d from, LivingEntity target, boolean gold) {
+        send(owner, null, gold ? GOLD : VIOLET, buf -> {
+            buf.writeVarInt(target.getId());
+            buf.writeUuid(target.getUuid());
+            vector(buf, from);
+            vector(buf, target.getBoundingBox().getCenter());
+        });
+    }
+
+    public static void clear(ServerPlayerEntity owner) {
+        send(owner, null, CLEAR, buf -> {});
     }
 
     private static void send(ServerPlayerEntity owner, @Nullable ServerPlayerEntity viewer,

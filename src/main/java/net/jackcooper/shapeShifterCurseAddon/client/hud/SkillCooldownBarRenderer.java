@@ -23,6 +23,8 @@ import net.jackcooper.shapeShifterCurseAddon.entity.LaserBeamEntity;
 import net.jackcooper.shapeShifterCurseAddon.client.SustainedVisualClient;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerCast;
+import net.jackcooper.shapeShifterCurseAddon.ability.DreamSpirit;
+import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.KillEmpowerState;
@@ -334,9 +336,13 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 					internalReady, topSlot, config.showCdSeconds,
 					config.cdMirrorRight, conditionBlocked, countdown);
 			if (FormIdentifiers.DREAM_SPIRIT.equals(formId) && skill.cooldown() != null
-					&& "dream_wake".equals(skill.cooldown().getPath())) {
-				DreamSpiritVisuals.markers(context, player, mainIconX(x, config.cdMirrorRight),
-						mainIconY(y, topSlot) + ICON_SIZE - 5);
+					&& FormSkillLoadout.DREAM_WAKE.equals(skill.cooldown().getPath())) {
+				var bar = new ChargeBar(x, y, topSlot, config.cdMirrorRight, DreamSpirit.RECALL_LIMIT);
+				for (int slot = 0; slot < DreamSpirit.RECALL_LIMIT; slot++) {
+					int color = DreamSpiritVisuals.canRecall(player, slot) ? 0xffffd760 : 0xffbc93ff;
+					double life = DreamSpiritVisuals.mothLifetime(player, slot);
+					bar.drawSegment(context, slot, life > 0 ? 1 : 0, color, life, 0xff88eeff);
+				}
 			}
 			if (warnLaser) {
 				int left = mainIconX(x, config.cdMirrorRight);
@@ -416,19 +422,29 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
         boolean empty = first.remaining() > 0 && second.remaining() > 0;
         drawSkillContents(context, skill.resolveIcon(player), x, y, 0, 0, -1, primary, false, mirror,
                 !canTrigger && (noMana || empty), false);
-        int left = x + (mirror ? 29 : 2);
+        var bar = new ChargeBar(x, y, primary, mirror, 2);
         for (int i = 0; i < 2; i++) {
-            int bottom = y + (primary ? 32 : 26) - i * (INTERNAL_HEIGHT / 2);
             Cooldown charge = i == 0 ? first : second;
-            int fill = charge.remaining() == 0 ? 11 : (int)Math.floor((1 - charge.fraction()) * 11);
-            context.fill(left, bottom-11, left+2, bottom, 0xff252332);
-            if (fill > 0) context.fill(left, bottom-fill, left+2, bottom,
-                    charge.remaining() == 0 ? 0xfff2f7ff : 0xff939cb6);
+            boolean ready = charge.remaining() == 0;
             double ttl = MoonSilkClient.lifetime(silk, i);
-            if (ttl != 0) {
+            bar.drawSegment(context, i, ready ? 1 : 1 - charge.fraction(), ready ? 0xfff2f7ff : 0xff939cb6,
+                    Math.abs(ttl), ttl < 0 ? 0xff67e9ff : 0xfff7c96d);
+        }
+    }
+
+    /** Each charge fills from the bottom. Its outer edge counts down the remaining lifetime. */
+    private record ChargeBar(int x, int y, boolean primary, boolean mirror, int slots) {
+        void drawSegment(DrawContext context, int index, double charge, int color, double lifetime, int edgeColor) {
+            int step = INTERNAL_HEIGHT / slots;
+            int height = step - 1;
+            int left = x + (mirror ? 29 : 2);
+            int bottom = y + (primary ? 32 : 26) - index * step;
+            int fill = (int) Math.floor(charge * height);
+            context.fill(left, bottom - height, left + 2, bottom, 0xff252332);
+            if (fill > 0) context.fill(left, bottom - fill, left + 2, bottom, color);
+            if (lifetime > 0) {
                 int edge = left + (mirror ? 2 : -1);
-                context.fill(edge, bottom-(int)Math.ceil(11 * Math.abs(ttl)), edge+1, bottom,
-                        ttl < 0 ? 0xff67e9ff : 0xfff7c96d);
+                context.fill(edge, bottom - (int) Math.ceil(height * lifetime), edge + 1, bottom, edgeColor);
             }
         }
     }

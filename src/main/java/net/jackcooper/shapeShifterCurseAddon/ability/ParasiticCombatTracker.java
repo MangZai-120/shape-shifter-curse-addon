@@ -69,6 +69,10 @@ public final class ParasiticCombatTracker {
         });
     }
 
+    static int combatTicks() {
+        return BAL.i("combat_ticks", COMBAT_TICKS);
+    }
+
     /** 判定目标是否处于交战。非玩家用简单判定（受击中或有攻击目标）。 */
     public static boolean isInCombat(LivingEntity entity) {
         if (!(entity instanceof ServerPlayerEntity player)) {
@@ -77,7 +81,7 @@ public final class ParasiticCombatTracker {
         CombatData d = DATA.get(player.getUuid());
         if (d == null) return false;
         long now = player.getWorld().getTime();
-        int combatTicks = BAL.i("combat_ticks", COMBAT_TICKS);
+        int combatTicks = combatTicks();
         // 哨兵判断：未记录的一侧不参与判定，防止 now - Long.MIN_VALUE 下溢为负导致永久交战
         if (d.lastDamageDealt != Long.MIN_VALUE && now - d.lastDamageDealt < combatTicks) return true;
         if (d.lastHurt != Long.MIN_VALUE && now - d.lastHurt < combatTicks) return true;
