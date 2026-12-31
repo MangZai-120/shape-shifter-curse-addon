@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.forms;
 
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
@@ -23,6 +24,8 @@ final class DeerForms {
 
     private static void register(Identifier id, IForm base) {
         var deer = new Form_SikaDeer3(id);
+        if (FormIdentifiers.MISTVEIL.equals(id)) deer.perkTree(FormPerks.MISTVEIL);
+        if (FormIdentifiers.CROWNWOOD.equals(id)) deer.perkTree(FormPerks.CROWNWOOD);
         // Keep the installed SSC deer render flags, including the 1.10.4 scale and first-person rules.
         deer.formFlag(base.getFormFlag().stream()
                 .map(flag -> flag.equals(FinalForm.getFlag()) ? SpecialForm.getFlag() : flag)

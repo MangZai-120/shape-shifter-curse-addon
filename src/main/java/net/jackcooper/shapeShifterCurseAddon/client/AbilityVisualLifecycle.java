@@ -45,6 +45,7 @@ public final class AbilityVisualLifecycle {
             clearHudCaches();
             WebHighlightClient.clear();
             DeathDomainOutlineClient.clear();
+            DeerPerkClient.clear();
             ClawClientState.reset();
             DashClientState.reset();
             NovaLeapClientState.clear();
@@ -140,6 +141,7 @@ public final class AbilityVisualLifecycle {
         WebHighlightClient.clear();
         clearHudCaches();
         DeathDomainOutlineClient.clear();
+        DeerPerkClient.clear();
         FrostSpikeChargeClientState.clearAll();
         UpgradeAxolotlSpearRenderState.clear();
         SpiderMoonWeaverSwingClient.clear();

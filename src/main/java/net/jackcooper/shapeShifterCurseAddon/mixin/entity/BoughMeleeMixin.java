@@ -15,6 +15,7 @@ import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughAttunement;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughWeapons;
+import net.jackcooper.shapeShifterCurseAddon.ability.DeerSkills;
 import net.jackcooper.shapeShifterCurseAddon.item.BoughTailWeaponItem;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.Entity;
@@ -156,7 +157,14 @@ abstract class BoughMeleeMixin {
         }
         var impact = amount > 0 ? BoughAttunement.melee(player, target, source, tail) : null;
         if (impact != null) amount += impact.bonus();
+        // This call site is the primary player strike. Skill damage can use the same damage source.
+        boolean kick = amount > 0 && player instanceof ServerPlayerEntity server && target instanceof LivingEntity living
+                && DeerSkills.moonKick(server, living);
+        if (kick) amount += 2;
+        float before = target instanceof LivingEntity living ? living.getHealth() : 0;
         boolean landed = hit.call(target, source, amount);
+        if (landed && player instanceof ServerPlayerEntity server && target instanceof LivingEntity living
+                && living.getHealth() < before) DeerSkills.afterMelee(server, living, kick);
         if (landed && tail && player instanceof ServerPlayerEntity server) BoughStance.confirmImpact(server, target);
         if (landed && impact != null) impact.confirm(target);
         return landed;

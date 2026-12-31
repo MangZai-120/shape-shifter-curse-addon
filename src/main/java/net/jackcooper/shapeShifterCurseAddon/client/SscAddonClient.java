@@ -102,6 +102,7 @@ public class SscAddonClient implements ClientModInitializer {
 		WrathMarkClient.init();
 		BanishmentClient.register();
 		DeathDomainOutlineClient.register();
+		DeerPerkClient.register();
 		WorldRenderEvents.AFTER_ENTITIES.register(AnomalyBadgeRenderer::render);
 		FirstPersonParticles.init();
 		CountdownClient.init();

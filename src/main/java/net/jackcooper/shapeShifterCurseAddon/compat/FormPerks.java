@@ -41,17 +41,42 @@ public final class FormPerks {
     public static final Identifier SLOW_FALL = id("orca_slow_fall");
     public static final Identifier LANDFALL = id("orca_landfall");
 
+    public static final Identifier MISTVEIL = id("mistveil_perk_tree");
+    public static final Identifier CROWNWOOD = id("crownwood_perk_tree");
+    public static final Identifier MIST_TRACE = id("mist_trace");
+    public static final Identifier MIST_HALT = id("mist_halt");
+    public static final Identifier MIST_BEND = id("mist_bend");
+    public static final Identifier MIST_MOON = id("mist_moon");
+    public static final Identifier MIST_NERVE = id("mist_nerve");
+    public static final Identifier MIST_REBOUND = id("mist_rebound");
+    public static final Identifier MIST_CALL = id("mist_call");
+    public static final Identifier MIST_TRAIL = id("mist_trail");
+    public static final Identifier MIST_PINCER = id("mist_pincer");
+    public static final Identifier CROWN_ANCHOR = id("crown_anchor");
+    public static final Identifier CROWN_REACH = id("crown_reach");
+    public static final Identifier CROWN_HARVEST = id("crown_harvest");
+    public static final Identifier CROWN_STRAFE = id("crown_strafe");
+    public static final Identifier CROWN_SPREAD = id("crown_spread");
+    public static final Identifier CROWN_SHELTER = id("crown_shelter");
+    public static final Identifier CROWN_DEW = id("crown_dew");
+    public static final Identifier CROWN_CARRY = id("crown_carry");
+    public static final Identifier CROWN_REGROW = id("crown_regrow");
+
     private FormPerks() {}
 
     private static Identifier id(String path) {
         return new Identifier("ssc_addon", path);
     }
 
+    public static boolean ownsTree(Identifier tree) {
+        return BOUGH.equals(tree) || ORCAFIS_BABY.equals(tree) || MISTVEIL.equals(tree) || CROWNWOOD.equals(tree);
+    }
+
     public static boolean has(PlayerEntity player, Identifier perk) {
         var component = PlayerFormComponent.COMPONENT.get(player);
         if (component.nowForm == null) return false;
         var tree = component.nowForm.getPerkTreeID();
-        if (!BOUGH.equals(tree) && !ORCAFIS_BABY.equals(tree)) return false;
+        if (!ownsTree(tree)) return false;
         var purchases = component.formPerkMap.get(tree);
         return purchases != null && purchases.contains(perk);
     }
@@ -80,6 +105,30 @@ public final class FormPerks {
                 xp(ESCORT, PerkSpriteMap.bi(18, 4), 100), xp(SLOW_FALL, PerkSpriteMap.bi(20, 7), 200),
                 prism(LANDFALL, PerkSpriteMap.bi(5, 11), 1));
         RegPerks.registerPerkTree(orca);
+
+        var mist = new PerkTree(MISTVEIL).addVirtualNode(RegPerks.P_ROOT, 0, 0);
+        branch(mist, -40, 3,
+                xp(MIST_TRACE, PerkSpriteMap.bi(26, 3), 100), xp(MIST_HALT, PerkSpriteMap.bi(15, 3), 150),
+                xp(MIST_BEND, PerkSpriteMap.bi(12, 5), 250));
+        branch(mist, 0, 3,
+                xp(MIST_MOON, PerkSpriteMap.bi(15, 1), 100), xp(MIST_NERVE, PerkSpriteMap.bi(14, 5), 200),
+                prism(MIST_REBOUND, PerkSpriteMap.bi(17, 7), 1));
+        branch(mist, 40, 4,
+                xp(MIST_CALL, PerkSpriteMap.bi(28, 3), 100), xp(MIST_TRAIL, PerkSpriteMap.bi(20, 7), 200),
+                prism(MIST_PINCER, PerkSpriteMap.bi(1, 6), 2));
+        RegPerks.registerPerkTree(mist);
+
+        var crown = new PerkTree(CROWNWOOD).addVirtualNode(RegPerks.P_ROOT, 0, 0);
+        branch(crown, -40, 3,
+                xp(CROWN_ANCHOR, PerkSpriteMap.bi(12, 9), 100), xp(CROWN_REACH, PerkSpriteMap.bi(17, 5), 150),
+                xp(CROWN_HARVEST, PerkSpriteMap.bi(16, 3), 250));
+        branch(crown, 0, 4,
+                xp(CROWN_STRAFE, PerkSpriteMap.bi(23, 7), 100), xp(CROWN_SPREAD, PerkSpriteMap.bi(18, 4), 200),
+                prism(CROWN_SHELTER, PerkSpriteMap.bi(19, 4), 2));
+        branch(crown, 40, 3,
+                xp(CROWN_DEW, PerkSpriteMap.bi(18, 8), 100), xp(CROWN_CARRY, PerkSpriteMap.bi(1, 5), 200),
+                prism(CROWN_REGROW, PerkSpriteMap.bi(17, 3), 1));
+        RegPerks.registerPerkTree(crown);
     }
 
     private static void branch(PerkTree tree, int y, int lastTier, NormalPerk first, NormalPerk second, NormalPerk last) {

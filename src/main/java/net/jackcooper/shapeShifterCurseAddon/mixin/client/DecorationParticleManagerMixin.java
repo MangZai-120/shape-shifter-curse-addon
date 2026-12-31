@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import me.shedaniel.autoconfig.AutoConfig;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
 import net.jackcooper.shapeShifterCurseAddon.client.particle.OwnedDecoration;
@@ -21,10 +22,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.texture.TextureManager;
-import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -103,10 +101,10 @@ public abstract class DecorationParticleManagerMixin {
         else FirstPersonParticles.emit(owner, () -> original.call(particle));
     }
 
+    // Forge appends a Frustum. Both signatures have exactly one Camera and one float.
     @Inject(method = "renderParticles", at = @At("HEAD"))
-    private void ssca$prepareTranslucentBatch(MatrixStack matrices, VertexConsumerProvider.Immediate consumers,
-                                              LightmapTextureManager lightmap, Camera camera, float tickDelta,
-                                              CallbackInfo ci) {
+    private void ssca$prepareTranslucentBatch(CallbackInfo ci, @Local(argsOnly = true) Camera camera,
+                                              @Local(argsOnly = true) float tickDelta) {
         ssca$frameParticles = null;
         ssca$drawingSheet = null;
         if (ssca$fadedParticles != null) ssca$fadedParticles.discard();
@@ -197,9 +195,7 @@ public abstract class DecorationParticleManagerMixin {
     }
 
     @Inject(method = "renderParticles", at = @At("RETURN"))
-    private void ssca$clearRenderQueues(MatrixStack matrices, VertexConsumerProvider.Immediate consumers,
-                                        LightmapTextureManager lightmap, Camera camera, float tickDelta,
-                                        CallbackInfo ci) {
+    private void ssca$clearRenderQueues(CallbackInfo ci) {
         ssca$frameParticles = null;
         // 复用缓存保留到下一次 HEAD：第二 pass 直接命中；下一次真正的渲染帧因相机值变化自然失效
         AsyncParticleCompatibility.end();

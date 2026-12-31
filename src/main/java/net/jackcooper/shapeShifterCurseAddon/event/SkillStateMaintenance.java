@@ -18,6 +18,7 @@ public final class SkillStateMaintenance {
 
     private static void clearAttunement(ServerPlayerEntity player) {
         BoughAttunement.clear(player);
+        DeerSkills.clear(player);
         OrcafisEscort.clear(player);
     }
 

@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.mixin.client;
 
 import net.jackcooper.shapeShifterCurseAddon.client.WebHighlightClient;
 import net.jackcooper.shapeShifterCurseAddon.client.DeathDomainOutlineClient;
+import net.jackcooper.shapeShifterCurseAddon.client.DeerPerkClient;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,7 +49,10 @@ public class EntityWebGlowMixin {
 			cir.setReturnValue(LunarPhaseSpell.HIGHLIGHT_COLOR);
 			return;
 		}
-		if (WebHighlightClient.isHighlighted(entity)) {
+		int deer = DeerPerkClient.color(entity);
+		if (deer != 0) {
+			cir.setReturnValue(deer);
+		} else if (WebHighlightClient.isHighlighted(entity)) {
 			cir.setReturnValue(WebHighlightClient.getHighlightColor(entity));
 		} else if (DeathDomainOutlineClient.highlights(entity) && !entity.isGlowing()) {
 			cir.setReturnValue(Formatting.DARK_PURPLE.getColorValue());

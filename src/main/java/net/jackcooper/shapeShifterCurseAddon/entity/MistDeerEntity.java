@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.entity;
 
+import net.jackcooper.shapeShifterCurseAddon.ability.MistHerd;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.util.AbilityUseGuard;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -8,7 +9,6 @@ import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
@@ -26,7 +26,6 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.Set;
 import java.util.UUID;
 
 /** The decoy is a real, short-lived AI target. A herd shares one hit set for the entire charge. */
@@ -40,7 +39,8 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
     private int lifetime = DECOY_LIFETIME;
     private UUID owner;
     private Vec3d heading = Vec3d.ZERO;
-    private Set<UUID> herdHits;
+    private MistHerd herd;
+    private boolean halted;
 
     public MistDeerEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -52,14 +52,14 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
     }
 
     @Nullable
-    public static MistDeerEntity spawn(ServerPlayerEntity player, Vec3d at, Vec3d direction, @Nullable Set<UUID> hits) {
+    public static MistDeerEntity spawn(ServerPlayerEntity player, Vec3d at, Vec3d direction, @Nullable MistHerd herd) {
         ServerWorld world = player.getServerWorld();
         MistDeerEntity echo = new MistDeerEntity(RegAddonEntities.MIST_DEER, world);
         echo.owner = player.getUuid();
         echo.heading = direction;
-        echo.herdHits = hits;
+        echo.herd = herd;
         // Snapshot once so equipment changes cannot desync the decoy and its HUD timer.
-        if (hits != null) echo.lifetime = HERD_LIFETIME;
+        if (herd != null) echo.lifetime = HERD_LIFETIME;
         else if (TrinketUtils.isWearing(player, RegAddonItems.MISTBOUND_BELL)) echo.lifetime = BELL_LIFETIME;
         float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
         echo.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
@@ -70,6 +70,18 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
                 || !world.getWorldBorder().contains(echo.getBoundingBox())
                 || !world.isSpaceEmpty(echo, echo.getBoundingBox()) || !world.spawnEntity(echo)) return null;
         return echo;
+    }
+
+    public void halt(boolean halted) {
+        this.halted = halted;
+    }
+
+    public void redirect(Vec3d direction) {
+        heading = direction;
+        float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
+        setYaw(yaw);
+        setHeadYaw(yaw);
+        setBodyYaw(yaw);
     }
 
     public boolean lure(ServerPlayerEntity player) {
@@ -91,19 +103,11 @@ public final class MistDeerEntity extends PathAwareEntity implements GeoAnimatab
                 discard();
                 return;
             }
-            double speed = herdHits == null ? 0.27 : 0.54;
-            Vec3d motion = heading.multiply(speed);
+            double speed = herd == null ? 0.27 : 0.54;
+            Vec3d motion = halted ? Vec3d.ZERO : heading.multiply(speed);
             setVelocity(motion.x, getVelocity().y, motion.z);
-            if (age % 6 == 0 && (age > 0 || herdHits != null)) lure(player);
-            if (herdHits != null) {
-                for (var target : world.getEntitiesByClass(LivingEntity.class,
-                        getBoundingBox().expand(0.62, 0.15, 0.62),
-                        e -> !(e instanceof MistDeerEntity) && AbilityUseGuard.enemy(player, e))) {
-                    if (!canSee(target) || !herdHits.add(target.getUuid())) continue;
-                    if (target.damage(world.getDamageSources().playerAttack(player), 12))
-                        target.takeKnockback(0.8, -heading.x, -heading.z);
-                }
-            }
+            if (age % 6 == 0 && (age > 0 || herd != null)) lure(player);
+            if (herd != null) herd.charge(this, heading);
             if ((age & 3) == 0) world.spawnParticles(ParticleTypes.GLOW, getX(), getY() + 0.85, getZ(),
                     2, 0.22, 0.35, 0.22, 0.01);
         }

@@ -1,12 +1,10 @@
 package net.jackcooper.shapeShifterCurseAddon.ability;
 
 import net.jackcooper.shapeShifterCurseAddon.spell.banishment.Banishment;
-import net.minecraft.util.TypeFilter;
-import java.util.function.Predicate;
-import io.github.apace100.apoli.power.CooldownPower;
-import io.github.apace100.apoli.power.PowerType;
-import io.github.apace100.apoli.power.PowerTypeReference;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
+import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
+import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
+import net.jackcooper.shapeShifterCurseAddon.network.DeerSignals;
 import net.jackcooper.shapeShifterCurseAddon.entity.MistDeerEntity;
 import net.jackcooper.shapeShifterCurseAddon.item.RegAddonItems;
 import net.jackcooper.shapeShifterCurseAddon.network.DecorationParticles;
@@ -27,9 +25,13 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.item.Item;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -37,8 +39,12 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.TypeFilter;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShapes;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
@@ -46,11 +52,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
 
 public final class DeerSkills {
     public static final List<String> ACTIONS = List.of("mist_leap", "mist_return", "mist_herd", "crown_roots", "crown_grove");
@@ -58,9 +64,11 @@ public final class DeerSkills {
     public static final Identifier ALERT = new Identifier("ssc_addon", "mist_alert");
     public static final Identifier GROWTH = new Identifier("ssc_addon", "crown_growth");
     public static final int HERD_COST = 40, ROOT_COST = 15, GROVE_COST = 65;
-    private static final PowerType<?> HELD = new PowerTypeReference<>(
-            new Identifier("shape-shifter-curse", "form_sika_deer_3_antler_block_held"));
+    private static final Identifier GUARD_POWER = new Identifier("shape-shifter-curse", "form_sika_deer_3_antler_block_guard");
+    private static final Map<LivingEntity, Long> DEW_UNTIL = new WeakHashMap<>();
     private static final String MIST_LEAP = "ssc_addon:mist_leap";
+    private static final TagKey<Item> DEER_TOOLS = TagKey.of(RegistryKeys.ITEM,
+            new Identifier("shape-shifter-curse", "deer_weapons_and_tools"));
     private static final int GROVE_TICKS = 160;
     private static final Map<UUID, DeerSkills> ACTIVE = new HashMap<>();
 
@@ -69,16 +77,25 @@ public final class DeerSkills {
     private final boolean mist;
     private MistDeerEntity echo;
     // Retrace spends the swap, but the decoy keeps running for the rest of its lifetime.
-    private boolean canReturn;
+    private boolean canReturn, turned, braveReturn;
+    private long haltStart = -1;
+    private DeerSignals.Kind echoSignal;
+    private MistHerd herd;
+    private LivingEntity moon;
+    private long moonEnd;
     private long evadeUntil, nextReward, groveEnd;
     private Vec3d grove;
-    private long guardStart = -1;
+    private final CrownGuard guard;
+    private final Map<LivingEntity, Guest> guests = new HashMap<>();
+    private boolean groveHealed;
     private final List<LivingEntity> roots = new ArrayList<>();
+    private long harvestUntil;
 
     private DeerSkills(ServerPlayerEntity player, boolean mist) {
         this.player = player;
         this.world = player.getServerWorld();
         this.mist = mist;
+        this.guard = mist ? null : new CrownGuard(player);
     }
 
     private static DeerSkills state(ServerPlayerEntity player) {
@@ -102,7 +119,10 @@ public final class DeerSkills {
         DeerSkills state = ACTIVE.get(player.getUuid());
         if (state != null && state.player == player) {
             ACTIVE.remove(player.getUuid());
+            if (state.herd != null) state.herd.clear();
+            state.clearMoon();
             if (state.echo != null) {
+                state.hideEcho();
                 state.echo.discard();
                 SkillBarSync.clear(player, MIST_LEAP);
             }
@@ -134,7 +154,7 @@ public final class DeerSkills {
                 default -> false;
             };
         }
-        if (guarding()) return false;
+        if (guard.guarding()) return false;
         return switch (skill) {
             case "crown_roots" -> roots();
             case "crown_grove" -> grow();
@@ -160,13 +180,61 @@ public final class DeerSkills {
         world.playSound(null, at.x, at.y, at.z, sound, SoundCategory.PLAYERS, 0.85f, pitch);
     }
 
-    private void tickMist() {
-        if (echo != null && !echo.isAlive()) {
+    private void updateEcho() {
+        if (echo == null) return;
+        if (!echo.isAlive()) {
+            stopEcho();
             echo = null;
-            canReturn = false;
-            SkillBarSync.clear(player, MIST_LEAP);
+            return;
         }
+        if (!canReturn) return;
+
+        long now = world.getTime();
+        boolean halt = FormPerks.has(player, FormPerks.MIST_HALT) && !AbilityUseGuard.blocked(player);
+        boolean canTurn = !turned && FormPerks.has(player, FormPerks.MIST_BEND);
+        boolean waiting = halt && player.isSneaking();
+        echo.halt(waiting);
+        if (waiting) {
+            if (haltStart < 0) haltStart = now;
+            if (canTurn && now - haltStart >= 10 && now % 4 == 0)
+                mist(echo.getEyePos().add(0, .35, 0), 3);
+        } else if (haltStart >= 0) {
+            if (halt && canTurn && now - haltStart >= 10) {
+                echo.redirect(forward());
+                turned = true;
+            }
+            haltStart = -1;
+        }
+        if (!FormPerks.has(player, FormPerks.MIST_TRACE)) {
+            hideEcho();
+        } else if (echoSignal == null || now % 4 == 0) {
+            var signal = returnLanding(echo.getPos()) == null ? DeerSignals.Kind.OBSTRUCTED : DeerSignals.Kind.ECHO;
+            if (signal != echoSignal || now % 20 == 0) {
+                DeerSignals.mark(player, player, echo, signal, 30);
+                echoSignal = signal;
+            }
+        }
+    }
+
+    private void hideEcho() {
+        if (echoSignal != null) DeerSignals.mark(player, player, echo, echoSignal, 0);
+        echoSignal = null;
+    }
+
+    private void stopEcho() {
+        hideEcho();
+        echo.halt(false);
+        haltStart = -1;
+        canReturn = false;
+        PowerUtils.setResourceValueAndSync(player, ECHO, 0);
+    }
+
+    private void tickMist() {
+        updateEcho();
         PowerUtils.setResourceValueAndSync(player, ECHO, canReturn ? 1 : 0);
+        if (herd != null && !herd.tick()) herd = null;
+        if (moon != null && (world.getTime() >= moonEnd || !moon.isAlive() || moon.getWorld() != world
+                || !FormPerks.has(player, FormPerks.MIST_MOON) || !AbilityUseGuard.enemy(player, moon))) clearMoon();
         if (player.age % 4 != 0) return;
         double courage = ManaUtils.getPlayerMana(player);
         if (courage < 50) player.addStatusEffect(new StatusEffectInstance(
@@ -212,8 +280,14 @@ public final class DeerSkills {
                 ? stride.normalize() : forward();
         MistDeerEntity decoy = MistDeerEntity.spawn(player, player.getPos(), forward(), null);
         if (decoy == null) return fail("space");
-        if (echo != null) echo.discard();
+        if (echo != null) {
+            hideEcho();
+            echo.discard();
+        }
         echo = decoy;
+        turned = false;
+        braveReturn = false;
+        haltStart = -1;
         canReturn = true;
         SkillBarSync.countdown(player, MIST_LEAP, decoy.lifetime());
         boolean lured = decoy.lure(player);
@@ -223,12 +297,14 @@ public final class DeerSkills {
         evadeUntil = world.getTime() + 4 + Math.round(3 * fear);
         if (lured) reward();
         PowerUtils.setResourceValueAndSync(player, ECHO, 1);
+        updateEcho();
         play(player.getPos(), SoundEvents.ENTITY_FOX_TELEPORT, 1.4f);
         mist(player.getPos().add(0, 0.7, 0), 18);
         return true;
     }
 
     private void reward() {
+        if (canReturn) braveReturn = true;
         if (world.getTime() >= nextReward) {
             ManaUtils.gainPlayerMana(player, 15);
             nextReward = world.getTime() + 10;
@@ -270,8 +346,7 @@ public final class DeerSkills {
         player.setVelocity(Vec3d.ZERO);
         player.velocityModified = true;
         player.fallDistance = 0;
-        canReturn = false;
-        PowerUtils.setResourceValueAndSync(player, ECHO, 0);
+        stopEcho();
         returnTrail(from.add(0, 0.85, 0), to.add(0, 0.85, 0));
         play(to, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.5f);
         return true;
@@ -285,13 +360,27 @@ public final class DeerSkills {
         // Bound the damage query and particle count independently of the teleport distance.
         Box path = new Box(a, b).expand(1.1).intersection(player.getBoundingBox().expand(128));
         // A diagonal swap can enclose a crowd. Only check teams for entities on the trail.
-        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, path, e -> {
+        List<LivingEntity> targets = world.getEntitiesByClass(LivingEntity.class, path, e -> {
             if (e == player || e instanceof MistDeerEntity) return false;
             Box box = e.getBoundingBox().expand(0.85);
-            return (box.contains(a) || box.raycast(a, b).isPresent()) && AbilityUseGuard.enemy(player, e);
-        })) {
-            if (!player.canSee(target)) continue;
-            boolean damaged = target.damage(world.getDamageSources().playerAttack(player), damage);
+            return (box.contains(a) || box.raycast(a, b).isPresent()) && AbilityUseGuard.enemy(player, e) && player.canSee(e);
+        });
+        LivingEntity nearest = null;
+        if (FormPerks.has(player, FormPerks.MIST_MOON)) {
+            for (var target : targets) {
+                if (nearest == null || player.squaredDistanceTo(target) < player.squaredDistanceTo(nearest)) nearest = target;
+            }
+        }
+        for (LivingEntity target : targets) {
+            float amount = target == nearest && braveReturn && FormPerks.has(player, FormPerks.MIST_NERVE) ? 11 : damage;
+            float before = target.getHealth();
+            boolean damaged = target.damage(world.getDamageSources().playerAttack(player), amount);
+            if (target == nearest && damaged && target.isAlive() && target.getHealth() < before) {
+                clearMoon();
+                moon = target;
+                moonEnd = world.getTime() + 60;
+                DeerSignals.mark(player, player, moon, DeerSignals.Kind.MOON, 60);
+            }
             if (frost && damaged) {
                 frostHit = true;
                 target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 1), player);
@@ -306,15 +395,20 @@ public final class DeerSkills {
 
     private boolean herd() {
         if (!enough(HERD_COST)) return false;
-        Set<UUID> hit = new HashSet<>();
-        Vec3d front = forward(), side = front.rotateY((float) Math.PI / 2);
-        int spawned = 0;
-        for (int i = -3; i <= 3; i++) {
-            Vec3d at = player.getPos().add(side.multiply(i * 1.18)).subtract(front.multiply(Math.abs(i) * 0.48));
-            if (PlayerMomentum.safe(player, at)
-                    && MistDeerEntity.spawn(player, at, front.rotateY(-0.035f * i), hit) != null) spawned++;
-        }
-        if (spawned == 0) return fail("space");
+        var cast = new MistHerd(player);
+        if (player.isSneaking() && FormPerks.has(player, FormPerks.MIST_PINCER)) {
+            if (!canReturn || echo == null || !echo.isAlive() || echo.getWorld() != world) return fail("echo");
+            Vec3d diff = echo.getPos().subtract(player.getPos());
+            if (diff.lengthSquared() < 16 || diff.lengthSquared() > 256 || Math.abs(diff.y) > 3
+                    || !player.canSee(echo) || !echo.canSee(player)) return fail("pincer");
+            Vec3d towardEcho = diff.multiply(1, 0, 1).normalize();
+            if (!cast.spawn(player.getPos(), towardEcho, 4) || !cast.spawn(echo.getPos(), towardEcho.negate(), 3)) {
+                cast.clear();
+                return fail("space");
+            }
+        } else if (!cast.spawn(player.getPos(), forward(), 7)) return fail("space");
+        if (herd != null) herd.clear();
+        herd = cast;
         ManaUtils.consumePlayerMana(player, HERD_COST);
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 55, 2, false, false, false));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 35, 0, false, false, false));
@@ -322,20 +416,63 @@ public final class DeerSkills {
         return true;
     }
 
-    private boolean guarding() {
-        return HELD.get(player) instanceof CooldownPower held && held.getRemainingTicks() > 0
-                && !AbilityUseGuard.blocked(player) && !SkillBlocker.isSkillBlocked(player, "sika_deer_crownwood", "crown_guard");
+    static boolean friend(ServerPlayerEntity owner, LivingEntity target) {
+        return target.isAlive() && !target.isSpectator() && !AbilityUseGuard.enemy(owner, target)
+                && WhitelistUtils.isBuffTarget(owner, target);
+    }
+
+    private void clearMoon() {
+        if (moon != null) DeerSignals.mark(player, player, moon, DeerSignals.Kind.MOON, 0);
+        moon = null;
+    }
+
+    public static boolean moonKick(ServerPlayerEntity attacker, LivingEntity target) {
+        DeerSkills state = ACTIVE.get(attacker.getUuid());
+        return state != null && state.player == attacker && state.moon == target
+                && state.world.getTime() < state.moonEnd && FormPerks.has(attacker, FormPerks.MIST_MOON)
+                && !attacker.getMainHandStack().isIn(DEER_TOOLS) && !WindSpiritClawManager.isHoldingWeapon(attacker)
+                && AbilityUseGuard.enemy(attacker, target);
+    }
+
+    public static void afterMelee(ServerPlayerEntity attacker, LivingEntity target, boolean kick) {
+        if (ACTIVE.isEmpty()) return;
+        DeerSkills state = ACTIVE.get(attacker.getUuid());
+        if (kick && state != null && state.moon == target) {
+            state.clearMoon();
+            int remaining = SkillCooldowns.remaining(attacker, MIST_LEAP);
+            if (remaining > 0 && FormPerks.has(attacker, FormPerks.MIST_REBOUND))
+                SkillCooldowns.force(attacker, MIST_LEAP, Math.max(0, remaining - 30));
+        }
+        if (!target.hasStatusEffect(SscAddon.ROOTED)) return;
+        for (DeerSkills caster : ACTIVE.values()) {
+            if (caster.mist || caster.world != attacker.getWorld() || caster.harvestUntil <= caster.world.getTime()
+                    || !caster.roots.contains(target) || !FormPerks.has(caster.player, FormPerks.CROWN_HARVEST)
+                    || !friend(caster.player, attacker)) continue;
+            caster.harvestUntil = 0;
+            caster.player.heal(2);
+            caster.healingLeaves(caster.player, 5);
+            if (attacker != caster.player) {
+                attacker.heal(2);
+                caster.healingLeaves(attacker, 5);
+            }
+        }
     }
 
     private void tickForest() {
+        if (grove != null && world.getTime() >= groveEnd) {
+            if (groveHealed && player.squaredDistanceTo(grove) <= 49 && FormPerks.has(player, FormPerks.CROWN_REGROW))
+                ManaUtils.gainPlayerMana(player, 15);
+            grove = null;
+            guests.clear();
+        }
         double courage = ManaUtils.getPlayerMana(player);
-        if (grove != null && world.getTime() >= groveEnd) grove = null;
         int stage = grove != null ? 0 : courage >= 70 ? 2 : courage >= 30 ? 1 : 0;
         PowerUtils.setResourceValueAndSync(player, GROWTH, stage);
         if (stage > 0 && player.age % 20 == 0) {
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 25, stage - 1, false, false, false));
             if (stage == 2 && player.age % 40 == 0) {
                 for (LivingEntity friend : nearby(player.getPos(), 5)) {
+                    dew(friend);
                     if (friend.getHealth() < friend.getMaxHealth() && WhitelistUtils.isBuffTarget(player, friend)) {
                         friend.heal(1);
                         healingLeaves(friend, 3);
@@ -346,12 +483,15 @@ public final class DeerSkills {
         if (grove != null) {
             int age = (int) (world.getTime() - groveEnd + GROVE_TICKS);
             SustainedVisuals.touchAt(player, Kind.CROWN_GROVE, grove, age, GROVE_TICKS, 7, 0);
-            if (age > 0 && age % 20 == 0) pulse(false);
+            boolean due = age > 0 && age % 20 == 0;
+            if (due || FormPerks.has(player, FormPerks.CROWN_CARRY)) {
+                List<LivingEntity> inside = nearby(grove, 7);
+                trackGuests(inside);
+                if (due) pulse(inside, false);
+            } else guests.clear();
         }
-        if (guarding()) {
-            if (guardStart < 0) guardStart = world.getTime();
-            SustainedVisuals.touch(player, Kind.CROWN_GUARD, (int) (world.getTime() - guardStart), 0, 2.5, 0);
-        } else guardStart = -1;
+        guard.tick();
+        if (harvestUntil > 0 && !FormPerks.has(player, FormPerks.CROWN_HARVEST)) harvestUntil = 0;
         if (!roots.isEmpty()) {
             roots.removeIf(target -> !target.isAlive() || target.getWorld() != world || !target.hasStatusEffect(SscAddon.ROOTED));
             for (LivingEntity target : roots) {
@@ -381,30 +521,38 @@ public final class DeerSkills {
     private boolean roots() {
         if (!player.isOnGround()) return fail("ground");
         if (!enough(ROOT_COST)) return false;
+        Vec3d center = player.getPos();
+        int radius = 6;
+        if (player.isSneaking() && FormPerks.has(player, FormPerks.CROWN_REACH)) {
+            var hit = player.raycast(8, 1, false);
+            if (!(hit instanceof BlockHitResult block) || block.getType() != HitResult.Type.BLOCK
+                    || block.getSide() != Direction.UP || !world.getWorldBorder().contains(block.getBlockPos()))
+                return fail("roots");
+            center = block.getPos();
+            radius = 4;
+        }
         ManaUtils.consumePlayerMana(player, ROOT_COST);
-        List<LivingEntity> allies = TrinketUtils.isWearing(player, RegAddonItems.ROOTGUARD_RING) ? new ArrayList<>() : null;
-        boolean rooted = false;
-        for (LivingEntity target : nearby(player.getPos(), 6)) {
-            // With the whitelist off, a PvP opponent can also pass the generic buff check.
-            if (!AbilityUseGuard.enemy(player, target)) {
-                if (allies != null && WhitelistUtils.isBuffTarget(player, target)) allies.add(target);
-                continue;
-            }
-            if (!player.canSee(target)) continue;
-            if (target.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 55, 0, false, false, true), player)) {
+        roots.clear();
+        harvestUntil = 0;
+        for (LivingEntity target : nearby(center, radius)) {
+            if (!AbilityUseGuard.enemy(player, target) || !player.canSee(target)) continue;
+            if (target.addStatusEffect(new StatusEffectInstance(SscAddon.ROOTED, 55, 0, false, false, true), player))
                 roots.add(target);
-                rooted = true;
-            }
             target.damage(world.getDamageSources().playerAttack(player), 5);
             foliage(target.getPos().add(0, 0.4, 0), 12);
         }
-        if (rooted && allies != null) {
-            for (LivingEntity ally : allies) {
-                if (ally.isAlive()) ally.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 0), player);
+        if (!roots.isEmpty()) {
+            if (FormPerks.has(player, FormPerks.CROWN_ANCHOR)) ManaUtils.gainPlayerMana(player, 5);
+            if (FormPerks.has(player, FormPerks.CROWN_HARVEST)) harvestUntil = world.getTime() + 55;
+            if (TrinketUtils.isWearing(player, RegAddonItems.ROOTGUARD_RING)) {
+                for (LivingEntity ally : nearby(player.getPos(), 6)) {
+                    if (friend(player, ally))
+                        ally.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 100, 0), player);
+                }
             }
         }
-        play(player.getPos(), SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 0.65f);
-        ring(player.getPos(), 6);
+        play(center, SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 0.65f);
+        ring(center, radius);
         return true;
     }
 
@@ -414,7 +562,11 @@ public final class DeerSkills {
         ManaUtils.consumePlayerMana(player, GROVE_COST);
         grove = player.getPos();
         groveEnd = world.getTime() + GROVE_TICKS;
-        pulse(TrinketUtils.isWearing(player, RegAddonItems.FIRST_RAIN_AMBER));
+        groveHealed = false;
+        guests.clear();
+        List<LivingEntity> inside = nearby(grove, 7);
+        trackGuests(inside);
+        pulse(inside, TrinketUtils.isWearing(player, RegAddonItems.FIRST_RAIN_AMBER));
         play(grove, SoundEvents.BLOCK_FLOWERING_AZALEA_PLACE, 0.75f);
         play(grove, SoundEvents.BLOCK_BEACON_ACTIVATE, 1.35f);
         return true;
@@ -427,19 +579,82 @@ public final class DeerSkills {
         }
     }
 
-    private void pulse(boolean firstRain) {
+    private void dew(LivingEntity target) {
+        if (!target.isOnFire() || !FormPerks.has(player, FormPerks.CROWN_DEW) || !friend(player, target)) return;
+        long now = world.getTime();
+        if (DEW_UNTIL.getOrDefault(target, 0L) > now) return;
+        target.extinguish();
+        DEW_UNTIL.put(target, now + 160);
+        world.spawnParticles(ParticleTypes.SPLASH, target.getX(), target.getBodyY(.6), target.getZ(), 8, .3, .3, .3, .04);
+    }
+
+    // A first exit reserves two of this grove's scheduled pulses, including any spent back inside.
+    private static final class Guest {
+        boolean left;
+        int remaining;
+    }
+
+    private void trackGuests(List<LivingEntity> inside) {
+        if (!FormPerks.has(player, FormPerks.CROWN_CARRY)) {
+            guests.clear();
+            return;
+        }
+        for (var ally : inside) {
+            if (!guests.containsKey(ally) && friend(player, ally)) guests.put(ally, new Guest());
+        }
+        for (var entry : guests.entrySet()) {
+            var ally = entry.getKey();
+            Guest guest = entry.getValue();
+            if (ally.getWorld() != world || !ally.isAlive() || !friend(player, ally)) {
+                guest.left = true;
+                guest.remaining = 0;
+            } else if (!guest.left && ally.squaredDistanceTo(grove) > 49) {
+                guest.left = true;
+                guest.remaining = 2;
+            }
+        }
+    }
+
+    private void treat(LivingEntity target, boolean firstRain) {
+        float before = target.getHealth();
+        if (before >= target.getMaxHealth()) return;
+        boolean rescue = firstRain && before <= target.getMaxHealth() * .5f;
+        target.heal(rescue ? 6 : 2);
+        if (target.getHealth() > before) {
+            groveHealed = true;
+            healingLeaves(target, rescue ? 8 : 5);
+        }
+    }
+
+    private void pulse(List<LivingEntity> inside, boolean firstRain) {
         world.spawnParticles(ParticleTypes.CHERRY_LEAVES, grove.x, grove.y + 2.5, grove.z, 16, 3, 1, 3, 0.03);
-        for (LivingEntity target : nearby(grove, 7)) {
+        for (LivingEntity target : inside) {
             if (WhitelistUtils.isBuffTarget(player, target)) {
-                if (target.getHealth() < target.getMaxHealth()) {
-                    boolean rescue = firstRain && target.getHealth() <= target.getMaxHealth() * 0.5f;
-                    target.heal(rescue ? 6 : 2);
-                    healingLeaves(target, rescue ? 8 : 5);
-                }
+                dew(target);
+                treat(target, firstRain);
             } else if (AbilityUseGuard.enemy(player, target)) {
                 target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 22, 2, false, true, true), player);
             }
         }
+        for (var entry : guests.entrySet()) {
+            Guest guest = entry.getValue();
+            if (guest.remaining <= 0) continue;
+            guest.remaining--;
+            LivingEntity ally = entry.getKey();
+            if (ally.squaredDistanceTo(grove) > 49) treat(ally, false);
+        }
+    }
+
+    public static void blocked(ServerPlayerEntity player, Identifier power) {
+        if (!GUARD_POWER.equals(power)) return;
+        DeerSkills state = state(player);
+        if (state != null && !state.mist) state.guard.blocked();
+    }
+
+    public static void lower(ServerPlayerEntity player) {
+        DeerSkills state = ACTIVE.get(player.getUuid());
+        if (state != null && !state.mist && state.player == player && player.isAlive() && !player.isSpectator()
+                && state.world == player.getWorld() && FormUtils.isForm(player, FormIdentifiers.CROWNWOOD)) state.guard.lower();
     }
 
     public static boolean intercepts(LivingEntity victim, DamageSource damage) {
@@ -454,10 +669,12 @@ public final class DeerSkills {
             return true;
         }
         for (DeerSkills state : ACTIVE.values()) {
-            if (state.mist || state.world != victim.getWorld() || state.player == victim || state.player == attacker
-                    || !state.player.isAlive() || state.player.squaredDistanceTo(victim) > 32
-                    || !FormUtils.isForm(state.player, FormIdentifiers.CROWNWOOD) || !state.guarding()) continue;
-            if (state.covers(victim, attacker)) {
+            if (state.mist || state.world != victim.getWorld() || state.player == attacker || !state.player.isAlive()
+                    || !FormUtils.isForm(state.player, FormIdentifiers.CROWNWOOD)) continue;
+            if (!(damage.getSource() instanceof PersistentProjectileEntity shot && shot.getPierceLevel() > 0)
+                    && state.guard.shelters(victim, attacker)) return true;
+            if (state.guard.covers(victim, attacker)) {
+                state.guard.blocked();
                 if (state.nextReward <= state.world.getTime()) {
                     ManaUtils.gainPlayerMana(state.player, 10);
                     state.nextReward = state.world.getTime() + 5;
@@ -468,16 +685,5 @@ public final class DeerSkills {
             }
         }
         return false;
-    }
-
-    // Intersect the incoming attack with the antler wall. Flanking and attacks from inside pass through.
-    private boolean covers(LivingEntity victim, LivingEntity attacker) {
-        Vec3d normal = forward(), center = player.getPos().add(normal.multiply(0.85)).add(0, 1.2, 0);
-        Vec3d start = attacker.getEyePos().subtract(center), end = victim.getEyePos().subtract(center);
-        double from = start.dotProduct(normal), to = end.dotProduct(normal);
-        if (from <= 0 || to >= 0 || to < -5) return false;
-        Vec3d crossing = start.lerp(end, from / (from - to));
-        return Math.abs(crossing.y) <= 1.3 && crossing.horizontalLengthSquared() <= 6.25
-                && WhitelistUtils.isBuffTarget(player, victim);
     }
 }

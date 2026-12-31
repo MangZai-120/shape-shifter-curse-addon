@@ -206,7 +206,6 @@ public final class SscAddonServerEvents {
 		// 月织蛛「织网术」/「蛛丝荡漾」/ 食梦魔「惊吓」：玩家掉线清理状态，防僵尸 UUID 残留
 		PlayerSessionCleanup.register((netHandler, server) -> {
 			SscAddon.WS_LAST_SPEAR_COUNT.remove(netHandler.player.getUuid());
-			DeerSkills.clear(netHandler.player);
 			ForcedSneakSync.forget(netHandler.player);
 			SpiderMoonWeaverWebManager.onDisconnect(netHandler.player);
 			SpiderMoonWeaverSwingManager.onDisconnect(netHandler.player);

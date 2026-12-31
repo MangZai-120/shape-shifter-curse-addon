@@ -50,11 +50,12 @@ public final class CrownwoodVisuals {
             if (kind != Kind.CROWN_GUARD && kind != Kind.CROWN_GROVE && kind != Kind.CROWN_ROOT) continue;
             float age = context.world().getTime() - view.epoch() + delta;
             var owner = context.world().getEntityById(view.entityId());
-            boolean fixed = kind == Kind.CROWN_GROVE;
+            boolean wall = kind == Kind.CROWN_GUARD && view.duration() > 0;
+            boolean fixed = kind == Kind.CROWN_GROVE || wall;
             if (!fixed && (owner == null || !owner.getUuid().equals(view.key().source()))) continue;
             Vec3d at = fixed ? view.pos() : owner.getLerpedPos(delta);
             if (at.squaredDistanceTo(eye) > 56 * 56) continue;
-            float growth = MathHelper.clamp(age / 6, 0, 1);
+            float growth = wall ? 1 : MathHelper.clamp(age / 6, 0, 1);
             if (view.duration() > 0)
                 growth = Math.min(growth, MathHelper.clamp((view.duration() - age) / 8, 0, 1));
             if (growth <= 0) continue;
@@ -68,13 +69,14 @@ public final class CrownwoodVisuals {
                 }
                 prepare();
                 var buffer = context.consumers().getBuffer(LAYER);
-                if (fixed) {
+                if (kind == Kind.CROWN_GROVE) {
                     grove(context, view, matrices, buffer, growth, age);
                 } else {
-                    float yaw = MathHelper.lerpAngleDegrees(delta, owner.prevYaw, owner.getYaw());
+                    float yaw = wall ? (float) Math.toDegrees(view.outerRadius())
+                            : MathHelper.lerpAngleDegrees(delta, owner.prevYaw, owner.getYaw());
                     matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
                     matrices.translate(0, 0, .85);
-                    matrices.scale(.65f + growth * .35f, growth, 1);
+                    matrices.scale((.65f + growth * .35f) * (float) (view.radius() / 2.5), growth, 1);
                     boolean ownView = context.camera().getFocusedEntity() == owner && !context.camera().isThirdPerson();
                     draw(matrices, buffer, shield, growth * (ownView ? .15f : .38f));
                 }
