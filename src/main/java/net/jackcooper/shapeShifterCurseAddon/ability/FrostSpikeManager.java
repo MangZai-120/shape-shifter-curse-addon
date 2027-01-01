@@ -432,19 +432,14 @@ public final class FrostSpikeManager {
 					s.slots[idx].discard();
 					s.slots[idx] = null;
 					s.forgedSlots |= 1 << idx;
-					float pitch = 0.8f + s.forgeLevel() * 0.22f;
+					int level = s.forgeLevel();
+					float pitch = 0.8f + level * 0.22f;
 					AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(),
 							SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 1.2f, pitch);
 					AddonSoundRange.play(world, null, player.getX(), player.getY(), player.getZ(),
 							SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.8f, pitch);
+					s.arrayEntity.setLevel(level);
 				}
-			}
-			int level = s.forgeLevel();
-			s.arrayEntity.setLevel(level);
-			if (level == s.slots.length) {
-				s.arrayEntity.setProgress(level * consumeInterval);
-			} else {
-				s.arrayEntity.setProgressCycle(level * consumeInterval, s.forgeTicks, consumeInterval);
 			}
 		}
 		updateHoverPositions(player, s);
