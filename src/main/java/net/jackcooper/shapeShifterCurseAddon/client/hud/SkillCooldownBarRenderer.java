@@ -127,9 +127,6 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
 				anchor.getRight() + config.cdBarPosOffsetY,
 				config.cdMirrorRight, width, height, panel);
 		drawHudBackground(context, layout, config.cdMirrorRight, panel, skills);
-		boolean frostspine = formId.equals(FormIdentifiers.SNOW_FOX_FROSTSPINE);
-		// 悬棘的辅助条专用于悬停倒计时，计数固定在另一个槽位，不随放置和开火跳动。
-		boolean countOnTop = frostspine && skills.get(0).skill() != SkillHudCatalog.SUSPENDED_THORN;
 		for (int i = 0; i < skills.size(); i++) {
 			var entry = skills.get(i);
 			var skill = entry.skill();
@@ -158,11 +155,6 @@ public class SkillCooldownBarRenderer implements HudRenderCallback {
                 var state = RegParasiticFruitStateComponent.STATE.getNullable(player);
                 internalReady = state == null ? -1 : state.chargeFraction();
             }
-			if (frostspine && topSlot == countOnTop) {
-				int thorns = ClientTickCache.hoverThornCount();
-				int max = SkillHudCatalog.balanceInt("abilities.frost_spike_manager", "max_thorns", 5);
-				internalReady = thorns > 0 ? Math.min(1.0, thorns / (double) max) : -1;
-			}
 			boolean warnLaser = false;
 			if (formId.equals(FormIdentifiers.AXOLOTL_FLUORESCENT) && skill.cooldown() != null
 					&& "form_axolotl_fluorescent_laser".equals(skill.cooldown().getPath())) {

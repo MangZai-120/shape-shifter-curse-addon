@@ -11,6 +11,7 @@ import java.util.List;
 
 public final class SnowFoxSounds {
     public static final SoundEvent GATHER = event("gather");
+    public static final SoundEvent FROST_FORGE = event("frost_forge");
     public static final SoundEvent FROST_STORM = event("frost_storm");
     static final SoundEvent PLUNGE = event("plunge");
 
@@ -18,7 +19,7 @@ public final class SnowFoxSounds {
     static void init() {}
 
     public static List<SoundEvent> events() {
-        return List.of(GATHER, FROST_STORM, PLUNGE);
+        return List.of(GATHER, FROST_STORM, PLUNGE, FROST_FORGE);
     }
 
     private static SoundEvent event(String name) {

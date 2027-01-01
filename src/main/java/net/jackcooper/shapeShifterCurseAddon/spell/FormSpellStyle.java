@@ -1,6 +1,7 @@
 package net.jackcooper.shapeShifterCurseAddon.spell;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
 import net.jackcooper.shapeShifterCurseAddon.compat.MoistureWaterRecovery;
 import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
@@ -174,6 +175,8 @@ public final class FormSpellStyle {
         if(moisture>0&&!MoistureWaterRecovery.consume(player,moisture))return false;
         if(frost!=null&&!frost.pay())return false;
         if(!blood.pay())return false;
+        // 显形跟随正式施法，只有冰系法术参与冰锥催化。
+        FrostSpikeManager.revealForSpell(player);
         for(var power:PowerHolderComponent.getPowers(player,TrueInvisibilityAbilityPower.class)) {
             long id=power.beginSpellCover();if(id>=0){cloak=power;cloakCast=id;break;}
         }

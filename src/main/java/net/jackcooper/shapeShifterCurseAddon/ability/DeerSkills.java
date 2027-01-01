@@ -417,8 +417,8 @@ public final class DeerSkills {
     }
 
     static boolean friend(ServerPlayerEntity owner, LivingEntity target) {
-        return target.isAlive() && !target.isSpectator() && !AbilityUseGuard.enemy(owner, target)
-                && WhitelistUtils.isBuffTarget(owner, target);
+        return target.isAlive() && !target.isSpectator() && WhitelistUtils.isBuffTarget(owner, target)
+                && !AbilityUseGuard.enemy(owner, target);
     }
 
     private void clearMoon() {
@@ -484,11 +484,13 @@ public final class DeerSkills {
             int age = (int) (world.getTime() - groveEnd + GROVE_TICKS);
             SustainedVisuals.touchAt(player, Kind.CROWN_GROVE, grove, age, GROVE_TICKS, 7, 0);
             boolean due = age > 0 && age % 20 == 0;
-            if (due || FormPerks.has(player, FormPerks.CROWN_CARRY)) {
+            boolean carry = FormPerks.has(player, FormPerks.CROWN_CARRY);
+            if (!carry && !guests.isEmpty()) guests.clear();
+            if (due || carry) {
                 List<LivingEntity> inside = nearby(grove, 7);
-                trackGuests(inside);
+                if (carry) trackGuests(inside);
                 if (due) pulse(inside, false);
-            } else guests.clear();
+            }
         }
         guard.tick();
         if (harvestUntil > 0 && !FormPerks.has(player, FormPerks.CROWN_HARVEST)) harvestUntil = 0;
@@ -565,7 +567,7 @@ public final class DeerSkills {
         groveHealed = false;
         guests.clear();
         List<LivingEntity> inside = nearby(grove, 7);
-        trackGuests(inside);
+        if (FormPerks.has(player, FormPerks.CROWN_CARRY)) trackGuests(inside);
         pulse(inside, TrinketUtils.isWearing(player, RegAddonItems.FIRST_RAIN_AMBER));
         play(grove, SoundEvents.BLOCK_FLOWERING_AZALEA_PLACE, 0.75f);
         play(grove, SoundEvents.BLOCK_BEACON_ACTIVATE, 1.35f);
@@ -595,23 +597,20 @@ public final class DeerSkills {
     }
 
     private void trackGuests(List<LivingEntity> inside) {
-        if (!FormPerks.has(player, FormPerks.CROWN_CARRY)) {
-            guests.clear();
-            return;
-        }
-        for (var ally : inside) {
-            if (!guests.containsKey(ally) && friend(player, ally)) guests.put(ally, new Guest());
-        }
         for (var entry : guests.entrySet()) {
             var ally = entry.getKey();
             Guest guest = entry.getValue();
-            if (ally.getWorld() != world || !ally.isAlive() || !friend(player, ally)) {
+            if (guest.left && guest.remaining == 0) continue;
+            if (ally.getWorld() != world || !friend(player, ally)) {
                 guest.left = true;
                 guest.remaining = 0;
             } else if (!guest.left && ally.squaredDistanceTo(grove) > 49) {
                 guest.left = true;
                 guest.remaining = 2;
             }
+        }
+        for (var ally : inside) {
+            if (!guests.containsKey(ally) && friend(player, ally)) guests.put(ally, new Guest());
         }
     }
 
@@ -636,6 +635,7 @@ public final class DeerSkills {
                 target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 22, 2, false, true, true), player);
             }
         }
+        if (guests.isEmpty()) return;
         for (var entry : guests.entrySet()) {
             Guest guest = entry.getValue();
             if (guest.remaining <= 0) continue;

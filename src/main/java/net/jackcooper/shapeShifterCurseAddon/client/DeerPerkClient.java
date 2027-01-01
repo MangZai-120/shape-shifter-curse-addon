@@ -65,11 +65,18 @@ public final class DeerPerkClient {
         obstructed = -1;
     }
 
+    // World renderers also query outlines for visibility. They only need membership here.
+    public static boolean highlights(Entity entity) {
+        return !MARKS.isEmpty() && MARKS.containsKey(entity.getUuid())
+                && entity.isAlive() && !DomainRenderer.blocksTargetingClient(entity);
+    }
+
     public static int color(Entity entity) {
         if (MARKS.isEmpty()) return 0;
         var marks = MARKS.get(entity.getUuid());
         if (marks == null || !entity.isAlive() || DomainRenderer.blocksTargetingClient(entity)) return 0;
-        for (Mark mark : marks) {
+        for (int i = 0; i < marks.size(); i++) {
+            Mark mark = marks.get(i);
             if (mark.kind == Kind.OBSTRUCTED) return 0xff5045;
             if (mark.kind == Kind.MOON) return 0xffdc75;
         }
@@ -78,7 +85,7 @@ public final class DeerPerkClient {
 
     private static void projectHooves(WorldRenderContext context) {
         SCREEN.zero();
-        if (obstructed < 0) return;
+        if (obstructed < 0 || MARKS.isEmpty()) return;
         Entity echo = context.world().getEntityById(obstructed);
         if (echo == null || color(echo) != 0xff5045) return;
         var at = echo.getLerpedPos(context.tickDelta()).subtract(context.camera().getPos());

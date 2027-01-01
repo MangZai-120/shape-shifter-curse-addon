@@ -21,7 +21,7 @@ import net.minecraft.util.math.Vec3d;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 
 /**
- * 寒棘狐「凝棘」的像素雪花阵位于头顶。法阵垂直于准星，冰锥独立朝向实际发射方向。
+ * 寒棘狐「凝棘」的像素雪花阵位于头顶。法阵与瞄准方向垂直，中央冰锥指向同一个瞄准点。
  */
 @Environment(EnvType.CLIENT)
 public class FrostArrayRenderer extends EntityRenderer<FrostArrayEntity> {
@@ -43,18 +43,20 @@ public class FrostArrayRenderer extends EntityRenderer<FrostArrayEntity> {
 		Entity owner = entity.getWorld().getEntityById(entity.getTrackedOwnerId());
 		if (!(owner instanceof LivingEntity living)) return;
 
-		float oyaw = MathHelper.lerp(tickDelta, owner.prevYaw, owner.getYaw());
-		float opitch = MathHelper.lerp(tickDelta, owner.prevPitch, owner.getPitch());
+		Vec3d offset = entity.aimOffset(tickDelta);
+		if (offset.lengthSquared() == 0) return;
+		float oyaw = (float) Math.toDegrees(Math.atan2(-offset.x, offset.z));
+		float opitch = (float) Math.toDegrees(Math.atan2(-offset.y, offset.horizontalLength()));
 		double ex = MathHelper.lerp(tickDelta, entity.prevX, entity.getX());
 		double ey = MathHelper.lerp(tickDelta, entity.prevY, entity.getY());
 		double ez = MathHelper.lerp(tickDelta, entity.prevZ, entity.getZ());
-		// 法阵位置 = 头顶正上方环绕位（与服务端 FrostSpikeManager.secondaryFocus 严格同点：
+		// 法阵位置 = 头顶正上方环绕位（与服务端 FrostSpikeManager.forgeFocus 严格同点：
 		// 粒子汇聚中心/冰锥发射点都在这里，保证「合成位置 == 实际出生位置」）
 		Vec3d hp = FrostThornEntity.hoverTarget(living, 0);
 
 		matrices.push();
 		matrices.translate(hp.x - ex, hp.y - ey, hp.z - ez);
-		// 法阵平面垂直准星（环面朝向玩家）：先对齐 Y 轴再叠俯仰（只转这一次）
+		// 法阵沿服务端同步的射线转向。
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-oyaw));
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(opitch));
 
@@ -66,10 +68,10 @@ public class FrostArrayRenderer extends EntityRenderer<FrostArrayEntity> {
 		matrices.pop(); // 撤掉法阵的 translate+旋转：中央冰锥要在未旋转空间里独立定向（否则朝向被叠加两次）
 
 		// 中央冰锥：姿态与 FrostThornEntityRenderer 完全同公式（所见即所得）。
-		// 朝向 = 未来飞行方向（头顶→准星远点的直线，发射时实体的初始速度方向），
+		// 朝向 = 未来飞行方向（头顶→方框瞄准点的直线，发射时实体的初始速度方向），
 		// 发射瞬间实体出现的位置/朝向/缩放与此处预览完全一致——消除「先旋转再飞」的姿态跳变。
 		Vec3d eye = living.getEyePos();
-		Vec3d aim = eye.add(living.getRotationVector().multiply(16.0));
+		Vec3d aim = eye.add(offset);
 		Vec3d fly = aim.subtract(hp).normalize();
 		double horiz = Math.sqrt(fly.x * fly.x + fly.z * fly.z);
 		float flyYaw = (float) (Math.atan2(-fly.x, fly.z) * (180.0 / Math.PI));

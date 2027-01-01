@@ -346,7 +346,7 @@ public final class SscBalanceSchema {
                 // 回能锁（主 CD 已回归 power JSON fail_aware_active_self 原生管理）
                 .intParam("regen_lock_ticks", 100, 0, 1200, AB + "SnowFoxSpFrostStorm", "REGEN_LOCK_TICKS");
         b.scope("abilities.frost_spike_manager")          // FrostSpikeManager：寒棘狐冰刺
-                .intParam("charge_interval", 24, 1, 200, AB + "FrostSpikeManager", "CHARGE_INTERVAL")
+                .intParam("charge_interval", 100, 1, 200, AB + "FrostSpikeManager", "CHARGE_INTERVAL")
                 .intParam("max_thorns", 5, 1, 5, AB + "FrostSpikeManager", "MAX_THORNS")
                 .intParam("secondary_consume_interval", 20, 1, 200, AB + "FrostSpikeManager", "SECONDARY_CONSUME_INTERVAL")
                 .doubleParam("secondary_slow_amount", -0.90, -4.0, 0.0, AB + "FrostSpikeManager", "SECONDARY_SLOW_AMOUNT");

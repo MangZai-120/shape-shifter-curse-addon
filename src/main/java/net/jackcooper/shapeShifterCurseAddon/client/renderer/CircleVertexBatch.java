@@ -3,11 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client.renderer;
 import net.minecraft.client.render.VertexConsumer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.nio.ByteBuffer;
 import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.BufferUtils;
@@ -51,33 +47,15 @@ final class CircleVertexBatch {
             return new UnsupportedOperationException("领域球位置接收器只接受位置变换");
         }
     }
-    private static final class Sodium {
-        static final MethodHandle TRY, PUSH;
-        static final Object FORMAT;
-        static {
-            MethodHandle find=null,push=null;Object format=null;
-            if(FabricLoader.getInstance().isModLoaded("sodium"))try {
-                Class<?> writer=Class.forName("net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter");
-                Class<?> description=Class.forName("net.caffeinemc.mods.sodium.api.vertex.format.VertexFormatDescription");
-                var lookup=MethodHandles.publicLookup();
-                find=lookup.unreflect(writer.getMethod("tryOf",VertexConsumer.class))
-                        .asType(MethodType.methodType(Object.class,VertexConsumer.class));
-                push=lookup.unreflect(writer.getMethod("push",MemoryStack.class,long.class,int.class,description))
-                        .asType(MethodType.methodType(void.class,Object.class,MemoryStack.class,long.class,int.class,Object.class));
-                format=Class.forName("net.caffeinemc.mods.sodium.api.vertex.format.common.ColorVertex").getField("FORMAT").get(null);
-            }catch(ReflectiveOperationException|LinkageError unavailable) {
-                find=null;push=null;format=null;
-            }
-            TRY=find;PUSH=push;FORMAT=format;
-        }
-    }
+    private static final Object FORMAT = FabricLoader.getInstance().isModLoaded("sodium")
+            ? SodiumVertexWriter.format("ColorVertex", 16) : null;
     /** 领域双球壳保留全部顶点和最终透明排序，只批量提交固定黑色的位置数据。 */
     static boolean drawDomainSphere(VertexConsumer consumer,Matrix4f matrix,double radius) {
         int count=DomainSphereGeometry.vertexCount();
-        if(Sodium.TRY==null||count==0||count>MAX_BYTES/16)return false;
+        if(FORMAT==null||count==0||count>MAX_BYTES/16)return false;
         Scratch scratch=SCRATCH.get();if(scratch.busy)return false;
         try {
-            Object writer=(Object)Sodium.TRY.invokeExact(consumer);if(writer==null)return false;
+            Object writer=SodiumVertexWriter.tryOf(consumer);if(writer==null)return false;
             scratch.busy=true;
             long base=scratch.reserve(count*16);
             SpherePosition position=scratch.spherePosition;position.pointer=base;
@@ -85,20 +63,16 @@ final class CircleVertexBatch {
                 position.vertex(matrix,DomainSphereGeometry.x(vertex,radius),DomainSphereGeometry.y(vertex,radius),
                         DomainSphereGeometry.z(vertex,radius));
             }
-            try(MemoryStack stack=MemoryStack.stackPush()) {
-                Sodium.PUSH.invokeExact(writer,stack,base,count,Sodium.FORMAT);
-            }
+            SodiumVertexWriter.push(writer,base,count,FORMAT);
             return true;
-        }catch(RuntimeException|Error error) {throw error;}
-        catch(Throwable error) {throw new IllegalStateException("Cannot submit domain sphere vertices",error);}
-        finally {scratch.spherePosition.pointer=0;scratch.busy=false;}
+        } finally {scratch.spherePosition.pointer=0;scratch.busy=false;}
     }
     static boolean draw(VertexConsumer consumer,Matrix4f matrix,MagicCircleGeometry.Mesh mesh,
                         boolean glow,int glowColor,float alpha) {
-        if(Sodium.TRY==null||mesh.size()==0||mesh.size()>MAX_BYTES/64)return false;
+        if(FORMAT==null||mesh.size()==0||mesh.size()>MAX_BYTES/64)return false;
         Scratch scratch=SCRATCH.get();if(scratch.busy)return false;
         try {
-            Object writer=(Object)Sodium.TRY.invokeExact(consumer);if(writer==null)return false;
+            Object writer=SodiumVertexWriter.tryOf(consumer);if(writer==null)return false;
             scratch.busy=true;
             long base=scratch.reserve(mesh.size()*64),pointer=base;
             for(int i=0;i<mesh.size();i++) {
@@ -118,13 +92,9 @@ final class CircleVertexBatch {
                 put(scratch,matrix,pointer+32,quad.x3(),quad.z3(),packed);
                 pointer+=64;
             }
-            try(MemoryStack stack=MemoryStack.stackPush()) {
-                Sodium.PUSH.invokeExact(writer,stack,base,mesh.size()*4,Sodium.FORMAT);
-            }
+            SodiumVertexWriter.push(writer,base,mesh.size()*4,FORMAT);
             return true;
-        }catch(RuntimeException|Error error) {throw error;}
-        catch(Throwable error) {throw new IllegalStateException("Cannot submit circle vertices",error);}
-        finally {scratch.busy=false;}
+        } finally {scratch.busy=false;}
     }
     private static void put(Scratch scratch,Matrix4f matrix,long pointer,float x,float z,int color) {
         Vector3f p=matrix.transformPosition(x,0,z,scratch.position);

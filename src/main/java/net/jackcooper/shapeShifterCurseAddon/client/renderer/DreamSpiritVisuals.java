@@ -188,6 +188,14 @@ public final class DreamSpiritVisuals {
         var model = GeckoLibCache.getBakedModels().get(MOTH);
         if (model == null) return;
         var roots = model.topLevelBones();
+        try {
+            renderMoths(ctx, roots);
+        } finally {
+            CUBES.endBatch();
+        }
+    }
+
+    private static void renderMoths(WorldRenderContext ctx, List<GeoBone> roots) {
         VertexConsumer buffer = null;
         FACING.rotationY(-ctx.camera().getYaw() * MathHelper.RADIANS_PER_DEGREE);
         double now = ctx.world().getTime() + (double) ctx.tickDelta();
@@ -208,7 +216,7 @@ public final class DreamSpiritVisuals {
                 double z = center.z + radius * Math.sin(phase);
                 float scale = visibleScale(ctx, x, y, z);
                 if (scale == 0) continue;
-                if (buffer == null) buffer = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucentEmissive(TEXTURE));
+                if (buffer == null) buffer = mothBuffer(ctx);
                 float alpha = remaining < 20 ? .62f + .35f * MathHelper.cos(remaining * 1.6f) : 1;
                 drawMoth(ctx, roots, buffer, x, y, z, 2.12f * scale, flap, alpha, false);
             }
@@ -224,10 +232,16 @@ public final class DreamSpiritVisuals {
             double z = MathHelper.lerp(t, f.from.z, to.z);
             float scale = visibleScale(ctx, x, y, z);
             if (scale == 0) continue;
-            if (buffer == null) buffer = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucentEmissive(TEXTURE));
+            if (buffer == null) buffer = mothBuffer(ctx);
             float wings = .69f * MathHelper.sin(t * 14 * MathHelper.PI / 4);
             drawMoth(ctx, roots, buffer, x, y, z, (f.gold ? 2.75f : 2.12f) * scale, wings, 1 - t*t*t, f.gold);
         }
+    }
+
+    private static VertexConsumer mothBuffer(WorldRenderContext ctx) {
+        VertexConsumer vertices = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucentEmissive(TEXTURE));
+        CUBES.beginBatch(vertices);
+        return vertices;
     }
 
     private static float visibleScale(WorldRenderContext ctx, double x, double y, double z) {

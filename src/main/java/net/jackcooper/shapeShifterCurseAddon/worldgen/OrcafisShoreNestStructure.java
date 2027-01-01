@@ -17,7 +17,7 @@ import net.minecraft.world.gen.structure.StructureType;
 public final class OrcafisShoreNestStructure extends Structure {
     private static final Identifier ID = new Identifier("ssc_addon", "orcafis_nest");
     private static final Codec<OrcafisShoreNestStructure> CODEC = createCodec(OrcafisShoreNestStructure::new);
-    private static final StructureType<OrcafisShoreNestStructure> TYPE = () -> CODEC;
+    private static final StructureType<OrcafisShoreNestStructure> TYPE = new OrcafisNestType<>(CODEC);
     private static final BlockPos GUARDIAN = new BlockPos(11, 1, 8);
     private static final int[] OFFSETS = {0, -4, 4, -7, 7, -2, 2, -6, 6};
     private static final int[] SIDESTEPS = {0, -5, 5};

@@ -54,6 +54,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.VortexChargeManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.WaterSpearLeapManager;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
 import net.jackcooper.shapeShifterCurseAddon.client.ClientTickCache;
+import net.jackcooper.shapeShifterCurseAddon.client.FrostSpikeClient;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldownHolder;
 import net.jackcooper.shapeShifterCurseAddon.state.RegParasiticFruitStateComponent;
 import net.jackcooper.shapeShifterCurseAddon.skill.FormSkillLoadout;
@@ -313,8 +314,7 @@ public final class SkillHudCatalog {
                 skill("summon_vex", "form_fallen_allay_sp_active_vex_key_activation", true),
                 skill("shadow_scream", "form_fallen_allay_sp_active_scream_key_activation", false)));
         FORMS.put("snow_fox_frostspine", List.of(
-                skill("frost_spikes", "form_snow_fox_frostspine_frost_spike", true),
-                // 凝棘：需要身上有环绕冰锥 ≥1（扫本地 FrostThornEntity，DataTracker 同步）
+                skill("frost_spikes", "form_snow_fox_frostspine_frost_spike", true, SkillHudCatalog::hasHoverThorn),
                 skill("frost_forge", null, false, SkillHudCatalog::hasHoverThorn)));
         FORMS.put("axolotl_sp", List.of(
                 // 涡流冲击：湿润度（air）≥每发消耗（balance 可调，服务端同源）
@@ -400,9 +400,8 @@ public final class SkillHudCatalog {
         FORMS.put(form, List.of(skill(primaryIcon, primaryId, true), skill(secondaryIcon, secondaryId, false)));
     }
 
-    /** 寒棘狐凝棘门槛：每 tick 缓存的环绕冰锥存在性（DataTracker 同步，与服务端判定同源）。 */
     private static boolean hasHoverThorn(PlayerEntity player) {
-        return ClientTickCache.hasHoverThorn();
+        return FrostSpikeClient.hasHoverThorn();
     }
 
     public static List<Skill> forForm(Identifier form, PlayerEntity player) {
@@ -465,7 +464,7 @@ public final class SkillHudCatalog {
     static final Skill SUSPENDED_THORN = skill(FormSkillLoadout.SUSPENDED_THORN, FormSkillLoadout.SUSPENDED_THORN, false,
             player -> {
                 var cast = SkillCooldownClient.get("ssc_addon:" + FormSkillLoadout.SUSPENDED_THORN);
-                return cast != null && cast.phase() == SkillCastManager.PHASE_ACTIVE || ClientTickCache.hasHoverThorn();
+                return cast != null && cast.phase() == SkillCastManager.PHASE_ACTIVE || FrostSpikeClient.hasHoverThorn();
             });
     private static final Skill SNOW_MANTLE = snowMemory(FormSkillLoadout.SNOW_MANTLE, SnowMeleeSkills.MANTLE_COST);
     private static final Skill SNOW_BREATH = snowMemory(FormSkillLoadout.SNOW_BREATH, SnowMeleeSkills.BREATH_COST);

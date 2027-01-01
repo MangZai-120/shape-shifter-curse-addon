@@ -17,17 +17,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import net.jackcooper.shapeShifterCurseAddon.util.TrinketUtils;
 
-/**
- * 寒棘项圈（寒棘狐专属，jackcooper）。
- * <p><b>加强</b>：主技能「冰刺」扔出的普通冰锥命中敌人时，立刻在身边免费回补 1 根环绕冰锥
- * （走与主动凝聚一致的槽位逻辑：优先空位，满 5 根替换最旧）。</p>
- * <p><b>削弱</b>：①普通冰锥命中伤害 ×80%（8 → 6.4）；②凝聚间隔 ×1.75（1.2 秒 → 2.1 秒）。
- * 次技能「凝棘」强化冰锥不受伤害削弱影响（其伤害来自消耗的环绕冰锥）。</p>
- * <p>数值逻辑散点：{@code FrostThornEntity.onEntityHit}（伤害减半 + 命中回补）、
- * {@code FrostSpikeManager.tick}（凝聚间隔）。</p>
- *
- * <p>获取途径：雪屋（igloo）战利品箱 15% 概率 + 地牢（怪物房间）战利品箱 10% 概率。</p>
- */
+/** 寒棘项圈使普通冰刺命中时回补一格，代价是降低命中伤害、延长每格的恢复时间。 */
 public class FrostSpineCollarItem extends AccessoryItem {
 
 	/** 雪屋（igloo 楼上chest）战利品表 id。 */
@@ -36,8 +26,8 @@ public class FrostSpineCollarItem extends AccessoryItem {
 	/** 地牢（怪物房间）战利品表 id。 */
 	private static final Identifier DUNGEON_LOOT = new Identifier("minecraft", "chests/simple_dungeon");
 
-	/** 凝聚间隔倍率（×1.75）：1.2s → 2.1s。 */
-	public static final float CHARGE_INTERVAL_MULTIPLIER = 1.75f;
+	/** 每个空槽多等 2 秒，默认 5 秒变为 7 秒。 */
+	public static final int EXTRA_RECHARGE_TICKS = 40;
 
 	/** 普通冰锥伤害倍率（×80%）。 */
 	public static final float DAMAGE_MULTIPLIER = 0.8f;

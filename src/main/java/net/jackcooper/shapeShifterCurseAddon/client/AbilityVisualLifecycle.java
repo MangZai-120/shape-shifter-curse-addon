@@ -34,7 +34,7 @@ public final class AbilityVisualLifecycle {
             SnowFoxEffects.setWorld(next);
             DreamSpiritVisuals.clear();
             MancianimaMarkClientState.clear();
-            FrostSpikeChargeClientState.clearAll();
+            FrostSpikeChargeClientState.clear();
             FrostSpikeClient.onWorldChange();
             UpgradeAxolotlSpearRenderState.clear();
             SpiderMoonWeaverSwingClient.clear();
@@ -70,10 +70,10 @@ public final class AbilityVisualLifecycle {
             if (MinecraftClient.getInstance().world != unloadedWorld) return;
             if (entity instanceof SpiderSwingBullet bullet) SpiderMoonWeaverSwingClient.untrack(bullet);
             WebHighlightClient.untrack(entity.getId());
-            FrostSpikeChargeClientState.setCharging(entity.getUuid(), false);
             UpgradeAxolotlSpearRenderState.set(entity.getUuid(), false);
             SpiderMoonWeaverSwingClient.remove(entity.getUuid());
             if (entity instanceof PlayerEntity) {
+                FrostSpikeChargeClientState.remove(entity.getUuid());
                 JumpKillSilkClient.remove(entity.getUuid());
                 AddonClientPackets.stopJukebox(entity.getUuid());
             }
@@ -132,6 +132,7 @@ public final class AbilityVisualLifecycle {
         SpellbookHudRenderer.clearSnapshot();
         ClientResourceCache.clear();
         ClientTickCache.invalidate();
+        FrostSpikeClient.clearSlots();
     }
 
     private static void clear() {
@@ -140,9 +141,9 @@ public final class AbilityVisualLifecycle {
         DreamSpiritVisuals.clear();
         WebHighlightClient.clear();
         clearHudCaches();
+        FrostSpikeChargeClientState.clear();
         DeathDomainOutlineClient.clear();
         DeerPerkClient.clear();
-        FrostSpikeChargeClientState.clearAll();
         UpgradeAxolotlSpearRenderState.clear();
         SpiderMoonWeaverSwingClient.clear();
         JumpKillSilkClient.clear();

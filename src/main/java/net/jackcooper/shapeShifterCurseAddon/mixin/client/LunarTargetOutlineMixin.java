@@ -17,7 +17,8 @@ import net.jackcooper.shapeShifterCurseAddon.client.WrathMarkClient;
 public class LunarTargetOutlineMixin {
     @Inject(method = "hasOutline", at = @At("RETURN"), cancellable = true)
     private void ssca$lunarOutline(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ()) return;
         if (SpellcastClient.isLunarTarget(entity) || WrathMarkClient.hasOutline(entity) || WrathAimPreview.isTarget(entity)
-                || DeathDomainOutlineClient.highlights(entity) || DeerPerkClient.color(entity) != 0) cir.setReturnValue(true);
+                || DeathDomainOutlineClient.highlights(entity) || DeerPerkClient.highlights(entity)) cir.setReturnValue(true);
     }
 }

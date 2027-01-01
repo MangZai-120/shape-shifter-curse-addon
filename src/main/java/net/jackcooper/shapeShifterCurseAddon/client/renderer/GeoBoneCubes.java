@@ -16,6 +16,21 @@ public final class GeoBoneCubes {
     private final Quaternionf rotation = new Quaternionf();
     private final Vector3f normal = new Vector3f();
     private final Vector3f vertex = new Vector3f();
+    private ModelVertexBatch batch;
+    private boolean batching;
+
+    // The caller owns the buffer until endBatch. Never batch across a render layer switch.
+    void beginBatch(VertexConsumer buffer) {
+        if (batch == null) batch = new ModelVertexBatch();
+        batching = batch.begin(buffer);
+    }
+
+    void endBatch() {
+        if (batching) {
+            batching = false;
+            batch.end();
+        }
+    }
 
     void draw(MatrixStack matrices, GeoBone bone, VertexConsumer buffer, int light, int overlay,
               float red, float green, float blue, float alpha) {
@@ -26,6 +41,7 @@ public final class GeoBoneCubes {
     public void draw(Matrix4f base, Matrix3f baseNormals, GeoBone bone, VertexConsumer buffer, int light, int overlay,
                      float red, float green, float blue, float alpha, boolean cullBackFaces) {
         var cubes = bone.getCubes();
+        int color = batching ? ModelVertexBatch.color(red, green, blue, alpha) : 0;
         for (int i = 0; i < cubes.size(); i++) {
             var cube = cubes.get(i);
             Matrix4f position = base;
@@ -47,13 +63,18 @@ public final class GeoBoneCubes {
                 normals.transform(face.normal(), normal);
                 RenderUtils.fixInvertedFlatCube(cube, normal);
                 var points = face.vertices();
+                int packedNormal = batching ? ModelVertexBatch.normal(normal) : 0;
                 for (int j = 0; j < points.length; j++) {
                     var point = points[j];
                     position.transformPosition(point.position(), vertex);
                     // In a perspective world pass the eye is at the origin. Test once per planar face.
                     if (cullBackFaces && j == 0 && normal.dot(vertex.x, vertex.y, vertex.z) > .0001f) break;
-                    buffer.vertex(vertex.x, vertex.y, vertex.z, red, green, blue, alpha,
-                            point.texU(), point.texV(), overlay, light, normal.x, normal.y, normal.z);
+                    if (batching) {
+                        batch.put(vertex, color, point.texU(), point.texV(), overlay, light, packedNormal);
+                    } else {
+                        buffer.vertex(vertex.x, vertex.y, vertex.z, red, green, blue, alpha,
+                                point.texU(), point.texV(), overlay, light, normal.x, normal.y, normal.z);
+                    }
                 }
             }
         }

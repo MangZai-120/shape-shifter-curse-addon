@@ -62,6 +62,15 @@ public final class GrudgeVineRenderer {
                      float time, float growth, float width, float height) {
         if (growth <= 0) return;
         Draw draw = prepare(base, buffers, light);
+        cubes.beginBatch(draw.buffer);
+        try {
+            bindStrands(draw, seed, time, growth, width, height);
+        } finally {
+            cubes.endBatch();
+        }
+    }
+
+    private void bindStrands(Draw draw, int seed, float time, float growth, float width, float height) {
         float turn = seed * 2.4f + .045f * MathHelper.sin(time * .16f);
         float radius = width * (.618f + .215f * (1 - growth));
         float thickness = Math.min(.066f, width * .105f);

@@ -503,6 +503,15 @@
       }
     ]
   },
+  "snow_fox.frost_forge": {
+    "subtitle": "subtitles.ssc_addon.snow_fox.frost_forge",
+    "sounds": [
+      {
+        "name": "ssc_addon:snow_fox/frost_forge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "snow_fox.frost_storm": {
     "subtitle": "subtitles.ssc_addon.snow_fox.frost_storm",
     "sounds": [

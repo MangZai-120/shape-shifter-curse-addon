@@ -3,103 +3,103 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
+import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity;
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
+import net.jackcooper.shapeShifterCurseAddon.network.FrostThornSync;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.player.PlayerEntity;
-import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
-import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
-import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import net.jackcooper.shapeShifterCurseAddon.client.particle.FirstPersonParticles;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
 
-/**
- * 寒棘狐主技能蓄力粒子客户端自算（零网络粒子包）。
- *
- * <p>服务端只在蓄力开始/结束各发一个事件级状态包（{@code syncFrostSpikeChargeState}），
- * 各客户端收到后本地复现原服务端的持续汇聚流：每 4t 在「下一个将生成的冰锥位」
- * （{@code firstEmptySlot → oldestSlot}，SLOT/hoverTicks 均有 DataTracker 同步）生成 18 颗向心冰晶。</p>
- *
- * <p>与原服务端逻辑严格同构：中心 = {@link FrostThornEntity#hoverTarget}(玩家, nextIdx)，
- * 几何 = 球面均匀 + 初速 1格/20t 向心（与服务端原 spawnInwardIceParticles 逐参数一致）。</p>
- */
+/** 自动凝聚沿用原冰刺的汇聚粒子。每格只在实际从凝聚变为就绪时播放成形特效。 */
 @Environment(EnvType.CLIENT)
 public final class FrostSpikeChargeClientState {
+	private static final int WAVE_PARTICLES = 18;
+	private static final int FINISH_TICKS = 20;
+	private static final Map<UUID, FrostSpikeChargeClientState> ACTIVE = new HashMap<>();
 
-	/** 正在主技能蓄力的玩家（镜像服务端 charging 态）。 */
-	private static final Map<UUID, Boolean> CHARGING = new ConcurrentHashMap<>();
+	private int growing;
+	private final int[] finishing = new int[FrostSpikeManager.MAX_THORNS];
 
 	private FrostSpikeChargeClientState() {}
 
-	public static void setCharging(UUID playerId, boolean charging) {
-		if (charging) CHARGING.put(playerId, Boolean.TRUE);
-		else CHARGING.remove(playerId);
+	static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(FrostThornSync.GROWTH, (client, handler, buf, sender) -> {
+			var dimension = buf.readIdentifier();
+			UUID owner = buf.readUuid();
+			if (buf.readableBytes() != 2) return;
+			int growing = buf.readUnsignedByte();
+			int ready = buf.readUnsignedByte();
+			if (((growing | ready) & ~FrostThornSync.SLOT_MASK) != 0 || (growing & ready) != 0) return;
+			AbilityVisualLifecycle.receive(client, handler, dimension, () -> update(owner, growing, ready));
+		});
+		ClientTickEvents.END_WORLD_TICK.register(FrostSpikeChargeClientState::tick);
 	}
 
-	public static void clearAll() {
-		CHARGING.clear();
+	static void update(UUID owner, int growing, int ready) {
+		var state = ACTIVE.get(owner);
+		if (state == null) {
+			if (growing == 0) return;
+			state = new FrostSpikeChargeClientState();
+			ACTIVE.put(owner, state);
+		}
+		for (int slot = 0; slot < state.finishing.length; slot++) {
+			int bit = 1 << slot;
+			if ((ready & bit) == 0) state.finishing[slot] = 0;
+			else if ((state.growing & bit) != 0) state.finishing[slot] = FINISH_TICKS;
+		}
+		state.growing = growing;
 	}
 
-	public static void register() {
-		ClientTickEvents.END_CLIENT_TICK.register(FrostSpikeChargeClientState::onClientTick);
+	static void remove(UUID owner) {
+		ACTIVE.remove(owner);
 	}
 
-	private static void onClientTick(MinecraftClient client) {
-		ClientWorld world = client.world;
-		if (world == null || CHARGING.isEmpty()) return;
-		// 与服务端同步的节奏：每 4 tick 一波
-		if (world.getTime() % 4 != 0) return;
-		for (UUID id : CHARGING.keySet()) {
-			PlayerEntity p = world.getPlayerByUuid(id);
-			if (p == null) continue;
-			if (!FormUtils.isForm(p, FormIdentifiers.SNOW_FOX_FROSTSPINE)) continue;
-			// 环绕冰锥都在玩家 2 格内：以玩家为中心扫 4 格盒足够（不能全图扫，性能）
-			Box scan = p.getBoundingBox().expand(4.0);
-			// 复算服务端同款选位：firstEmptySlot → oldestSlot（满 5 根时汇聚到将被替换的最旧锥位）
-			int nextIdx = firstEmptySlot(world, scan, id);
-			if (nextIdx < 0) nextIdx = oldestSlot(world, scan, id);
-			if (nextIdx < 0) continue;
-			Vec3d center = FrostThornEntity.hoverTarget(p, nextIdx);
-			// 球面均匀 + 初速 1格/20t 向心（与服务端原几何逐参数一致）
-			for (int i = 0; i < 18; i++) {
-				double u = world.random.nextDouble() * 2 - 1;
-				double theta = world.random.nextDouble() * Math.PI * 2;
-				double r = Math.sqrt(1 - u * u);
-				double dx = r * Math.cos(theta), dy = u, dz = r * Math.sin(theta);
-				double speed = 1.0 / 20.0;
-				FirstPersonParticles.emit(id,
-						() -> world.addParticle(SscAddon.INWARD_ICE_PARTICLE,
-						center.x + dx, center.y + dy, center.z + dz,
-						-dx * speed, -dy * speed, -dz * speed));
+	static void clear() {
+		ACTIVE.clear();
+	}
+
+	private static void tick(ClientWorld world) {
+		if (ACTIVE.isEmpty()) return;
+		var entries = ACTIVE.entrySet().iterator();
+		while (entries.hasNext()) {
+			var entry = entries.next();
+			PlayerEntity player = world.getPlayerByUuid(entry.getKey());
+			var state = entry.getValue();
+			if (player == null || !player.isAlive() || player.isSpectator() || !state.active()) {
+				entries.remove();
+				continue;
 			}
+			FirstPersonParticles.emit(entry.getKey(), () -> state.emit(world, player));
 		}
 	}
 
-	/** 客户端版 firstEmptySlot：扫描玩家身边的环绕冰锥（SLOT DataTracker 同步），找最小空槽位。 */
-	private static int firstEmptySlot(ClientWorld world, Box scan, UUID ownerId) {
-		boolean[] used = new boolean[5];
-		for (FrostThornEntity t : world.getEntitiesByClass(FrostThornEntity.class,
-				scan, e -> e.isHover() && ownerId.equals(e.getOwnerUuid().orElse(null)))) {
-			int slot = t.getSlot();
-			if (slot >= 0 && slot < 5) used[slot] = true;
-		}
-		for (int i = 0; i < 5; i++) if (!used[i]) return i;
-		return -1;
+	private boolean active() {
+		if (growing != 0) return true;
+		for (int ticks : finishing) if (ticks > 0) return true;
+		return false;
 	}
 
-	/** 客户端版 oldestSlot：实体 age 最大（=生成最早=剩余最短；客户端实体同样自增，与服务端同源）的槽位。 */
-	private static int oldestSlot(ClientWorld world, Box scan, UUID ownerId) {
-		int idx = -1;
-		int max = -1;
-		for (FrostThornEntity t : world.getEntitiesByClass(FrostThornEntity.class,
-				scan, e -> e.isHover() && ownerId.equals(e.getOwnerUuid().orElse(null)))) {
-			if (t.age > max) { max = t.age; idx = t.getSlot(); }
+	private void emit(ClientWorld world, PlayerEntity player) {
+		// 仍是每四刻一波。多个空槽平分原来的粒子总量，避免五格同时补充时遮挡视野。
+		int remaining = world.getTime() % 4 == 0 ? Integer.bitCount(growing) : 0;
+		int particles = WAVE_PARTICLES;
+		for (int slot = 0; slot < finishing.length; slot++) {
+			int count;
+			if (remaining > 0 && (growing & (1 << slot)) != 0) {
+				count = particles / remaining;
+				particles -= count;
+				remaining--;
+			} else if (finishing[slot] > 0) {
+				finishing[slot]--;
+				count = 2;
+			} else continue;
+			FrostArrayEntity.spawnInwardIceClient(world, world.random, FrostThornEntity.hoverTarget(player, slot), count);
 		}
-		return idx;
 	}
 }

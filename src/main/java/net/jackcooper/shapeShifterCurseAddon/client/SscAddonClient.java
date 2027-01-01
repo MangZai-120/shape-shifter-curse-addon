@@ -154,6 +154,7 @@ public class SscAddonClient implements ClientModInitializer {
 		HudRenderCallback.EVENT.register(BloodSplash::draw);
 		HudRenderCallback.EVENT.register(OrcafisEggRenderer::hud);
 		HudRenderCallback.EVENT.register(new SnowFoxSPManaBar());
+		HudRenderCallback.EVENT.register(FrostThornBar::render);
 		HudRenderCallback.EVENT.register(SnowMantleBar::render);
 		HudRenderCallback.EVENT.register(SimpleResourceBarRenderer.fixed(
 				"form_allay_sp_mana_resource", "allay_sp_mana_bar"));

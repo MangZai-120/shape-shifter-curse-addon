@@ -280,7 +280,7 @@ public final class DreamSpirit {
             if (ACTIVE.get(owner) != this || selected == ORB_TARGETS) break;
             if (target != direct && !clearLine(point, target.getBoundingBox().getCenter())) continue;
             selected++;
-            if (strike(target, 4, false) <= 0) continue;
+            if (strike(target, 6, false) <= 0) continue;
             if (target.isAlive()) mark(target, engage(target));
             DreamSync.flight(owner, point, target, false);
         }
@@ -302,7 +302,7 @@ public final class DreamSpirit {
         for (int i = 0; i < count && ACTIVE.get(owner) == this; i++) {
             LivingEntity target = nearest[i];
             detach(target, opponents.get(target));
-            float actual = strike(target, 4, false);
+            float actual = strike(target, 6, false);
             if (actual > 0 && target.isAlive()) engage(target);
             bringHome(target, actual * .25f, false);
         }
@@ -319,7 +319,7 @@ public final class DreamSpirit {
         LivingEntity target = seekerTarget;
         seekerTarget = null;
         Opponent foe = opponents.get(target);
-        if (foe != null && reachable(target) && strike(target, 2, true) > 0) {
+        if (foe != null && reachable(target) && strike(target, 4, true) > 0) {
             if (target.isAlive()) mark(target, foe);
             bringHome(target, 2, true);
         }

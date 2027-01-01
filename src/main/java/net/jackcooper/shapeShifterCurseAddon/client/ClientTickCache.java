@@ -12,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
-import net.jackcooper.shapeShifterCurseAddon.entity.FrostThornEntity;
 import net.jackcooper.shapeShifterCurseAddon.entity.TidalOrbEntity;
 import net.jackcooper.shapeShifterCurseAddon.power.BatHuntPower;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
@@ -25,7 +24,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormCompon
  *   <li>佩戴魔法书 ItemStack（{@link #equippedBook()}，含 null 负缓存）——原每帧全饰品扫描 +
  *       Curios 反射链（{@link SpellcastClient#getEquippedBook} 同源复用）；</li>
  *   <li>指定饰品物品的佩戴布尔（{@link #isWearing}）——护符/吊坠等装备判定；</li>
- *   <li>寒棘狐的环绕冰锥数量和荧光幼灵的潮汐球持续时间。</li>
+ *   <li>荧光幼灵的潮汐球持续时间。</li>
  * </ul>
  * 粒度为 1 tick（20 次/秒）：换装/装备变化后 HUD 最多延迟 1 tick（50ms）反映，无感；
  * 本地玩家为空/换世界时自动清空。
@@ -42,10 +41,8 @@ public final class ClientTickCache {
 	private static ItemStack equippedBook;
 	private static boolean wearingSeaCrystal;
 	private static boolean wearingBlueFire;
-	private static boolean hoverCountRead;
 	private static boolean launchRead;
 	private static boolean batCanLaunch;
-	private static int hoverThornCount;
 	/** 荧光幼灵/阿澪：潮汐球拴人剩余占比（-1 无拴人球；每 tick 扫一次，避免 HUD 每帧实体盒扫描）。 */
 	private static double tidalTetherFraction = -1.0;
 
@@ -74,9 +71,6 @@ public final class ClientTickCache {
 			if (stack.isOf(SscAddon.SEA_CRYSTAL_PENDANT)) wearingSeaCrystal = true;
 			if (stack.isOf(SscAddon.BLUE_FIRE_AMULET)) wearingBlueFire = true;
 		}
-		// 寒棘狐数据在对应 HUD 首次读取时查询，其他形态不遍历实体。
-		hoverThornCount = 0;
-		hoverCountRead = false;
 		launchRead = false;
 		// 荧光幼灵/阿澪：潮汐球拴人剩余（仅拴人阶段；分母 = 拴人总时长，阿澪 +20% 与服务端同源）
 		tidalTetherFraction = -1.0;
@@ -104,8 +98,6 @@ public final class ClientTickCache {
 		cachedPlayer = null;
 		equippedBook = null;
 		wearingSeaCrystal = wearingBlueFire = false;
-		hoverCountRead = false;
-		hoverThornCount = 0;
 		launchRead = false;
 		tidalTetherFraction = -1.0;
 	}
@@ -133,23 +125,6 @@ public final class ClientTickCache {
 			launchRead = true;
 		}
 		return batCanLaunch;
-	}
-
-	/** 寒棘狐环绕冰锥是否存在（凝棘门槛）。 */
-	public static boolean hasHoverThorn() {
-		return hoverThornCount() > 0;
-	}
-
-	/** 寒棘狐环绕冰锥数量（主技能辅助栏：每根 +1/5）。 */
-	public static int hoverThornCount() {
-		ensureFresh();
-		if (cachedPlayer != null && !hoverCountRead) {
-			hoverThornCount = cachedWorld.getEntitiesByClass(FrostThornEntity.class,
-					cachedPlayer.getBoundingBox().expand(3.0),
-					t -> t.isHover() && cachedPlayer.getUuid().equals(t.getOwnerUuid().orElse(null))).size();
-			hoverCountRead = true;
-		}
-		return hoverThornCount;
 	}
 
 	/** 荧光幼灵/阿澪潮汐球拴人剩余占比（1→0；无拴人球 -1）。 */

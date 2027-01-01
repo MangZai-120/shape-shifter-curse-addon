@@ -182,11 +182,6 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         return true;
     }
 
-    // 长按主槽始终凝聚冰锥。换装与读取旧配装都要给凝棘留出副槽。
-    private static Pair normalizeSlots(Pair pair) {
-        return FROST_FORGE.equals(pair.primary()) ? pair.reversed() : pair;
-    }
-
     void equip(Identifier form, boolean primarySlot, int skillIndex) {
         if (!knows(form, skillIndex)) return;
         Identifier key = family(form);
@@ -196,7 +191,6 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
         if (id.equals(current.slot(primarySlot))) return;
         Pair next = id.equals(current.slot(!primarySlot)) ? current.reversed()
                 : primarySlot ? new Pair(id, current.secondary()) : new Pair(current.primary(), id);
-        next = normalizeSlots(next);
         if (ranged) snowRanged = next;
         else if (next.equals(initial(form))) equipped.remove(key);
         else equipped.put(key, next);
@@ -235,7 +229,7 @@ public final class FormSkillLoadout implements AutoSyncedComponent {
     private Pair readPair(NbtCompound slots, Pair initial, @Nullable Pair memories) {
         Pair saved = new Pair(slots.getString("primary"), slots.getString("secondary"));
         return !saved.primary().equals(saved.secondary()) && canEquip(saved.primary(), initial, memories)
-                && canEquip(saved.secondary(), initial, memories) ? normalizeSlots(saved) : initial;
+                && canEquip(saved.secondary(), initial, memories) ? saved : initial;
     }
 
     @Override

@@ -430,10 +430,10 @@
       "focus": "TARGET"
     },
     "thorn_grow": {
-      "kind": "ACTIVE",
+      "kind": "PASSIVE",
       "diagram": "RESOURCE",
       "icon": "ssc_addon:textures/gui/skill_icons/frost_spikes.png",
-      "power": "ssc_addon:form_snow_fox_frostspine_frost_spike",
+      "power": "ssc_addon:form_snow_fox_frostspine_thorn_growth",
       "focus": "SELF"
     },
     "thorn_fire": {

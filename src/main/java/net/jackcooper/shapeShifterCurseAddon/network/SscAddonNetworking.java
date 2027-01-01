@@ -30,6 +30,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.FangVolley;
 import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentLaserManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.FluorescentTidalManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
+import net.jackcooper.shapeShifterCurseAddon.entity.FrostArrayEntity.AimSample;
 import net.jackcooper.shapeShifterCurseAddon.ability.JumpKillManager;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaMemorySkills;
 import net.jackcooper.shapeShifterCurseAddon.ability.MancianimaPrimary;
@@ -159,18 +160,15 @@ public class SscAddonNetworking {
 	/** C2S：月织蛛蛛丝荡漾 - 次键按下（发射/断丝切换）。无 payload。 */
 	public static final Identifier PACKET_SPIDER_MOON_WEAVER_SWING_PRESS = new Identifier("ssc_addon", "spider_moon_weaver_swing_press");
 	/** C2S：月织蛛蛛丝荡漾 - 摆荡中上报当前绳长 + 收放意图（服务端权威扣 mana）。payload: double ropeLen + varint reel(>0收/<0放/0无)。 */
-	public static final Identifier PACKET_SPIDER_MOON_WEAVER_SWING_SYNC = new Identifier("ssc_addon", "spider_moon_weaver_swing_sync");	/** C2S：寒棘狐冰刺 - 长按开始蕠力（每 1.2s 凝聚一根冰锥）。无 payload。 */
-	public static final Identifier PACKET_FROST_SPIKE_CHARGE_START = new Identifier("ssc_addon", "frost_spike_charge_start");
-	/** C2S：寒棘狐冰刺 - 松开停止蕠力（保留已凝聚冰锥）。无 payload。 */
-	public static final Identifier PACKET_FROST_SPIKE_CHARGE_RELEASE = new Identifier("ssc_addon", "frost_spike_charge_release");
+	public static final Identifier PACKET_SPIDER_MOON_WEAVER_SWING_SYNC = new Identifier("ssc_addon", "spider_moon_weaver_swing_sync");
 	/** C2S：寒棘狐冰刺 - 点按发射一根冰锥。无 payload。 */
 	public static final Identifier PACKET_FROST_SPIKE_FIRE = new Identifier("ssc_addon", "frost_spike_fire");
 	public static final Identifier PACKET_HUNT_MARK = new Identifier("ssc_addon", "frost_hunt_mark");
 	public static final Identifier PACKET_SUSPENDED_THORN = new Identifier("ssc_addon", "suspended_thorn");
-	/** C2S：寒棘狐凝棘（次技能） - 长按开始蓄力（每 1s 消耗一个环绕冰锥强化）。无 payload。 */
-	public static final Identifier PACKET_FROST_SPIKE_SECONDARY_START = new Identifier("ssc_addon", "frost_spike_secondary_start");
-	/** C2S：寒棘狐凝棘（次技能） - 松开发射一根强化冰锥。无 payload。 */
-	public static final Identifier PACKET_FROST_SPIKE_SECONDARY_RELEASE = new Identifier("ssc_addon", "frost_spike_secondary_release");
+	/** C2S：寒棘狐凝棘 - 长按开始蓄力（每 1s 消耗一个环绕冰锥强化）。无 payload。 */
+	public static final Identifier PACKET_FROST_FORGE_START = new Identifier("ssc_addon", "frost_spike_secondary_start");
+	/** C2S：寒棘狐凝棘松开。可附带本次法阵 ID、瞄准样本编号和插值。 */
+	public static final Identifier PACKET_FROST_FORGE_RELEASE = new Identifier("ssc_addon", "frost_spike_secondary_release");
     public static final Identifier SALTICIDAE_INPUT = new Identifier("ssc_addon", "salticidae_input");
 	/** C2S：跳蛛跳杀 - 主键按下开始蓄力（蓄越久索敌越远）。无 payload。 */
 	public static final Identifier PACKET_JUMP_KILL_CHARGE_START = new Identifier("ssc_addon", "jump_kill_charge_start");
@@ -227,9 +225,6 @@ public class SscAddonNetworking {
 	public static final Identifier PACKET_FLUO_TIDAL = new Identifier("ssc_addon", "fluo_tidal_key");
 	/** S2C：荧光幼灵「潮汐束缚」把被拴目标的 entityId 同步给客机，用于渲染守卫者激光。payload: varint orbId + varint count + count*varint entityId */
 	public static final Identifier PACKET_TIDAL_TETHER = new Identifier("ssc_addon", "tidal_tether");
-
-	// ===== 寒棘狐技能网络包 =====/** S2C：寒棘狐主技能蓄力状态（事件级，蓄力开始/结束各 1 包）：客户端本地自算下个冰锥位的汇聚流，替代原每 4t 粒子波。payload: UUID player + boolean charging */
-	public static final Identifier PACKET_FROST_SPIKE_CHARGE_STATE = new Identifier("ssc_addon", "frost_spike_charge_state");
 
 	// ===== SSCA 进化加点系统网络包（框架） =====/** C2S：玩家选择进化路线。payload: String routeId */
 	public static final Identifier PACKET_EVO_SELECT_ROUTE = new Identifier("ssc_addon", "evo_select_route");
@@ -385,19 +380,6 @@ public class SscAddonNetworking {
 			ServerPlayNetworking.send(viewer, PACKET_SPEAR_CHARGE_STATE, PacketByteBufs.copy(buf));
 		}
 		ServerPlayNetworking.send(player, PACKET_SPEAR_CHARGE_STATE, buf);
-	}
-
-	/** 寒棘狐主技能蓄力状态广播（蓄力开始/结束各 1 包）：客户端本地自算下个冰锥位汇聚流。 */
-	public static void syncFrostSpikeChargeState(ServerPlayerEntity player, boolean charging) {
-		PacketByteBuf buf = PacketByteBufs.create();
-		buf.writeUuid(player.getUuid());
-		buf.writeBoolean(charging);
-		buf.writeIdentifier(player.getWorld().getRegistryKey().getValue());
-		for (ServerPlayerEntity viewer :
-				PlayerLookup.tracking(player)) {
-			ServerPlayNetworking.send(viewer, PACKET_FROST_SPIKE_CHARGE_STATE, PacketByteBufs.copy(buf));
-		}
-		ServerPlayNetworking.send(player, PACKET_FROST_SPIKE_CHARGE_STATE, buf);
 	}
 
 	private static void sendChargeState(ServerPlayerEntity observer, ServerPlayerEntity owner, Identifier channel, boolean charging) {
@@ -774,13 +756,8 @@ public class SscAddonNetworking {
 		// SSCA 月织蛛蛛丝荡漾 - 次键按下（发射 / 断丝切换）
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_SPIDER_MOON_WEAVER_SWING_PRESS, (server, player, handler, buf, responseSender) -> {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> SpiderMoonWeaverSwingManager.onSecondaryPress(player)));
-		});		// SSCA 寒棘狐冰刺 - 蕠力开始 / 停止 / 发射
-		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_CHARGE_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.startCharge(player)));
 		});
-		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_CHARGE_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, false, () -> runSkillCleanup(player, () -> FrostSpikeManager.stopCharge(player)));
-		});
+		// 寒棘狐主动技能。冰锥由服务端逐槽补充。
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_HUNT_MARK, (server, player, handler, buf, responseSender) -> {
 			if (buf.isReadable()) return;
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.mark(player)));
@@ -790,14 +767,27 @@ public class SscAddonNetworking {
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.suspendOrFire(player)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_FIRE, (server, player, handler, buf, responseSender) -> {
+			if (buf.isReadable()) return;
 			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.fire(player)));
 		});
-		// SSCA 寒棘狐凝棘（次技能） - 蓄力开始 / 发射
-		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_SECONDARY_START, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.startSecondaryCharge(player)));
+		// SSCA 寒棘狐凝棘 - 蓄力开始 / 发射
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_FORGE_START, (server, player, handler, buf, responseSender) -> {
+			if (buf.isReadable()) return;
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.startForge(player)));
 		});
-		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_SPIKE_SECONDARY_RELEASE, (server, player, handler, buf, responseSender) -> {
-			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.releaseSecondary(player)));
+		ServerPlayNetworking.registerGlobalReceiver(PACKET_FROST_FORGE_RELEASE, (server, player, handler, buf, responseSender) -> {
+			AimSample sample = null;
+			if (buf.isReadable()) {
+				if (buf.readableBytes() != 16) return;
+				int arrayId = buf.readInt();
+				int previousTick = buf.readInt();
+				int tick = buf.readInt();
+				float delta = buf.readFloat();
+				if (arrayId < 0 || previousTick < 0 || tick < previousTick || !Float.isFinite(delta) || delta < 0 || delta > 1) return;
+				sample = new AimSample(arrayId, previousTick, tick, delta);
+			}
+			AimSample displayed = sample;
+			ServerPacketExecutor.execute(server, player, handler, () -> runSkillAction(player, () -> FrostSpikeManager.releaseForge(player, displayed)));
 		});
 		// SSCA 跳蛛跳杀 - 蓄力开始 / 松开跳杀
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_JUMP_KILL_CHARGE_START, (server, player, handler, buf, responseSender) -> {
@@ -1170,6 +1160,7 @@ public class SscAddonNetworking {
             }
             if (entity instanceof ServerPlayerEntity tracked) {
                 JumpKillManager.syncSilkTo(tracked, observer);
+                FrostSpikeManager.syncGrowthTo(tracked, observer);
                 AllaySPJukebox.syncMusicTo(tracked, observer);
             }
         });
@@ -1191,15 +1182,12 @@ public class SscAddonNetworking {
             if (entity instanceof ServerPlayerEntity tracked) {
                 if (ServerPlayNetworking.canSend(observer, PACKET_BROADCAST_FORMS))
                     ServerPlayNetworking.send(observer, PACKET_BROADCAST_FORMS, formSnapshot(List.of(tracked)));
-                sendChargeState(observer, tracked, PACKET_FROST_SPIKE_CHARGE_STATE,
-                        FrostSpikeManager.isCharging(tracked));
                 sendChargeState(observer, tracked, PACKET_SPEAR_CHARGE_STATE,
                         WaterSpearLeapManager.isCharging(tracked));
             }
         });
         EntityTrackingEvents.STOP_TRACKING.register((entity, observer) -> {
             if (entity instanceof ServerPlayerEntity tracked) {
-                sendChargeState(observer, tracked, PACKET_FROST_SPIKE_CHARGE_STATE, false);
                 sendChargeState(observer, tracked, PACKET_SPEAR_CHARGE_STATE, false);
             }
         });

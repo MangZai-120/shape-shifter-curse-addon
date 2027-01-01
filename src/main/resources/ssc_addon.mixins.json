@@ -324,6 +324,7 @@
         "client.IntegratedLoginDisconnectMixin",
 
         "client.ClawCrosshairMixin",
+        "client.FrostForgeCrosshairMixin",
         "client.NovaSprintLockMixin",
         "client.SpellCastPoseMixin",
         "client.AxolotlTailFlintPoseMixin",

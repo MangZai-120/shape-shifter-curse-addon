@@ -18,7 +18,7 @@ import net.minecraft.world.gen.structure.StructureType;
 public final class OrcafisCaveNestStructure extends Structure {
     private static final Identifier ID = new Identifier("ssc_addon", "orcafis_cave_nest");
     private static final Codec<OrcafisCaveNestStructure> CODEC = createCodec(OrcafisCaveNestStructure::new);
-    private static final StructureType<OrcafisCaveNestStructure> TYPE = () -> CODEC;
+    private static final StructureType<OrcafisCaveNestStructure> TYPE = new OrcafisNestType<>(CODEC);
     private static final BlockPos GUARDIAN = new BlockPos(11, 4, 10);
     private static final int MOUTH = 12;
     private static final int[] DEPTHS = {9, 11, 7, 12, 6};

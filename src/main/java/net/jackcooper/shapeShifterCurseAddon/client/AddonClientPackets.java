@@ -239,15 +239,6 @@ final class AddonClientPackets {
 			AbilityVisualLifecycle.receive(client, handler, dimension,
 					() -> UpgradeAxolotlSpearRenderState.set(id, charging));
 		});
-
-		// 寒棘狐主技能蓄力状态（事件级）：客户端本地自算下个冰锥位汇聚流（零网络粒子包）
-		ClientPlayNetworking.registerGlobalReceiver(SscAddonNetworking.PACKET_FROST_SPIKE_CHARGE_STATE, (client, handler, buf, responseSender) -> {
-			UUID id = buf.readUuid();
-			boolean charging = buf.readBoolean();
-			var dimension = buf.isReadable() ? buf.readIdentifier() : null;
-			AbilityVisualLifecycle.receive(client, handler, dimension,
-					() -> FrostSpikeChargeClientState.setCharging(id, charging));
-		});
 	}
 
 	static void registerScreenAndDebugPackets() {

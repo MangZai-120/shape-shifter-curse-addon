@@ -34,6 +34,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.jackcooper.shapeShifterCurseAddon.SscAddon;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceReader;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.jackcooper.shapeShifterCurseAddon.util.FormUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.SkillAim;
 import net.jackcooper.shapeShifterCurseAddon.util.WhitelistUtils;
 import net.jackcooper.shapeShifterCurseAddon.ability.FrostSpikeManager;
@@ -53,6 +55,10 @@ public class FrostThornEntity extends ProjectileEntity {
 	public static final int STATE_HOVER = 0;
 	public static final int STATE_FLY = 1;
 	private static final int STATE_SUSPENDED = 2;
+	private static final int STATE_DRAW = 3;
+	private static final int DRAW_TICKS = 2;
+	private int launchAge;
+	private float previousVisibility, visibility;
 	private static final BalanceReader MARK = new BalanceReader("abilities.frost_hunt_mark");
 	private static final BalanceReader SUSPEND = new BalanceReader("abilities.suspended_thorn");
 	private static final int TRACKING_TICKS = 60;
@@ -74,10 +80,10 @@ public class FrostThornEntity extends ProjectileEntity {
 	private static final TrackedData<Float> VEL_X = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	private static final TrackedData<Float> VEL_Y = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	private static final TrackedData<Float> VEL_Z = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.FLOAT);
-	// 强化等级（凝棘次技能）：0=普通冰刺；>=1=强化直飞冰锥（消耗 N 个环绕冰锥凝成），同步客户端用于渲染放大
+	// 强化等级（凝棘）：0=普通冰刺；>=1=强化直飞冰锥（消耗 N 个环绕冰锥凝成），同步客户端用于渲染放大
 	private static final TrackedData<Integer> LEVEL = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.INTEGER);
-        // 新生标记：仅服务端真正凝聚出的新锥为 true（成形粒子只跟它）；重进存档恢复的旧锥为 false，不重播成形特效
-        private static final TrackedData<Boolean> FRESH = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+	// 只在攻击窗口的边界同步，观察者中途加入也能读到正确状态。
+	private static final TrackedData<Boolean> REVEALED = DataTracker.registerData(FrostThornEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
 	private static final double SPEED = 0.8;          // 16 格/秒
 	private static final double STRAIGHT_DIST = 16.0; // 16 格内直线，之后下坠
@@ -88,7 +94,7 @@ public class FrostThornEntity extends ProjectileEntity {
 	private static final float DAMAGE = 8.0f;
 	private static final double CONVERGE = 0.6;       // 向准星射线靠拢的弯曲强度（越大越急弯）
 	private static final double CONVERGE_DONE = 0.35; // 靠拢完成阈值（格），汇入射线后转直飞
-	// ===== 凝棘强化直飞（次技能）=====
+	// ===== 凝棘强化直飞=====
 	private static final int ENHANCED_MAX_FLY_TICKS = 200;  // 10 秒后自动消失（无距离销毁、无下坠）
 	private static final float ENHANCED_BASE_DAMAGE = 8.0f; // 每消耗一个冰锥 +100%：伤害 = 8×(1+level)
 	// 强化冰锥专用并线参数：并线路程 ≈ 初始偏差/弯曲强度（与速度无关）。大冰锥从头顶出发偏差约 0.5~1 格，
@@ -96,6 +102,7 @@ public class FrostThornEntity extends ProjectileEntity {
 	// 阈值收紧到 0.1 格——主技能 0.35 格残差对小冰锥看不出来，大冰锥会肉眼可见「没在射线上」
 	private static final double ENHANCED_CONVERGE = 0.06;
 	private static final double ENHANCED_CONVERGE_DONE = 0.1;
+	private static final int FLIGHT_SOUND_DELAY = 17;
 	private static final int FLIGHT_SOUND_INTERVAL = 7;  // 飞行中每 7 tick 播一次高速划破空气音（连续呼啸）
 
 	// 阶段 5：服务端权威快照读取（快照未初始化回退默认常量）；物理插值（GRAVITY/CONVERGE 系列）与
@@ -142,7 +149,7 @@ public class FrostThornEntity extends ProjectileEntity {
 		this.dataTracker.startTracking(VEL_Y, 0.0f);
 		this.dataTracker.startTracking(VEL_Z, 0.0f);
 		this.dataTracker.startTracking(LEVEL, 0);
-		this.dataTracker.startTracking(FRESH, false);
+		this.dataTracker.startTracking(REVEALED, false);
 	}
 
 	public int getState() { return this.dataTracker.get(STATE); }
@@ -165,8 +172,15 @@ public class FrostThornEntity extends ProjectileEntity {
 	public boolean isHover() { return getState() == STATE_HOVER; }
 	public void setSlot(int slot) { this.dataTracker.set(SLOT, slot); }
 	public int getSlot() { return this.dataTracker.get(SLOT); }
-	/** 标记为新生冰锥（服务端凝聚时调用）：成形粒子只在新生锥身上播，重进恢复的旧锥不播。 */
-	public void markFresh() { this.dataTracker.set(FRESH, true); }
+	public void setRevealed(boolean visible) {
+		if (dataTracker.get(REVEALED) != visible) dataTracker.set(REVEALED, visible);
+	}
+
+	public float modelScale(float tickDelta) {
+		if (getState() == STATE_FLY || isSuspended()) return 1.0f;
+		return MathHelper.lerp(tickDelta, previousVisibility, visibility);
+	}
+
 	/** 主人 UUID（DataTracker，重载后由 NBT 恢复）——客户端跟随 / 服务端自认领都用它找回主人。 */
 	public Optional<UUID> getOwnerUuid() { return this.dataTracker.get(OWNER_UUID); }
 	/** 重进重建时恢复已存在 tick（阶段材质/剩余寿命延续退出前状态）。 */
@@ -202,7 +216,6 @@ public class FrostThornEntity extends ProjectileEntity {
 		return MathHelper.clamp(owner.getPitch(), -MAX_THORN_TURN, MAX_THORN_TURN);
 	}
 
-	/** 客户端 HOVER 态：按本地玩家每 tick 自算贴合位置（渲染 lerp(prev, cur)，prev 先同步防瞬移包拖影）。 */
 	/** 回收时逻辑槽位立即恢复，渲染在六刻内从悬点滑回。 */
 	public Vec3d returnOffset(float tickDelta) {
 		if (clientAnchor == null || !isHover()) return Vec3d.ZERO;
@@ -235,32 +248,15 @@ public class FrostThornEntity extends ProjectileEntity {
 			prevZ = target.z;
 		}
 		this.setYaw(hoverYaw(p));
-		this.setPitch(hoverPitch(p));		// 成形汇聚（前 20t）：在自身当前位置发向内汇聚粒子（客户端本地）。
-		// 仅新生冰锥（服务端真正凝聚出的，FRESH 同步）才播——重进存档恢复的旧锥 age 同样从 0 起算，
-		// 不加此标记的话每次重进游戏所有旧锥都会重播一遍成形特效（头顶 slot 0 最显眼，即用户看到的误播）。
-		if (this.age < 20 && this.dataTracker.get(FRESH)) {
-			for (int i = 0; i < 2; i++) {
-				double u = this.random.nextDouble() * 2 - 1;
-				double theta = this.random.nextDouble() * Math.PI * 2;
-				double r = Math.sqrt(1 - u * u);
-				double dx = r * Math.cos(theta), dy = u, dz = r * Math.sin(theta);
-				double speed = 1.0 / 20.0; // 与服务端同款：1格/20t，抵达中心即寿命尽消失
-				this.getWorld().addParticle(SscAddon.INWARD_ICE_PARTICLE,
-						this.getX() + dx, this.getY() + dy, this.getZ() + dz,
-						-dx * speed, -dy * speed, -dz * speed);
-			}
-		}		// 环境粒子：仿雪狐 ambient 粒子机制（apoli particle power：零初速生成，靠粒子自身物理缓飘）
-		// 白色小冰晶密度为上一版的 10%（100 tick 一朵）；雪花概率为上一版的 30%（1/100）
-		// 每个客户端各自本地生成（所有客户端都自算贴合位置，各视角一致）
-		if (this.age % 100 == 0) {
-			this.getWorld().addParticle(ParticleTypes.WHITE_ASH, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
-		}
-		if (this.random.nextInt(100) == 0) {
-			this.getWorld().addParticle(ParticleTypes.SNOWFLAKE, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
+		this.setPitch(hoverPitch(p));
+		previousVisibility = visibility;
+		if (dataTracker.get(REVEALED) || getState() == STATE_DRAW) {
+			visibility = Math.min(1.0f, visibility + 1.0f / DRAW_TICKS);
+		} else {
+			visibility = Math.max(0.0f, visibility - 0.25f);
 		}
 	}
 
-	/** FrostSpikeManager 每 tick 设置 HOVER 冰锥的位置与朝向（环绕玩家斜上方）。 */
 	public void setHoverTransform(Vec3d pos, float yaw, float pitch) {
 		this.setPosition(pos.x, pos.y, pos.z);
 		this.setYaw(yaw); this.prevYaw = yaw;
@@ -298,8 +294,28 @@ public class FrostThornEntity extends ProjectileEntity {
 		dataTracker.set(STATE, STATE_HOVER);
 	}
 
-	public void launch(Vec3d origin, Vec3d direction, LivingEntity prey) {
-		launchAlongRay(origin, direction, direction, BAL.d("speed", SPEED), prey);
+	/** 起手先让整排冰锥显形。方向和猎物取按键时的值，出发点跟随玩家至离身。 */
+	public void prepareLaunch(ServerPlayerEntity owner, LivingEntity prey) {
+		rayDir = owner.getRotationVector();
+		trackedPrey = prey;
+		launchAge = age + DRAW_TICKS;
+		dataTracker.set(STATE, STATE_DRAW);
+	}
+
+	private void tickDraw(Entity owner) {
+		if (!(owner instanceof ServerPlayerEntity player) || player.isRemoved() || !player.isAlive()
+				|| player.isSpectator() || !FormUtils.isForm(player, FormIdentifiers.SNOW_FOX_FROSTSPINE)
+				|| rayDir == null) {
+			discard();
+			return;
+		}
+		if (age < launchAge) return;
+		setHoverTransform(hoverTarget(player, getSlot()), hoverYaw(player), hoverPitch(player));
+		if (trackedPrey != null && (trackedPrey.getWorld() != getWorld() || !SnowMemorySkills.enemy(player, trackedPrey))) {
+			trackedPrey = null;
+		}
+		launchAlongRay(player.getEyePos(), rayDir, rayDir, BAL.d("speed", SPEED), trackedPrey);
+		AddonSoundRange.playIncludingSource(player, SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, 0.9f, 1.4f);
 	}
 
 	public void launchEnhanced(Vec3d origin, Vec3d dir, int level, Vec3d rayOrigin, Vec3d rayDir, LivingEntity prey) {
@@ -434,9 +450,12 @@ public class FrostThornEntity extends ProjectileEntity {
 			shatter();
 			return;
 		}
-		if (getState() == STATE_HOVER) {
+		if (getState() == STATE_DRAW) {
+			tickDraw(owner);
+		} else if (isHover()) {
 			hoverTicks++;
-			if (!hasLifetime()) { shatter(); return; }
+			// 自动补锥后，在水边闲置也会周期性到期。自然消融不触发攻击的碎裂结冰。
+			if (!hasLifetime()) { discard(); return; }
 			updateStage();
 			// 重进游戏自找回：ProjectileEntity 的 owner 不写 NBT、管理器静态状态也不持久化，
 			// 重载后环绕冰锥成孤儿——用 OWNER_UUID 找回主人并重新挂进管理器（幂等，已认领则跳过）
@@ -481,7 +500,8 @@ public class FrostThornEntity extends ProjectileEntity {
 			updateRotationFromVelocity(ev);
 			if (this.getWorld() instanceof ServerWorld sw) {
 				sw.spawnParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 3, 0.08, 0.08, 0.08, 0.0);
-				if (flyTicks % FLIGHT_SOUND_INTERVAL == 1) {
+				// 先留出凝棘发射音的尾声，远距离飞行再接续风声。
+				if (flyTicks >= FLIGHT_SOUND_DELAY && (flyTicks - FLIGHT_SOUND_DELAY) % FLIGHT_SOUND_INTERVAL == 0) {
 					// 高速划破空气音：用 FromEntity 包让声源跟随冰锥移动（非钉在播放坐标）
 					RegistryEntry<SoundEvent> entry = Registries.SOUND_EVENT.getEntry(SoundEvents.ITEM_TRIDENT_RIPTIDE_3);
 					PlaySoundFromEntityS2CPacket pkt = AddonSoundRange.trackingPacket(entry, SoundCategory.PLAYERS, this, 0.8f, 1.0f, this.random.nextLong());
@@ -559,7 +579,7 @@ public class FrostThornEntity extends ProjectileEntity {
 			boolean collar = !suspendedShot && getLevel() == 0 && FrostSpineCollarItem.isWearingBy(owner);
 			if (collar) dmg *= FrostSpineCollarItem.DAMAGE_MULTIPLIER;
 			living.damage(getDamageSources().mobAttack(owner), dmg);
-			if (collar && owner.getWorld() == getWorld()) FrostSpikeManager.refundThorn(owner);
+			if (collar && owner.getWorld() == getWorld()) FrostSpikeManager.refundThorn(owner, getSlot());
 		}
 		shatter();
 	}
@@ -639,7 +659,7 @@ public class FrostThornEntity extends ProjectileEntity {
 	public void readCustomDataFromNbt(NbtCompound nbt) {
 		super.readCustomDataFromNbt(nbt);
 		this.dataTracker.set(STATE, nbt.getInt("State"));
-		this.hoverTicks = nbt.getInt("HoverTicks");
+		this.hoverTicks = Math.max(0, nbt.getInt("HoverTicks"));
 		updateStage();
 		this.dataTracker.set(SLOT, nbt.getInt("Slot"));
 		if (nbt.containsUuid("OwnerUuid")) {

@@ -91,7 +91,7 @@ final class BoughProjectileParry {
                 || shot instanceof AllayFriendMarkerEntity || shot instanceof AllayClearMarkerEntity
                 || shot instanceof PersistentProjectileEntity arrow && arrow.isNoClip()
                 || shot instanceof ReturningMoonEntity moon && moon.isReturning()
-                || shot instanceof FrostThornEntity thorn && (thorn.isHover() || thorn.isSuspended())) return Vec3d.ZERO;
+                || shot instanceof FrostThornEntity thorn && thorn.getState() != FrostThornEntity.STATE_FLY) return Vec3d.ZERO;
         Vec3d v = flightStep(shot);
         if (shot instanceof FormSpellStyle.HomingProjectile guided && guided.ssca$isHoming()) {
             v = guided.ssca$guidedVelocity(v);

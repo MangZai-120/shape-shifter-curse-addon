@@ -17,20 +17,22 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /** Both ranks of a pincer are one cast, including the hit limit and the trail. */
 public final class MistHerd {
     private record Footprint(Vec3d at, long until) {}
-    private record Call(ServerPlayerEntity viewer, LivingEntity target, long until) {}
+    private record Call(LivingEntity target, long until) {}
     private final ServerPlayerEntity player;
     private final ServerWorld world;
     private final Set<UUID> hit = new HashSet<>();
     private final List<MistDeerEntity> deer = new ArrayList<>(7);
     private final List<Footprint> trail = new ArrayList<>();
-    private final List<Call> calls = new ArrayList<>();
+    private final Map<ServerPlayerEntity, List<Call>> calls = new IdentityHashMap<>();
     private Box bounds;
 
     MistHerd(ServerPlayerEntity player) {
@@ -67,7 +69,7 @@ public final class MistHerd {
             for (var viewer : world.getPlayers()) {
                 if (viewer.squaredDistanceTo(player) > 256 || !DeerSkills.friend(player, viewer)) continue;
                 DeerSignals.mark(viewer, player, target, Kind.HERD, 80);
-                calls.add(new Call(viewer, target, world.getTime() + 80));
+                calls.computeIfAbsent(viewer, ignored -> new ArrayList<>()).add(new Call(target, world.getTime() + 80));
             }
         }
     }
@@ -77,12 +79,20 @@ public final class MistHerd {
         deer.removeIf(Entity::isRemoved);
         if (!calls.isEmpty()) {
             boolean enabled = FormPerks.has(player, FormPerks.MIST_CALL);
-            calls.removeIf(call -> {
-                if (now >= call.until || call.viewer.getWorld() != world || call.viewer.isRemoved()) return true;
-                if (enabled && call.target.isAlive() && call.target.getWorld() == world
-                        && DeerSkills.friend(player, call.viewer) && !NightmareDreamManager.isBlocked(call.viewer, call.target)) return false;
-                DeerSignals.mark(call.viewer, player, call.target, Kind.HERD, 0);
-                return true;
+            // Recheck a viewer's eligibility once per tick, even if the herd hit many targets.
+            calls.entrySet().removeIf(entry -> {
+                var viewer = entry.getKey();
+                if (viewer.getWorld() != world || viewer.isRemoved()) return true;
+                boolean keep = enabled && DeerSkills.friend(player, viewer);
+                var visible = entry.getValue();
+                visible.removeIf(call -> {
+                    if (now >= call.until) return true;
+                    if (keep && call.target.isAlive() && call.target.getWorld() == world
+                            && !NightmareDreamManager.isBlocked(viewer, call.target)) return false;
+                    DeerSignals.mark(viewer, player, call.target, Kind.HERD, 0);
+                    return true;
+                });
+                return visible.isEmpty();
             });
         }
         if (!trail.isEmpty()) {
@@ -111,10 +121,10 @@ public final class MistHerd {
 
     void clear() {
         deer.forEach(Entity::discard);
-        for (Call call : calls) {
-            if (!call.viewer.isRemoved() && call.viewer.getWorld() == world)
-                DeerSignals.mark(call.viewer, player, call.target, Kind.HERD, 0);
-        }
+        calls.forEach((viewer, visible) -> {
+            if (viewer.isRemoved() || viewer.getWorld() != world) return;
+            for (Call call : visible) DeerSignals.mark(viewer, player, call.target, Kind.HERD, 0);
+        });
         deer.clear();
         calls.clear();
         trail.clear();
