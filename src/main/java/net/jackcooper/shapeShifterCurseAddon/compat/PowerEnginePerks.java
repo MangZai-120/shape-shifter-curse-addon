@@ -42,14 +42,14 @@ final class PowerEnginePerks extends PerkPowers {
         var form = component.nowForm;
         if (!"ssc_addon".equals(form.getFormID().getNamespace())
                 || !"shape-shifter-curse".equals(component.nowPerkTree.getNamespace())) return;
-        var purchased = component.formPerkMap.get(component.nowPerkTree);
+        List<Identifier> purchased = component.formPerkMap.get(component.nowPerkTree);
         if (purchased == null || purchased.isEmpty()) return;
 
         // SSC has already validated purchases and applied every layer. Read each data pack
         // contribution in isolation so a replacement cannot redirect an accessory's power.
         var contribution = new PowerCalcContext();
         var mapped = new HashMap<Identifier, Integer>();
-        for (var id : purchased) {
+        for (Identifier id : purchased) {
             if (!(RegPerks.getPerk(id) instanceof NormalPerk)) continue;
             var layer = PowerEngine.layer(new Identifier(id.getNamespace(), "perk/" + id.getPath()));
             if (!(layer instanceof NormalModifyLayer)) continue;
