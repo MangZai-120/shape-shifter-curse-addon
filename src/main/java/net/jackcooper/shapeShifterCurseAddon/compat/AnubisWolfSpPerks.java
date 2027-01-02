@@ -16,11 +16,9 @@ import net.onixary.shapeShifterCurseFabric.additional_power.WolfMinionPower;
 import net.onixary.shapeShifterCurseFabric.minion.IPlayerEntityMinion;
 import net.onixary.shapeShifterCurseFabric.minion.MinionRegister;
 import net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntity;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** Original wolf purchases, with SP-only summoning rules and a passive extra slot. */
 public final class AnubisWolfSpPerks {
@@ -43,19 +41,16 @@ public final class AnubisWolfSpPerks {
         return power;
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_AnubisWolf3PerkTree).getAllPerks().contains(perk.getID())) return false;
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_AnubisWolf3PerkTree);
-        boolean response2 = purchased != null && purchased.contains(RegPerks.P_AnubisWolfPackResponse_2);
-        if (RegPerks.P_AnubisWolfWitherTolerance_1.equals(perk.getID()) && purchased != null
-                && purchased.contains(RegPerks.P_AnubisWolfWitherTolerance_2)) return true;
-        Identifier source = form.getFormLayer().getRight();
-        for (Identifier power : perk.powerRemove) FormUtils.removePower(player, effectivePower(power), source);
-        for (Identifier power : perk.powerAdd) {
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_AnubisWolf3PerkTree).getAllPerks().contains(perk.id)) return false;
+        boolean response2 = perk.purchased(RegPerks.P_AnubisWolfPackResponse_2);
+        if (perk.superseded(RegPerks.P_AnubisWolfWitherTolerance_1, RegPerks.P_AnubisWolfWitherTolerance_2)) return true;
+        perk.removeMapped(AnubisWolfSpPerks::effectivePower);
+        // Rank I still supplies death healing after rank II replaces only its summon marker.
+        perk.addMapped(power -> {
             Identifier mapped = effectivePower(power);
-            // Rank I still supplies death healing after rank II replaces only its summon marker.
-            if (!SUMMONING_1.equals(mapped) || !response2) FormUtils.applyPower(player, mapped, source);
-        }
+            return response2 && SUMMONING_1.equals(mapped) ? null : mapped;
+        });
         return true;
     }
 

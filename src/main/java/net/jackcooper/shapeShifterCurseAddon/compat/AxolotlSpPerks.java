@@ -4,7 +4,6 @@ import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
@@ -31,12 +30,11 @@ public final class AxolotlSpPerks {
     }
 
     /** Called only for the two mapped Perks; retain SSC's normal add/remove ordering. */
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSp(form) || !(RegPerks.P_AxolotlWaterMagicEfficiency.equals(perk.getID())
-                || RegPerks.P_AxolotlTidalPull.equals(perk.getID()))) return false;
-        Identifier source = form.getFormLayer().getRight();
-        for (Identifier power : perk.powerAdd) FormUtils.applyPower(player, effectivePower(form, power), source);
-        for (Identifier power : perk.powerRemove) FormUtils.removePower(player, power, source);
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSp(form) || !(RegPerks.P_AxolotlWaterMagicEfficiency.equals(perk.id)
+                || RegPerks.P_AxolotlTidalPull.equals(perk.id))) return false;
+        perk.addMapped(power -> effectivePower(form, power));
+        perk.removeAll();
         return true;
     }
 

@@ -177,6 +177,9 @@ Provide matching source with distributions. The SSCA download from GitHub Action
 解压源码后进入项目目录，使用 JDK 17 和 `ssc-dependency.json` 记录的 SSC 构建。在 Windows 下运行 `gradlew.bat build "-Pssc_jar_path=<SSC JAR 的绝对路径>"`，其他系统请使用 `sh gradlew`。<br>
 Extract the source archive and enter the project directory. With JDK 17 and the SSC build identified in `ssc-dependency.json`, run `sh gradlew build "-Pssc_jar_path=/absolute/path/to/ssc.jar"`. Use `gradlew.bat` on Windows.
 
+若使用移除 Origins 后的 SSC 快照构建，另传 `"-Pssc_legacy_jar_path=<移除前的 SSC 1.10.4 JAR 绝对路径>"`。对应提交见 `ssc-compile-dependency.json`。该文件只用于编译。游戏中安装一份 SSC 和一份 SSCA，切换到新能力系统前请备份存档。<br>
+When building against an SSC snapshot without Origins, also pass `"-Pssc_legacy_jar_path=/absolute/path/to/pre-620-ssc-1.10.4.jar"`. The compile-only dependency is identified in `ssc-compile-dependency.json`. Install just one SSC JAR alongside SSCA and back up saves before switching to the new power system.
+
 - **源代码 / Source code** — [AGPLNC 1.0](https://github.com/MangZai-120/AGPLNC/blob/v1.0/LICENSE) · `LicenseRef-AGPLNC-1.0`
 - **故事内容 / Stories** — [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)<br>
   涵盖 `story/`、游戏内书籍和 Codex 叙事文本。可署名转载，禁止商用。请保留原文。允许保持原意的翻译，以及字体和字号调整。<br>

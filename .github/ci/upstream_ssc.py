@@ -62,8 +62,9 @@ def inspect_jar(directory: Path) -> dict[str, str]:
             blink = jar.read('net/onixary/shapeShifterCurseFabric/render/form_render/sub_controller/FormEyeBlinkController.class')
             if not blink.startswith(b'\xca\xfe\xba\xbe') or b'EYE_ROOT_BONES' not in blink:
                 raise ValueError('SSC snapshot does not provide the required multi-eye controller')
+            origins = 'net/onixary/shapeShifterCurseFabric/integration/origins/origin/Origin.class' in jar.namelist()
         candidates.append({'jar_path': str(path.resolve()), 'filename': path.name,
-                           'version': version, 'sha256': digest(path)})
+                           'version': version, 'sha256': digest(path), 'embeds_origins': str(origins).lower()})
     if len(candidates) != 1:
         raise ValueError(f'Expected one distributable SSC JAR, found {len(candidates)}')
     return candidates[0]

@@ -46,8 +46,7 @@ import virtuoel.pehkui.util.ScaleUtils;
 /** 幼年蛇鲸龙。骨骼属模型，动作时钟和过渡属玩家。资源重载时更换动画库并清空玩家动作。断线时在客户端线程清理动作状态，保留已加载的动画库。 */
 public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModifyHead_MAS {
     static final Identifier RESOURCE = new Identifier("ssc_addon", "animations/orcafis_baby.animation.json");
-    private static final Identifier ORIGIN = new Identifier("origins", "origin");
-    private static final Identifier MODEL = new Identifier("ssc_addon", "form_orcafis_baby");
+    private static final FormModelLookup MODEL = new FormModelLookup(OrcafisBabyForm.ID);
     private static final Map<PlayerEntity, OrcafisBabyMotion> MOTIONS = new MapMaker().weakKeys().makeMap();
     static final float MODEL_SCALE = 15f / 16;
     private static final float PIXEL = MODEL_SCALE / 16;
@@ -146,7 +145,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
                 || LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) return false;
         state.firstPersonWork(player, delta);
         if (state.finReach == 0) return false;
-        var form = FormRenderUtils.getFormRenderer(ORIGIN, MODEL);
+        var form = MODEL.renderer();
         if (form == null) return false;
         float side = Math.signum(state.finReach);
         float reach = Math.abs(state.finReach);
@@ -241,8 +240,7 @@ public final class OrcafisBabyAnimation implements IModelAnimationSystem, IModif
 
     /** 只读借用当前帧的像素矩阵，避免每件盔甲重复采样整个骨架。 */
     public static @Nullable Matrix4f attachment(PlayerEntity player, float delta, String bone) {
-        var forms = FormRenderUtils.formRendererRegistry.get(ORIGIN);
-        FormRenderer form = forms == null ? null : forms.get(MODEL);
+        FormRenderer form = MODEL.renderer();
         if (form == null || !(form.realModel.AnimationSystem instanceof OrcafisBabyAnimation animation)) return null;
         animation.sample(player, form.realModel, delta, false);
         return animation.rig.attachment(bone);

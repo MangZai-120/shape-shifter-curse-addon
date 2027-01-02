@@ -3,7 +3,6 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.lwjgl.opengl.GL11;
@@ -21,8 +20,8 @@ abstract class BoughContactLayers extends RenderLayer {
 
     static final Function<Identifier, RenderLayer> TAIL = Util.memoize(texture ->
             contactLayer("bough_contact_tail", texture, ENTITY_TRANSLUCENT_PROGRAM));
-    static final RenderLayer TRAIL = contactLayer("bough_contact_trail", SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE,
-            ENTITY_TRANSLUCENT_EMISSIVE_PROGRAM);
+    static final Function<Identifier, RenderLayer> TRAIL = Util.memoize(atlas ->
+            contactLayer("bough_contact_trail", atlas, ENTITY_TRANSLUCENT_EMISSIVE_PROGRAM));
     static final RenderLayer TUNNEL = of("brain_fruit_tunnel", VertexFormats.LINES, VertexFormat.DrawMode.LINES,
             1024, false, false, MultiPhaseParameters.builder().program(LINES_PROGRAM).transparency(TRANSLUCENT_TRANSPARENCY)
             .lineWidth(new LineWidth(OptionalDouble.of(3))).cull(DISABLE_CULLING)

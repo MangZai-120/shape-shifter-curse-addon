@@ -82,9 +82,12 @@ public final class FormPerks {
     }
 
     public static void register() {
+        NormalPerk lightBranch = xp(LIGHT_BRANCH, PerkSpriteMap.bi(17, 5), 100);
+        if (SscSnapshotCompatibility.usesPowerEngine()) PowerEnginePerks.register();
+        else LegacyPerkPowers.registerLightBranch(lightBranch);
         var bough = new PerkTree(BOUGH).addVirtualNode(RegPerks.P_ROOT, 0, 0);
         branch(bough, -40, 4,
-                xp(LIGHT_BRANCH, PerkSpriteMap.bi(17, 5), 100).addPower(LIGHT_BRANCH),
+                lightBranch,
                 xp(SEED, PerkSpriteMap.bi(12, 9), 200), prism(BLOOM, PerkSpriteMap.bi(16, 3), 2));
         branch(bough, 0, 3,
                 xp(RIPOSTE, PerkSpriteMap.bi(14, 3), 100), xp(BOWSTRING, PerkSpriteMap.bi(4, 4), 200),

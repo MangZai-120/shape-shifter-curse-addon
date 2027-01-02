@@ -7,11 +7,9 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** 进化使魔共用 SSC 购买记录；每项效果仍由对应进化天赋动态控制。 */
 public final class UpgradeFamiliarFoxPerks {
@@ -27,24 +25,17 @@ public final class UpgradeFamiliarFoxPerks {
         return form != null && FormIdentifiers.UPGRADE_FAMILIAR_FOX.equals(form.getFormID());
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_FamiliarFox3PerkTree).getAllPerks().contains(perk.getID())) return false;
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_FamiliarFox3PerkTree);
-        // 保留两级购买记录；即使旧存档逆序保存，也只加载二级效果。
-        if (purchased != null && (RegPerks.P_FamiliarFoxSiphon_1.equals(perk.getID()) && purchased.contains(RegPerks.P_FamiliarFoxSiphon_2)
-                || RegPerks.P_FamiliarFoxManaCapacity_1.equals(perk.getID()) && purchased.contains(RegPerks.P_FamiliarFoxManaCapacity_2)
-                || RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.getID()) && purchased.contains(RegPerks.P_FamiliarFoxPermeableField_2))) return true;
-        var source = form.getFormLayer().getRight();
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_FamiliarFox3PerkTree).getAllPerks().contains(perk.id)) return false;
+        if (FamiliarFoxSpPerks.superseded(perk)) return true;
         // 只移除原免疫子 power：保留同组的火焰免疫、火中耗魔和天赋容量加成。
-        if (RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.getID()) || RegPerks.P_FamiliarFoxPermeableField_2.equals(perk.getID())) {
-            FormUtils.removePower(player, BASE_EFFECT_IMMUNITY, source);
+        if (RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.id) || RegPerks.P_FamiliarFoxPermeableField_2.equals(perk.id)) {
+            perk.remove(BASE_EFFECT_IMMUNITY);
         }
         // 容量两级共用 modifier ID，必须先移除低级再添加高级。
-        for (Identifier removed : perk.powerRemove) {
-            if (removed.equals(new Identifier("shape-shifter-curse", "form_familiar_fox_3_no_buff_effect"))) continue;
-            FormUtils.removePower(player, effectivePower(removed), source);
-        }
-        for (Identifier added : perk.powerAdd) FormUtils.applyPower(player, effectivePower(added), source);
+        perk.removeMapped(removed -> removed.equals(new Identifier("shape-shifter-curse", "form_familiar_fox_3_no_buff_effect"))
+                ? null : effectivePower(removed));
+        perk.addMapped(UpgradeFamiliarFoxPerks::effectivePower);
         return true;
     }
 

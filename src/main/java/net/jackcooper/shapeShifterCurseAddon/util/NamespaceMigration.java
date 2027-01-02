@@ -6,20 +6,19 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginLayers;
-import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry;
 
-/** Migrate identifiers in serialized Origins and Apoli fields; individual power payloads are opaque. */
+/** Migrates Apoli IDs while treating each power's own payload as opaque. */
 public final class NamespaceMigration {
     private NamespaceMigration() { }
 
     /** A converted pack and an independent pack can both define the same path. Prefer a live original ID. */
-    private static String registeredId(String saved, Predicate<Identifier> registered) {
+    static String registeredId(String saved, Predicate<Identifier> registered) {
         if (!saved.startsWith("my_addon:") && !saved.startsWith("ssca_neomagic:")) return saved;
         Identifier original = Identifier.tryParse(saved);
         if (original == null || registered.test(original)) return saved;
@@ -31,20 +30,15 @@ public final class NamespaceMigration {
         return registeredId(saved, PowerTypeRegistry::contains);
     }
 
-    private static String originId(String saved) {
-        return saved.equals("ssc_addon:form_bough_feral") ? "ssc_addon:form_bough" : registeredId(saved, OriginRegistry::contains);
-    }
-
     private static final Set<String> BOUGH_POSTURE_POWERS = Set.of("ssc_addon:bough_upright_speed",
             "ssc_addon:bough_feral_speed", "ssc_addon:bough_feral_weapons", "shape-shifter-curse:beast_form_tag");
 
     private static String sourceId(String saved, String power) {
         if ((saved.equals("ssc_addon:form_bough") || saved.equals("ssc_addon:form_bough_feral")) && BOUGH_POSTURE_POWERS.contains(power))
             return "ssc_addon:bough_stance";
-        if (saved.equals("my_addon:snow_fox_talents") && !OriginRegistry.contains(new Identifier(saved))) {
-            return "ssc_addon:snow_fox_talents";
-        }
-        return originId(saved);
+        // The engine grants its own form source. Never rewrite unrelated grants to that source.
+        if (SscSnapshotCompatibility.usesPowerEngine()) return saved;
+        return LegacyOriginMigration.sourceId(saved);
     }
 
     /** Apoli stores equipment powers separately from an entity's grants. Preserve slot, flags and item data. */
@@ -125,38 +119,5 @@ public final class NamespaceMigration {
             }
             rows.remove(i);
         }
-    }
-
-    public static NbtCompound origins(NbtCompound tag) {
-        NbtCompound result = powers(tag); // Older Origins versions stored their power data here too.
-        String old = tag.getString("Origin");
-        String migrated = originId(old);
-        if (!old.equals(migrated)) {
-            if (result == tag) result = tag.copy();
-            result.putString("Origin", migrated);
-        }
-        NbtList layers = tag.getList("OriginLayers", NbtElement.COMPOUND_TYPE);
-        for (int i = layers.size() - 1; i >= 0; i--) {
-            NbtCompound entry = layers.getCompound(i);
-            String oldOrigin = entry.getString("Origin"), oldLayer = entry.getString("Layer");
-            String origin = originId(oldOrigin);
-            String layer = registeredId(oldLayer, NamespaceMigration::hasLayer);
-            boolean renamedLayer = !layer.equals(oldLayer);
-            if (!renamedLayer && origin.equals(oldOrigin)) continue;
-            if (result == tag) result = tag.copy();
-            NbtList updated = result.getList("OriginLayers", NbtElement.COMPOUND_TYPE);
-            // A selection already saved under the new layer wins regardless of the order of the rows.
-            if (renamedLayer && layers.stream().anyMatch(row -> layer.equals(((NbtCompound) row).getString("Layer")))) {
-                updated.remove(i);
-                continue;
-            }
-            if (renamedLayer) updated.getCompound(i).putString("Layer", layer);
-            if (!origin.equals(oldOrigin)) updated.getCompound(i).putString("Origin", origin);
-        }
-        return result;
-    }
-
-    private static boolean hasLayer(Identifier id) {
-        return OriginLayers.getLayers().stream().anyMatch(layer -> id.equals(layer.getIdentifier()));
     }
 }

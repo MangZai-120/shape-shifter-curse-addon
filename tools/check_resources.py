@@ -14,17 +14,48 @@ LEGACY_NAMES = {'my_addon', 'ssca_neomagic'}
 LEGACY_MIXINS = {name + '.mixins.json' for name in LEGACY_NAMES}
 
 
+def power_engine_resources():
+    """Check the packaged SSC rules against the same Origin and accessory data used on 1.10.4."""
+    aliases = json.loads((resources / 'ssc_addon/form_aliases.json').read_text(encoding='utf-8'))
+    layers = {}
+    for origin in (resources / 'data/ssc_addon/origins').glob('form_*.json'):
+        key = origin.stem.removeprefix('form_')
+        form = aliases.get(key, key)
+        powers = json.loads(origin.read_text(encoding='utf-8'))['powers']
+        layers[f'form/{form}'] = dict.fromkeys(powers, 1)
+    mounts = {}
+    for file in (resources / 'data/shape-shifter-curse/accessory_power').glob('*.json'):
+        for item, definition in json.loads(file.read_text(encoding='utf-8')).items():
+            forms = mounts.setdefault(item, {'forms': {}})['forms']
+            for form, changes in definition['forms'].items():
+                key = 'accessory/' + form.replace(':', '/') + '/' + item.replace(':', '/')
+                weights = Counter(changes['add'])
+                weights.subtract(changes['remove'])
+                layers[key] = dict(weights)
+                forms[form] = {'ssc_addon:' + key: 1}
+    generated = {'data/ssc_addon/ssc_modify_layer/' + key + '.json': {'data': value}
+                 for key, value in layers.items()}
+    generated['data/ssc_addon/ssc_accessory_power_mount/ssc_addon.json'] = {'data': mounts}
+    return generated
+
+
 def check_packaged_resources(jar_path, resource_files):
     expected = {name: path for name, path in resource_files.items() if name.startswith(('assets/', 'data/'))}
+    generated = power_engine_resources()
+    expected_names = expected.keys() | generated.keys()
+    aliases = 'ssc_addon/form_aliases.json'
     descriptor = json.loads(resource_files['fabric.mod.json'].read_text(encoding='utf-8-sig'))
     mixins = {entry if isinstance(entry, str) else entry['config'] for entry in descriptor.get('mixins', [])}
     with zipfile.ZipFile(jar_path) as jar:
         counts = Counter(info.filename for info in jar.infolist() if not info.is_dir())
         packaged = {name for name in counts if name.startswith(('assets/', 'data/'))}
-        missing = (expected.keys() | mixins | {'fabric.mod.json'}) - counts.keys()
-        extra = (packaged - expected.keys()) | (LEGACY_MIXINS & counts.keys())
+        missing = (expected_names | mixins | {'fabric.mod.json', aliases}) - counts.keys()
+        extra = (packaged - expected_names) | (LEGACY_MIXINS & counts.keys())
         changed = {name for name in packaged & expected.keys() if jar.read(name) != expected[name].read_bytes()}
-        duplicates = {name for name in packaged | mixins | {'fabric.mod.json'} if counts[name] > 1}
+        changed.update(name for name in packaged & generated.keys() if json.loads(jar.read(name)) != generated[name])
+        if aliases in counts and jar.read(aliases) != resource_files[aliases].read_bytes():
+            changed.add(aliases)
+        duplicates = {name for name in packaged | mixins | {'fabric.mod.json', aliases} if counts[name] > 1}
         if 'fabric.mod.json' in counts:
             archived = json.loads(jar.read('fabric.mod.json'))
             if any(archived.get(field) != descriptor.get(field) for field in ('id', 'icon', 'mixins')):

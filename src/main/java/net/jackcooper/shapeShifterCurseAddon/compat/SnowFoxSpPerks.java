@@ -1,11 +1,11 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
+import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
@@ -24,23 +24,20 @@ public final class SnowFoxSpPerks {
                 || FormIdentifiers.SNOW_FOX_FROSTSPINE.equals(form.getFormID()));
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSupported(form) || !(RegPerks.P_SnowFoxFrostDive.equals(perk.getID())
-                || RegPerks.P_SnowFoxElusivePaws.equals(perk.getID()))) return false;
-        Identifier source = form.getFormLayer().getRight();
-        for (Identifier power : perk.powerAdd) {
-            Identifier effective = ORIGINAL_FROST_DIVE.equals(power) ? FROST_DIVE
-                    : ORIGINAL_ELUSIVE_PAWS.equals(power) ? ELUSIVE_PAWS : power;
-            FormUtils.applyPower(player, effective, source);
-        }
-        for (Identifier power : perk.powerRemove) FormUtils.removePower(player, power, source);
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSupported(form) || !(RegPerks.P_SnowFoxFrostDive.equals(perk.id)
+                || RegPerks.P_SnowFoxElusivePaws.equals(perk.id))) return false;
+        perk.addMapped(power -> ORIGINAL_FROST_DIVE.equals(power) ? FROST_DIVE
+                : ORIGINAL_ELUSIVE_PAWS.equals(power) ? ELUSIVE_PAWS : power);
+        perk.removeAll();
         return true;
     }
 
     public static boolean hasElusivePaws(PlayerEntity player) {
         if (player == null || !PowerTypeRegistry.contains(ELUSIVE_PAWS)
                 || !isSupported(FormUtils.getPlayerForm(player))) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(ELUSIVE_PAWS));
+        PowerType<?> type = PowerTypeRegistry.get(ELUSIVE_PAWS);
+        var power = PowerHolderComponent.KEY.get(player).getPower(type);
         return power != null && power.isActive();
     }
 }

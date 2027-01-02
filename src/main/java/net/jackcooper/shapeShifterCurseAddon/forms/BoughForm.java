@@ -12,6 +12,7 @@ import net.jackcooper.shapeShifterCurseAddon.ability.BoughStance;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughStoredEffects;
 import net.jackcooper.shapeShifterCurseAddon.client.BoughAnimation;
 import net.jackcooper.shapeShifterCurseAddon.compat.FormPerks;
+import net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -112,13 +113,22 @@ public final class BoughForm extends NormalForm implements ModifyCapeRender {
         if (component.nowForm != next) return;
         if (manual) SkillCooldowns.force(player, BoughStance.TOGGLE.toString(), 30);
         next.applyScale(player);
-        next.afterApplyLayer(player);
+        next.applyStancePowers(player);
         component.sync();
         BoughStance.stanceChanged(player, next == PRONE);
         if (manual && next == STANDING) BoughAttunement.rise(player);
     }
 
     @Override public void afterApplyLayer(PlayerEntity player) {
+        applyStancePowers(player);
+    }
+
+    @Override public void onApplyPowerEnd(PlayerEntity player) {
+        // The power engine no longer invokes the Origins layer callback.
+        if (SscSnapshotCompatibility.usesPowerEngine()) applyStancePowers(player);
+    }
+
+    private void applyStancePowers(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity)) return;
         var powers = PowerHolderComponent.KEY.get(player);
         boolean changed = setPower(powers, STANDING_SPEED, this == STANDING);

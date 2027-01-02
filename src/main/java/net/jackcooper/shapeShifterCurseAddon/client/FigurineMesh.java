@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.function.Function;
 import net.jackcooper.shapeShifterCurseAddon.block.Figurine;
 import net.jackcooper.shapeShifterCurseAddon.client.model.BoughGeometry;
-import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.render.FixedColorVertexConsumer;
 import net.minecraft.client.render.VertexConsumer;
@@ -52,9 +51,7 @@ final class FigurineMesh {
 
     static FigurineMesh load(ResourceManager resources, Figurine form) {
         var mesh = new FigurineMesh(form);
-        var origin = FormIdMigration.originLayer(form.formId()).getRight();
-        var id = new Identifier(origin.getNamespace(), "ssc_form_model/origins.origin." + origin.getNamespace()
-                + "." + origin.getPath() + ".json");
+        var id = new FormModelLookup(form.formId()).descriptor(resources);
         JsonObject config = FileLoader.loadFile(id, resources);
         mesh.addPlayer(config);
         if (form != Figurine.ORIGINAL_BEFORE_ENABLE && form != Figurine.ORIGINAL_SHIFTER) {

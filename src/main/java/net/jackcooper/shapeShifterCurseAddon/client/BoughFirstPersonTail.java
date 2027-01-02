@@ -3,6 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.jackcooper.shapeShifterCurseAddon.ability.BoughTailStrike;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.OverlayTexture;
@@ -10,7 +11,6 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
@@ -18,15 +18,13 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
 import org.joml.Matrix4f;
 import virtuoel.pehkui.util.ScaleUtils;
 
 final class BoughFirstPersonTail {
     private static final float MAX_VIEW_SWEEP_YAW = 12f;
     static final float VIEW_SCALE = .20f;
-    private static final Identifier ORIGIN_LAYER = new Identifier("origins", "origin");
-    private static final Identifier FORM_MODEL = new Identifier("ssc_addon", "form_bough");
+    private static final FormModelLookup MODEL = new FormModelLookup(FormIdentifiers.BOUGH);
     private static final Matrix4f ROOT = new Matrix4f();
     private static final Matrix4f CLIP_TO_WORLD = new Matrix4f();
     private static boolean contactView;
@@ -59,9 +57,9 @@ final class BoughFirstPersonTail {
                 .rotateY(41 * MathHelper.RADIANS_PER_DEGREE).translate(.375f, -1.27f, -1.84f);
     }
 
-    static RenderLayer trailLayer() {
-        return contactView ? BoughContactLayers.TRAIL
-                : RenderLayer.getEntityTranslucentEmissive(SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE);
+    static RenderLayer trailLayer(Identifier atlas) {
+        return contactView ? BoughContactLayers.TRAIL.apply(atlas)
+                : RenderLayer.getEntityTranslucentEmissive(atlas);
     }
 
     static void translateToViewCenter(MatrixStack matrices, float fraction) {
@@ -108,7 +106,7 @@ final class BoughFirstPersonTail {
     static void draw(WorldRenderContext ctx, AbstractClientPlayerEntity player, float seconds,
                      BoughAction action, float sweepPitch) {
         var strike = BoughClips.INSTANCE.get(action.clip);
-        var form = FormRenderUtils.getFormRenderer(ORIGIN_LAYER, FORM_MODEL);
+        var form = MODEL.renderer();
         var rig = BoughStingerTrail.unrenderedRig();
         if (form == null || rig == null || !rig.canTrace(BoughClips.INSTANCE.bones) || strike == null) return;
         var renderer = (PlayerEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player);

@@ -1,7 +1,5 @@
 package net.jackcooper.shapeShifterCurseAddon.client;
 
-import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -10,18 +8,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.jackcooper.shapeShifterCurseAddon.compat.ConnectorCompat;
+import net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.jackcooper.shapeShifterCurseAddon.network.SscAddonNetworking;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.integration.origins.integration.OriginDataLoadedCallback;
-import net.onixary.shapeShifterCurseFabric.integration.origins.component.OriginComponent;
-import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginLayers;
-import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry;
-import net.onixary.shapeShifterCurseFabric.integration.origins.registry.ModComponents;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
@@ -29,7 +22,7 @@ import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Repairs remote rendering; preserves existing powers when an Origin registry is replaced. */
+/** Repairs remote rendering while leaving local authoritative state to the SSC components. */
 public final class PlayerAppearanceSync {
     private static final Logger LOGGER = LoggerFactory.getLogger("ssc_addon/player_appearance");
     private record Appearance(UUID uuid, String form, boolean keepOriginal, boolean color,
@@ -38,13 +31,12 @@ public final class PlayerAppearanceSync {
     private record Pending(Appearance appearance, long deadline) {}
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static Object world;
-    private static ClientPlayNetworkHandler joiningConnection;
-    private static boolean originDataLoaded;
     private PlayerAppearanceSync() {}
 
     public static void register() {
-        if (ConnectorCompat.isConnector()) {
-            registerLocalFormSync();
+        // The power engine requests its own Apoli sync from PlayerFormComponent.readFromNbt.
+        if (!SscSnapshotCompatibility.usesPowerEngine() && ConnectorCompat.isConnector()) {
+            LegacyOriginAppearance.registerLocalFormSync();
         }
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         AbilityVisualLifecycle.onDisconnect((handler, client) -> clear());
@@ -83,29 +75,6 @@ public final class PlayerAppearanceSync {
         });
     }
 
-    private static void registerLocalFormSync() {
-        ClientPlayConnectionEvents.INIT.register((handler, client) -> {
-            joiningConnection = handler;
-            originDataLoaded = false;
-        });
-        AbilityVisualLifecycle.onDisconnect((handler, client) -> {
-            if (joiningConnection == handler) joiningConnection = null;
-        });
-        // SSC fires this on the client thread after installing the origin and layer registries.
-        // A cold Connector login can receive its own CCA components before these registries.
-        OriginDataLoadedCallback.EVENT.register(isClient -> {
-            if (isClient && joiningConnection != null) originDataLoaded = true;
-        });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (joiningConnection == null || !originDataLoaded || client.player == null
-                    || client.world == null || client.getNetworkHandler() != joiningConnection) return;
-            if (ClientPlayNetworking.canSend(SscAddonNetworking.PACKET_REQUEST_SELF_FORM_SYNC)) {
-                ClientPlayNetworking.send(SscAddonNetworking.PACKET_REQUEST_SELF_FORM_SYNC, PacketByteBufs.empty());
-                joiningConnection = null;
-            }
-        });
-    }
-
     private static void clear() { PENDING.clear(); world = null; }
     private static void ensureWorld(MinecraftClient client) {
         if (world != client.world) { PENDING.clear(); world = client.world; }
@@ -123,28 +92,9 @@ public final class PlayerAppearanceSync {
             if (form != null) {
                 comp.nowForm = form;
                 comp.nowFormID = fid;
-                try {
-                    var layerData = form.getFormLayer();
-                    var layer = OriginLayers.getLayer(layerData.getLeft());
-                    if (layer != null && layerData.getRight() != null) {
-                        var origin = OriginRegistry.get(layerData.getRight());
-                        if (origin != null) {
-                            var oc = (OriginComponent)
-                                    ModComponents.ORIGIN.get(player);
-                            // Registry sync replaces Origin objects without changing their IDs.
-                            // SSC's setter compares references, then removes the old source after
-                            // granting the new one. Reapplying the same ID would erase both.
-                            var current = oc.getOrigin(layer);
-                            if (current == null || !current.getIdentifier().equals(origin.getIdentifier()))
-                                oc.setOrigin(layer, origin);
-                        }
-                    }
-                } catch (Throwable ignored) {
-                    // Legacy rendering repair: remote client power registries may be incomplete.
-                    LOGGER.debug("Skipping origin repair during appearance sync", ignored);
-                }
-                try { form.applyScale(player); } catch (Throwable ignored) {
-                    LOGGER.warn("Failed to apply form scale during appearance sync", ignored);
+                if (!SscSnapshotCompatibility.usesPowerEngine()) LegacyOriginAppearance.repair(player, form);
+                try { form.applyScale(player); } catch (RuntimeException error) {
+                    LOGGER.warn("Failed to apply scale for remote form {}", fid, error);
                 }
             }
         }

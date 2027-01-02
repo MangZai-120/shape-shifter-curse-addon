@@ -2,6 +2,7 @@ package net.jackcooper.shapeShifterCurseAddon.compat;
 
 import net.jackcooper.shapeShifterCurseAddon.effect.SpellPoison;
 import io.github.apace100.apoli.component.PowerHolderComponent;
+import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.LivingEntity;
@@ -12,13 +13,11 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.additional_power.PerkActions;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** Shared SP/Red/Mancianima effects over the purchased SSC familiar tree. */
 public final class FamiliarFoxSpPerks {
@@ -53,29 +52,31 @@ public final class FamiliarFoxSpPerks {
         return power;
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSupported(form) || !(RegPerks.P_FamiliarFoxSiphon_1.equals(perk.getID())
-                || RegPerks.P_FamiliarFoxSiphon_2.equals(perk.getID())
-                || RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.getID())
-                || RegPerks.P_FamiliarFoxPermeableField_2.equals(perk.getID())
-                || RegPerks.P_FamiliarFoxManaCapacity_1.equals(perk.getID())
-                || RegPerks.P_FamiliarFoxManaCapacity_2.equals(perk.getID()))) return false;
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_FamiliarFox3PerkTree);
-        // A save/admin grant may list rank I after rank II. Keep the rank-I purchase, not its replaced effect.
-        if (purchased != null && (RegPerks.P_FamiliarFoxSiphon_1.equals(perk.getID()) && purchased.contains(RegPerks.P_FamiliarFoxSiphon_2)
-                || RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.getID()) && purchased.contains(RegPerks.P_FamiliarFoxPermeableField_2)
-                || RegPerks.P_FamiliarFoxManaCapacity_1.equals(perk.getID()) && purchased.contains(RegPerks.P_FamiliarFoxManaCapacity_2))) return true;
-        Identifier source = form.getFormLayer().getRight();
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSupported(form) || !(RegPerks.P_FamiliarFoxSiphon_1.equals(perk.id)
+                || RegPerks.P_FamiliarFoxSiphon_2.equals(perk.id)
+                || RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.id)
+                || RegPerks.P_FamiliarFoxPermeableField_2.equals(perk.id)
+                || RegPerks.P_FamiliarFoxManaCapacity_1.equals(perk.id)
+                || RegPerks.P_FamiliarFoxManaCapacity_2.equals(perk.id))) return false;
+        if (superseded(perk)) return true;
         if (FormIdentifiers.FAMILIAR_FOX_MANCIANIMA.equals(form.getFormID())
-                && (RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.getID())
-                || RegPerks.P_FamiliarFoxPermeableField_2.equals(perk.getID()))) {
-            // Mancianima has both the original and addon immunity powers in its origin.
-            FormUtils.removePower(player, original("form_familiar_fox_3_no_buff_effect"), source);
+                && (RegPerks.P_FamiliarFoxPermeableField_1.equals(perk.id)
+                || RegPerks.P_FamiliarFoxPermeableField_2.equals(perk.id))) {
+            // Mancianima has both the original and addon immunity powers in its form.
+            perk.remove(original("form_familiar_fox_3_no_buff_effect"));
         }
         // Capacity ranks share one modifier ID: removing rank I after adding II would erase II as well.
-        for (Identifier power : perk.powerRemove) FormUtils.removePower(player, effectivePower(form, power), source);
-        for (Identifier power : perk.powerAdd) FormUtils.applyPower(player, effectivePower(form, power), source);
+        perk.removeMapped(power -> effectivePower(form, power));
+        perk.addMapped(power -> effectivePower(form, power));
         return true;
+    }
+
+    // Purchase order in old saves and command grants is not guaranteed.
+    static boolean superseded(PerkPowers perk) {
+        return perk.superseded(RegPerks.P_FamiliarFoxSiphon_1, RegPerks.P_FamiliarFoxSiphon_2)
+                || perk.superseded(RegPerks.P_FamiliarFoxPermeableField_1, RegPerks.P_FamiliarFoxPermeableField_2)
+                || perk.superseded(RegPerks.P_FamiliarFoxManaCapacity_1, RegPerks.P_FamiliarFoxManaCapacity_2);
     }
 
     public static int siphonAmount(PlayerEntity player) {
@@ -124,7 +125,8 @@ public final class FamiliarFoxSpPerks {
         if (!PowerTypeRegistry.contains(id)) return false;
         var component = PowerHolderComponent.KEY.maybeGet(player).orElse(null);
         if (component == null) return false;
-        var power = component.getPower(PowerTypeRegistry.get(id));
+        PowerType<?> type = PowerTypeRegistry.get(id);
+        var power = component.getPower(type);
         return power != null && power.isActive();
     }
 

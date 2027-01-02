@@ -7,10 +7,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility;
 import net.jackcooper.shapeShifterCurseAddon.resource.BarKeys;
 import net.jackcooper.shapeShifterCurseAddon.resource.ResourceBars;
+import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.jackcooper.shapeShifterCurseAddon.util.NamespaceMigration;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.minecraft.nbt.NbtCompound;
@@ -25,7 +28,8 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 public final class LoginResourceRestoreHandler {
     private LoginResourceRestoreHandler() { }
 
-    private record Pending(Map<Identifier, Integer> resources, double mana, String manaType) { }
+    private record Pending(Map<Identifier, Integer> resources, double mana, String manaType,
+                           PowerEngineMigration migration) { }
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Identifier FOX_MANA_POWER = new Identifier("ssc_addon", "form_upgrade_familiar_fox_mana_system_max_mana");
     private static final Identifier LEGACY_FOX_MANA_POWER = new Identifier("my_addon", FOX_MANA_POWER.getPath());
@@ -47,8 +51,24 @@ public final class LoginResourceRestoreHandler {
         PENDING.remove(uuid);
         NbtCompound components = playerNbt.getCompound("cardinal_components");
         if (components.isEmpty()) return;
+        NbtCompound form = components.getCompound("shape-shifter-curse:player_form");
+        NbtCompound powers = components.getCompound("apoli:powers");
+        // SSC clears both maps before its first engine load. Only replay values whose
+        // source is still entitled to grant the power after the new calculation.
+        boolean upgrading = SscSnapshotCompatibility.usesPowerEngine() && form.getInt("version") < 1;
+        PowerEngineMigration migration = upgrading ? PowerEngineMigration.capture(form, powers) : null;
+        Map<Identifier, Integer> resources = upgrading ? Map.of() : savedResources(powers);
+        NbtCompound mana = components.getCompound("shape-shifter-curse:mana");
+        double savedMana = mana.contains("Mana", NbtElement.NUMBER_TYPE) ? mana.getDouble("Mana") : -1;
+        if (!resources.isEmpty() || savedMana >= 0 || migration != null) {
+            PENDING.put(uuid, new Pending(resources, savedMana,
+                    mana.contains("ManaTypeID") ? mana.getString("ManaTypeID") : null, migration));
+        }
+    }
+
+    private static Map<Identifier, Integer> savedResources(NbtCompound component) {
         Map<Identifier, Integer> resources = new HashMap<>();
-        NbtList powers = components.getCompound("apoli:powers").getList("Powers", NbtElement.COMPOUND_TYPE);
+        NbtList powers = component.getList("Powers", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < powers.size(); i++) {
             NbtCompound power = powers.getCompound(i);
             String savedId = power.getString("Type");
@@ -58,18 +78,14 @@ public final class LoginResourceRestoreHandler {
                 else resources.putIfAbsent(id, power.getInt("Data"));
             }
         }
-        NbtCompound mana = components.getCompound("shape-shifter-curse:mana");
-        double savedMana = mana.contains("Mana", NbtElement.NUMBER_TYPE) ? mana.getDouble("Mana") : -1;
-        if (!resources.isEmpty() || savedMana >= 0) {
-            PENDING.put(uuid, new Pending(resources, savedMana,
-                    mana.contains("ManaTypeID") ? mana.getString("ManaTypeID") : null));
-        }
+        return resources;
     }
 
     public static void restore(ServerPlayerEntity player) {
         Pending pending = PENDING.remove(player.getUuid());
         if (pending == null) return;
         restoreFamiliarFoxManaModifier(player);
+        if (pending.migration != null) pending.migration.restore(player);
         for (var entry : pending.resources.entrySet()) {
             if (ResourceBars.hasPowerId(player, entry.getKey())) {
                 PowerUtils.setResourceValueAndSync(player, entry.getKey(), entry.getValue());
@@ -98,6 +114,15 @@ public final class LoginResourceRestoreHandler {
     }
 
     public static void register() {
+        if (SscSnapshotCompatibility.usesPowerEngine()) {
+            var beforeUpgrade = new Identifier("ssc_addon", "unload_legacy_form");
+            ServerPlayConnectionEvents.JOIN.addPhaseOrdering(beforeUpgrade, Event.DEFAULT_PHASE);
+            ServerPlayConnectionEvents.JOIN.register(beforeUpgrade, (handler, sender, server) -> {
+                Pending pending = PENDING.get(handler.player.getUuid());
+                if (pending != null && pending.migration != null)
+                    pending.migration.unloadLegacyPowers(handler.player);
+            });
+        }
         // OriginFormReloadMixin calls restore after _loadForm finishes. No listener-order
         // assumption or delayed writeback may overwrite the player's subsequent actions.
         PlayerSessionCleanup.register((handler, server) -> PENDING.remove(handler.player.getUuid()));

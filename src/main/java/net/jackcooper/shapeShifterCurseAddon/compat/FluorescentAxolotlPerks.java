@@ -3,11 +3,11 @@ package net.jackcooper.shapeShifterCurseAddon.compat;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.CooldownPower;
+import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
@@ -44,19 +44,18 @@ public final class FluorescentAxolotlPerks {
         return power;
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        boolean moistureReturn = RegPerks.P_AxolotlMoistureReturn_1.equals(perk.getID())
-                || RegPerks.P_AxolotlMoistureReturn_2.equals(perk.getID());
-        if (!isFluorescent(form) || !(RegPerks.P_AxolotlWaterMagicEfficiency.equals(perk.getID())
-                || RegPerks.P_AxolotlTidalPull.equals(perk.getID())
-                || RegPerks.P_AxolotlDryTolerance.equals(perk.getID()) || moistureReturn)) return false;
-        Identifier source = form.getFormLayer().getRight();
-        for (Identifier power : perk.powerAdd) FormUtils.applyPower(player, effectivePower(form, power), source);
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        boolean moistureReturn = RegPerks.P_AxolotlMoistureReturn_1.equals(perk.id)
+                || RegPerks.P_AxolotlMoistureReturn_2.equals(perk.id);
+        if (!isFluorescent(form) || !(RegPerks.P_AxolotlWaterMagicEfficiency.equals(perk.id)
+                || RegPerks.P_AxolotlTidalPull.equals(perk.id)
+                || RegPerks.P_AxolotlDryTolerance.equals(perk.id) || moistureReturn)) return false;
+        perk.addMapped(power -> effectivePower(form, power));
         // Dry tolerance is an unconditional +6 on top of every original moisture-health tier.
-        if (!RegPerks.P_AxolotlDryTolerance.equals(perk.getID())) {
-            for (Identifier power : perk.powerRemove) FormUtils.removePower(player, effectivePower(form, power), source);
+        if (!RegPerks.P_AxolotlDryTolerance.equals(perk.id)) {
+            perk.removeMapped(power -> effectivePower(form, power));
         }
-        if (moistureReturn) FormUtils.applyPower(player, MOISTURE_RETURN, source);
+        if (moistureReturn) perk.add(MOISTURE_RETURN);
         return true;
     }
 
@@ -87,7 +86,8 @@ public final class FluorescentAxolotlPerks {
     private static boolean restoreMoisture(PlayerEntity player, Identifier timer, int amount) {
         if (player == null || player.getWorld().isClient || !player.isAlive()
                 || !isFluorescent(FormUtils.getPlayerForm(player)) || !PowerTypeRegistry.contains(timer)) return false;
-        var power = PowerHolderComponent.KEY.get(player).getPower(PowerTypeRegistry.get(timer));
+        PowerType<?> type = PowerTypeRegistry.get(timer);
+        var power = PowerHolderComponent.KEY.get(player).getPower(type);
         if (!(power instanceof CooldownPower cooldown) || !cooldown.canUse()) return false;
         // One timer per player/skill across all targets, ticks and both Perk ranks. Apoli persists it in NBT.
         cooldown.use();

@@ -3,11 +3,7 @@ package net.jackcooper.shapeShifterCurseAddon.compat;
 import net.jackcooper.shapeShifterCurseAddon.util.PowerUtils;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
-import net.onixary.shapeShifterCurseFabric.player_form.IForm;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** 风灵与新星共用豹猫购买记录，各自替换成当前形态的能力。 */
 record OcelotPerkPowers(Identifier metabolism1, Identifier metabolism2, Identifier overload, Identifier longPounce) {
@@ -24,22 +20,20 @@ record OcelotPerkPowers(Identifier metabolism1, Identifier metabolism2, Identifi
         return power;
     }
 
-    boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        Identifier id = perk.getID();
+    boolean loadMapped(PerkPowers perk, PlayerEntity player) {
+        Identifier id = perk.id;
         if (SscPerkIds.OCELOT_LONG_POUNCE.equals(id)) {
-            FormUtils.removePower(player, longPounce, form.getFormLayer().getRight());
+            perk.remove(longPounce);
             return true;
         }
         if (!(RegPerks.P_OcelotArmor_1.equals(id) || RegPerks.P_OcelotArmor_2.equals(id)
                 || RegPerks.P_OcelotMetabolism_1.equals(id) || RegPerks.P_OcelotMetabolism_2.equals(id)
                 || RegPerks.P_OcelotMetabolicOverload.equals(id))) return false;
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_Ocelot3PerkTree);
-        if (purchased != null && (RegPerks.P_OcelotArmor_1.equals(id) && purchased.contains(RegPerks.P_OcelotArmor_2)
-                || RegPerks.P_OcelotMetabolism_1.equals(id) && purchased.contains(RegPerks.P_OcelotMetabolism_2))) return true;
-        Identifier source = form.getFormLayer().getRight();
-        for (Identifier power : perk.powerRemove) FormUtils.removePower(player, effectivePower(power), source);
-        if (RegPerks.P_OcelotMetabolism_2.equals(id)) FormUtils.removePower(player, metabolism1, source);
-        for (Identifier power : perk.powerAdd) FormUtils.applyPower(player, effectivePower(power), source);
+        if (perk.superseded(RegPerks.P_OcelotArmor_1, RegPerks.P_OcelotArmor_2)
+                || perk.superseded(RegPerks.P_OcelotMetabolism_1, RegPerks.P_OcelotMetabolism_2)) return true;
+        perk.removeMapped(this::effectivePower);
+        if (RegPerks.P_OcelotMetabolism_2.equals(id)) perk.remove(metabolism1);
+        perk.addMapped(this::effectivePower);
         ((WindSpiritHungerState) player.getHungerManager()).ssca$setOwner(player);
         return true;
     }

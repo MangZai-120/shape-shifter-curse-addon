@@ -80,6 +80,17 @@ public final class MixinSelection {
 
     public static boolean select(String mixinClassName, Predicate<String> modLoaded,
                                Supplier<String> highestBackend) {
+        // Mixin targets are selected before preLaunch. Do not resolve removed Origins classes on #620.
+        switch (mixinClassName) {
+            case MIXIN_PREFIX + "power.SavedOriginNamespaceMixin",
+                 MIXIN_PREFIX + "OriginPowerCompatibilityMixin",
+                 MIXIN_PREFIX + "OriginRemovedPowerMixin",
+                 MIXIN_PREFIX + "OriginPowerDeclarationMixin",
+                 MIXIN_PREFIX + "AxolotlSpPerkMixin" -> { return !SscSnapshotCompatibility.usesPowerEngine(); }
+            case MIXIN_PREFIX + "render.FormModelResourceReloadListenerMixin" -> {
+                return SscSnapshotCompatibility.usesPowerEngine();
+            }
+        }
         boolean connector = ConnectorCompat.isConnector();
         if ((MIXIN_PREFIX + "compat.ForgeSavedRegistryNamespaceMixin").equals(mixinClassName)
                 || (MIXIN_PREFIX + "client.ConnectorMoistureHudVisibilityMixin").equals(mixinClassName)) {

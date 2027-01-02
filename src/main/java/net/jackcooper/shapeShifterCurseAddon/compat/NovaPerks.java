@@ -3,7 +3,6 @@ package net.jackcooper.shapeShifterCurseAddon.compat;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
@@ -26,8 +25,8 @@ public final class NovaPerks {
         return POWERS.effectivePower(power);
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        return isNova(form) && POWERS.loadMapped(perk, player, form);
+    static boolean loadMapped(PerkPowers perk, PlayerEntity player, IForm form) {
+        return isNova(form) && POWERS.loadMapped(perk, player);
     }
 
     public static int hungerDiscount(PlayerEntity player) {

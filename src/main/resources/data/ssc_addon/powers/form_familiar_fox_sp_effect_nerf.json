@@ -10,13 +10,8 @@
             "value": -0.5
         },
         "condition": {
-             "type": "apoli:or",
-             "conditions": [
-                 {
-                    "type": "origins:origin",
-                    "origin": "ssc_addon:form_familiar_fox_sp"
-                 }
-             ]
+            "type": "ssc_addon:form",
+            "form": "ssc_addon:familiar_fox_spirit_realm_lord"
         }
     },
     "instant_damage_reduction": {

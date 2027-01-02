@@ -64,7 +64,7 @@ import net.jackcooper.shapeShifterCurseAddon.balance.SscBalanceSchema;
 import net.jackcooper.shapeShifterCurseAddon.block.RegAddonBlocks;
 import net.jackcooper.shapeShifterCurseAddon.command.SscAddonCommands;
 import net.jackcooper.shapeShifterCurseAddon.compat.DualAccessoryEquipment;
-import net.jackcooper.shapeShifterCurseAddon.compat.OriginPowerCompatibility;
+import net.jackcooper.shapeShifterCurseAddon.event.FormPowerRefresh;
 import net.jackcooper.shapeShifterCurseAddon.condition.SscAddonConditions;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonClientConfig;
 import net.jackcooper.shapeShifterCurseAddon.config.SSCAddonServerConfig;
@@ -479,7 +479,7 @@ public class SscAddon implements ModInitializer {
 		registerGameplayHandlers();
 		registerLoot();
 		SscAddonForms.register();
-		OriginPowerCompatibility.register();
+		FormPowerRefresh.register();
 		registerCommands();
 		SscAddonServerEvents.registerTickHandlers();
 		WitchFamiliarSpawnHandler.register();

@@ -84,7 +84,7 @@ final class BoughBladeParticle extends SpriteBillboardParticle {
 
     // Submit the owner's ribbon with the model. Particle renderers can batch, cull or simulate on another thread.
     void drawLocal(WorldRenderContext ctx) {
-        var layer = BoughFirstPersonTail.trailLayer();
+        var layer = BoughFirstPersonTail.trailLayer(sprite.getAtlasId());
         localView = ctx.matrixStack().peek();
         try {
             tracked.draw(this, ctx.consumers().getBuffer(layer), ctx.camera(), attacker, ctx.tickDelta());

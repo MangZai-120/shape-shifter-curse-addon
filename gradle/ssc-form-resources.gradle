@@ -1,0 +1,57 @@
+import java.nio.file.Files
+
+// The same form and accessory definitions feed Origins and SSC's power engine.
+def origins = fileTree('src/main/resources/data/ssc_addon/origins') { include 'form_*.json' }
+def accessories = fileTree('src/main/resources/data/shape-shifter-curse/accessory_power') { include '*.json' }
+def aliasFile = file('src/main/resources/ssc_addon/form_aliases.json')
+def layerDir = layout.buildDirectory.dir('generated/ssc-form-resources')
+def layers = tasks.register('generateSscFormLayers') {
+    inputs.files(origins, accessories).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(aliasFile)
+    outputs.dir(layerDir)
+    doLast {
+        def json = groovy.json.JsonSlurper.newInstance()
+        def aliases = json.parse(aliasFile, 'UTF-8')
+        def directory = layerDir.get().asFile
+        def generated = new HashSet<File>()
+        def writeData = { String path, Map data ->
+            def output = new File(directory, path + '.json')
+            if (!generated.add(output)) throw new IllegalArgumentException("Duplicate SSC layer: ${path}")
+            Files.createDirectories(output.parentFile.toPath())
+            output.setText(groovy.json.JsonOutput.toJson([data: data]), 'UTF-8')
+        }
+        origins.each { origin ->
+            def legacy = origin.name.substring('form_'.length(), origin.name.length() - '.json'.length())
+            def name = aliases.getOrDefault(legacy, legacy)
+            def powers = json.parse(origin, 'UTF-8').powers
+            if (!(powers instanceof List) || !powers.every { it instanceof String }) {
+                throw new IllegalArgumentException("Expected a list of power IDs in ${origin}")
+            }
+            writeData("ssc_modify_layer/form/${name}", powers.collectEntries { power -> [(power): 1] })
+        }
+
+        // SSC first selects layers by equipped item and form, then sums their power contributions.
+        def mounts = new TreeMap()
+        accessories.files.sort().each { file ->
+            json.parse(file, 'UTF-8').each { item, definition ->
+                if (definition.accessory_powers || definition.all_form?.add || definition.all_form?.remove) {
+                    throw new IllegalArgumentException("Unmapped form-independent accessory rules in ${file}")
+                }
+                def mount = mounts.computeIfAbsent(item) { [forms: new TreeMap()] }
+                definition.forms.each { form, changes ->
+                    def path = "accessory/${form.replace(':', '/')}/${item.replace(':', '/')}"
+                    def weights = changes.add.collectEntries { power -> [(power): 1] }
+                    changes.remove.each { power -> weights[power] = weights.getOrDefault(power, 0) - 1 }
+                    writeData("ssc_modify_layer/${path}", weights)
+                    mount.forms[form] = [("ssc_addon:${path}".toString()): 1]
+                }
+            }
+        }
+        writeData('ssc_accessory_power_mount/ssc_addon', mounts)
+        directory.eachFileRecurse(groovy.io.FileType.FILES) { if (!generated.contains(it)) Files.delete(it.toPath()) }
+    }
+}
+
+tasks.named('processResources') {
+    from(layers) { into 'data/ssc_addon' }
+}

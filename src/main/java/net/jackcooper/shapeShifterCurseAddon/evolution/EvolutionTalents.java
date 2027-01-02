@@ -6,6 +6,7 @@ import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import net.jackcooper.shapeShifterCurseAddon.ability.OrcafisIncubation;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdMigration;
 import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
@@ -56,8 +57,19 @@ public final class EvolutionTalents {
     }
 
     static void reconcilePowers(ServerPlayerEntity player, EvolutionComponent progress) {
+        reconcilePowers(player, progress, false);
+    }
+
+    /** SSC can rebuild the Apoli component without changing the player's evolution progress. */
+    public static void refreshPowers(ServerPlayerEntity player) {
+        // The egg commits its new route through completeGuardedHatch after the form is installed.
+        if (OrcafisIncubation.hatching(player)) return;
+        reconcilePowers(player, RegEvolutionComponent.EVOLUTION.get(player), true);
+    }
+
+    private static void reconcilePowers(ServerPlayerEntity player, EvolutionComponent progress, boolean force) {
         EvolutionRoute route = activeRoute(player, progress);
-        if (!progress.needsPowerUpdate(route)) return;
+        if (!progress.needsPowerUpdate(route) && !force) return;
         if (route != null && progress.mergeOrcafisMining(route)) RegEvolutionComponent.EVOLUTION.sync(player);
 
         Set<PowerType<?>> wanted = new LinkedHashSet<>();

@@ -270,6 +270,7 @@
         "render.FormColorSelectMenuV2Mixin",
         "render.FormColorPreviewTextureMixin",
         "render.AllaySkinColorMixin",
+        "render.FormModelResourceReloadListenerMixin",
         "render.FormOverlayEmissiveMixin",
         "render.PlayerEntityModelAccessor",
         "player.SscPlayerEntityRendererMixin",

@@ -65,6 +65,10 @@ public class SscAddonConditions {
 
 	public static void register() {
 		if (ConnectorCompat.isConnector()) registerConnectorFluidConditions();
+		register(new ConditionFactory<>(new Identifier("ssc_addon", "form"),
+				new SerializableData().add("form", SerializableDataTypes.IDENTIFIER),
+				(data, entity) -> entity instanceof PlayerEntity player && FormUtils.isForm(player, data.getId("form"))));
+
 		register(new ConditionFactory<>(new Identifier("ssc_addon", "orca_rushing"),
 				new SerializableData(), (data, entity) -> entity instanceof PlayerEntity player
 						&& OrcafisBabySkills.rushing(player)));

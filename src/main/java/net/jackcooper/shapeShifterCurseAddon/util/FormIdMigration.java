@@ -1,16 +1,21 @@
 package net.jackcooper.shapeShifterCurseAddon.util;
 
-import java.util.LinkedHashMap;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.loader.api.FabricLoader;
+import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Pair;
-import net.jackcooper.shapeShifterCurseAddon.forms.BoughForm;
 
 /** Form names may change; the existing Origins, powers and their saved state must not. */
 public final class FormIdMigration {
@@ -26,17 +31,7 @@ public final class FormIdMigration {
     private static final String[] COMPONENT_LISTS = {"formHistory", "free_perk_forms"};
 
     static {
-        Map<Identifier, Identifier> aliases = new LinkedHashMap<>();
-        alias(aliases, "familiar_fox_sp", "familiar_fox_spirit_realm_lord");
-        alias(aliases, "snow_fox_sp", "snow_fox_frost_spirit");
-        alias(aliases, "allay_sp", "allay_crystal_sound");
-        alias(aliases, "axolotl_sp", "axolotl_abyssal_overlord");
-        alias(aliases, "wild_cat_sp", "wild_cat_moonlight_phantom");
-        alias(aliases, "fallen_allay_sp", "allay_spirit_of_the_fallen");
-        alias(aliases, "anubis_wolf_sp", "anubis_wolf_netherjudge");
-        alias(aliases, "golden_sandstorm_sp", "anubis_wolf_golden_sandstorm");
-        alias(aliases, "upgrade_familiar_fox", "familiar_fox_upgrade");
-        alias(aliases, "upgrade_axolotl", "axolotl_upgrade");
+        Map<Identifier, Identifier> aliases = loadAliases();
         ALIASES = Map.copyOf(aliases);
         Map<Identifier, Identifier> legacy = new LinkedHashMap<>();
         Map<String, String> strings = new LinkedHashMap<>();
@@ -70,8 +65,20 @@ public final class FormIdMigration {
 
     private FormIdMigration() { }
 
-    private static void alias(Map<Identifier, Identifier> aliases, String oldPath, String newPath) {
-        aliases.put(new Identifier("ssc_addon", oldPath), new Identifier("ssc_addon", newPath));
+    // The build uses the same names for power layers. Resource packs must never alter save migration.
+    private static Map<Identifier, Identifier> loadAliases() {
+        String file = "ssc_addon/form_aliases.json";
+        var path = FabricLoader.getInstance().getModContainer("ssc_addon").orElseThrow().findPath(file)
+                .orElseThrow(() -> new IllegalStateException("Missing SSCA form aliases: " + file));
+        Map<Identifier, Identifier> aliases = new LinkedHashMap<>();
+        try (var reader = Files.newBufferedReader(path)) {
+            JsonParser.parseReader(reader).getAsJsonObject().entrySet().forEach(entry ->
+                    aliases.put(new Identifier("ssc_addon", entry.getKey()),
+                            new Identifier("ssc_addon", entry.getValue().getAsString())));
+        } catch (IOException e) {
+            throw new UncheckedIOException(file, e);
+        }
+        return aliases;
     }
 
     public static Map<Identifier, Identifier> aliases() {

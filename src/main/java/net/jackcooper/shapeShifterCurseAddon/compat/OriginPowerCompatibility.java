@@ -1,5 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.compat;
 
+import dev.onyxstudios.cca.api.v3.component.ComponentProvider;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.MultiplePowerType;
 import io.github.apace100.apoli.power.PowerType;
@@ -8,12 +9,11 @@ import io.github.apace100.apoli.power.PowerTypeRegistry;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry;
+import net.onixary.shapeShifterCurseFabric.integration.origins.registry.ModComponents;
 import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
@@ -28,6 +28,13 @@ public final class OriginPowerCompatibility {
     private static final Set<Identifier> RETIRED = Set.of(WindSpiritPerks.LONG_POUNCE, NovaPerks.LONG_POUNCE,
             new Identifier("shape-shifter-curse", "perks/ocelot_long_pounce"));
     private OriginPowerCompatibility() {}
+
+    /** Connector may install the Origin registry after receiving the first component packets. */
+    public static void syncSelf(ServerPlayerEntity player) {
+        ComponentProvider owner = (ComponentProvider) player;
+        PlayerFormComponent.COMPONENT.syncWith(player, owner);
+        ModComponents.ORIGIN.syncWith(player, owner);
+    }
 
     /** Scope by the actual form ID: a subform may share an Origin with a different owner. */
     public static boolean supportsForm(IForm form) {
@@ -107,17 +114,5 @@ public final class OriginPowerCompatibility {
             PerkUtils.loadAllPerk(player, form.getPerkTreeID());
             PowerHolderComponent.KEY.sync(player);
         }
-    }
-
-    public static void register() {
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> {
-            var server = player.getServer();
-            server.execute(() -> {
-                if (server.getPlayerManager().getPlayer(player.getUuid()) == player) restore(player);
-            });
-        });
-        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, success) -> {
-            if (success) for (var player : server.getPlayerManager().getPlayerList()) restore(player);
-        });
     }
 }

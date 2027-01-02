@@ -82,11 +82,29 @@ jobs:
           SSC_COMMIT: ${{ steps.ssc.outputs.commit }}
         run: python .github/ci/upstream_ssc.py verify --directory "$SSC_DIRECTORY/build/libs" --commit "$SSC_COMMIT" --github-output "$GITHUB_OUTPUT"
 
+      - name: 为不含 Origins 的 SSC 快照准备 1.10.4 编译依赖
+        if: steps.ssc_jar.outputs.embeds_origins == 'false'
+        id: ssc_legacy
+        env:
+          SSC_COMMIT: c5ee73718d190db4cd1df592895b2015ddc3b492
+        run: |
+          git init ssc-legacy
+          git -C ssc-legacy fetch --depth 1 "$SSC_REPOSITORY" "$SSC_COMMIT"
+          git -C ssc-legacy checkout --detach FETCH_HEAD
+          test "$(git -C ssc-legacy rev-parse HEAD)" = "$SSC_COMMIT"
+          chmod +x ssc-legacy/gradlew
+          ssc-legacy/gradlew --project-dir ssc-legacy --console=plain remapJar
+          python .github/ci/upstream_ssc.py record --directory ssc-legacy/build/libs --commit "$SSC_COMMIT" --repository "$SSC_REPOSITORY" --github-output "$GITHUB_OUTPUT"
+
       - name: 构建与检查 SSCA
         env:
           SSC_JAR_PATH: ${{ steps.ssc_jar.outputs.jar_path }}
+          SSC_LEGACY_JAR: ${{ steps.ssc_legacy.outputs.jar_path }}
         run: |
           chmod +x ./gradlew
+          if [ -n "$SSC_LEGACY_JAR" ]; then
+            export ORG_GRADLE_PROJECT_ssc_legacy_jar_path="$SSC_LEGACY_JAR"
+          fi
           ./gradlew --console=plain build "-Pssc_jar_path=$SSC_JAR_PATH" "-Pssca_source_revision=$GITHUB_SHA"
 
       - name: 校验资源路径与正式 JAR
@@ -107,6 +125,9 @@ jobs:
           cp "$SSC_JAR_PATH" artifacts/ssc/
           cp "$SSC_DIRECTORY/build/libs/ssc-build.json" artifacts/ssc/
           cp "$SSC_DIRECTORY/build/libs/ssc-build.json" artifacts/ssca/ssc-dependency.json
+          if [ -f ssc-legacy/build/libs/ssc-build.json ]; then
+            cp ssc-legacy/build/libs/ssc-build.json artifacts/ssca/ssc-compile-dependency.json
+          fi
           sha256sum artifacts/ssca/*.jar artifacts/ssca/*.zip artifacts/ssc/*.jar > artifacts/checksums.txt
           cp artifacts/checksums.txt artifacts/ssca/
           cp artifacts/checksums.txt artifacts/ssc/

@@ -380,10 +380,17 @@ public final class DualAccessoryEquipment {
         if(unchanged(old,equipped)&&conflicts.equals(state.conflicts))return;
         var saved=new LinkedHashMap<String,Slot>();equipped.forEach((key,slot)->saved.put(key,slot.copy()));state.equipped=saved;
         Set<Identifier> before=ids(old.values()),after=ids(equipped.values());
+        // The power engine reads the final, deduplicated equipment view. One refresh covers the
+        // whole change, including a simultaneous removal and equip. Custom trinkets refresh themselves.
+        boolean engine=SscSnapshotCompatibility.usesPowerEngine();
+        boolean refresh=engine;
         for(var slot:old.values())if(equipped.values().stream().noneMatch(current->sameEffect(slot.stack,current.stack)))
             ((AccessoryItem)slot.stack.getItem()).onUnequip(slot.stack,player,slot.data());
         for(var id:before)if(!after.contains(id)) {
-            if(AccessoryUtils.CanAutoExecute(id,"ssca"))TrinketUtils.ApplyAccessoryPowerOnUnEquip(player,id);
+            if(AccessoryUtils.CanAutoExecute(id,"ssca")) {
+                if(!engine)TrinketUtils.ApplyAccessoryPowerOnUnEquip(player,id);
+                else if(refresh) { PowerEngine.reapply(player); refresh=false; }
+            }
             SSCEvent.ACCESSORY_UNEQUIP.invoker().onEvent(player,id,"ssca");
         }
         for(var slot:equipped.values()) {
@@ -392,7 +399,10 @@ public final class DualAccessoryEquipment {
                 ((AccessoryItem)slot.stack.getItem()).onEquip(slot.stack,player,slot.data());
         }
         for(var id:after)if(!before.contains(id)) {
-            if(AccessoryUtils.CanAutoExecute(id,"ssca"))TrinketUtils.ApplyAccessoryPowerOnEquip(player,id);
+            if(AccessoryUtils.CanAutoExecute(id,"ssca")) {
+                if(!engine)TrinketUtils.ApplyAccessoryPowerOnEquip(player,id);
+                else if(refresh) { PowerEngine.reapply(player); refresh=false; }
+            }
             SSCEvent.ACCESSORY_EQUIP.invoker().onEvent(player,id,"ssca");
         }
         if(!conflicts.isEmpty()&&!conflicts.equals(state.conflicts)) {

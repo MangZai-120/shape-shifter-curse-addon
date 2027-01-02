@@ -16,11 +16,9 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** 跳蛛共用原蜘蛛购买记录，效果接入跳杀和毒液，不引入蛛网法力。 */
 public final class SpiderSalticidaePerks {
@@ -47,29 +45,24 @@ public final class SpiderSalticidaePerks {
         return form != null && FormIdentifiers.SPIDER_SALTICIDAE.equals(form.getFormID());
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_Spider3PerkTree).getAllPerks().contains(perk.getID())) return false;
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_Spider3PerkTree);
-        if (purchased != null && (RegPerks.P_SpiderCocoonDigestion_1.equals(perk.getID()) && purchased.contains(RegPerks.P_SpiderCocoonDigestion_2)
-                || RegPerks.P_SpiderSilkSecretion_1.equals(perk.getID()) && purchased.contains(RegPerks.P_SpiderSilkSecretion_2))) return true;
-        var source = form.getFormLayer().getRight();
-        for (var removed : perk.powerRemove) FormUtils.removePower(player, removed, source);
-        if (RegPerks.P_SpiderCocoonDigestion_2.equals(perk.getID())) FormUtils.removePower(player, FEEDING_1, source);
-        if (RegPerks.P_SpiderSilkSecretion_2.equals(perk.getID())) FormUtils.removePower(player, RECOVERY_1, source);
-        for (var added : perk.powerAdd) {
-            Identifier mapped = switch (added.getPath()) {
-                case "perks/spider_cocoon_digestion_1" -> FEEDING_1;
-                case "perks/spider_cocoon_digestion_2" -> FEEDING_2;
-                case "perks/spider_bridge_weaver" -> CHARGE;
-                case "perks/spider_perceptual_web" -> SENSE;
-                case "perks/spider_rapid_spinner" -> RAPID;
-                case "perks/spider_stabilized_projectile" -> STABLE;
-                case "perks/spider_silk_secretion_1" -> RECOVERY_1;
-                case "perks/spider_silk_secretion_2" -> RECOVERY_2;
-                default -> added;
-            };
-            FormUtils.applyPower(player, mapped, source);
-        }
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_Spider3PerkTree).getAllPerks().contains(perk.id)) return false;
+        if (perk.superseded(RegPerks.P_SpiderCocoonDigestion_1, RegPerks.P_SpiderCocoonDigestion_2)
+                || perk.superseded(RegPerks.P_SpiderSilkSecretion_1, RegPerks.P_SpiderSilkSecretion_2)) return true;
+        perk.removeAll();
+        if (RegPerks.P_SpiderCocoonDigestion_2.equals(perk.id)) perk.remove(FEEDING_1);
+        if (RegPerks.P_SpiderSilkSecretion_2.equals(perk.id)) perk.remove(RECOVERY_1);
+        perk.addMapped(added -> switch (added.toString()) {
+            case "shape-shifter-curse:perks/spider_cocoon_digestion_1" -> FEEDING_1;
+            case "shape-shifter-curse:perks/spider_cocoon_digestion_2" -> FEEDING_2;
+            case "shape-shifter-curse:perks/spider_bridge_weaver" -> CHARGE;
+            case "shape-shifter-curse:perks/spider_perceptual_web" -> SENSE;
+            case "shape-shifter-curse:perks/spider_rapid_spinner" -> RAPID;
+            case "shape-shifter-curse:perks/spider_stabilized_projectile" -> STABLE;
+            case "shape-shifter-curse:perks/spider_silk_secretion_1" -> RECOVERY_1;
+            case "shape-shifter-curse:perks/spider_silk_secretion_2" -> RECOVERY_2;
+            default -> added;
+        });
         return true;
     }
 

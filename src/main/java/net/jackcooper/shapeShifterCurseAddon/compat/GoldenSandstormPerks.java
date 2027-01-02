@@ -7,11 +7,9 @@ import net.jackcooper.shapeShifterCurseAddon.util.FormIdentifiers;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.perk.NormalPerk;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 /** Shared SSC wolf purchases, mapped to Golden Sandstorm's own abilities. */
 public final class GoldenSandstormPerks {
@@ -28,33 +26,31 @@ public final class GoldenSandstormPerks {
         return form != null && FormIdentifiers.GOLDEN_SANDSTORM_SP.equals(form.getFormID());
     }
 
-    public static boolean loadMapped(NormalPerk perk, PlayerEntity player, IForm form) {
-        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_AnubisWolf3PerkTree).getAllPerks().contains(perk.getID())) return false;
-        var id = perk.getID();
-        var purchased = RegPlayerFormComponent.PLAYER_FORM.get(player).formPerkMap.get(RegPerks.T_AnubisWolf3PerkTree);
-        var source = form.getFormLayer().getRight();
+    static boolean loadMapped(PerkPowers perk, IForm form) {
+        if (!isSupported(form) || !RegPerks.getPerkTree(RegPerks.T_AnubisWolf3PerkTree).getAllPerks().contains(perk.id)) return false;
+        var id = perk.id;
         Identifier mapped;
         if (RegPerks.P_AnubisWolfPackResponse_1.equals(id)) {
-            if (purchased != null && purchased.contains(RegPerks.P_AnubisWolfPackResponse_2)) return true;
+            if (perk.purchased(RegPerks.P_AnubisWolfPackResponse_2)) return true;
             mapped = RESPONSE_1;
         } else if (RegPerks.P_AnubisWolfPackResponse_2.equals(id)) {
-            FormUtils.removePower(player, RESPONSE_1, source);
+            perk.remove(RESPONSE_1);
             mapped = RESPONSE_2;
         } else if (RegPerks.P_AnubisWolfPackAmplification.equals(id)) mapped = AMPLIFICATION;
         else if (RegPerks.P_AnubisWolfSoulExcitation.equals(id)) mapped = EXCITATION;
         else if (RegPerks.P_AnubisWolfWitherTolerance_1.equals(id)) {
-            if (purchased != null && purchased.contains(RegPerks.P_AnubisWolfWitherTolerance_2)) return true;
+            if (perk.purchased(RegPerks.P_AnubisWolfWitherTolerance_2)) return true;
             mapped = VITALITY_1;
         } else if (RegPerks.P_AnubisWolfWitherTolerance_2.equals(id)) {
-            FormUtils.removePower(player, VITALITY_1, source);
+            perk.remove(VITALITY_1);
             mapped = VITALITY_2;
         } else if (RegPerks.P_AnubisWolfSoulRecall.equals(id)) mapped = RECALL;
         else if (RegPerks.P_AnubisWolfUndeadDiscernment.equals(id)) {
-            for (var removed : perk.powerRemove) FormUtils.removePower(player, removed, source);
+            perk.removeAll();
             return true;
         } else return false;
         // Never load the original summon/withering powers in this form.
-        FormUtils.applyPower(player, mapped, source);
+        perk.add(mapped);
         return true;
     }
 

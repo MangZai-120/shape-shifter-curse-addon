@@ -1,7 +1,6 @@
 package net.jackcooper.shapeShifterCurseAddon.network;
 
 import com.google.common.collect.Lists;
-import dev.onyxstudios.cca.api.v3.component.ComponentProvider;
 import dev.onyxstudios.cca.api.v3.entity.TrackingStartCallback;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -63,6 +62,8 @@ import net.jackcooper.shapeShifterCurseAddon.action.SscAddonActions;
 import net.jackcooper.shapeShifterCurseAddon.balance.BalanceIntegration;
 import net.jackcooper.shapeShifterCurseAddon.block.InfusionAltarBlockEntity;
 import net.jackcooper.shapeShifterCurseAddon.compat.ConnectorCompat;
+import net.jackcooper.shapeShifterCurseAddon.compat.OriginPowerCompatibility;
+import net.jackcooper.shapeShifterCurseAddon.compat.SscSnapshotCompatibility;
 import net.jackcooper.shapeShifterCurseAddon.cooldown.SkillCooldowns;
 import net.jackcooper.shapeShifterCurseAddon.event.PlayerSessionCleanup;
 import net.jackcooper.shapeShifterCurseAddon.evolution.EvolutionManager;
@@ -93,9 +94,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
-import net.onixary.shapeShifterCurseFabric.integration.origins.registry.ModComponents;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 
 public class SscAddonNetworking {
@@ -1055,16 +1054,14 @@ public class SscAddonNetworking {
 			});
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(PACKET_REQUEST_SELF_FORM_SYNC, (server, player, handler, buf, sender) -> {
-			if (buf.isReadable()) return;
-			ServerPacketExecutor.execute(server, player, handler, false, () -> {
-				if (SELF_FORM_SYNCED.add(handler)) {
-					ComponentProvider owner = (ComponentProvider) player;
-					PlayerFormComponent.COMPONENT.syncWith(player, owner);
-					ModComponents.ORIGIN.syncWith(player, owner);
-				}
+		if (!SscSnapshotCompatibility.usesPowerEngine()) {
+			ServerPlayNetworking.registerGlobalReceiver(PACKET_REQUEST_SELF_FORM_SYNC, (server, player, handler, buf, sender) -> {
+				if (buf.isReadable()) return;
+				ServerPacketExecutor.execute(server, player, handler, false, () -> {
+					if (SELF_FORM_SYNCED.add(handler)) OriginPowerCompatibility.syncSelf(player);
+				});
 			});
-		});
+		}
 		// Both protocol generations share one per-connection budget. A repair sends all
 		// forms to the requester and only that player's form to peers (linear payload).
 		ServerPlayNetworking.registerGlobalReceiver(PACKET_REQUEST_ALL_FORM_SYNC, (server, player, handler, buf, responseSender) ->

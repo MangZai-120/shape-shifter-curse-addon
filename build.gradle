@@ -3,9 +3,6 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.tree.ClassNode
 
 plugins {
     id 'fabric-loom' version '1.9-SNAPSHOT'
@@ -98,11 +95,21 @@ repositories {
     maven { url "https://maven.terraformersmc.com" }
 }
 
-// CI supplies its verified upstream snapshot; local development keeps the sibling checkout default.
-def sscJar = file(providers.gradleProperty('ssc_jar_path').getOrElse(
-        "../幻型者诅咒原版_official/build/libs/shape-shifter-curse-fabric-${project.ssc_version}.jar"))
+// SSC #620 retained the 1.10.4 version number but removed all embedded Origins classes.
+// Keep those classes on the compiler path only when running the new engine.
+def sscDefault = "../幻型者诅咒原版_official/build/libs/shape-shifter-curse-fabric-${project.ssc_version}.jar"
+def sscJar = file(providers.gradleProperty('ssc_jar_path').getOrElse(sscDefault))
 if (!sscJar.isFile()) {
     throw new java.io.FileNotFoundException("SSC JAR not found: ${sscJar}. Build SSC first or pass -Pssc_jar_path=/path/to/ssc.jar.")
+}
+def hasOrigins = { File jar ->
+    new ZipFile(jar).withCloseable { zip ->
+        zip.getEntry('net/onixary/shapeShifterCurseFabric/integration/origins/origin/Origin.class') != null
+    }
+}
+def sscCompileJar = hasOrigins(sscJar) ? sscJar : file(providers.gradleProperty('ssc_legacy_jar_path').getOrElse(sscDefault))
+if (!sscCompileJar.isFile() || !hasOrigins(sscCompileJar)) {
+    throw new IllegalStateException("SSCA requires the pre-#620 SSC 1.10.4 compiler dependency. Pass -Pssc_legacy_jar_path=/path/to/ssc-1.10.4.jar.")
 }
 
 dependencies {
@@ -118,7 +125,12 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Shape Shifter Curse Main Mod（原版源码目录：幻型者诅咒原版_official，onixary 官方 clone 干净版）
-    modImplementation files(sscJar)
+    if (sscCompileJar == sscJar) {
+        modImplementation files(sscJar)
+    } else {
+        modCompileOnly files(sscCompileJar)
+        modLocalRuntime files(sscJar)
+    }
 
     // Team Reborn Energy API（TechReborn 等工业模组通用能量 API；3.0.0 适用 MC 1.19.4~1.20.4）
     // JiJ 打包进附属 jar：未安装任何工业模组时也能安全加载，能量转变器仅在检测到相邻能量方块时工作
@@ -174,6 +186,8 @@ dependencies {
     // implementation "io.github.apace100:calio:${project.calio_version}"
 }
 
+apply from: 'gradle/ssc-form-resources.gradle'
+
 processResources {
     def revision = providers.gradleProperty('ssca_source_revision').getOrElse('')
     def repository = 'https://github.com/MangZai-120/shape-shifter-curse-addon'
@@ -193,6 +207,13 @@ tasks.withType(JavaCompile).configureEach {
     options.deprecation = false
     // 屏蔽所有编译器警告
     options.compilerArgs = ["-Xlint:-deprecation", "-Xlint:-removal", "-Xmaxerrs", "0", "-AdisableOverwriteChecker=true"]
+}
+
+// MixinExtras registers its injectors when its processor is loaded. Load it before
+// Sponge's injection processor, including the first compile after changing SSC.
+tasks.named('compileJava', JavaCompile) {
+    def processors = options.annotationProcessorPath
+    options.annotationProcessorPath = files(processors.filter { it.name.startsWith('mixinextras-') }, processors)
 }
 
 java {
@@ -219,6 +240,14 @@ tasks.named('remapJar') {
         def archive = archiveFile.get().asFile
         def compact = new File(temporaryDir, archive.name)
         new ZipFile(archive).withCloseable { source ->
+            def refmap = source.getEntry('ssc-addon.refmap.json')
+            def mappings = refmap ? source.getInputStream(refmap).withCloseable {
+                groovy.json.JsonSlurper.newInstance().parse(it).mappings
+            } : null
+            def loader = mappings?.get('net/jackcooper/shapeShifterCurseAddon/mixin/render/FormModelResourceReloadListenerMixin')
+            if (!loader?.values()?.any { it.contains('Lnet/minecraft/class_3300;method_14488(') }) {
+                throw new IllegalStateException("Missing MixinExtras mapping for SSC form model resources in ${archive.name}")
+            }
             new ZipOutputStream(compact.newOutputStream()).withCloseable { output ->
                 source.entries().each { entry ->
                     def copy = new ZipEntry(entry.name)
@@ -226,10 +255,10 @@ tasks.named('remapJar') {
                     output.putNextEntry(copy)
                     source.getInputStream(entry).withCloseable { input ->
                         if (entry.name.startsWith('net/jackcooper/shapeShifterCurseAddon/') && entry.name.endsWith('.class')) {
-                            def node = new ClassNode()
-                            new ClassReader(input).accept(node, 0)
+                            def node = org.objectweb.asm.tree.ClassNode.newInstance()
+                            org.objectweb.asm.ClassReader.newInstance(input).accept(node, 0)
                             node.methods.each { method -> method.localVariables = null }
-                            def writer = new ClassWriter(0)
+                            def writer = org.objectweb.asm.ClassWriter.newInstance(0)
                             node.accept(writer)
                             output.write(writer.toByteArray())
                         } else {
